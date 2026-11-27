@@ -19,6 +19,13 @@ import Testing
         ("the umbrella is here", "The umbrella is here."),
         ("already done!", "Already done!"),
         ("version 2 is out", "Version 2 is out."),
+        ("are you ready? um.", "Are you ready?"),
+        ("open report.pdf now", "Open report.pdf now."),
+        ("it costs 3.5 dollars", "It costs 3.5 dollars."),
+        ("\"hello there\" she said", "\"Hello there\" she said."),
+        ("he asked \"why?\" then left", "He asked \"why?\" Then left."),
+        ("hello (world)", "Hello (world)."),
+        ("she said \"stop!\"", "She said \"stop!\""),
     ])
     func formats(input: String, expected: String) {
         #expect(formatter.format(input) == expected)

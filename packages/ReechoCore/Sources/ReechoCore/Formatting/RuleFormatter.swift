@@ -32,6 +32,7 @@ public struct RuleFormatter: Sendable {
 
     private static let sentenceEnders: Set<Character> = [".", "!", "?"]
     private static let trailingPunctuation: Set<Character> = [".", "!", "?", ",", ";", ":"]
+    private static let closers: Set<Character> = ["\"", "'", ")", "]", "\u{201D}", "\u{2019}"]
 
     /// Returns the formatted text. Empty or whitespace-only input yields an empty string.
     public func format(_ text: String) -> String {
@@ -42,10 +43,15 @@ public struct RuleFormatter: Sendable {
                 words.append(String(token))
                 continue
             }
-            // Keep sentence-ending punctuation that was attached to a removed filler.
-            if let last = token.last, Self.sentenceEnders.contains(last), let previous = words.popLast() {
-                let stripped = String(previous.reversed().drop { Self.trailingPunctuation.contains($0) }.reversed())
-                words.append(stripped + String(last))
+            // Keep sentence-ending punctuation that was attached to a removed filler,
+            // unless the previous word already ends its sentence.
+            if let ender = token.last, Self.sentenceEnders.contains(ender), let previous = words.popLast() {
+                if let last = previous.last, Self.sentenceEnders.contains(last) {
+                    words.append(previous)
+                } else {
+                    let stripped = previous.reversed().drop { Self.trailingPunctuation.contains($0) }.reversed()
+                    words.append(String(stripped) + String(ender))
+                }
             }
         }
         guard !words.isEmpty else { return "" }
@@ -54,29 +60,39 @@ public struct RuleFormatter: Sendable {
 
         var result = words.joined(separator: " ")
         if options.capitalizeSentences { result = Self.capitalizingSentences(result) }
-        if options.ensureFinalPunctuation, let last = result.last, !Self.trailingPunctuation.contains(last),
-            last.isLetter || last.isNumber
+        // Closing quotes and brackets do not end a sentence; look at what precedes them.
+        if options.ensureFinalPunctuation,
+            let last = result.last(where: { !Self.closers.contains($0) }), last.isLetter || last.isNumber
         {
             result.append(".")
         }
         return result
     }
 
+    /// Capitalizes the first letter of each sentence. A sentence starts at the beginning of the
+    /// text and after sentence punctuation followed by whitespace, so `report.pdf` and `3.5` are
+    /// left alone. Leading quotes and brackets are skipped.
     private static func capitalizingSentences(_ text: String) -> String {
         var output = ""
         var atSentenceStart = true
+        var afterEnder = false
         for character in text {
-            if atSentenceStart, character.isLetter {
-                output.append(contentsOf: String(character).uppercased())
-                atSentenceStart = false
-            } else {
-                output.append(character)
-                if sentenceEnders.contains(character) {
-                    atSentenceStart = true
-                } else if !character.isWhitespace {
+            if atSentenceStart {
+                if character.isLetter {
+                    output.append(contentsOf: String(character).uppercased())
                     atSentenceStart = false
+                    continue
                 }
+                if character.isNumber { atSentenceStart = false }
+            } else if sentenceEnders.contains(character) {
+                afterEnder = true
+            } else if character.isWhitespace {
+                atSentenceStart = afterEnder
+                afterEnder = false
+            } else if !closers.contains(character) {
+                afterEnder = false
             }
+            output.append(character)
         }
         return output
     }
