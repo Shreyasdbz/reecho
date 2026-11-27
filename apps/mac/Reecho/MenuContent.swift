@@ -6,6 +6,7 @@ import SwiftUI
 
 struct MenuContent: View {
     let model: AppModel
+    let microphoneCheck: MicrophoneCheck
 
     var body: some View {
         Text(statusText)
@@ -17,6 +18,16 @@ struct MenuContent: View {
             Button("Allow Accessibility…") { model.requestHotkeyPermission() }
         case .missing:
             Button("Allow Input Monitoring and Accessibility…") { model.requestHotkeyPermission() }
+        }
+        Divider()
+        Button(microphoneCheck.isRecording ? "Stop Microphone Test" : "Test Microphone") {
+            microphoneCheck.toggle()
+        }
+        if microphoneCheck.isRecording {
+            Text("Input level \(Int((microphoneCheck.level * 100).rounded()))%")
+        }
+        if let message = microphoneCheck.message {
+            Text(message)
         }
         Divider()
         Button("Quit Reecho") { NSApplication.shared.terminate(nil) }

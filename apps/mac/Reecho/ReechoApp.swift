@@ -8,10 +8,11 @@ import SwiftUI
 @main
 struct ReechoApp: App {
     @State private var model = AppModel()
+    @State private var microphoneCheck = MicrophoneCheck()
 
     var body: some Scene {
         MenuBarExtra("Reecho", systemImage: symbolName) {
-            MenuContent(model: model)
+            MenuContent(model: model, microphoneCheck: microphoneCheck)
         }
     }
 
