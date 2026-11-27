@@ -6,6 +6,7 @@ import PackageDescription
 
 let package = Package(
     name: "ReechoCore",
+    platforms: [.macOS(.v14)],
     products: [
         .library(name: "ReechoCore", targets: ["ReechoCore"])
     ],

@@ -5,6 +5,7 @@ import PackageDescription
 
 let package = Package(
     name: "ReechoEvals",
+    platforms: [.macOS(.v14)],
     products: [
         .library(name: "ReechoEvals", targets: ["ReechoEvals"])
     ],
