@@ -71,7 +71,11 @@ final class AppModel {
             AXIsProcessTrusted() ? .granted : CGPreflightListenEventAccess() ? .listenOnly : .missing
         guard available != hotkeyPermission else { return }
         let actual = available == .missing ? .missing : listener.start()
-        if actual == .missing { listener.stop() }
+        if actual == .missing {
+            listener.stop()
+            // Without the listener the release would never arrive; do not leave a recording running.
+            controller.handle(.cancelRequested)
+        }
         if actual != hotkeyPermission {
             log.info("hotkey permission: \(String(describing: actual), privacy: .public)")
         }
