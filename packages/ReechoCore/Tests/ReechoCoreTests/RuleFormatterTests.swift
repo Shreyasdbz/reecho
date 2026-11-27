@@ -23,7 +23,10 @@ import Testing
         ("open report.pdf now", "Open report.pdf now."),
         ("it costs 3.5 dollars", "It costs 3.5 dollars."),
         ("\"hello there\" she said", "\"Hello there\" she said."),
-        ("he asked \"why?\" then left", "He asked \"why?\" Then left."),
+        ("he asked \"why?\" then left", "He asked \"why?\" then left."),
+        ("/usr/bin is on the path", "/usr/bin is on the path."),
+        ("the results (surprising, right?) are in", "The results (surprising, right?) are in."),
+        ("done. (see the notes)", "Done. (See the notes)."),
         ("hello (world)", "Hello (world)."),
         ("she said \"stop!\"", "She said \"stop!\""),
     ])

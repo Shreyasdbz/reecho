@@ -32,6 +32,7 @@ public struct RuleFormatter: Sendable {
 
     private static let sentenceEnders: Set<Character> = [".", "!", "?"]
     private static let trailingPunctuation: Set<Character> = [".", "!", "?", ",", ";", ":"]
+    private static let openers: Set<Character> = ["\"", "'", "(", "[", "\u{201C}", "\u{2018}"]
     private static let closers: Set<Character> = ["\"", "'", ")", "]", "\u{201D}", "\u{2019}"]
 
     /// Returns the formatted text. Empty or whitespace-only input yields an empty string.
@@ -70,28 +71,25 @@ public struct RuleFormatter: Sendable {
     }
 
     /// Capitalizes the first letter of each sentence. A sentence starts at the beginning of the
-    /// text and after sentence punctuation followed by whitespace, so `report.pdf` and `3.5` are
-    /// left alone. Leading quotes and brackets are skipped.
+    /// text and after sentence punctuation directly followed by whitespace, so `report.pdf`,
+    /// `3.5` and `(right?) and` are left alone. Only opening quotes and brackets may precede the
+    /// capitalized letter, so `/usr/bin` is left alone too.
     private static func capitalizingSentences(_ text: String) -> String {
         var output = ""
         var atSentenceStart = true
         var afterEnder = false
         for character in text {
-            if atSentenceStart {
-                if character.isLetter {
-                    output.append(contentsOf: String(character).uppercased())
-                    atSentenceStart = false
-                    continue
-                }
-                if character.isNumber { atSentenceStart = false }
-            } else if sentenceEnders.contains(character) {
-                afterEnder = true
-            } else if character.isWhitespace {
-                atSentenceStart = afterEnder
-                afterEnder = false
-            } else if !closers.contains(character) {
-                afterEnder = false
+            if atSentenceStart, character.isLetter {
+                output.append(contentsOf: String(character).uppercased())
+                atSentenceStart = false
+                continue
             }
+            if character.isWhitespace {
+                if afterEnder { atSentenceStart = true }
+            } else if !(atSentenceStart && openers.contains(character)) {
+                atSentenceStart = false
+            }
+            afterEnder = sentenceEnders.contains(character)
             output.append(character)
         }
         return output
