@@ -101,4 +101,9 @@
             return buffer.payload()
         }
     }
+
+    extension MicrophoneRecorder: RecordingSource {
+        public func startRecording() throws { try start() }
+        public func stopRecording() -> PipelinePayload? { stop() }
+    }
 #endif

@@ -1,0 +1,24 @@
+<!doctype html>
+<!-- Text fields for the insertion matrix. Open with #input, #area, #password or #editable to focus one. -->
+<meta charset="utf-8">
+<title>Reecho insertion matrix fields</title>
+<style>body { font: 16px system-ui; margin: 2em; } label { display: block; margin-top: 1em; }
+input, textarea, [contenteditable] { display: block; width: 40em; font: inherit; border: 1px solid gray; padding: 4px; }
+textarea, [contenteditable] { min-height: 6em; } pre { background: #eee; padding: 4px; white-space: pre-wrap; }</style>
+<label>Text field <input id="input" type="text"></label>
+<label>Text area <textarea id="area"></textarea></label>
+<label>Password field <input id="password" type="password"></label>
+<label>Editable <div id="editable" contenteditable="true"></div></label>
+<p>Password field holds <span id="count">0</span> characters. Focused: <span id="focused">nothing</span>.</p>
+<script>
+  const focus = () => {
+    const field = document.getElementById(location.hash.slice(1) || "input");
+    if (field) { field.focus(); }
+    document.getElementById("focused").textContent = document.activeElement.id || "nothing";
+  };
+  addEventListener("hashchange", focus);
+  addEventListener("load", focus);
+  document.getElementById("password").addEventListener("input", (event) => {
+    document.getElementById("count").textContent = event.target.value.length;
+  });
+</script>

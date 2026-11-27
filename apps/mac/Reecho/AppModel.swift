@@ -12,6 +12,8 @@ import os
 @Observable
 final class AppModel {
     let controller: DictationController
+    /// Text insertion and what it keeps (the last transcript, the debug sample items).
+    let insertion: InsertionWiring
 
     /// Whether the system lets the app see global key events. Rechecked
     /// continuously, because the user or an OS update can revoke it.
@@ -21,9 +23,19 @@ final class AppModel {
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
     @ObservationIgnored private let log = Logger(subsystem: "app.reecho.mac", category: "session")
 
-    /// - Parameter capture: The audio capture seam (issue #6); nothing is recorded until one is supplied.
-    init(capture: any DictationAudioCapture = UnavailableAudioCapture()) {
-        let controller = DictationController(capture: capture)
+    init() {
+        let wiring = InsertionWiring()
+        let capture = RecorderCapture(source: MicrophoneRecorder())
+        // The speech engine (issue #7) replaces `UnavailableTranscriber` here.
+        let controller = DictationController(
+            capture: capture,
+            transcriber: UnavailableTranscriber(),
+            inserter: wiring.chain,
+            history: wiring.lastTranscript
+        )
+        capture.onRecording = { recording in Task { await controller.process(recording: recording) } }
+        wiring.connect(to: controller)
+        self.insertion = wiring
         let (events, continuation) = AsyncStream.makeStream(of: [DictationEvent].self)
         let listener = HotkeyListener(configuration: HotkeyConfiguration()) { continuation.yield($0) }
         self.controller = controller

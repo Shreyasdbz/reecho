@@ -109,6 +109,8 @@ final class HotkeyListener: Sendable {
 
     /// Handles one tapped event. Returns whether to keep it from the focused app.
     fileprivate func handle(type: CGEventType, event: CGEvent) -> Bool {
+        // Reecho's own insertion events are not the user's keys.
+        if event.getIntegerValueField(.eventSourceUserData) == SyntheticKeys.marker { return false }
         let time = Double(event.timestamp) / 1_000_000_000
         let decision: HotkeyDecision
         switch type {

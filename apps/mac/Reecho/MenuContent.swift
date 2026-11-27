@@ -30,6 +30,17 @@ struct MenuContent: View {
             Text(message)
         }
         Divider()
+        if model.insertion.lastTranscript.last != nil {
+            Button("Copy Last Transcript") { model.insertion.copyLastTranscript() }
+        }
+        #if DEBUG
+            Menu("Debug: Insert Sample Text in 3 s") {
+                ForEach(InsertionSample.allCases, id: \.self) { sample in
+                    Button(sample.title) { model.insertion.debug?.insert(sample, after: .seconds(3)) }
+                }
+            }
+        #endif
+        Divider()
         Button("Quit Reecho") { NSApplication.shared.terminate(nil) }
             .keyboardShortcut("q")
     }
