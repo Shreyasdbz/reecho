@@ -12,3 +12,4 @@ models/
 *.mlpackage
 *.xcodeproj
 apps/mac/Reecho/Info.plist
+apps/mac/Reecho/Reecho.entitlements

@@ -67,6 +67,13 @@ Default Tier 0 graph:
 capture → resample (16 kHz mono) → edge trim (VAD) → speech engine → rule formatter
 ```
 
+The audio front (`ReechoCore/Audio`):
+
+- Capture taps the default input device and collects mono samples at the device rate. Only this part needs audio hardware; it is kept thin and everything it calls is plain Swift.
+- Resampling is a windowed-sinc low-pass to 16 kHz, so content above 8 kHz is removed rather than aliased.
+- Edge trim is an energy detector that adapts to the recording's own noise floor. It removes audio before the first and after the last speech and nothing in between, so a pause never ends a recording early. A recording with no speech leaves the stage with no samples; an engine must return no text for an empty payload.
+- Known limits of the energy detector, visible in `packages/ReechoEvals/Reports/edge-trim.md`: speech at or below the level of the background noise is not found, and steady noise louder than about -30 dBFS is let through. A model-based VAD can replace it behind the same stage if evals on recorded speech show the need.
+
 Tier 1 adds `vocabulary retrieval → biasing` around the engine and a `guarded
 replacement` stage after it. Tier 2 adds an optional LLM stage with a fallback
 guard. Denoising is an optional stage, off until an eval shows it helps the
@@ -125,4 +132,4 @@ working build:
 
 Rules: coverage on `ReechoCore` has a floor enforced in CI; a change to a
 pipeline stage must include or update an eval result; eval reports are committed
-so regressions are visible in review.
+(`packages/ReechoEvals/Reports`) so regressions are visible in review.

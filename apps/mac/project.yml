@@ -28,6 +28,11 @@ targets:
         LSUIElement: true
         LSApplicationCategoryType: public.app-category.productivity
         NSMicrophoneUsageDescription: Reecho records your voice while you hold the dictation key and transcribes it on this Mac.
+    entitlements:
+      path: Reecho/Reecho.entitlements
+      properties:
+        # Required for microphone access under the hardened runtime.
+        com.apple.security.device.audio-input: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.reecho.mac
