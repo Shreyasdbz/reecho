@@ -5,11 +5,20 @@ import ReechoCore
 import SwiftUI
 
 struct MenuContent: View {
-    let state: DictationState
+    let model: AppModel
     let microphoneCheck: MicrophoneCheck
 
     var body: some View {
         Text(statusText)
+        switch model.hotkeyPermission {
+        case .granted:
+            EmptyView()
+        case .listenOnly:
+            Text("Escape also reaches the focused app until Accessibility is allowed")
+            Button("Allow Accessibility…") { model.requestHotkeyPermission() }
+        case .missing:
+            Button("Allow Input Monitoring and Accessibility…") { model.requestHotkeyPermission() }
+        }
         Divider()
         Button(microphoneCheck.isRecording ? "Stop Microphone Test" : "Test Microphone") {
             microphoneCheck.toggle()
@@ -26,9 +35,12 @@ struct MenuContent: View {
     }
 
     private var statusText: String {
-        switch state {
-        case .idle: "Ready"
-        case .recording: "Listening…"
+        if model.hotkeyPermission == .missing {
+            return "Hotkey unavailable: permission needed"
+        }
+        return switch model.controller.state {
+        case .idle: "Ready: hold fn or Control+Option to dictate"
+        case .recording: "Listening… (Esc to cancel)"
         case .processing: "Transcribing…"
         case .inserting: "Inserting…"
         case .failed(let reason): "Failed: \(reason)"

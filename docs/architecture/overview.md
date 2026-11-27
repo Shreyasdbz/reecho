@@ -48,12 +48,26 @@ Runs independently of the pipeline. A failure in transcription must not stop
 the listener. Supports push-to-talk and toggle, `fn`/Globe on Apple keyboards
 and a standard-modifier shortcut elsewhere.
 
+The decision logic (`HotkeyInterpreter` in `ReechoCore/Hotkey`) is pure: key
+events and timestamps in, dictation events out. The app target holds only the
+event tap (`HotkeyListener`), which runs on its own thread, decides each key
+synchronously and hands events to the session controller without waiting on
+it. The defaults are `fn` and Control+Option, held (push-to-talk); Escape
+cancels while recording. An active tap needs Accessibility; with Input
+Monitoring only, the tap observes but cannot consume keys. The permission state
+(`HotkeyPermissionState`) is rechecked every two seconds and shown in the menu.
+
 ### Session controller
 
 One state machine owns a dictation: `idle → recording → processing → inserting →
 idle`, with `cancelled` and `failed` exits. Every transition is logged with a
 timestamp; the UI renders from this state only. The transcript is written to
 history before insertion is attempted, so a failed insertion never loses text.
+
+`DictationController` owns the state machine and runs the side effects of each
+transition. Audio capture plugs in through the `DictationAudioCapture` protocol;
+until `MicrophoneRecorder` is connected to it, `UnavailableAudioCapture` records
+nothing and every dictation returns to idle.
 
 ### Pipeline
 
