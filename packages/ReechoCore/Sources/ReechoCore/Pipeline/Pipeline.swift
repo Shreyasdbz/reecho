@@ -15,6 +15,12 @@ public struct StageReport: Sendable, Equatable {
     public let stageID: String
     public let outcome: StageOutcome
     public let duration: Duration
+
+    public init(stageID: String, outcome: StageOutcome, duration: Duration) {
+        self.stageID = stageID
+        self.outcome = outcome
+        self.duration = duration
+    }
 }
 
 /// The result of a full pipeline run.

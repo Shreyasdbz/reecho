@@ -6,10 +6,17 @@ import SwiftUI
 
 struct MenuContent: View {
     let state: DictationState
+    let engineHost: EngineHost
     let microphoneCheck: MicrophoneCheck
 
     var body: some View {
         Text(statusText)
+        if engineHost.status != .ready {
+            Text(engineHost.status.description)
+        }
+        if case .failed = engineHost.status {
+            Button("Retry Speech Model Download") { engineHost.load() }
+        }
         Divider()
         Button(microphoneCheck.isRecording ? "Stop Microphone Test" : "Test Microphone") {
             microphoneCheck.toggle()
@@ -19,6 +26,9 @@ struct MenuContent: View {
         }
         if let message = microphoneCheck.message {
             Text(message)
+        }
+        if let transcript = microphoneCheck.transcript {
+            Text(transcript)
         }
         Divider()
         Button("Quit Reecho") { NSApplication.shared.terminate(nil) }
