@@ -31,6 +31,7 @@ packages/
     Formatting/        rule-based formatter, optional LLM stage and guard
     Insertion/         strategies, app profiles, verification
     Storage/           history, settings, dictionary persistence
+  ReechoParakeet/      Parakeet v3 engine (Core ML via FluidAudio), pinned model manifest, eval tool
   ReechoEvals/         eval runner, datasets manifest, metrics, reports
 docs/                  project-level planning
 infra/                 release, signing and (later) hosted service config
@@ -95,10 +96,16 @@ selected engine.
 
 ### Speech engines
 
-One protocol, several implementations. Parakeet v3 through Core ML is the
-default; Whisper is the alternative for languages Parakeet lacks. Engines are
-loaded at launch and kept warm. Model files are downloaded on first run with
-checksum verification and stored outside the app bundle.
+One protocol (`SpeechEngine` in `ReechoCore/Engines`), several implementations.
+Parakeet v3 through Core ML is the default; Whisper is the alternative for
+languages Parakeet lacks. Engines are loaded at launch and kept warm. Model
+files are downloaded on first run with checksum verification and stored
+outside the app bundle.
+
+- `SpeechEngineStage` puts an engine into the graph. It never calls the engine for a payload without audio, so a silent recording cannot produce text. `Pipeline.dictation(engine:)` builds the default Tier 0 graph for any engine and resamples to the rate that engine asks for.
+- `ModelStore` installs a model described by a `ModelManifest` (files, sizes, SHA-256) into `~/Library/Application Support/Reecho/Models`: resumable download, bounded retries, verification before use and on every load.
+- Concrete engines live in their own packages so `ReechoCore` builds and tests without a model runtime. `packages/ReechoParakeet` holds `ParakeetEngine` and the pinned model manifest; the dependency, the model revision and the download hosts are recorded in [ADR 0004](decisions/0004-parakeet-v3-through-fluidaudio.md).
+- Tests that need the real model are opt-in: `REECHO_REAL_MODEL=1 swift test --package-path packages/ReechoParakeet`. The eval report is produced by `swift run -c release --package-path packages/ReechoParakeet reecho-parakeet-eval <corpus-dir> --machine "<machine>"`.
 
 ### Insertion
 
@@ -138,7 +145,7 @@ working build:
 | Layer | What it covers | Where |
 | --- | --- | --- |
 | Unit | Stage logic, formatter rules, state machine transitions, dictionary matching | `packages/ReechoCore/Tests` |
-| Integration | Full pipeline on recorded audio fixtures with a real engine | `packages/ReechoCore/Tests`, tagged |
+| Integration | Full pipeline with a scripted engine in `packages/ReechoCore/Tests`; with the real engine in `packages/ReechoParakeet/Tests`, opt-in (`REECHO_REAL_MODEL=1`) | both |
 | Evals | WER, latency, vocabulary recall and false-flip rate, hallucination on silence, across a versioned audio corpus | `packages/ReechoEvals` |
 | Insertion matrix | Real insertion into a list of target apps on a macOS machine | `testing/insertion-matrix` |
 | Persona evals | A coding agent drives the built app through scripted user journeys (onboarding, first dictation, correction) and grades the outcome against a rubric | `testing/personas` |

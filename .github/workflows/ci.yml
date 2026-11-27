@@ -21,6 +21,8 @@ jobs:
         run: scripts/check-coverage.sh packages/ReechoCore 90
       - name: ReechoEvals tests and coverage floor
         run: scripts/check-coverage.sh packages/ReechoEvals 90
+      - name: ReechoParakeet tests (no model download; real-model tests are opt-in)
+        run: swift test --package-path packages/ReechoParakeet
 
   app:
     name: App build
