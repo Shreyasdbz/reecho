@@ -134,4 +134,18 @@ import Testing
         let (_, end) = seconds(try #require(trimmer.speechRange(in: samples, sampleRate: rate)))
         #expect(end >= 2.5)
     }
+
+    @Test func soundCutOffByTheEndOfTheRecordingMustStillLastLongEnough() {
+        let quiet = Signal.silence(duration: 1, sampleRate: 16_000)
+        let burst = Signal.sine(frequency: 300, duration: 0.041, sampleRate: 16_000)
+        #expect(EdgeTrimmer().speechRange(in: quiet + burst, sampleRate: 16_000) == nil)
+        #expect(EdgeTrimmer().frameLevels(of: quiet + burst, sampleRate: 16_000).count == 52)
+    }
+
+    @Test func speechRunningToTheEndKeepsTheSamplesAfterTheLastWholeFrame() throws {
+        let quiet = Signal.silence(duration: 1, sampleRate: 16_000)
+        let samples = quiet + Signal.speech(duration: 0.5, sampleRate: 16_000) + [0.2, 0.2, 0.2]
+        let range = try #require(EdgeTrimmer(padding: 0).speechRange(in: samples, sampleRate: 16_000))
+        #expect(range.upperBound == samples.count)
+    }
 }

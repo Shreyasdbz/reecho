@@ -39,11 +39,12 @@ public struct EdgeTrimmer: Sendable, Equatable {
         self.thresholdCeiling = thresholdCeiling
     }
 
-    /// RMS level of each analysis frame in dBFS. The last frame may be shorter than the others.
+    /// RMS level of each whole analysis frame in dBFS. Samples after the last whole frame are not measured,
+    /// so a fragment cannot count as a full frame of speech.
     public func frameLevels(of samples: [Float], sampleRate: Double) -> [Float] {
         let length = frameLength(sampleRate: sampleRate)
-        return stride(from: 0, to: samples.count, by: length).map { start in
-            AudioLevel(samples: samples[start..<min(samples.count, start + length)]).rmsDecibels
+        return (0..<samples.count / length).map { frame in
+            AudioLevel(samples: samples[frame * length..<(frame + 1) * length]).rmsDecibels
         }
     }
 
@@ -78,7 +79,8 @@ public struct EdgeTrimmer: Sendable, Equatable {
         else { return nil }
         let length = frameLength(sampleRate: sampleRate)
         let pad = Int(padding * sampleRate)
-        return max(0, frames.lowerBound * length - pad)..<min(samples.count, frames.upperBound * length + pad)
+        let end = frames.upperBound == levels.count ? samples.count : frames.upperBound * length + pad
+        return max(0, frames.lowerBound * length - pad)..<min(samples.count, end)
     }
 
     /// The frame range from the start of the first to the end of the last run of at least `minimumLength`
