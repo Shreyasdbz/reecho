@@ -1,0 +1,66 @@
+# Feature set
+
+Status: draft, 2026-11-27. The target is broad; the build order is core-out. A
+tier is not started until the previous one meets its exit criteria.
+
+## Principles
+
+1. Local by default. No audio or text leaves the device unless the user adds a remote model themselves.
+2. Never lose the user's words. Every dictation is recoverable.
+3. Lightweight. Idle cost is measured and has a budget.
+4. Measured quality. Every pipeline stage has an eval; a stage that does not improve its metric is off by default.
+5. Open. The pipeline is visible and replaceable.
+
+## Tier 0: dictation core
+
+| Feature | Notes |
+| --- | --- |
+| Menu bar app | No dock icon; launch at login |
+| Push-to-talk and toggle hotkeys | Configurable; `fn` with fallback for non-Apple keyboards |
+| Recording indicator | Floating pill with live level, matching the Wispr Flow interaction |
+| Local transcription | Parakeet v3 default, Whisper optional; model kept warm |
+| Reliable insertion | Per-app strategy chain, verified, with fallback |
+| Rule-based formatting | Punctuation, capitalization, numbers, filler removal |
+| History | Local, searchable, "paste last", retention setting |
+| Onboarding | Permissions (microphone, accessibility), model download, hotkey test |
+| Sound and motion | Start, stop, error cues; pill transitions |
+| Health surface | Permission loss, missing model, secure input field |
+
+Exit criteria: latency, accuracy and insertion success targets met on the eval
+suite (targets set in the architecture doc), on at least two Apple Silicon
+machines.
+
+## Tier 1: personalization
+
+| Feature | Notes |
+| --- | --- |
+| Personal dictionary | Terms, aliases, replacements; import and export |
+| Vocabulary biasing | Retrieval of relevant terms plus decoder biasing |
+| Correction learning | Detect edits to inserted text; suggest dictionary entries |
+| App context | Focused app and field type select a style profile; reads no screen content by default |
+| Snippets | Spoken shortcut expands to saved text |
+| Pipeline graph | Settings view of the stages; swap models, toggle stages, see per-stage latency |
+
+## Tier 2: AI
+
+| Feature | Notes |
+| --- | --- |
+| LLM cleanup and styles | Optional local LLM; guarded with fallback to raw text |
+| Command mode | Speak an instruction to rewrite the selected text |
+| AI notes | Dictate into a notes window; structure, summarize, action items; model selectable |
+| Meeting notes | Microphone plus system audio, no bot; speaker labels |
+| Bring your own model | Local server or remote endpoint, user-supplied key, clearly marked as leaving the device |
+
+## Tier 3: sync and platforms
+
+| Feature | Notes |
+| --- | --- |
+| iCloud sync | Dictionary, snippets, settings, notes; history opt-in |
+| Hosted sync and accounts | Paid, for cross-platform; includes the hosted backend and auth |
+| Marketing site | |
+| Windows | |
+| iOS | |
+
+## Out of scope for now
+
+Team features, analytics dashboards, training our own speech model.
