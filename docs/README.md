@@ -9,7 +9,8 @@ design decisions. Epic and task tracking lives on the
 | `research/competitive-landscape.md` | Wispr Flow and its alternatives: how they work, where they fail, SWOT |
 | `research/technical-findings.md` | Engineering lessons from existing dictation apps, with sources |
 | `product/feature-set.md` | Target feature set and the core-out build order |
-| `architecture/` | System design and decision records (added once the platform decision is made) |
+| `architecture/overview.md` | System design, quality targets, testing strategy |
+| `architecture/decisions/` | Decision records (ADRs) |
 
 Rules for this directory:
 

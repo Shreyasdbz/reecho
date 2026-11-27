@@ -1,0 +1,128 @@
+# Architecture overview
+
+Status: draft, 2026-11-27. Covers Tier 0 and Tier 1 of
+[`product/feature-set.md`](../product/feature-set.md). Reasons for each choice
+are in [`research/technical-findings.md`](../research/technical-findings.md) and
+the decision records in `decisions/`.
+
+## Shape of the system
+
+Reecho is a native macOS menu bar app. All processing runs on the device.
+
+```
+ Hotkey ──► Session controller ──► Pipeline ──► Insertion ──► History
+   │              │                   │             │
+ (isolated)   state machine      stage graph    strategy chain
+                  │
+              UI: pill, menu, settings, sounds
+```
+
+## Repository layout
+
+```
+apps/
+  mac/                 Xcode app target: UI, app lifecycle, permissions
+packages/
+  ReechoCore/          Swift package, no UI and no AppKit where avoidable
+    Audio/             capture, resampling, level metering, VAD
+    Pipeline/          stage protocol, graph, runner, per-stage timing
+    Engines/           speech engine protocol and implementations
+    Vocabulary/        dictionary store, retrieval, biasing, replacement
+    Formatting/        rule-based formatter, optional LLM stage and guard
+    Insertion/         strategies, app profiles, verification
+    Storage/           history, settings, dictionary persistence
+  ReechoEvals/         eval runner, datasets manifest, metrics, reports
+docs/                  project-level planning
+infra/                 release, signing and (later) hosted service config
+testing/               shared fixtures and audio corpora manifests
+```
+
+Logic lives in `ReechoCore` so it is testable without launching the app. The app
+target contains views and wiring only.
+
+## Components
+
+### Hotkey listener
+
+Runs independently of the pipeline. A failure in transcription must not stop
+the listener. Supports push-to-talk and toggle, `fn`/Globe on Apple keyboards
+and a standard-modifier shortcut elsewhere.
+
+### Session controller
+
+One state machine owns a dictation: `idle → recording → processing → inserting →
+idle`, with `cancelled` and `failed` exits. Every transition is logged with a
+timestamp; the UI renders from this state only. The transcript is written to
+history before insertion is attempted, so a failed insertion never loses text.
+
+### Pipeline
+
+A directed graph of stages. Each stage declares its input and output type, is
+individually switchable, and reports its latency. The settings graph view is a
+rendering of this same structure, not a separate model.
+
+Default Tier 0 graph:
+
+```
+capture → resample (16 kHz mono) → edge trim (VAD) → speech engine → rule formatter
+```
+
+Tier 1 adds `vocabulary retrieval → biasing` around the engine and a `guarded
+replacement` stage after it. Tier 2 adds an optional LLM stage with a fallback
+guard. Denoising is an optional stage, off until an eval shows it helps the
+selected engine.
+
+### Speech engines
+
+One protocol, several implementations. Parakeet v3 through Core ML is the
+default; Whisper is the alternative for languages Parakeet lacks. Engines are
+loaded at launch and kept warm. Model files are downloaded on first run with
+checksum verification and stored outside the app bundle.
+
+### Insertion
+
+A chain of strategies selected by a per-app profile:
+
+1. Accessibility insert on the focused element, where the app supports it.
+2. Pasteboard plus paste keystroke, restoring the previous pasteboard only after the paste is observed to be consumed.
+3. Synthetic Unicode key events for apps where neither works.
+
+After inserting, the result is verified when the target exposes its text. If a
+strategy fails the next one runs; if all fail, the user is told and the text
+stays available through "paste last". Secure input fields and missing
+permissions are detected before attempting.
+
+### Storage
+
+Local SQLite for history and the dictionary; settings in user defaults. Storage
+sits behind a protocol so iCloud sync (Tier 3) is an added implementation, not a
+rewrite.
+
+## Quality targets for Tier 0
+
+Initial targets, to be confirmed against our own measurements on the first
+working build:
+
+| Metric | Target |
+| --- | --- |
+| End of speech to text inserted, 10 s utterance, p50 / p95 | 400 ms / 700 ms |
+| Word error rate on our dictation set | at or below the best open-source app we measure |
+| Insertion success across the app matrix | 99.5%, with zero lost transcripts |
+| Idle CPU | under 1% |
+| Idle memory, default engine loaded | under 400 MB |
+| Empty or silent recording produces text | never |
+
+## Testing strategy
+
+| Layer | What it covers | Where |
+| --- | --- | --- |
+| Unit | Stage logic, formatter rules, state machine transitions, dictionary matching | `packages/ReechoCore/Tests` |
+| Integration | Full pipeline on recorded audio fixtures with a real engine | `packages/ReechoCore/Tests`, tagged |
+| Evals | WER, latency, vocabulary recall and false-flip rate, hallucination on silence, across a versioned audio corpus | `packages/ReechoEvals` |
+| Insertion matrix | Real insertion into a list of target apps on a macOS machine | `testing/insertion-matrix` |
+| Persona evals | A coding agent drives the built app through scripted user journeys (onboarding, first dictation, correction) and grades the outcome against a rubric | `testing/personas` |
+| UI | Snapshot tests for the pill and settings views | `apps/mac` tests |
+
+Rules: coverage on `ReechoCore` has a floor enforced in CI; a change to a
+pipeline stage must include or update an eval result; eval reports are committed
+so regressions are visible in review.
