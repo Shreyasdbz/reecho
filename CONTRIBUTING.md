@@ -17,7 +17,7 @@ on the board when work starts and when it lands.
 - Logic goes in `packages/ReechoCore`; the app target holds views and wiring.
 - Every source file starts with a short header comment stating its purpose. Public types and functions have documentation comments.
 - No force unwraps or force casts outside tests.
-- Format and lint must pass before commit (tooling is added with the first code).
+- Format and lint must pass before commit: `swift format lint --strict --recursive packages apps`.
 
 ## Testing
 
@@ -28,7 +28,7 @@ strategy in [`docs/architecture/overview.md`](docs/architecture/overview.md).
 - A change to a pipeline stage: an integration test and an updated eval report.
 - A change to insertion: a run of the insertion matrix.
 - A user-facing flow: the persona eval for that flow.
-- Coverage on `ReechoCore` may not drop below the floor enforced in CI.
+- Line coverage on `ReechoCore` and `ReechoEvals` may not drop below the 90% floor enforced in CI (`scripts/check-coverage.sh <package-dir> 90`).
 - A bug fix starts with a test that fails for that bug.
 
 ## Commits and pull requests

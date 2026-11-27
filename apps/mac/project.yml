@@ -1,0 +1,35 @@
+# XcodeGen spec. The Xcode project is generated, not committed:
+#   brew install xcodegen && cd apps/mac && xcodegen
+name: Reecho
+options:
+  bundleIdPrefix: app.reecho
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+packages:
+  ReechoCore:
+    path: ../../packages/ReechoCore
+targets:
+  Reecho:
+    type: application
+    platform: macOS
+    sources: [Reecho]
+    dependencies:
+      - package: ReechoCore
+    info:
+      path: Reecho/Info.plist
+      properties:
+        CFBundleDisplayName: Reecho
+        LSUIElement: true
+        LSApplicationCategoryType: public.app-category.productivity
+        NSMicrophoneUsageDescription: Reecho records your voice while you hold the dictation key and transcribes it on this Mac.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.reecho.mac
+        ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_STYLE: Automatic

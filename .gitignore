@@ -10,3 +10,5 @@ xcuserdata/
 models/
 *.mlmodelc
 *.mlpackage
+*.xcodeproj
+apps/mac/Reecho/Info.plist
