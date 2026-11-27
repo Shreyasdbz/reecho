@@ -38,7 +38,7 @@ func run() async throws {
     }
     let corpus = URL(fileURLWithPath: corpusPath, isDirectory: true)
     let references = try String(contentsOf: corpus.appendingPathComponent("references.tsv"), encoding: .utf8)
-    let cases = try references.split(separator: "\n").map { line in
+    let cases = try references.split(whereSeparator: \.isNewline).map { line in
         let fields = line.split(separator: "\t", maxSplits: 1, omittingEmptySubsequences: false)
         let name = String(fields[0])
         return TranscriptionCase(
