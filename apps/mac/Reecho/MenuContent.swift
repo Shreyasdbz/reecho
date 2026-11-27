@@ -6,9 +6,20 @@ import SwiftUI
 
 struct MenuContent: View {
     let state: DictationState
+    let microphoneCheck: MicrophoneCheck
 
     var body: some View {
         Text(statusText)
+        Divider()
+        Button(microphoneCheck.isRecording ? "Stop Microphone Test" : "Test Microphone") {
+            microphoneCheck.toggle()
+        }
+        if microphoneCheck.isRecording {
+            Text("Input level \(Int((microphoneCheck.level * 100).rounded()))%")
+        }
+        if let message = microphoneCheck.message {
+            Text(message)
+        }
         Divider()
         Button("Quit Reecho") { NSApplication.shared.terminate(nil) }
             .keyboardShortcut("q")
