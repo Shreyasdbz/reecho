@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  packages:
+    name: Packages (lint, tests, coverage)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lint
+        run: swift format lint --strict --recursive packages apps
+      - name: ReechoCore tests and coverage floor
+        run: scripts/check-coverage.sh packages/ReechoCore 90
+      - name: ReechoEvals tests and coverage floor
+        run: scripts/check-coverage.sh packages/ReechoEvals 90
+
+  app:
+    name: App build
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate Xcode project
+        run: brew install xcodegen && cd apps/mac && xcodegen
+      - name: Build
+        run: >
+          xcodebuild build
+          -project apps/mac/Reecho.xcodeproj
+          -scheme Reecho
+          -destination 'platform=macOS'
+          CODE_SIGNING_ALLOWED=NO
