@@ -8,11 +8,20 @@ import SwiftUI
 @main
 struct ReechoApp: App {
     @State private var model = AppModel()
-    @State private var microphoneCheck = MicrophoneCheck()
+    @State private var engineHost: EngineHost
+    @State private var microphoneCheck: MicrophoneCheck
+
+    init() {
+        // Load the speech model at launch so the first dictation does not wait for it.
+        let host = EngineHost()
+        host.load()
+        _engineHost = State(initialValue: host)
+        _microphoneCheck = State(initialValue: MicrophoneCheck(engine: host.engine))
+    }
 
     var body: some Scene {
         MenuBarExtra("Reecho", systemImage: symbolName) {
-            MenuContent(model: model, microphoneCheck: microphoneCheck)
+            MenuContent(model: model, engineHost: engineHost, microphoneCheck: microphoneCheck)
         }
     }
 

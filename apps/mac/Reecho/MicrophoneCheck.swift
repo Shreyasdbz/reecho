@@ -1,7 +1,8 @@
 // MicrophoneCheck.swift
 // Wiring for the "Test microphone" menu item: records from the default input,
-// runs the audio preprocessing stages and shows what they found. The logic is
-// in ReechoCore; this file only connects it to the menu.
+// runs the whole dictation pipeline (resample, trim, speech engine, formatter)
+// and shows what was heard and the transcript. The logic is in ReechoCore;
+// this file only connects it to the menu.
 
 import Observation
 import ReechoCore
@@ -14,9 +15,17 @@ final class MicrophoneCheck {
     private(set) var level: Float = 0
     /// Result of the last check, or why it could not run.
     private(set) var message: String?
+    /// Transcript of the last check, when the pipeline ran.
+    private(set) var transcript: String?
+
+    private let engine: any SpeechEngine
 
     private let recorder = MicrophoneRecorder()
     private var meter = LevelMeter()
+
+    init(engine: any SpeechEngine) {
+        self.engine = engine
+    }
 
     func toggle() {
         if isRecording { stop() } else { start() }
@@ -24,6 +33,7 @@ final class MicrophoneCheck {
 
     private func start() {
         message = nil
+        transcript = nil
         Task {
             guard await MicrophoneRecorder.requestPermission() || !MicrophoneRecorder.hasInputDevice else {
                 message = MicrophoneError.permissionDenied.message
@@ -47,10 +57,12 @@ final class MicrophoneCheck {
         guard let recording = recorder.stop() else { return }
         Task {
             do {
-                let processed = try await Pipeline(Pipeline.audioPreprocessing()).run(recording).payload
+                message = "Transcribing…"
+                let processed = try await Pipeline(Pipeline.dictation(engine: engine)).run(recording).payload
                 message = RecordingSummary(recording: recording, processed: processed).description
+                transcript = SpeechEngineStatus.transcriptDescription(processed.text)
             } catch {
-                message = "Audio processing failed: \(error)"
+                message = "Transcription failed: \(SpeechEngineStatus.failure(error).description)"
             }
         }
     }

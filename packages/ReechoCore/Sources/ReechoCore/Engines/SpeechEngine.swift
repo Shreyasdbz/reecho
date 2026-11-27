@@ -1,0 +1,66 @@
+// SpeechEngine.swift
+// The interface every speech-to-text engine implements, and the pipeline
+// stage that calls it. The pipeline depends on this protocol only; concrete
+// engines (Parakeet, later Whisper) live in their own packages.
+
+/// A speech-to-text model.
+public protocol SpeechEngine: Sendable {
+    /// Stable identifier, for example `parakeet-tdt-v3`. Shown in settings and reports.
+    var id: String { get }
+    /// Sample rate the engine expects, in hertz.
+    var sampleRate: Double { get }
+    /// Makes the engine ready to transcribe: fetches and loads its model if that has not happened yet.
+    /// Calling it again once loaded returns immediately. The app calls it at launch so the engine is warm.
+    func prepare() async throws
+    /// Transcribes mono samples at `sampleRate`. Prepares the engine first when needed.
+    /// Must return an empty string for empty input.
+    func transcribe(_ samples: [Float]) async throws -> String
+}
+
+/// Errors raised by `SpeechEngineStage`.
+public enum SpeechEngineError: Error, Equatable {
+    /// The payload was not resampled to the rate the engine expects.
+    case sampleRateMismatch(expected: Double, actual: Double)
+}
+
+/// Pipeline stage that turns the payload's audio into text.
+///
+/// A payload without audio, which is what edge trimming leaves of a silent recording, yields empty
+/// text without calling the engine, so a silent recording can never produce words.
+public struct SpeechEngineStage: Stage {
+    public static let stageID = "speech-engine"
+    public let id = SpeechEngineStage.stageID
+    public let engine: any SpeechEngine
+
+    public init(engine: any SpeechEngine) {
+        self.engine = engine
+    }
+
+    public func process(_ payload: PipelinePayload) async throws -> PipelinePayload {
+        var payload = payload
+        guard payload.containsAudio else {
+            payload.text = ""
+            return payload
+        }
+        guard payload.sampleRate == engine.sampleRate else {
+            throw SpeechEngineError.sampleRateMismatch(expected: engine.sampleRate, actual: payload.sampleRate)
+        }
+        payload.text = try await engine.transcribe(payload.samples)
+        return payload
+    }
+}
+
+extension Pipeline {
+    /// The default Tier 0 graph for a finished recording:
+    /// resample → edge trim → speech engine → rule formatter.
+    public static func dictation(
+        engine: any SpeechEngine, trimmer: EdgeTrimmer = EdgeTrimmer(), formatter: RuleFormatter = RuleFormatter()
+    ) -> [StageSlot] {
+        [
+            StageSlot(ResampleStage(targetRate: engine.sampleRate)),
+            StageSlot(EdgeTrimStage(trimmer: trimmer)),
+            StageSlot(SpeechEngineStage(engine: engine)),
+            StageSlot(RuleFormatterStage(formatter: formatter)),
+        ]
+    }
+}
