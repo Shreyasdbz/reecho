@@ -7,12 +7,17 @@ import SwiftUI
 
 @main
 struct ReechoApp: App {
-    @State private var session = DictationSession()
+    @State private var model = AppModel()
 
     var body: some Scene {
-        MenuBarExtra("Reecho", systemImage: MenuBarIcon.symbolName(for: session.state)) {
-            MenuContent(state: session.state)
+        MenuBarExtra("Reecho", systemImage: symbolName) {
+            MenuContent(model: model)
         }
+    }
+
+    private var symbolName: String {
+        model.hotkeyPermission == .missing
+            ? "exclamationmark.triangle" : MenuBarIcon.symbolName(for: model.controller.state)
     }
 }
 
