@@ -15,6 +15,8 @@ public enum ParakeetModel {
     public static let revision = "7dd20fe6b1797d35f5e3307e8b1732d9a178edfe"
     /// Host every download request is sent to. It redirects large files to Hugging Face's CDN.
     public static let host = "huggingface.co"
+    /// Domains the host may redirect a download to (its CDN, ADR 0004). Anything else is refused.
+    public static let redirectDomains = ["huggingface.co", "hf.co"]
 
     /// The manifest handed to `ModelStore`.
     public static let manifest = ModelManifest(

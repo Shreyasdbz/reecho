@@ -12,9 +12,12 @@ public protocol ModelTransport: Sendable {
     /// Appends the content of `url`, starting at byte `offset`, to the file at `destination`.
     ///
     /// When the server cannot resume, the implementation starts `destination` over from the first byte.
+    /// - Parameter limit: The size `destination` must not exceed; the implementation stops with an error
+    ///   rather than write more.
     /// - Parameter onBytes: Called with the size of `destination` as it grows.
     func fetch(
-        _ url: URL, resumingAt offset: Int64, into destination: URL, onBytes: @escaping @Sendable (Int64) -> Void
+        _ url: URL, resumingAt offset: Int64, into destination: URL, limit: Int64,
+        onBytes: @escaping @Sendable (Int64) -> Void
     ) async throws
 }
 
@@ -164,7 +167,8 @@ public struct ModelStore: Sendable {
                     received = 0
                 }
                 if received < file.byteCount {
-                    try await transport.fetch(file.url, resumingAt: received, into: partial, onBytes: onBytes)
+                    try await transport.fetch(
+                        file.url, resumingAt: received, into: partial, limit: file.byteCount, onBytes: onBytes)
                 }
                 received = Self.size(of: partial) ?? 0
                 guard received == file.byteCount else {

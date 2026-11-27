@@ -11,32 +11,48 @@
         case unexpectedStatus(Int)
         /// The server resumed at a different byte than was asked for.
         case unexpectedRange(String)
+        /// The server redirected to a host that is not on the allowed list, or away from HTTPS.
+        case redirectNotAllowed(String)
+        /// The server sent more than the file is allowed to hold.
+        case tooLarge(limit: Int64)
 
         public var errorDescription: String? {
             switch self {
             case .unexpectedStatus(let code): "server answered with HTTP status \(code)"
             case .unexpectedRange(let range): "server resumed at an unexpected position (\(range))"
+            case .redirectNotAllowed(let host): "server redirected to a host that is not allowed (\(host))"
+            case .tooLarge(let limit): "server sent more than the expected \(limit) bytes"
             }
         }
     }
 
     /// `ModelTransport` over URLSession.
     public struct URLSessionModelTransport: ModelTransport {
+        private let redirectDomains: [String]
         private let makeConfiguration: @Sendable () -> URLSessionConfiguration
 
-        /// - Parameter configuration: Builds the session configuration for each download. The default keeps
-        ///   no cookies, cache or credentials.
-        public init(configuration: @escaping @Sendable () -> URLSessionConfiguration = { .ephemeral }) {
+        /// - Parameters:
+        ///   - redirectDomains: Domains a download may be redirected to, subdomains included. A redirect is
+        ///     followed only over HTTPS and only to the host first asked or to one of these.
+        ///   - configuration: Builds the session configuration for each download. The default keeps no
+        ///     cookies, cache or credentials.
+        public init(
+            redirectDomains: [String] = [],
+            configuration: @escaping @Sendable () -> URLSessionConfiguration = { .ephemeral }
+        ) {
+            self.redirectDomains = redirectDomains
             makeConfiguration = configuration
         }
 
         public func fetch(
-            _ url: URL, resumingAt offset: Int64, into destination: URL,
+            _ url: URL, resumingAt offset: Int64, into destination: URL, limit: Int64,
             onBytes: @escaping @Sendable (Int64) -> Void
         ) async throws {
             var request = URLRequest(url: url)
             if offset > 0 { request.setValue("bytes=\(offset)-", forHTTPHeaderField: "Range") }
-            let writer = DownloadWriter(destination: destination, offset: offset, onBytes: onBytes)
+            let hosts = [url.host].compactMap { $0 } + redirectDomains
+            let writer = DownloadWriter(
+                destination: destination, offset: offset, limit: limit, redirectDomains: hosts, onBytes: onBytes)
             let session = URLSession(configuration: makeConfiguration(), delegate: writer, delegateQueue: nil)
             defer { session.finishTasksAndInvalidate() }
             let task = session.dataTask(with: request)
@@ -57,21 +73,47 @@
         var continuation: CheckedContinuation<Void, any Error>?
         private let destination: URL
         private let offset: Int64
+        private let limit: Int64
+        private let redirectDomains: [String]
         private let onBytes: @Sendable (Int64) -> Void
         private var handle: FileHandle?
         private var written: Int64 = 0
         private var failure: (any Error)?
 
-        init(destination: URL, offset: Int64, onBytes: @escaping @Sendable (Int64) -> Void) {
+        init(
+            destination: URL, offset: Int64, limit: Int64, redirectDomains: [String],
+            onBytes: @escaping @Sendable (Int64) -> Void
+        ) {
             self.destination = destination
             self.offset = offset
+            self.limit = limit
+            self.redirectDomains = redirectDomains
             self.onBytes = onBytes
+        }
+
+        func urlSession(
+            _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+            newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void
+        ) {
+            let host = request.url?.host?.lowercased() ?? ""
+            let allowed = redirectDomains.contains { host == $0.lowercased() || host.hasSuffix(".\($0.lowercased())") }
+            guard request.url?.scheme == "https", allowed else {
+                failure = ModelTransportError.redirectNotAllowed(host)
+                completionHandler(nil)
+                task.cancel()
+                return
+            }
+            completionHandler(request)
         }
 
         func urlSession(
             _ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
             completionHandler: @escaping @Sendable (URLSession.ResponseDisposition) -> Void
         ) {
+            guard failure == nil else {
+                completionHandler(.cancel)
+                return
+            }
             do {
                 try open(for: response)
                 completionHandler(.allow)
@@ -83,6 +125,11 @@
 
         func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
             guard failure == nil, let handle else { return }
+            guard written + Int64(data.count) <= limit else {
+                failure = ModelTransportError.tooLarge(limit: limit)
+                dataTask.cancel()
+                return
+            }
             do {
                 try handle.write(contentsOf: data)
                 written += Int64(data.count)

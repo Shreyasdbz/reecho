@@ -46,7 +46,9 @@ public actor ParakeetEngine: SpeechEngine {
     ///   - manifest: The files to install and load.
     ///   - onProgress: Called while the model is verified or downloaded.
     public init(
-        store: ModelStore = ModelStore(directory: ModelStore.defaultDirectory, transport: URLSessionModelTransport()),
+        store: ModelStore = ModelStore(
+            directory: ModelStore.defaultDirectory,
+            transport: URLSessionModelTransport(redirectDomains: ParakeetModel.redirectDomains)),
         manifest: ModelManifest = ParakeetModel.manifest,
         onProgress: @escaping @Sendable (ModelInstallProgress) -> Void = { _ in }
     ) {

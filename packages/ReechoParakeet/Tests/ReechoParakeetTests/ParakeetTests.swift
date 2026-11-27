@@ -14,7 +14,8 @@ import Testing
 private struct NoNetwork: ModelTransport {
     struct Refused: Error {}
     func fetch(
-        _ url: URL, resumingAt offset: Int64, into destination: URL, onBytes: @escaping @Sendable (Int64) -> Void
+        _ url: URL, resumingAt offset: Int64, into destination: URL, limit: Int64,
+        onBytes: @escaping @Sendable (Int64) -> Void
     ) async throws {
         throw Refused()
     }

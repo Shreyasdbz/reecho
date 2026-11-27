@@ -61,6 +61,9 @@ Options considered for running the model:
   - Hugging Face's CDN hosts under `hf.co` that it redirects large files to
     (observed from this project's machine: `us.aws.cdn.hf.co`; the host
     depends on region).
+  The transport enforces this: a redirect is followed only over HTTPS and only
+  to `huggingface.co`, `hf.co` or their subdomains, and a response larger than
+  the pinned file size is cut off.
   No audio, text, identifiers or telemetry are sent. The session is ephemeral
   (no cookies, no cache).
 - **Warm engine.** The app calls `prepare()` at launch. `ParakeetEngine` loads

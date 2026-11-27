@@ -20,14 +20,17 @@
             case wrongRange(Data)
             /// Sends part of the body, then drops the connection.
             case dropAfter(Data, Int)
+            case redirect(URL)
         }
 
         private static let lock = NSLock()
         nonisolated(unsafe) private static var routes: [String: Behaviour] = [:]
 
-        static func route(_ path: String, _ behaviour: Behaviour) -> URL {
+        static func route(
+            _ path: String, _ behaviour: Behaviour, scheme: String = "https", host: String = "stub.test"
+        ) -> URL {
             lock.withLock { routes[path] = behaviour }
-            return URL(fileURLWithPath: path).withScheme("https", host: "stub.test")
+            return URL(fileURLWithPath: path).withScheme(scheme, host: host)
         }
 
         static var configuration: @Sendable () -> URLSessionConfiguration {
@@ -38,7 +41,7 @@
             }
         }
 
-        override class func canInit(with request: URLRequest) -> Bool { request.url?.host == "stub.test" }
+        override class func canInit(with request: URLRequest) -> Bool { request.url?.host?.hasSuffix(".test") == true }
         override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
         override func stopLoading() {}
 
@@ -60,6 +63,13 @@
                 respond(code, body: Data("error page".utf8))
             case .wrongRange(let data):
                 respond(206, headers: ["Content-Range": "bytes 0-\(data.count - 1)/\(data.count)"], body: data)
+            case .redirect(let target):
+                guard
+                    let response = HTTPURLResponse(
+                        url: url, statusCode: 302, httpVersion: "HTTP/1.1",
+                        headerFields: ["Location": target.absoluteString])
+                else { return }
+                client?.urlProtocol(self, wasRedirectedTo: URLRequest(url: target), redirectResponse: response)
             case .dropAfter(let data, let count):
                 respond(200, body: data.prefix(count), failure: URLError(.networkConnectionLost))
             }
@@ -111,7 +121,7 @@
             defer { cleanUp() }
             let url = StubServer.route("/whole.bin", .ranged(content))
             let log = ByteLog()
-            try await transport.fetch(url, resumingAt: 0, into: destination) { log.add($0) }
+            try await transport.fetch(url, resumingAt: 0, into: destination, limit: .max) { log.add($0) }
             #expect(try Data(contentsOf: destination) == content)
             #expect(log.last == Int64(content.count))
         }
@@ -121,7 +131,7 @@
             let url = StubServer.route("/resume.bin", .ranged(content))
             try content.prefix(4_000).write(to: destination)
             let log = ByteLog()
-            try await transport.fetch(url, resumingAt: 4_000, into: destination) { log.add($0) }
+            try await transport.fetch(url, resumingAt: 4_000, into: destination, limit: .max) { log.add($0) }
             #expect(try Data(contentsOf: destination) == content)
             #expect(log.last == Int64(content.count))
         }
@@ -130,7 +140,7 @@
             defer { cleanUp() }
             let url = StubServer.route("/no-range.bin", .whole(content))
             try Data(repeating: 0xEE, count: 4_000).write(to: destination)
-            try await transport.fetch(url, resumingAt: 4_000, into: destination) { _ in }
+            try await transport.fetch(url, resumingAt: 4_000, into: destination, limit: .max) { _ in }
             #expect(try Data(contentsOf: destination) == content)
         }
 
@@ -138,7 +148,7 @@
             defer { cleanUp() }
             let url = StubServer.route("/missing.bin", .status(404))
             await #expect(throws: ModelTransportError.unexpectedStatus(404)) {
-                try await transport.fetch(url, resumingAt: 0, into: destination) { _ in }
+                try await transport.fetch(url, resumingAt: 0, into: destination, limit: .max) { _ in }
             }
             #expect(!FileManager.default.fileExists(atPath: destination.path))
             #expect(ModelTransportError.unexpectedStatus(404).localizedDescription.contains("404"))
@@ -150,7 +160,7 @@
             let partial = content.prefix(4_000)
             try partial.write(to: destination)
             let error = await #expect(throws: ModelTransportError.self) {
-                try await transport.fetch(url, resumingAt: 4_000, into: destination) { _ in }
+                try await transport.fetch(url, resumingAt: 4_000, into: destination, limit: .max) { _ in }
             }
             #expect(error?.localizedDescription.contains("unexpected position") == true)
             #expect(try Data(contentsOf: destination) == partial)
@@ -160,18 +170,54 @@
             defer { cleanUp() }
             let url = StubServer.route("/drop.bin", .dropAfter(content, 2_500))
             await #expect(throws: URLError.self) {
-                try await transport.fetch(url, resumingAt: 0, into: destination) { _ in }
+                try await transport.fetch(url, resumingAt: 0, into: destination, limit: .max) { _ in }
             }
             let received = (try? Data(contentsOf: destination)) ?? Data()
             #expect(received == content.prefix(received.count))
             #expect(received.count <= 2_500)
         }
 
+        @Test func stopsWhenTheServerSendsMoreThanTheLimit() async throws {
+            defer { cleanUp() }
+            let url = StubServer.route("/large.bin", .ranged(content))
+            let error = await #expect(throws: ModelTransportError.self) {
+                try await transport.fetch(url, resumingAt: 0, into: destination, limit: 100) { _ in }
+            }
+            #expect(error == .tooLarge(limit: 100))
+            #expect(((try? Data(contentsOf: destination)) ?? Data()).count <= 100)
+        }
+
+        @Test func followsARedirectToAnAllowedDomain() async throws {
+            defer { cleanUp() }
+            let target = StubServer.route("/cdn.bin", .ranged(content), host: "eu.cdn.test")
+            let url = StubServer.route("/moved.bin", .redirect(target))
+            let allowing = URLSessionModelTransport(
+                redirectDomains: ["cdn.test"], configuration: StubServer.configuration)
+            try await allowing.fetch(url, resumingAt: 0, into: destination, limit: .max) { _ in }
+            #expect(try Data(contentsOf: destination) == content)
+        }
+
+        @Test func refusesARedirectToAnotherHostOrAwayFromHTTPS() async throws {
+            defer { cleanUp() }
+            let elsewhere = StubServer.route("/elsewhere.bin", .ranged(content), host: "notcdn.test")
+            let plain = StubServer.route("/plain.bin", .ranged(content), scheme: "http")
+            let allowing = URLSessionModelTransport(
+                redirectDomains: ["cdn.test"], configuration: StubServer.configuration)
+            for (path, target) in [("/to-elsewhere.bin", elsewhere), ("/to-plain.bin", plain)] {
+                let url = StubServer.route(path, .redirect(target))
+                let error = await #expect(throws: ModelTransportError.self) {
+                    try await allowing.fetch(url, resumingAt: 0, into: destination, limit: .max) { _ in }
+                }
+                #expect(error == .redirectNotAllowed(target.host ?? ""))
+                #expect(!FileManager.default.fileExists(atPath: destination.path))
+            }
+        }
+
         @Test func unwritableDestinationThrows() async throws {
             let url = StubServer.route("/unwritable.bin", .ranged(content))
             let nowhere = URL(fileURLWithPath: "/nonexistent-reecho-dir/file.bin")
             await #expect(throws: (any Error).self) {
-                try await transport.fetch(url, resumingAt: 0, into: nowhere) { _ in }
+                try await transport.fetch(url, resumingAt: 0, into: nowhere, limit: .max) { _ in }
             }
         }
 
