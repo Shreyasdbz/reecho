@@ -1,4 +1,5 @@
 // Draws a single speech envelope behind the homepage story.
+import { demoPhrases, shortcutListeningMs, type DemoPhrase } from "./demo-phrases";
 import peaks from "./voice-envelope.json";
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
@@ -11,21 +12,25 @@ function speechLevel(elapsedMs: number) {
   return index < peaks.length ? Math.max(...peaks[index]) / 100 : 0;
 }
 
-// Favor the authored position, moving the cue into exposed ink when copy or an app covers it.
-function exposedPeak(preferred: number, bounds: DOMRect, covers: DOMRect[]) {
-  let best = preferred;
+// Start at the pictured pill and find the closest cluster with visible ink.
+function exposedPeak(anchor: DOMRect, bounds: DOMRect, covers: DOMRect[]) {
+  const anchorX = anchor.left + anchor.width / 2;
+  const anchorY = anchor.top + anchor.height / 2;
+  let best = 0;
   let bestScore = -Infinity;
   for (let i = 0; i < peaks.length; i++) {
     const u = i / (peaks.length - 1);
     const x = bounds.left + u * bounds.width;
     const y = bounds.top + bounds.height * (0.5 + 0.39 * (0.30 * Math.sin(tau * u) + 0.22 * (u - 0.5)));
-    let clearance = Math.min(x, bounds.right - x, 48);
+    let clearance = Math.min(x, bounds.right - x, 24);
     for (const rect of covers) {
       if (y >= rect.top && y <= rect.bottom) {
         clearance = Math.min(clearance, Math.max(rect.left - x, x - rect.right));
       }
     }
-    const score = clearance * 3 - Math.abs(i - preferred) * 0.12 + Math.max(...peaks[i]) * 0.08;
+    const distance = Math.hypot(x - anchorX, y - anchorY);
+    const occlusion = clearance < 0 ? bounds.width + bounds.height : 0;
+    const score = -distance - occlusion + 2 * clearance + Math.max(...peaks[i]) * 0.15;
     if (score > bestScore) {
       bestScore = score;
       best = i;
@@ -40,11 +45,16 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
   const ctx = context;
   const story = canvas.closest("main");
   if (!story) return;
-  const cues = Array.from(story.querySelectorAll<HTMLElement>("[data-wave-position]")).map(element => ({
-    element, preferred: Number(element.dataset.wavePosition) * (peaks.length - 1),
-    covers: element.closest("section.app-scene, .demo-scene")?.querySelectorAll(".desktop, .specimen, .scene-copy"),
-    peak: null as number | null, started: null as number | null,
-  }));
+  const cues = Array.from(story.querySelectorAll<HTMLElement>("[data-wave-phrase]")).map(element => {
+    const scene = element.closest(".app-scene, .demo-scene");
+    const phrase = element.dataset.wavePhrase as DemoPhrase | "shortcut";
+    return {
+      element, phrase: phrase === "shortcut" ? null : demoPhrases[phrase],
+      anchor: scene?.querySelector(".native-pill, .recording") ?? element,
+      covers: scene?.querySelectorAll(".desktop, .specimen, .scene-copy"),
+      peak: null as number | null, started: null as number | null,
+    };
+  });
   const theme = matchMedia("(prefers-color-scheme: dark)");
   let scrollRange = 1;
   let visible = false;
@@ -103,7 +113,8 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
     const amplitude = height * 0.39;
     // Let the app screens take the foreground as the headline leaves the viewport.
     const intro = clamp(scrollY / Math.max(1, window.innerHeight), 0, 1);
-    const restingAlpha = 1 - 0.55 * intro * intro * (3 - 2 * intro);
+    const hero = 1 - intro * intro * (3 - 2 * intro);
+    const restingAlpha = lerp(0.45, 1, hero);
     const elapsed = clamp(now - previousFrame, 0, 40) / 1000;
     previousFrame = now;
     const step = width / peaks.length;
@@ -111,26 +122,38 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
     let nextPeak = -1;
     let nearest = Math.max(5, step);
     let settling = false;
-    const hoverRadius = clamp(42 / step, 3, 12);
+    const hoverRadius = clamp((42 + 68 * hero) / step, 3, 64);
+    // A crest crosses the hero as it leaves. Its ends meet the resting print at both scroll stops.
+    const heroRipple = Math.min(20, height * 0.07) * Math.sin(Math.PI * intro) ** 2;
     const voiceRadius = clamp(64 / step, 8, 30);
     const accents = [];
     for (const cue of cues) {
       if (cue.started === null) continue;
       if (cue.peak === null) {
         const covers = Array.from(cue.covers ?? [], element => element.getBoundingClientRect());
-        cue.peak = exposedPeak(cue.preferred, canvas.getBoundingClientRect(), covers);
+        cue.peak = exposedPeak(cue.anchor.getBoundingClientRect(), canvas.getBoundingClientRect(), covers);
       }
-      accents.push({ peak: cue.peak, radius: voiceRadius, gain: 1.8, syllable: speechLevel(now - cue.started) });
+      const age = Math.max(0, now - cue.started);
+      let syllable: number;
+      if (cue.phrase) {
+        const { levels, listeningMs } = cue.phrase;
+        const position = Math.min(1, age / listeningMs) * (levels.length - 1);
+        const bin = Math.floor(position);
+        syllable = lerp(levels[bin], levels[Math.min(bin + 1, levels.length - 1)], position - bin) / 100;
+      } else {
+        syllable = speechLevel(age * 2000 / shortcutListeningMs);
+      }
+      accents.push({ peak: cue.peak, syllable });
     }
-    if (hoveredPeak >= 0) accents.push({ peak: hoveredPeak, radius: hoverRadius, gain: 1, syllable: speechLevel(now - hoverStarted) });
-    const attack = 1 - Math.exp(-elapsed / 0.055);
-    const release = 1 - Math.exp(-elapsed / 0.11);
+    const attack = 1 - Math.exp(-elapsed / 0.032);
+    const release = 1 - Math.exp(-elapsed / 0.065);
 
     for (let i = 0; i < peaks.length; i++) {
       const u = i / (peaks.length - 1);
       const x = u * width;
       const roll = tau * u;
-      const y = center + amplitude * (0.30 * Math.sin(roll) + 0.22 * (u - 0.5));
+      const y = center + amplitude * (0.30 * Math.sin(roll) + 0.22 * (u - 0.5))
+        + heroRipple * Math.sin(roll * 2 - intro * tau * 1.25);
       const swell = 0.95 + 0.12 * Math.cos(roll);
       const contour = 1 + 0.045 * Math.sin(roll * 1.5 + progress * tau * 2.5);
       let high = Math.max(0.9, amplitude * swell * contour * peaks[i][1] / 100);
@@ -146,8 +169,16 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
 
       let target = 0;
       for (const accent of accents) {
-        const proximity = Math.max(0, 1 - Math.abs(i - accent.peak) / accent.radius);
-        target = Math.max(target, accent.gain * accent.syllable * proximity * proximity * (3 - 2 * proximity));
+        const proximity = Math.max(0, 1 - Math.abs(i - accent.peak) / voiceRadius);
+        target = Math.max(target, 1.8 * accent.syllable * proximity * proximity * (3 - 2 * proximity));
+      }
+      if (hoveredPeak >= 0) {
+        const distance = Math.abs(i - hoveredPeak) / hoverRadius;
+        if (distance < 1) {
+          const weight = 1 - distance * distance * (3 - 2 * distance);
+          const age = now - hoverStarted - distance * 190 * hero;
+          if (age >= 0) target = Math.max(target, speechLevel(age) * weight * (1 + 2.4 * hero));
+        }
       }
       const prior = tipLevels[i];
       const level = lerp(prior, target, target > prior ? attack : release);
@@ -204,13 +235,16 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
   viewport.observe(canvas);
   function syncCue() {
     for (const cue of cues) {
-      if (cue.started === null) cue.peak = null;
-      cue.started = cue.element.dataset.listening === "true" ? cue.started ?? performance.now() : null;
+      const started = cue.element.dataset.listening === "true"
+        ? Number(cue.element.dataset.waveStart) || cue.started || performance.now()
+        : null;
+      if (started !== cue.started) cue.peak = null;
+      cue.started = started;
     }
     schedule();
   }
   const gesture = new MutationObserver(syncCue);
-  for (const cue of cues) gesture.observe(cue.element, { attributes: true, attributeFilter: ["data-listening"] });
+  for (const cue of cues) gesture.observe(cue.element, { attributes: true, attributeFilter: ["data-listening", "data-wave-start"] });
   syncCue();
   function onScroll() {
     for (const cue of cues) cue.peak = null;

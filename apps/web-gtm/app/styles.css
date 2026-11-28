@@ -369,6 +369,7 @@ kbd {
 :is(.menu-glyph,.native-pill) img { grid-area: 1 / 1; object-fit: contain; }
 .native-pill img { max-height: 100%; height: auto; max-width: 45%; }
 :where(.scene-stage) :is(.menu-glyph,.native-pill) img { opacity: 0; }
+.scene-stage[data-phase="ready"] .menu-glyph .inserted,
 .scene-stage[data-phase="listening"] .listening,
 .scene-stage[data-phase="processing"] .processing,
 .scene-stage[data-phase="inserted"] .inserted { opacity: 1; }

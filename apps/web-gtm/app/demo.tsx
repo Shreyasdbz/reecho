@@ -3,6 +3,8 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { shortcutListeningMs } from "./demo-phrases";
+
 const sample = "Can we move tomorrow’s call to ten?";
 
 export function DictationDemo() {
@@ -46,7 +48,7 @@ export function DictationDemo() {
     if (phase !== "preview") return;
     const release = window.setTimeout(() => {
       setPhase(current => current === "preview" ? "inserted" : current);
-    }, 1400);
+    }, shortcutListeningMs);
     return () => window.clearTimeout(release);
   }, [phase]);
 
@@ -84,7 +86,7 @@ export function DictationDemo() {
         </div>
         <button
           className="shortcut"
-          data-wave-position={0.29}
+          data-wave-phrase="shortcut"
           data-listening={listening}
           type="button"
           aria-describedby="demo-note"

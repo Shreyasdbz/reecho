@@ -24,10 +24,21 @@ test("hover pulses nearby peaks and settles back to the original waveform", asyn
     sample.getContext("2d")!.drawImage(el, 0, 0);
     return sample.toDataURL();
   });
+  // Sample neighboring peaks outside the smaller hover radius used in the demos.
+  const neighbors = () => canvas.evaluate((el: HTMLCanvasElement) => {
+    const ratio = el.width / el.clientWidth;
+    const ctx = el.getContext("2d")!;
+    const strip = ctx.getImageData(Math.floor(el.width / 2 + 52 * ratio), 0, Math.ceil(16 * ratio), el.height);
+    let ink = 0;
+    for (let i = 3; i < strip.data.length; i += 4) ink += strip.data[i];
+    return ink;
+  });
+  const restingNeighbors = await neighbors();
   const resting = await pixels();
   const outsideHover = await distant();
   await page.mouse.move(point.x, point.y);
   await expect.poll(pixels).not.toBe(resting);
+  await expect.poll(neighbors).not.toBe(restingNeighbors);
   const firstBeat = await pixels();
   await expect.poll(pixels).not.toBe(firstBeat);
   expect(await distant()).toBe(outsideHover);
@@ -62,6 +73,12 @@ for (const width of [390, 1440]) {
       return { x: el.getBoundingClientRect().x, offsetY: new DOMMatrix(getComputedStyle(el).transform).m42, width, bands };
     });
     const start = await measure();
+    await page.evaluate(() => window.scrollTo({ top: window.innerHeight * 0.45, behavior: "instant" }));
+    await expect.poll(async () => {
+      const middle = await measure();
+      const crests = middle.bands.map((band, i) => band.center - start.bands[i].center);
+      return Math.max(...crests) - Math.min(...crests);
+    }).toBeGreaterThan(12);
     for (const name of ["code", "document"]) {
       const scene = page.locator(`.app-${name}`);
       await scene.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
