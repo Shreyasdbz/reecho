@@ -213,12 +213,14 @@ cd apps/mac && swift scripts/make-icon.swift
 
 ## Website
 
-The homepage uses the app's waveform as its only large graphic. The
-waveform moves with the page on browsers that support scroll-linked
-animation and stays still when Reduce Motion is enabled. Light and dark
-colors follow the visitor’s system setting. One sans-serif scale is used
-for headings, navigation and body copy. The transcript has a separate
-serif to distinguish what is being written.
+One fluted ribbon carries the visitor through the introduction, demo, shortcut
+guide and privacy section. Its width follows the amplitude of a locally
+synthesized reading of the demo sentence. Native scroll moves and turns a
+single mesh between space reserved in each section. Holding the demo shortcut
+animates it. The renderer rests between interactions. System appearance sets
+the page colors. Reduce Motion shows a still render and a compact reading layout.
+The headline and sample use serif type, with system sans-serif for controls
+and supporting text.
 
 The visitor can hold a key to see the caret become a waveform and
 release it to insert a fixed example. The demo requests no microphone

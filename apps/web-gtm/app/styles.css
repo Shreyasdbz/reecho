@@ -82,46 +82,39 @@ h1, h2, p { margin: 0; }
   text-decoration: none;
 }
 
-.hero {
+/* One transparent viewport follows four positions in the document. */
+.score { position: relative; isolation: isolate; overflow: clip; }
+.sculpture { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: -1; }
+.wave-seat { min-width: 0; min-height: 18rem; pointer-events: none; }
+.score:not(:has(.sculpture[data-ready])) .hero .wave-seat {
+  background: center / contain no-repeat url("/wave-print.webp");
+}
+.hero, .demo-scene, .workflow, .privacy-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
   position: relative;
-  isolation: isolate;
-  overflow: clip;
-  padding-block: clamp(3rem, 7vw, 6rem) clamp(10rem, 22vw, 19rem);
+  gap: clamp(1rem, 4vw, 5rem);
 }
-
-.hero-copy { position: relative; z-index: 1; }
-
-h1 {
-  font-size: clamp(3.8rem, 9vw, 8rem);
-  font-weight: 650;
-  line-height: .92;
-  letter-spacing: -.052em;
+.hero { width: min(100% - 3rem, 74rem); margin: auto; min-height: max(36rem, calc(100svh - 5rem)); }
+.hero .wave-seat { margin-inline: -9% -7%; height: 56vh; }
+.hero h1 {
+  font: 500 clamp(4rem, 7.9vw, 7.8rem)/.91 Georgia, serif;
+  letter-spacing: -.059em;
 }
-
-.hero-wave {
-  position: absolute;
-  inset: auto -1% 0;
-  width: 102%;
-  height: clamp(9rem, 22vw, 20rem);
-  stroke: var(--signal);
-  stroke-width: 1.7;
-  pointer-events: none;
+.hero-copy { padding-bottom: 2rem; }
+.demo-scene, .workflow, .privacy-summary { min-height: 90svh; }
+.demo-scene { grid-template-columns: .85fr 1.15fr; }
+.demo-scene .wave-seat { margin-left: -18%; }
+.workflow .wave-seat { margin-right: -12%; }
+.score .details { padding: 0; }
+.score .workflow, .score .privacy-summary {
+  align-items: center;
+  border-block-start: 1px solid var(--rule);
 }
-
-.hero-wave line:nth-child(4n + 1) { stroke: var(--wave); }
-.hero-wave line:nth-child(4n + 3) { opacity: .7; }
-
-@supports (animation-timeline: scroll()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .hero-wave {
-      animation: signal-scroll linear both;
-      animation-timeline: scroll(root block);
-      animation-range: 0px 700px;
-    }
-    @keyframes signal-scroll { to { transform: translateY(120px) scaleX(1.09); } }
-  }
-}
-
+.shortcut-copy { padding-block: 2rem; }
+.shortcut-copy .keys-preview { margin-top: 2rem; }
+.score .transcript { font-size: clamp(2.6rem, 4.5vw, 4.6rem); }
 .lead {
   max-width: 41ch;
   margin-top: 1.25rem;
@@ -329,7 +322,31 @@ kbd {
   .wrap { width: calc(100% - 2rem); }
   .masthead { min-height: 4rem; }
   .masthead nav { column-gap: .9rem; font-size: .9rem; }
-  .hero { padding-block: 2.5rem 9rem; }
+   .hero, .demo-scene, .workflow, .privacy-summary { grid-template-columns: 1fr; min-height: auto; gap: 0; }
+  .hero { width: calc(100% - 2rem); padding-top: 2.5rem; }
+  .hero-copy { padding: 0; }
+  .hero .wave-seat, .wave-seat { height: clamp(13rem, 73vw, 27rem); min-height: 0; margin: 0; }
+  .demo-scene .wave-seat { order: 1; }
+  .workflow .wave-seat, .demo-scene .wave-seat { margin: 0; }
+  .score .workflow, .score .privacy-summary { display: flex; flex-direction: column; align-items: stretch; padding-block: 2rem; }
+  .score .privacy-summary .wave-seat { order: 1; }
+  .score .workflow .wave-seat { height: 12rem; }
+  .score .privacy-summary .wave-seat { height: 12rem; }
+  .score .specimen { order: 0; }
   .workflow, .privacy-summary { grid-template-columns: 1fr; }
   .specimen-controls { flex-wrap: wrap; }
+}
+
+@media (forced-colors: active) {
+  .sculpture { visibility: hidden; }
+}
+
+/* Keep a single printed edition of the sculpture for motion-sensitive readers. */
+@media (prefers-reduced-motion: reduce) {
+  .score .wave-seat { background-image: none; }
+  .score .hero .wave-seat { background: center / contain no-repeat url("/wave-print.webp"); }
+  .score .demo-scene, .score .workflow, .score .privacy-summary { min-height: auto; padding-block: 3rem; }
+  .score .demo-scene, .score .workflow, .score .privacy-summary { display: block; }
+  .score :is(.demo-scene,.workflow,.privacy-summary) .wave-seat { display: none; }
+  .demo-scene .specimen, .shortcut-copy, .privacy-summary > div:last-child { max-width: 48rem; margin: auto; }
 }
