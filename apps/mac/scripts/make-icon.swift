@@ -183,19 +183,16 @@ let glyphs: [(name: String, draw: (CGContext, CGRect) -> Void)] = [
             for (index, rect) in all.enumerated() where index == 0 || index == 4 { context.addPath(capsule(rect)) }
             let body = CGRect(x: box.midX - 2.9, y: box.midY - 3.4, width: 5.8, height: 4.4)
             context.addPath(CGPath(roundedRect: body, cornerWidth: 1.1, cornerHeight: 1.1, transform: nil))
-            context.fillPath(using: .evenOdd)
-            // The shackle is cut out as a stroke, apart from the body so the two do not cancel.
+            // The shackle is a stroke turned into an outline, so it is cut out with the body.
             let shackle = CGMutablePath()
-            shackle.move(to: CGPoint(x: box.midX - 1.6, y: body.maxY + 0.45))
-            shackle.addLine(to: CGPoint(x: box.midX - 1.6, y: body.maxY + 1.5))
+            shackle.move(to: CGPoint(x: box.midX - 1.6, y: body.maxY))
+            shackle.addLine(to: CGPoint(x: box.midX - 1.6, y: body.maxY + 1.3))
             shackle.addArc(
-                center: CGPoint(x: box.midX, y: body.maxY + 1.5), radius: 1.6, startAngle: .pi, endAngle: 0,
+                center: CGPoint(x: box.midX, y: body.maxY + 1.3), radius: 1.6, startAngle: .pi, endAngle: 0,
                 clockwise: true)
-            shackle.addLine(to: CGPoint(x: box.midX + 1.6, y: body.maxY + 0.45))
-            context.setBlendMode(.clear)
+            shackle.addLine(to: CGPoint(x: box.midX + 1.6, y: body.maxY))
             context.addPath(shackle.copy(strokingWithWidth: 1.1, lineCap: .butt, lineJoin: .round, miterLimit: 1))
-            context.fillPath()
-            context.setBlendMode(.normal)
+            context.fillPath(using: .evenOdd)
         }
     ),
     // Processing: the bars at rest, as dots: the sound is in, the text is not out yet.
