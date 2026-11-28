@@ -1,0 +1,52 @@
+# Reecho roadmap
+
+Reecho earns the next tier by making local dictation dependable. A person can
+hold a key, speak, and get text at the cursor. If delivery fails, the text is
+still available from history. Reliability, privacy, and recovery take
+precedence over adding ways to generate or sync text.
+
+## Now · Tier 0
+
+1. Finish the [shortcut and Accessibility changes](https://github.com/Shreyasdbz/reecho/issues/32).
+   A physical key must start dictation in another app after the binding changes.
+   Check recovery on the same running process after re-granting Accessibility.
+2. Measure the [release gates](https://github.com/Shreyasdbz/reecho/issues/34)
+   on two Apple Silicon Macs. Use one release candidate and the
+   [release evaluation protocol](../../testing/tier0-release.md).
+   The current baseline misses the accuracy target. It measures latency to
+   formatted text, and insertion success is still unmeasured.
+3. Fix the largest confirmed gaps one at a time. Start with lost text,
+   unintended insertion, and permission failures, then use the corpus and
+   live matrix to rank accuracy and latency work. Re-run the affected checks
+   on each change. Close Tier 0 only after the published targets hold on both
+   machines.
+
+## Next · Personalization
+
+After Tier 0, start with the existing dictionary and measure how people
+correct technical terms and proper names. Favor explicit, reversible local
+corrections and evaluate false replacements before expanding automatic
+learning. Sequence the remaining Tier 1 work by the friction observed in
+real dictation sessions.
+
+## Later · AI, then sync and platforms
+
+Trial local AI stages behind the existing pipeline seams. Each stage needs a
+measurable benefit, an acceptable latency and memory cost, and a fallback that
+preserves the original words. Cross-device and hosted work follows only
+after the preceding tier clears its gates. Any new network call needs an ADR.
+
+## How decisions and work are recorded
+
+- The [feature set](feature-set.md) owns scope. The
+  [architecture overview](../architecture/overview.md) owns the quality
+  targets. The [GitHub board](https://github.com/users/Shreyasdbz/projects/10)
+  owns issue status and acceptance evidence.
+- Keep each change tied to one outcome. Put decisions in core and macOS
+  integration in the app. Put difficult-to-reverse decisions in ADRs, and
+  update the owning documentation in the same change.
+- Require the repo's macOS checks and scenario evidence at review. Keep
+  recordings, personal transcripts and local diagnostics out of Git.
+- Turn incoming feature requests into a clear outcome, rank them against the
+  current tier, and defer those that require a later tier. The director can
+  veto a decision or change priorities.
