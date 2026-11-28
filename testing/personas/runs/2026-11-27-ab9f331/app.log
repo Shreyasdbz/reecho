@@ -1,0 +1,26 @@
+2026-11-27 18:34:48.828677 [session] hotkey permission: granted
+2026-11-27 18:35:31.647990 [session] idle --startRequested--> recording
+2026-11-27 18:35:41.652215 [session] recording --stopRequested--> processing
+2026-11-27 18:35:41.881295 [session] processing --transcriptReady--> inserting
+2026-11-27 18:35:41.894496 [insertion] inserted by accessibility (verified) in app.reecho.mac, focus AXTextArea [accessibility: inserted, verified]
+2026-11-27 18:35:41.894574 [session] inserting --insertionFinished--> idle
+2026-11-27 18:36:28.127085 [session] idle --startRequested--> recording
+2026-11-27 18:36:38.131881 [session] recording --stopRequested--> processing
+2026-11-27 18:36:38.352273 [session] processing --transcriptReady--> inserting
+2026-11-27 18:36:38.379823 [insertion] inserted by accessibility (verified) in com.apple.TextEdit, focus AXTextArea [accessibility: inserted, verified]
+2026-11-27 18:36:38.380100 [session] inserting --insertionFinished--> idle
+2026-11-27 18:36:55.634131 [session] idle --startRequested--> recording
+2026-11-27 18:37:05.638956 [session] recording --stopRequested--> processing
+2026-11-27 18:37:05.870448 [session] processing --transcriptReady--> inserting
+2026-11-27 18:37:06.031930 [insertion] inserted by pasteboard (verified) in com.apple.Terminal, focus AXTextArea [pasteboard: inserted, verified]
+2026-11-27 18:37:06.032019 [session] inserting --insertionFinished--> idle
+2026-11-27 18:37:29.703781 [session] hotkey permission: granted
+2026-11-27 18:38:11.498255 [session] idle --startRequested--> recording
+2026-11-27 18:38:16.499633 [session] recording --stopRequested--> processing
+2026-11-27 18:38:16.513165 [session] processing --cancelRequested--> idle
+2026-11-27 18:38:31.836568 [session] hotkey permission: granted
+2026-11-27 18:38:40.888010 [session] idle --startRequested--> recording
+2026-11-27 18:38:50.890376 [session] recording --stopRequested--> processing
+2026-11-27 18:38:51.100702 [session] processing --transcriptReady--> inserting
+2026-11-27 18:38:51.109988 [insertion] inserted by accessibility (verified) in com.apple.TextEdit, focus AXTextArea [accessibility: inserted, verified]
+2026-11-27 18:38:51.110074 [session] inserting --insertionFinished--> idle
