@@ -38,7 +38,9 @@ struct SettingsView: View {
                 }
             }
             Section("Microphone") {
+                // The test transcribes, which would fetch the model before setup has said so.
                 MicrophoneTest(check: model.microphoneCheck)
+                    .disabled(!settings.onboarding.completed && model.onboarding.step < .model)
             }
             Section {
                 HStack {
