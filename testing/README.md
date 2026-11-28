@@ -8,6 +8,7 @@ are in [`CONTRIBUTING.md`](../CONTRIBUTING.md#testing).
 | [`corpus/`](corpus) | The versioned eval corpus: `manifest.json` lists every recording with its source, licence, checksum, reference transcript and tags. Audio is fetched, never committed. [`corpus/vocabulary/`](corpus/vocabulary) holds the sentences and dictionary of the dictionary eval. |
 | [`personas/`](personas) | Persona evals: scripted onboarding and first-dictation scenarios with pass criteria, and recorded runs. |
 | [`insertion-matrix/`](insertion-matrix) | The app and field matrix for text insertion. |
+| [`tier0-release.md`](tier0-release.md) | Protocol for comparing Tier 0 release evidence across two Apple Silicon Macs. |
 
 ## What CI runs
 
@@ -70,7 +71,8 @@ the docs ([`AGENTS.md`](../AGENTS.md)).
   `numbers-dates`, whose references differ in how they write numbers.
 - **Idle** CPU is CPU time over wall time, as a percentage of one core, and
   memory is the physical footprint (what Activity Monitor calls Memory), both
-  from `proc_pid_rusage`.
+  from `proc_pid_rusage`. The eval tool’s own reading is diagnostic. Only
+  Reecho.app samples count toward the app resource targets.
 
 ## The comparison run (manual)
 
