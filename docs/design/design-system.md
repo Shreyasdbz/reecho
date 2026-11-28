@@ -1,101 +1,141 @@
 # Design system
 
-How Reecho looks, moves, sounds and feels. The values live in code, in
-`packages/ReechoCore/Sources/ReechoCore/Design/DesignTokens.swift` (colour,
-type, spacing, radii, elevation, motion), `Interface/Sounds.swift` (sound) and
-`Interface/Haptics.swift` (haptics), and are unit-tested there
-(`DesignTokensTests`, `SoundsTests`, `SettingsTests`). The app target turns
-them into SwiftUI and AppKit values in `apps/mac/Reecho/Design/Theme.swift` and
-builds every surface from the components in `Design/Components.swift`. This
-page describes the same values; when they change in code, change them here.
+How Reecho looks, reads, moves, sounds and feels.
 
-Rule for views: no literal colour, font size, padding, radius, shadow or
-animation duration. Use a token. A size that belongs to one drawing only (the
-width of a waveform bar) is a named constant next to that drawing.
+Reecho is built to look like part of macOS. Its windows are made of system
+controls, system colours, system materials and system text styles, laid out by
+the system. Reecho adds one thing of its own, an accent colour, the way Notes
+has yellow and Voice Memos red. What the system does not provide is defined
+once in code and described here:
+
+- `packages/ReechoCore/Sources/ReechoCore/Design/DesignTokens.swift`: the
+  accent, the pill's colours and shadow, spacing, motion.
+- `Interface/Sounds.swift` and `Interface/Haptics.swift`: sound and haptics.
+- `apps/mac/Reecho/Design/Theme.swift`: turns the tokens into SwiftUI values.
+- Tests: `DesignTokensTests`, `SoundsTests`, `SettingsTests`.
+
+When a value changes in code, change it here.
 
 ## Principles
 
-- **Neutral first.** Windows, cards, text and controls are warm-neutral greys.
-  The accent appears on the one thing on a surface that is selected, primary or
-  live, and nowhere else.
-- **Native.** SF type, SF Symbols, standard controls and standard window
-  behaviour. Nothing should feel ported.
-- **Quiet.** Small type, thin separators, soft shadows, short motion, low
-  sounds. A dictation tool is used hundreds of times a day.
-- **Original.** Layout and interaction follow the conventions of Wispr Flow and
-  other Mac utilities (a floating pill, a sidebar window; see
-  [`pill-motion-sound.md`](pill-motion-sound.md) for sources). The icon, the
-  glyphs, the sounds and the wording are Reecho's own.
+- **System first.** Use the standard control, colour, material, text style and
+  spacing. Write a custom view only where macOS has none (the pill).
+- **One accent.** The accent is the app's identity. The system applies it to
+  selection, switches, sliders, the default button and links. Nothing else is
+  coloured.
+- **Few words.** See [Writing](#writing).
+- **Original.** The floating pill and sidebar window follow conventions shared
+  by Mac dictation utilities (see [`pill-motion-sound.md`](pill-motion-sound.md)
+  for sources). The icon, glyphs, sounds and wording are Reecho's own.
 
-## Colour
+## What comes from the system
 
-Each token has a light and a dark value, and where it matters a value for
-Increase Contrast. `ColorToken.resolved(_:)` picks one.
+| Part | Used |
+| --- | --- |
+| Main window | `NavigationSplitView`: source-list sidebar, unified toolbar, page title in the title bar |
+| Settings pages | `Form` with `.formStyle(.grouped)`: `Toggle`, `Picker`, `Slider`, `LabeledContent`, section footers |
+| History | Inset `List`, `.searchable`, toolbar items, context menu, `confirmationDialog` |
+| Empty states | `ContentUnavailableView` |
+| Menu bar | A standard menu (`MenuBarExtra`, menu style) with template glyphs |
+| Buttons | The default bordered style; the default action is tinted by the system |
+| Colour | `.primary`, `.secondary`, `.tint`, `.separator`, `.red` for failures; window and sidebar backgrounds and materials are the system's |
+| Type | Text styles only: `.title`, `.headline`, `.body`, `.callout`, `.caption`. No font sizes |
+| Symbols | SF Symbols |
+| Spacing | Forms, lists and toolbars keep their own. `Spacing` (2, 4, 8, 12, 16, 24, 32, 48) is for the pill and the setup window |
+| Appearance | Follows the system: light, dark, Increase Contrast, Reduce Transparency. There is no in-app appearance setting |
 
-| Token | Light | Dark | Use |
-| --- | --- | --- | --- |
-| `window` | `#FAF9FA` | `#151416` | Window background |
-| `sidebar` | `#F2F1F2` | `#1B1A1D` | Sidebar background |
-| `surface` | `#FFFFFF` | `#212023` | Cards and grouped rows |
-| `surfaceSunken` | `#F1F0F1` | `#2A292D` | Hovered rows, key caps, wells |
-| `separator` | `#1A191B` 9% | `#F3F2F4` 10% | Hairlines and card borders (42% / 48% with Increase Contrast) |
-| `textPrimary` | `#1A191B` | `#F3F2F4` | Titles and labels |
-| `textSecondary` | `#5E5C61` | `#ABA8AF` | Explanations |
-| `textTertiary` | `#76737A` | `#8B8890` | Placeholders, footnotes |
-| `accent` | `#6B1D4F` | `#D993BF` | Accent text, glyphs, selection marks |
-| `accentFill` | `#6B1D4F` | `#8A2C67` | Filled primary button, switch, slider; content is `onAccent` (white) |
-| `accentSoft` | accent 9% | accent 16% | Selected sidebar row, accent badge |
-| `success` | `#23704A` | `#74CC9C` | Granted, ready |
-| `warning` | `#8A5300` | `#EDB14A` | Needs attention |
-| `danger` | `#A6261F` | `#FF8A7F` | Failed, destructive |
+Rule for views: no literal colour and no font size. Windows have no custom
+backgrounds, borders, corner radii or shadows.
 
-The accent is a deep violet-maroon. In dark mode the text form is lifted to a
-lighter tint so it stays readable, and the fill stays deep.
+## Accent
 
-The pill floats over other apps, so it is the same dark capsule in both
-appearances: `pillBackground` `#121113` at 90% (56% at rest), a white stroke at
-16% (28% at rest), white content, `pillLive` `#C2468F` for the stop button,
-`pillError` `#FF8A7F`, `pillWarning` `#EDB14A`.
+A deep violet-maroon, set as the app's accent colour (`AccentColor` in the
+asset catalog, `Palette.accent` in code).
 
-Contrast is tested, not assumed: primary and secondary text meet WCAG AA
-(4.5:1) on window, sidebar and surface in both appearances, `onAccent` on
-`accentFill` meets AA, and the Increase Contrast values are never lower in
-contrast than the standard ones.
-
-## Type
-
-San Francisco throughout (the system font), sizes in points.
-
-| Style | Size | Weight | Use |
-| --- | --- | --- | --- |
-| `display` | 26 | light | Setup titles, the app name |
-| `title` | 20 | regular | Page titles |
-| `heading` | 13 | semibold | Row titles, empty-state titles |
-| `body` | 13 | regular | Text |
-| `bodyEmphasis` | 13 | medium | Sidebar rows, buttons |
-| `callout` | 12 | regular | Row explanations |
-| `caption` | 11 | regular | Section labels (uppercase), badges, footnotes |
-| `pill` | 12 | medium | Text in the pill |
-| `mono` | 12 | regular, monospaced | Versions, revisions, key caps |
-
-## Spacing, radii, elevation
-
-Spacing is a 4-point grid: `xxs` 2, `xs` 4, `sm` 8, `md` 12, `lg` 16, `xl` 24,
-`xxl` 32, `xxxl` 48.
-
-Radii: `xs` 4 (key caps), `sm` 6 (buttons, sidebar rows, fields), `md` 10
-(cards), `lg` 14 (panels). Corners are continuous. The pill, badges and
-switches are capsules.
-
-| Elevation | Shadow (light / dark opacity, blur, y) | Use |
+| Appearance | Value | Increase Contrast |
 | --- | --- | --- |
-| `flat` | none | Resting pill, rows |
-| `card` | 5% / 24%, 2, 1 | Cards, secondary buttons |
-| `raised` | 10% / 36%, 10, 4 | Popovers |
-| `floating` | 26% / 44%, 14, 5 | The active pill |
+| Light | `#8A2C67` | `#6B1D4F` |
+| Dark | `#C76AA6` | `#E3A3CB` |
 
-Cards separate from the window mostly by their fill and a hairline; the shadow
-is a hint, not the edge.
+### How it was chosen
+
+An accent is drawn two ways: as text on a window (links, borderless buttons)
+and as a fill under white content (the selected sidebar row, a switch that is
+on, the default button). Candidates were measured for both with the WCAG 2
+contrast ratio, against the window backgrounds macOS uses, and compared with
+the system's own purple and pink. Ratios computed by `RGBA.contrast`.
+
+Light, on white / on the grouped-form grey `#ECECEC` / white on the colour:
+
+| Candidate | On white | On `#ECECEC` | White on it |
+| --- | --- | --- | --- |
+| `#6B1D4F` | 10.97 | 9.29 | 10.97 |
+| `#5C2460` aubergine | 11.19 | 9.47 | 11.19 |
+| `#7B1F45` wine | 9.89 | 8.37 | 9.89 |
+| `#7A2A5E` plum | 9.05 | 7.66 | 9.05 |
+| **`#8A2C67`** | **7.96** | **6.74** | **7.96** |
+| `#9B2C6B` berry | 7.08 | 5.99 | 7.08 |
+| System purple `#AF52DE` | 4.13 | 3.50 | 4.13 |
+| System pink `#FF2D55` | 3.65 | 3.09 | 3.65 |
+
+Every candidate passes 4.5:1 both ways, so contrast does not decide the light
+value. `#8A2C67` was picked by judgement: the lightest candidate that is still
+a deep violet-maroon rather than a pink, so that it reads as a colour in small
+controls. Only this value was looked at in the running app; the others were
+compared as numbers.
+
+Dark, on the window `#1E1E1E` / white on the colour:
+
+| Candidate | On `#1E1E1E` | White on it |
+| --- | --- | --- |
+| `#8A2C67` (the light value) | 2.09 | 7.96 |
+| `#A9488B` | 3.16 | 5.27 |
+| `#B8559A` | 3.81 | 4.37 |
+| `#C2619F` | 4.37 | 3.82 |
+| **`#C76AA6`** | **4.80** | **3.48** |
+| `#D993BF` | 7.05 | 2.37 |
+| System purple `#BF5AF2` | 4.73 | 3.52 |
+| System pink `#FF375F` | 4.73 | 3.52 |
+
+In dark no single value passes 4.5:1 both ways. `#C76AA6` is the darkest
+candidate that passes as text on the window, and its white-on-fill ratio is
+that of the system's own dark accents. The tests hold these numbers:
+`theAccentReadsAsTextAndAsAFill`.
+
+The chosen pair was checked on screen in light and dark on every page of the
+main window and in setup. Increase Contrast and Reduce Transparency were checked in tests
+only, not on screen.
+
+### The pill
+
+The pill floats over other apps, so it cannot take a window's appearance. It
+is one dark translucent capsule in both appearances with white content
+(`Palette.pill…`), and the live mark and stop button use a lifted accent,
+`#C2468F`. `thePillIsReadableOverAnyContent` checks it over white and black.
+Only the pill casts a shadow of its own (`Elevation.floating`).
+
+## Writing
+
+From Apple's Human Interface Guidelines on writing, settings and alerts.
+
+- **Fewer words.** A label names the setting. Add a footer only when the label
+  cannot carry something the person needs to decide. Do not explain what a
+  switch, a search field or a Delete button does.
+- **Labels.** Sentence case for setting labels ("Open at login"), title case
+  for buttons, menu items and picker values ("Show in Finder", "Hold to Talk").
+  No full stop on a label. Footers are sentences.
+- **Buttons are verbs.** "Download Again", "Delete All". An ellipsis only when
+  the action asks for more before it happens ("Delete All…").
+- **Address no one.** No "we". "You" and "your" only where the sentence needs
+  them.
+- **State facts.** "Audio: Transcribed in memory, then discarded." No
+  reassurance, no adjectives.
+- **Errors say what to do.** "Allow Reecho in Privacy & Security >
+  Microphone." No apology, no blame, no exclamation mark.
+- **Empty states** name what is missing in two or three words and, if there is
+  one, the next step.
+- **Same word for the same thing.** Dictation, transcript, speech model,
+  dictation key, pill.
 
 ## Motion
 
@@ -142,28 +182,25 @@ cd apps/mac && swift scripts/make-icon.swift
   white bars: a voice and its fading echo on either side. All ten macOS sizes
   (16 to 512 points at 1x and 2x) are drawn from the same vector code; at 32
   pixels and below there are five bars, drawn stronger, so they stay distinct.
+- **Accent colour.** `AccentColor.colorset`, written from the same values as
+  `Palette.accent`; `DesignTokensTests` fails if the two differ.
 - **Menu bar glyphs.** Template PDFs, tinted by the system: `MenuIdle` (five
   bars), `MenuRecording` (the bars cut out of a filled lozenge, so the item
-  lights up), `MenuProcessing` (the bars at rest, as dots) and `MenuAttention`
-  (the centre bar becomes an exclamation mark). `MenuStatus.glyph` picks
-  one.
-
-## Components
-
-`Design/Components.swift`: `Card` (grouped rows on `surface`), `SettingRow`
-(title, explanation, control), `RowDivider`, `ReechoButtonStyle` (primary,
-secondary, quiet, destructive), `KeyCaps`, `Badge`, `StatusMark`, `EmptyState`,
-`TextLink`. Pages are a `PageScaffold` (title, subtitle, scrolling content at a
-fixed maximum width) inside `MainWindowView`.
+  lights up), `MenuProcessing` (the bars at rest, as dots), `MenuAttention`
+  (the centre bar becomes an exclamation mark) and `MenuLocked` (the
+  recording lozenge with a padlock in place of the centre bars, for a
+  recording locked by a double press). `MenuStatus.glyph` picks one.
 
 ## Surfaces
 
 - **Main window.** Sidebar (General, Keys, Dictionary, History / Sounds &
   Feedback, Models / Privacy, About) and a page. Opening it puts Reecho in the
   Dock and the app switcher; closing it takes it out again, so day to day Reecho
-  is a menu bar app (`DockPresence`).
-- **Menu bar panel.** Status, anything that needs attention, the last
-  transcript, and rows that open the window.
-- **Pill.** See [`pill-motion-sound.md`](pill-motion-sound.md).
-- **Setup.** Five steps, one decision each, a progress mark at the top and one
-  primary button.
+  is a menu bar app (`DockPresence`). The Dictionary page is an empty state
+  until the personal dictionary lands; the slot is marked in
+  `Main/DictionaryPage.swift`.
+- **Menu.** Status, anything that needs attention with its fix, the last
+  transcript, the window, quit.
+- **Pill.** See [`pill-motion-sound.md`](pill-motion-sound.md). A locked
+  recording shows a padlock between Cancel and Stop.
+- **Setup.** Five steps, one decision each, one default button.

@@ -194,8 +194,9 @@ The pill, the menu, the sounds, setup and the health checks. What each shows is
 decided in `ReechoCore/Interface` as pure Swift; the app target draws it. The
 look, motion and sound choices are in
 [`design/design-system.md`](../design/design-system.md) and
-[`design/pill-motion-sound.md`](../design/pill-motion-sound.md). The design
-tokens themselves are in `ReechoCore/Design`; views use only those.
+[`design/pill-motion-sound.md`](../design/pill-motion-sound.md). Windows use
+system controls, colours and text styles; the accent and the pill's tokens are
+in `ReechoCore/Design`.
 
 - **Main window.** `MainPage` lists the sidebar pages (General, Keys,
   Dictionary, History, Sounds & Feedback, Models, Privacy, About).
