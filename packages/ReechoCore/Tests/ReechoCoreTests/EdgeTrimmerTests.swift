@@ -125,6 +125,18 @@ import Testing
         #expect(end >= 2 && end < 2.3)
     }
 
+    /// A phrase far quieter than the loudest speech of the same recording, but above the level that
+    /// marked the edges before the floor became relative (-51 dBFS), is still inside the kept span.
+    @Test func quietPhraseBesideLoudSpeechIsKept() throws {
+        let loud = Signal.speech(amplitude: 0.9, duration: 1, sampleRate: rate)
+        let quiet = Signal.speech(amplitude: 0.012, duration: 1, sampleRate: rate)
+        let gap = Signal.silence(duration: 0.5, sampleRate: rate)
+        let closing = gap + loud + gap + quiet + Signal.silence(duration: 1, sampleRate: rate)
+        #expect(seconds(try #require(trimmer.speechRange(in: closing, sampleRate: rate))).end > 2.9)
+        let opening = Signal.silence(duration: 1, sampleRate: rate) + quiet + gap + loud + gap
+        #expect(seconds(try #require(trimmer.speechRange(in: opening, sampleRate: rate))).start < 1.1)
+    }
+
     @Test func signalBelowTheSilenceFloorHasNoSpeech() {
         let samples =
             Signal.silence(duration: 1, sampleRate: rate)
