@@ -12,7 +12,10 @@ struct MenuContent: View {
 
     var body: some View {
         let issues = model.healthIssues
-        Text(MenuStatus.line(state: model.controller.state, health: issues, hotkey: model.settings.hotkeyConfiguration))
+        Text(
+            MenuStatus.line(
+                state: model.controller.state, health: issues, hotkey: model.settings.hotkeyConfiguration,
+                handsFree: model.isDictationHandsFree))
         Text(model.healthFacts.engine.description)
         ForEach(issues.indices, id: \.self) { index in
             let issue = issues[index]

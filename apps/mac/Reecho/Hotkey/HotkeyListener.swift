@@ -19,16 +19,18 @@ final class HotkeyListener: Sendable {
     }
 
     private let state: OSAllocatedUnfairLock<State>
-    private let onEvents: @Sendable ([DictationEvent]) -> Void
+    private let onEvents: @Sendable ([DictationEvent], _ locks: Bool) -> Void
     private let onPasteLast: @Sendable () -> Void
 
     /// - Parameters:
-    ///   - onEvents: Called on the listener thread; must return without blocking.
+    ///   - onEvents: Called on the listener thread, or on a timer queue when a short tap ran out
+    ///     of time to become a double press; must return without blocking. `locks` says a double
+    ///     press locked the recording under way.
     ///   - onPasteLast: Called on the listener thread when the paste-last shortcut is pressed; must
     ///     return without blocking.
     init(
         configuration: HotkeyConfiguration,
-        onEvents: @escaping @Sendable ([DictationEvent]) -> Void,
+        onEvents: @escaping @Sendable ([DictationEvent], _ locks: Bool) -> Void,
         onPasteLast: @escaping @Sendable () -> Void
     ) {
         self.state = OSAllocatedUnfairLock(
@@ -72,7 +74,7 @@ final class HotkeyListener: Sendable {
             state.generation += 1
             return (state.generation, state.interpreter.inputInterrupted(at: Self.now()))
         }
-        if !interrupted.isEmpty { onEvents(interrupted) }
+        if !interrupted.isEmpty { onEvents(interrupted, false) }
 
         let thread = Thread { [state] in
             let runLoop = CFRunLoopGetCurrent()
@@ -122,6 +124,7 @@ final class HotkeyListener: Sendable {
         if event.getIntegerValueField(.eventSourceUserData) == SyntheticKeys.marker { return false }
         let time = Double(event.timestamp) / 1_000_000_000
         let decision: HotkeyDecision
+        var deadline: Double?
         switch type {
         case .tapDisabledByTimeout, .tapDisabledByUserInput:
             // The system switched the tap off; switch it back on and assume key events were lost.
@@ -130,13 +133,29 @@ final class HotkeyListener: Sendable {
             decision = HotkeyDecision(events: events)
         case .keyDown, .keyUp, .flagsChanged:
             let input = Self.input(type: type, event: event)
-            decision = state.withLockUnchecked { $0.interpreter.handle(input, at: time) }
+            (decision, deadline) = state.withLockUnchecked { state in
+                let before = state.interpreter.pendingDeadline
+                let decision = state.interpreter.handle(input, at: time)
+                let after = state.interpreter.pendingDeadline
+                return (decision, after == before ? nil : after)
+            }
         default:
             return false
         }
-        if !decision.events.isEmpty { onEvents(decision.events) }
+        if !decision.events.isEmpty || decision.locks { onEvents(decision.events, decision.locks) }
+        if let deadline { expire(at: deadline) }
         if decision.pasteLast { onPasteLast() }
         return decision.consume
+    }
+
+    /// Ends the wait for the second press of a double press when its time is up. The interpreter
+    /// ignores the call if a second press came, or if a newer wait replaced this one.
+    private func expire(at deadline: Double) {
+        let delay = max(0, deadline - Self.now()) + 0.002
+        DispatchQueue.global(qos: .userInteractive).asyncAfter(deadline: .now() + delay) { [state, onEvents] in
+            let events = state.withLockUnchecked { $0.interpreter.deadlinePassed(at: max(deadline, Self.now())) }
+            if !events.isEmpty { onEvents(events, false) }
+        }
     }
 
     private static func input(type: CGEventType, event: CGEvent) -> HotkeyInput {

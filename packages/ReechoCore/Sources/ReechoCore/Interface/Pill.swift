@@ -21,8 +21,9 @@ public struct PillAlert: Sendable, Equatable {
 public enum PillPhase: Sendable, Equatable {
     /// Nothing is happening: a small quiet capsule.
     case resting
-    /// Recording. `handsFree` is toggle mode, where the pill carries cancel and stop buttons
-    /// because no key is being held.
+    /// Recording. `handsFree` is a recording that runs with no key held: locked by a double press,
+    /// started in toggle mode or started from the pill. The pill then shows a lock and carries
+    /// cancel and stop buttons.
     case recording(handsFree: Bool)
     /// Transcribing or inserting.
     case processing
@@ -58,6 +59,8 @@ public struct PillTiming: Sendable, Equatable {
     public var cancelled = 0.7
     public var nothingHeard = 1.6
     public var error = 6.0
+    /// How long the pill stays after a dictation ends when it is shown only while dictating.
+    public var linger = 3.0
 
     public init() {}
 }
@@ -69,6 +72,8 @@ public struct PillPresenter: Sendable, Equatable {
     private var transient: PillPhase?
     private var transientEnd = 0.0
     private var handsFree = false
+    /// When the last dictation ended; the pill lingers from here when it is shown only while dictating.
+    private var sessionEnd: Double?
 
     public init(timing: PillTiming = PillTiming()) {
         self.timing = timing
@@ -99,12 +104,18 @@ public struct PillPresenter: Sendable, Equatable {
         default:
             break
         }
+        if transition.to.isResting, !transition.from.isResting { sessionEnd = time }
         // A session without a recording never showed the user a recording to cancel.
         if !capturesAudio, transient == .cancelled || transient == .nothingHeard { transient = nil }
     }
 
     /// Starts a hands-free recording from a click on the pill, whatever the hotkey mode is.
     public mutating func recordingStartedFromPill() {
+        handsFree = true
+    }
+
+    /// A double press locked the recording under way: it is hands-free from here on.
+    public mutating func recordingLocked() {
         handsFree = true
     }
 
@@ -133,9 +144,31 @@ public struct PillPresenter: Sendable, Equatable {
         return .resting
     }
 
-    /// When the phase next changes by itself, or `nil` when it stays until something happens.
+    /// Whether the pill is on screen under the visibility setting.
+    ///
+    /// Shown only while dictating, the pill is there during a session and for `timing.linger`
+    /// after it ends, and whenever it has something to say: a failure until it times out, and a
+    /// blocking health issue for as long as it lasts, because that is the only place the fix is
+    /// offered without opening the menu.
+    public func isVisible(
+        _ visibility: PillVisibility, state: DictationState, health: [HealthIssue] = [], at time: Double
+    ) -> Bool {
+        switch visibility {
+        case .always: true
+        case .whileDictating:
+            phase(state: state, health: health, at: time) != .resting || time < lingerEnd
+        }
+    }
+
+    /// When the phase or the visibility next changes by itself, or `nil` when both stay until
+    /// something happens.
     public func nextChange(after time: Double) -> Double? {
-        transient != nil && time < transientEnd ? transientEnd : nil
+        let ends = [transient == nil ? nil : transientEnd, sessionEnd == nil ? nil : lingerEnd]
+        return ends.compactMap { $0 }.filter { $0 > time }.min()
+    }
+
+    private var lingerEnd: Double {
+        sessionEnd.map { $0 + timing.linger } ?? -.infinity
     }
 
     private mutating func show(_ phase: PillPhase, for duration: Double, at time: Double) {
@@ -152,10 +185,15 @@ public struct PillPresenter: Sendable, Equatable {
     }
 }
 
-/// Whether the pill is on screen at all.
-public enum PillVisibility {
-    /// The pill stays hidden until setup is finished, except on the onboarding step where the
-    /// user tries a dictation and needs to see it.
+/// When the pill is on screen: the user's setting.
+public enum PillVisibility: Sendable, Equatable, CaseIterable {
+    /// Always there once setup is done, as a small capsule at rest.
+    case always
+    /// Only during a dictation and for a few seconds after it; hidden at rest.
+    case whileDictating
+
+    /// Whether setup lets the pill show at all. The pill stays hidden until setup is finished,
+    /// except on the onboarding step where the user tries a dictation and needs to see it.
     public static func isVisible(onboardingCompleted: Bool, onboardingStep: OnboardingStep?) -> Bool {
         onboardingCompleted || onboardingStep == .tryIt
     }
@@ -175,7 +213,7 @@ public struct PillSize: Sendable, Equatable {
     public static func size(for phase: PillPhase, hovered: Bool = false) -> PillSize {
         switch phase {
         case .resting: hovered ? PillSize(width: 64, height: 22) : PillSize(width: 44, height: 9)
-        case .recording(let handsFree): PillSize(width: handsFree ? 132 : 84, height: 30)
+        case .recording(let handsFree): PillSize(width: handsFree ? 150 : 84, height: 30)
         case .processing: PillSize(width: 84, height: 30)
         case .inserted, .cancelled: PillSize(width: 44, height: 30)
         case .nothingHeard: PillSize(width: 148, height: 30)

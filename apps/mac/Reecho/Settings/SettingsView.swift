@@ -1,6 +1,6 @@
 // SettingsView.swift
-// The settings window: hotkey mode, language, sounds, history retention,
-// launch at login and the microphone test, plus the way to setup and the
+// The settings window: hotkey mode, double-press lock, language, sounds, pill
+// visibility, history retention, launch at login and the microphone test, plus the way to setup and the
 // acknowledgements. Controls only; each value's meaning is in ReechoCore.
 
 import ReechoCore
@@ -17,12 +17,17 @@ struct SettingsView: View {
                 Picker("Dictation key", selection: $settings.hotkeyMode) {
                     ForEach(HotkeyMode.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
+                Toggle("Double-press to lock", isOn: $settings.doublePressLocks)
+                    .disabled(settings.hotkeyMode != .pushToTalk)
                 LabeledContent("Keys", value: "\(settings.hotkeyConfiguration.triggerNames)  ·  Esc cancels")
                 Picker("Language", selection: $history.languageOverride) {
                     Text("System Language").tag(String?.none)
                     ForEach(DictationLanguage.choices, id: \.code) { Text($0.title).tag(String?.some($0.code)) }
                 }
                 Toggle("Play sounds", isOn: $settings.soundsEnabled)
+                Picker("Show pill", selection: $settings.pillVisibility) {
+                    ForEach(PillVisibility.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
             }
             Section("History") {
                 Picker("Keep transcripts", selection: $history.retention) {

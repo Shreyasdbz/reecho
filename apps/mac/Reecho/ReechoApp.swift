@@ -19,7 +19,9 @@ struct ReechoApp: App {
     }
 
     private var symbolName: String {
-        MenuStatus.symbolName(state: delegate.model.controller.state, health: delegate.model.healthIssues)
+        MenuStatus.symbolName(
+            state: delegate.model.controller.state, health: delegate.model.healthIssues,
+            handsFree: delegate.model.isDictationHandsFree)
     }
 }
 

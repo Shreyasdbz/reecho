@@ -31,13 +31,47 @@ and the health report.
 | --- | --- | --- | --- | --- |
 | resting | idle, nothing wrong | a short dark capsule; grows under the pointer; a click starts a hands-free dictation | 44 × 9 (64 × 22 hovered) | until something happens |
 | recording | key held | nine bars following the input level | 84 × 30 | while held |
-| recording, hands-free | toggle mode, or started by a click | cancel button, bars, stop button | 132 × 30 | until stop or Escape |
+| recording, locked (hands-free) | a double press of the key, toggle mode, or started by a click | cancel button, a small lock, bars, stop button | 150 × 30 | until a press of the key, stop or Escape |
 | processing | key released, engine and formatter running | the same bars as a travelling wave | 84 × 30 | until the text is in |
 | inserted | text verified or pasted | a check mark | 44 × 30 | 1.1 s |
 | cancelled | Escape or cancel | a cross | 44 × 30 | 0.7 s |
 | nothing heard | the recording had no speech | "Didn't catch that" | 148 × 30 | 1.6 s |
 | error | a dictation failed | warning sign, the reason, and the fix if a health issue explains it | to fit, at most 400 × 32 | 6 s or a click |
 | attention | idle and a blocking health issue exists | warning sign, the issue, its fix button | to fit | until fixed |
+
+### Double press to lock
+
+In push-to-talk mode a double press of the key locks the recording so it runs
+with no key held (`HotkeyInterpreter`, on by default, one setting turns it
+off). Holding the key works as before.
+
+- The first press starts recording at once, as a hold does.
+- A release sooner than the minimum hold (0.2 s) does not cancel straight
+  away. The interpreter waits 0.3 s (`doublePressInterval`) for a second press.
+- A second press inside that time locks the recording: the pill changes to the
+  locked form and the menu bar item to `lock.circle.fill`. Nothing is
+  cancelled and no second start sound plays, so the two taps make one
+  dictation and one start cue.
+- No second press: the recording is cancelled when the time is up, as a short
+  tap always was, only 0.3 s later.
+- A locked recording ends with the next press of the key (so a double press
+  ends it too; its second press is swallowed and starts nothing), the pill's
+  stop button, or Escape, which cancels.
+
+Menu bar symbols: `waveform` idle, `waveform.circle.fill` recording with the
+key held, `lock.circle.fill` recording locked, `ellipsis.circle` working,
+`exclamationmark.triangle` for an error or a blocking health issue.
+
+### Visibility
+
+A setting (`PillVisibility`, decided by `PillPresenter.isVisible`):
+
+- **Always** (default): the pill is there whenever setup is done.
+- **Only while dictating**: the pill appears when a dictation starts and
+  leaves 3 s (`PillTiming.linger`) after it ends. An error stays for its own
+  time, and the attention phase still appears for as long as a blocking health
+  issue exists, so a broken setup is never hidden. With the pill gone there is
+  nothing to click; dictation starts from the key or the menu.
 
 A paste-last session runs through the same states but shows no recording phase
 and plays no start sound, because nothing is recorded.
