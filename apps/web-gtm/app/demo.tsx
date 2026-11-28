@@ -84,6 +84,7 @@ export function DictationDemo() {
         </div>
         <button
           className="shortcut"
+          data-wave-position={0.56}
           data-listening={listening}
           type="button"
           aria-describedby="demo-note"
