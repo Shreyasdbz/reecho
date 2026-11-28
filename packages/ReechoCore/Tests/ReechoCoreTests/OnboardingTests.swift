@@ -99,6 +99,16 @@ import Testing
         #expect(flow.step == .microphone)
     }
 
+    @Test func revokedAccessibilityOpensSettingsFromCompletedSetup() {
+        for permission in [HotkeyPermissionState.missing, .listenOnly] {
+            var facts = ready
+            facts.health.hotkey = permission
+            var flow = OnboardingFlow(progress: OnboardingProgress(completed: true, step: .tryIt))
+            flow.resume(facts: facts)
+            #expect(flow.action(facts: facts) == .fix(.openAccessibilitySettings))
+        }
+    }
+
     @Test func onlyTheTestCanBeSkipped() {
         var flow = OnboardingFlow(progress: OnboardingProgress(step: .model))
         let result5 = flow.skipTest()

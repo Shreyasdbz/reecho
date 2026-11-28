@@ -159,7 +159,8 @@ public struct OnboardingFlow: Sendable, Equatable {
     public func action(facts: OnboardingFacts) -> OnboardingAction {
         if Self.isSatisfied(step, facts: facts) { return step.next == nil ? .finish : .next }
         if let fix = Self.blocker(of: step, facts: facts)?.fix, step != .tryIt {
-            return .fix(fix == .openAccessibilitySettings ? .requestAccessibility : fix)
+            if fix == .openAccessibilitySettings && !progress.completed { return .fix(.requestAccessibility) }
+            return .fix(fix)
         }
         return .wait
     }

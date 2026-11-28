@@ -97,11 +97,11 @@ struct OnboardingView: View {
                 StatusRow(done: false, text: HealthIssue.microphoneMissing.detail)
             }
         case .accessibility:
-            StatusRow(
-                done: satisfied,
-                text: satisfied
-                    ? "Accessibility allowed"
-                    : "Turn on Reecho in Privacy & Security > Accessibility.")
+            StatusRow(done: satisfied, text: satisfied ? "Accessibility allowed" : blocker?.detail ?? "")
+            if model.onboarding.action(facts: facts) == .fix(.requestAccessibility), let fix = blocker?.fix {
+                Button(fix.title) { model.perform(fix) }
+                    .buttonStyle(.link)
+            }
         case .model:
             switch facts.health.engine {
             case .ready:
