@@ -1,7 +1,7 @@
 // DictionaryView.swift
-// The Dictionary window: the list of personal words with search, add, edit,
-// delete, import and export. Stock controls and system styling only; the
-// design system (issues #22 and #23) restyles and rehomes it.
+// The Dictionary page of the main window: the list of personal words with
+// search, add, edit, delete, import and export, in the window's toolbar and
+// context menus. System controls only (docs/design/design-system.md).
 
 import ReechoCore
 import SwiftUI
@@ -32,23 +32,26 @@ struct DictionaryView: View {
             if dictionary.entries.isEmpty {
                 if dictionary.query.isEmpty {
                     ContentUnavailableView(
-                        "No Words", systemImage: "character.book.closed",
+                        "No Words", systemImage: MainPage.dictionary.symbolName,
                         description: Text("Add names and terms Reecho should spell your way."))
                 } else {
                     ContentUnavailableView.search(text: dictionary.query)
                 }
             }
         }
-        .safeAreaInset(edge: .bottom) {
+        .safeAreaInset(edge: .top, spacing: 0) {
             if dictionary.openError != nil {
                 Label(
-                    "Unable to save the dictionary. Changes last until Reecho quits.",
+                    "The dictionary isn’t being saved. Changes last until Reecho quits.",
                     systemImage: "exclamationmark.triangle"
                 )
-                .padding(8)
+                .font(.callout)
+                .padding(Spacing.sm)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(.bar)
             }
         }
-        .searchable(text: $dictionary.query)
+        .searchable(text: $dictionary.query, prompt: "Search")
         .toolbar {
             ToolbarItem {
                 Menu {
@@ -93,7 +96,6 @@ struct DictionaryView: View {
         } message: {
             Text(dictionary.failure ?? "")
         }
-        .frame(minWidth: 520, minHeight: 320)
     }
 
     private func edit(_ ids: Set<DictionaryEntry.ID>) {

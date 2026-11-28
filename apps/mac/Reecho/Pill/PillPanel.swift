@@ -20,7 +20,10 @@ final class PillPanel {
     private var observers: [any NSObjectProtocol] = []
 
     /// Room around the largest pill for its shadow and the error shake.
-    private static let margin = 14.0
+    static var margin: Double {
+        let shadow = Elevation.floating.shadow(isDark: true)
+        return shadow.radius + shadow.y
+    }
     /// Distance from the bottom of the usable screen area to the pill.
     private static let bottomInset = 6.0
 

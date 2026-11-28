@@ -37,42 +37,41 @@ import Testing
         func line(_ state: DictationState, _ health: [HealthIssue] = []) -> String {
             MenuStatus.line(state: state, health: health, hotkey: hotkey)
         }
-        #expect(line(.idle) == "Ready: hold fn or ⌃⌥ to dictate, double-press to lock")
-        #expect(
-            MenuStatus.line(state: .idle, health: [], hotkey: HotkeyConfiguration(doublePressLocks: false))
-                == "Ready: hold fn or ⌃⌥ to dictate")
+        #expect(line(.idle) == "Hold fn or ⌃⌥ to dictate")
         #expect(
             MenuStatus.line(state: .idle, health: [], hotkey: HotkeyConfiguration(mode: .toggle))
-                == "Ready: press fn or ⌃⌥ to dictate")
-        #expect(line(.recording) == "Listening… Esc cancels")
+                == "Press fn or ⌃⌥ to dictate")
+        #expect(line(.recording) == "Listening…")
         #expect(
             MenuStatus.line(state: .recording, health: [], hotkey: hotkey, handsFree: true)
-                == "Listening, locked… press fn or ⌃⌥ to finish, Esc cancels")
+                == "Listening, Locked. Press fn or ⌃⌥ to finish.")
         #expect(line(.processing) == "Transcribing…")
         #expect(line(.inserting) == "Inserting…")
-        #expect(line(.failed(reason: "Odd")) == "Last dictation failed: Odd")
+        #expect(line(.failed(reason: "Odd")) == "Dictation failed. Odd")
         #expect(
             line(.failed(reason: "microphone gone"), [.microphoneMissing])
-                == "Last dictation failed: No microphone found")
+                == "Dictation failed. No microphone found")
         #expect(
             line(.idle, [.historyNotSaved(reason: "full"), .accessibilityMissing]) == "Accessibility access needed")
         #expect(
             line(.idle, [.historyNotSaved(reason: "full"), .modelPreparing(.preparing(progress: nil))])
                 == "Loading speech model…")
-        #expect(line(.idle, [.historyNotSaved(reason: "full")]).hasPrefix("Ready"))
+        #expect(line(.idle, [.historyNotSaved(reason: "full")]).hasPrefix("Hold"))
     }
 
     @Test func choosesTheSymbol() {
-        #expect(MenuStatus.symbolName(state: .idle, health: []) == "waveform")
-        #expect(MenuStatus.symbolName(state: .idle, health: [.microphoneMissing]) == "exclamationmark.triangle")
-        #expect(MenuStatus.symbolName(state: .idle, health: [.historyNotSaved(reason: "full")]) == "waveform")
-        #expect(MenuStatus.symbolName(state: .recording, health: []) == "waveform.circle.fill")
-        #expect(MenuStatus.symbolName(state: .recording, health: [], handsFree: true) == "lock.circle.fill")
+        #expect(MenuStatus.glyph(state: .idle, health: []) == .idle)
+        #expect(MenuStatus.glyph(state: .idle, health: [.microphoneMissing]) == .attention)
+        #expect(MenuStatus.glyph(state: .idle, health: [.historyNotSaved(reason: "full")]) == .idle)
+        #expect(MenuStatus.glyph(state: .recording, health: []) == .recording)
+        #expect(MenuStatus.glyph(state: .recording, health: [], handsFree: true) == .locked)
         // The lock belongs to a recording only.
-        #expect(MenuStatus.symbolName(state: .processing, health: [], handsFree: true) == "ellipsis.circle")
-        #expect(MenuStatus.symbolName(state: .processing, health: []) == "ellipsis.circle")
-        #expect(MenuStatus.symbolName(state: .inserting, health: []) == "ellipsis.circle")
-        #expect(MenuStatus.symbolName(state: .failed(reason: "x"), health: []) == "exclamationmark.triangle")
+        #expect(MenuStatus.glyph(state: .processing, health: [], handsFree: true) == .processing)
+        #expect(MenuStatus.glyph(state: .processing, health: []) == .processing)
+        #expect(MenuStatus.glyph(state: .inserting, health: []) == .processing)
+        #expect(MenuStatus.glyph(state: .failed(reason: "x"), health: []) == .attention)
+        #expect(Set(MenuGlyph.allCases.map(\.assetName)).count == MenuGlyph.allCases.count)
+        #expect(MenuGlyph.allCases.allSatisfy { $0.accessibilityLabel.hasPrefix("Reecho") })
     }
 
     @Test func creditsTheSpeechModel() {

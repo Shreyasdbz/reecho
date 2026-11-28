@@ -1,0 +1,101 @@
+// MainWindow.swift
+// The pages of the main window, in sidebar order, with their names and symbols,
+// and the rule for when the app shows in the Dock.
+// The views are in apps/mac/Reecho/Main.
+
+/// A page of the main window.
+public enum MainPage: String, Sendable, CaseIterable, Identifiable {
+    case general
+    case keys
+    case dictionary
+    case history
+    case sounds
+    case models
+    case privacy
+    case about
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .general: "General"
+        case .keys: "Keys"
+        case .dictionary: "Dictionary"
+        case .history: "History"
+        case .sounds: "Sounds & Feedback"
+        case .models: "Models"
+        case .privacy: "Privacy"
+        case .about: "About"
+        }
+    }
+
+    /// The SF Symbol in the sidebar.
+    public var symbolName: String {
+        switch self {
+        case .general: "gearshape"
+        case .keys: "keyboard"
+        case .dictionary: "character.book.closed"
+        case .history: "clock"
+        case .sounds: "speaker.wave.2"
+        case .models: "cpu"
+        case .privacy: "lock"
+        case .about: "info.circle"
+        }
+    }
+
+    /// The sidebar groups: what you use, then how it behaves, then what it is.
+    public static let groups: [[MainPage]] = [
+        [.general, .keys, .dictionary, .history], [.sounds, .models], [.privacy, .about],
+    ]
+
+    /// Reads a page name (debug hook, restored selection); anything else is General.
+    public init(name: String?) {
+        self = name.flatMap(MainPage.init(rawValue:)) ?? .general
+    }
+}
+
+/// Whether Reecho shows in the Dock and the app switcher.
+public enum DockPresence {
+    /// Reecho is a menu bar app and stays out of the Dock, except while one of its ordinary
+    /// windows is open: a window without a Dock icon cannot be reached with Command-Tab and is
+    /// easily lost behind other apps.
+    public static func showsInDock(mainWindowOpen: Bool, onboardingOpen: Bool) -> Bool {
+        mainWindowOpen || onboardingOpen
+    }
+}
+
+/// What the app stores and what leaves the Mac, as shown on the Privacy page. docs/PRIVACY.md says
+/// the same in full; change both together.
+public struct PrivacyFact: Sendable, Equatable, Identifiable {
+    public let title: String
+    public let detail: String
+    public var id: String { title }
+
+    public static let stored: [PrivacyFact] = [
+        PrivacyFact(title: "Transcripts", detail: "Text, time and destination app. Kept as set in History."),
+        PrivacyFact(title: "Settings", detail: "Saved in the app’s preferences."),
+        PrivacyFact(title: "Speech model", detail: "Downloaded once and verified each time it loads."),
+    ]
+
+    public static let neverStored: [PrivacyFact] = [
+        PrivacyFact(title: "Audio", detail: "Transcribed in memory, then discarded."),
+        PrivacyFact(title: "Usage data", detail: "No account, analytics, crash reports or update checks."),
+    ]
+
+    public static let network: [PrivacyFact] = [
+        PrivacyFact(
+            title: "Model download",
+            detail: "The only network request. Files come from huggingface.co; no dictation data is sent.")
+    ]
+}
+
+/// The project's pages on the web, linked from Privacy and About. Opening one is the user's
+/// browser's request, not the app's.
+public enum ProjectLinks {
+    public static let repository = "https://github.com/Shreyasdbz/reecho"
+    public static let issues = "\(repository)/issues"
+    public static let newIssue = "\(repository)/issues/new"
+    public static let privacyPolicy = "\(repository)/blob/main/docs/PRIVACY.md"
+    public static let licence = "\(repository)/blob/main/LICENSE"
+    public static let licenceName = "Apache License 2.0"
+}

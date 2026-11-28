@@ -20,7 +20,9 @@
         /// - "health": "live", or a comma-separated list of "microphoneDenied", "microphoneMissing",
         ///   "accessibilityMissing", "modelFailed", "modelDownloading".
         /// - "onboarding": an `OnboardingStep` to open setup at; "reset" forgets that setup was done.
-        /// - "window": "settings", "dictionary", "acknowledgements" or "onboarding".
+        /// - "window": "main" (with "page": a `MainPage` name), "onboarding", or "close" to close both.
+        /// - "appearance": "light", "dark" or "system".
+        /// - "history": a transcript to add to the history, as a finished dictation would.
         /// - "session": "start", "stop" or "cancel", as the hotkey would send; "lock" as its double
         ///   press would.
         /// - "mode": "pushToTalk" or "toggle".
@@ -64,11 +66,16 @@
                     model.showOnboarding(step: step)
                 }
             }
+            if let transcript = info["history"] { _ = model.history.history.record(transcript) }
+            if let appearance = info["appearance"] {
+                model.settings.values.appearance = AppearanceChoice(storedValue: appearance)
+            }
             switch info["window"] {
-            case "settings": model.openSettings()
-            case "acknowledgements": model.windows.show(.acknowledgements, model: model)
-            case "dictionary": model.windows.show(.dictionary, model: model)
+            case "main": model.openMain(MainPage(name: info["page"]))
             case "onboarding": model.openOnboarding()
+            case "close":
+                model.windows.close(.main)
+                model.windows.close(.onboarding)
             default: break
             }
             switch info["session"] {

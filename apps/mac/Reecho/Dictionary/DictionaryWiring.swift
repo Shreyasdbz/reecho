@@ -1,6 +1,6 @@
 // DictionaryWiring.swift
 // Opens the personal dictionary in Application Support and holds what the
-// Dictionary window shows. Wiring only; the store, matching and file formats
+// Dictionary page shows. Wiring only; the store, matching and file formats
 // are in ReechoCore (ADR 0007).
 
 import Foundation

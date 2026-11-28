@@ -1,43 +1,38 @@
 // AppSettings.swift
-// The settings that have no other home (hotkey mode, double-press lock, pill
-// visibility, sounds, launch at login, setup progress), kept in user defaults. The values and their stored
-// forms are defined in ReechoCore; this file reads and writes them.
+// The app's settings, kept in user defaults. Which settings exist, their
+// defaults and their stored forms are defined and tested in ReechoCore
+// (`ReechoSettings`); this file gives that codec user defaults to write to
+// and passes changes on to the parts of the app that act on them.
 
+import AppKit
 import Observation
 import ReechoCore
 import ServiceManagement
 
+/// User defaults as the settings codec's storage.
+struct UserDefaultsStorage: SettingsStorage {
+    let defaults: UserDefaults
+
+    func string(forKey key: String) -> String? { defaults.string(forKey: key) }
+    func bool(forKey key: String) -> Bool? { defaults.object(forKey: key) as? Bool }
+    func set(_ value: String?, forKey key: String) { defaults.set(value, forKey: key) }
+    func set(_ value: Bool, forKey key: String) { defaults.set(value, forKey: key) }
+}
+
 @MainActor
 @Observable
 final class AppSettings {
-    /// Push-to-talk or toggle. `onHotkeyChange` passes it to the hotkey listener.
-    var hotkeyMode: HotkeyMode {
+    /// Every stored setting. Changing one writes it and tells whoever acts on it.
+    var values: ReechoSettings {
         didSet {
-            defaults.set(hotkeyMode.storedValue, forKey: Key.hotkeyMode)
-            onHotkeyChange?(hotkeyConfiguration)
+            guard values != oldValue else { return }
+            var storage = UserDefaultsStorage(defaults: defaults)
+            values.write(to: &storage)
+            if values.hotkeyConfiguration != oldValue.hotkeyConfiguration {
+                onHotkeyChange?(values.hotkeyConfiguration)
+            }
+            if values.appearance != oldValue.appearance { applyAppearance() }
         }
-    }
-
-    /// Whether a double press locks a push-to-talk recording.
-    var doublePressLocks: Bool {
-        didSet {
-            defaults.set(doublePressLocks, forKey: Key.doublePressLocks)
-            onHotkeyChange?(hotkeyConfiguration)
-        }
-    }
-
-    /// Whether the pill is always there or only around a dictation.
-    var pillVisibility: PillVisibility {
-        didSet { defaults.set(pillVisibility.storedValue, forKey: Key.pillVisibility) }
-    }
-
-    var soundsEnabled: Bool {
-        didSet { defaults.set(soundsEnabled, forKey: Key.sounds) }
-    }
-
-    /// Where setup stopped and whether it was finished.
-    var onboarding: OnboardingProgress {
-        didSet { defaults.set(onboarding.storedValue, forKey: Key.onboarding) }
     }
 
     /// Whether macOS starts Reecho at login. The system owns this; it is read back after every change.
@@ -45,30 +40,45 @@ final class AppSettings {
     /// Why the last change to launch at login did not take, when it did not.
     private(set) var launchAtLoginError: String?
 
+    /// Passes a new key choice, mode or paste-last shortcut to the hotkey listener.
     @ObservationIgnored var onHotkeyChange: ((HotkeyConfiguration) -> Void)?
     @ObservationIgnored private let defaults: UserDefaults
 
-    private enum Key {
-        static let hotkeyMode = "hotkeyMode"
-        static let doublePressLocks = "doublePressLocks"
-        static let pillVisibility = "pillVisibility"
-        static let sounds = "soundsEnabled"
-        static let onboarding = "onboarding"
-    }
-
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        hotkeyMode = HotkeyMode(storedValue: defaults.string(forKey: Key.hotkeyMode))
-        doublePressLocks = defaults.object(forKey: Key.doublePressLocks) as? Bool ?? true
-        pillVisibility = PillVisibility(storedValue: defaults.string(forKey: Key.pillVisibility))
-        soundsEnabled = defaults.object(forKey: Key.sounds) as? Bool ?? true
-        onboarding = OnboardingProgress(storedValue: defaults.string(forKey: Key.onboarding))
+        values = ReechoSettings(storage: UserDefaultsStorage(defaults: defaults))
         launchesAtLogin = SMAppService.mainApp.status == .enabled
     }
 
-    /// The hotkey configuration with the chosen mode and double-press setting.
-    var hotkeyConfiguration: HotkeyConfiguration {
-        HotkeyConfiguration(mode: hotkeyMode, doublePressLocks: doublePressLocks)
+    var hotkeyMode: HotkeyMode {
+        get { values.hotkeyMode }
+        set { values.hotkeyMode = newValue }
+    }
+
+    var soundsEnabled: Bool { values.soundsEnabled }
+
+    var doublePressLocks: Bool {
+        get { values.doublePressLocks }
+        set { values.doublePressLocks = newValue }
+    }
+
+    var pillVisibility: PillVisibility {
+        get { values.pillVisibility }
+        set { values.pillVisibility = newValue }
+    }
+
+    /// Where setup stopped and whether it was finished.
+    var onboarding: OnboardingProgress {
+        get { values.onboarding }
+        set { values.onboarding = newValue }
+    }
+
+    /// The hotkey configuration with the chosen keys and mode.
+    var hotkeyConfiguration: HotkeyConfiguration { values.hotkeyConfiguration }
+
+    /// Makes every window light, dark or follow the system.
+    func applyAppearance() {
+        NSApplication.shared.appearance = values.appearance.appearance
     }
 
     func setLaunchesAtLogin(_ enabled: Bool) {

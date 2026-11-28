@@ -105,12 +105,12 @@ public struct BaselineReport: Sendable {
 
         if !run.stages.isEmpty {
             let medians = run.stageMedians
-            lines += [
-                "", "## Per stage", "", "Median over the recordings with speech of each stage's warm time.", "",
-                "| " + run.stages.joined(separator: " | ") + " |",
-                "|" + String(repeating: " --- |", count: run.stages.count),
-                "| " + run.stages.map { Self.ms(medians[$0]) + " ms" }.joined(separator: " | ") + " |",
-            ]
+            let header: String = run.stages.joined(separator: " | ")
+            let cells: [String] = run.stages.map { Self.ms(medians[$0]) + " ms" }
+            lines += ["", "## Per stage", "", "Median over the recordings with speech of each stage's warm time.", ""]
+            lines.append("| \(header) |")
+            lines.append("|" + String(repeating: " --- |", count: run.stages.count))
+            lines.append("| \(cells.joined(separator: " | ")) |")
         }
 
         lines += ["", "## Idle", ""]

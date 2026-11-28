@@ -195,15 +195,25 @@ never audio. `TranscriptHistory` owns the rules on top of the store:
 - If the database cannot be opened the app keeps working with an in-memory
   store and says in the menu that history is not being saved.
 
-The history window (`apps/mac/Reecho/History`) lists, searches, copies and
-deletes entries and holds the retention setting.
+The History page of the main window (`apps/mac/Reecho/History`) lists,
+searches, copies and deletes entries and holds the retention setting.
 
 ### Interface
 
 The pill, the menu, the sounds, setup and the health checks. What each shows is
 decided in `ReechoCore/Interface` as pure Swift; the app target draws it. The
 look, motion and sound choices are in
-[`design/pill-motion-sound.md`](../design/pill-motion-sound.md).
+[`design/design-system.md`](../design/design-system.md) and
+[`design/pill-motion-sound.md`](../design/pill-motion-sound.md). Windows use
+system controls, colours and text styles; the accent and the pill's tokens are
+in `ReechoCore/Design`.
+
+- **Main window.** `MainPage` lists the sidebar pages (General, Keys,
+  Dictionary, History, Sounds & Feedback, Models, Privacy, About).
+  `ReechoSettings` is every setting with its stored form, read and written
+  through `SettingsStorage` (user defaults in the app). `DockPresence` decides
+  that Reecho is in the Dock only while the main or setup window is open.
+  `HapticPlan` picks the trackpad haptic for a session transition.
 
 - **Pill.** `PillPresenter` turns session transitions and the health report
   into one `PillPhase` (resting, recording, hands-free recording, processing,
