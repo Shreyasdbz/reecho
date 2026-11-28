@@ -133,7 +133,7 @@ outside the app bundle.
 - `SpeechEngineStage` puts an engine into the graph. It never calls the engine for a payload without audio, so a silent recording cannot produce text. `Pipeline.dictation(engine:)` builds the default Tier 0 graph for any engine and resamples to the rate that engine asks for.
 - `ModelStore` installs a model described by a `ModelManifest` (files, sizes, SHA-256) into `~/Library/Application Support/Reecho/Models`: resumable download, bounded retries, verification before use and on every load.
 - Concrete engines live in their own packages so `ReechoCore` builds and tests without a model runtime. `packages/ReechoParakeet` holds `ParakeetEngine` and the pinned model manifest; the dependency, the model revision and the download hosts are recorded in [ADR 0004](decisions/0004-parakeet-v3-through-fluidaudio.md).
-- Tests that need the real model are opt-in: `REECHO_REAL_MODEL=1 swift test --package-path packages/ReechoParakeet`. The eval report is produced by `swift run -c release --package-path packages/ReechoParakeet reecho-parakeet-eval <corpus-dir> --machine "<machine>"`.
+- Tests that need the real model are opt-in: `REECHO_REAL_MODEL=1 swift test --package-path packages/ReechoParakeet`. The Tier 0 baseline report is produced by `scripts/run-evals.sh` on the versioned corpus in `testing/corpus` (see [`testing/README.md`](../../testing/README.md)).
 
 ### Insertion
 
@@ -237,18 +237,46 @@ microphone, so the whole path runs on a Mac without one
 
 ## Quality targets for Tier 0
 
-Initial targets, to be confirmed against our own measurements on the first
-working build:
+The targets, and where the first baseline stands against them. The numbers are
+from [`packages/ReechoEvals/Reports/tier0-baseline.md`](../../packages/ReechoEvals/Reports/tier0-baseline.md)
+(corpus 1.0.0, a virtual Apple M4 Pro; the report says how to reproduce it).
+They are to be repeated on hardware.
 
-| Metric | Target |
-| --- | --- |
-| End of speech to text inserted, 10 s utterance, p50 / p95 | 400 ms / 700 ms |
-| Word error rate on our dictation set | at or below the best open-source app we measure |
-| Insertion success across the app matrix | 99.5%, with zero lost transcripts |
-| Idle CPU | under 1% |
-| Idle memory, app without a model | under 40 MB |
-| Idle memory, default engine loaded | size of the model files plus at most 60 MB (530 MB for Parakeet v3; was "under 400 MB", see [ADR 0006](decisions/0006-idle-memory-target.md)) |
-| Empty or silent recording produces text | never |
+| Metric | Target | Baseline | Verdict |
+| --- | --- | --- | --- |
+| End of speech to text inserted, 10 s utterance, p50 / p95 | 400 ms / 700 ms | 159 ms / 172 ms to the formatted text; the insertion leg is not measured | not measured |
+| Word error rate on our dictation set | at or below the best open-source app we measure | 13.0% against 3.3% for whisper.cpp large-v3-turbo | not met |
+| Insertion success across the app matrix | 99.5%, with zero lost transcripts | not part of the eval suite; `testing/insertion-matrix` | not measured |
+| Idle CPU | under 1% | 0.06% of one core | met |
+| Idle memory, app without a model | under 40 MB | 21 MB | met |
+| Idle memory, default engine loaded | size of the model files plus at most 60 MB (530 MB for Parakeet v3; was "under 400 MB", see [ADR 0006](decisions/0006-idle-memory-target.md)) | 391 MB; 505 MB in an earlier run the same day | met |
+| Empty or silent recording produces text | never | 0 of 8 recordings without speech | met |
+
+What the baseline says about each target:
+
+- **Latency: not measurable by the suite as written.** The target is end of
+  speech to text inserted. The suite is file-driven and stops at the formatted
+  text, so the verdict stays "not measured" until the app records the
+  insertion leg. The target is read as engine warm: a cold start is reported
+  separately (633 ms p50 for a new process, of which 471 ms is engine
+  preparation) and is not what a user waits for after the first dictation.
+- **Word error rate: not met.** "Our dictation set" is the versioned corpus in
+  `testing/corpus`. Most of the gap is two findings rather than recognition:
+  quiet speech (72.6% against 1.3%) is discarded by the edge trim stage before
+  the engine sees it, and recordings of more than a minute lose passages
+  (18.4% against 3.0%). On clean and noisy speech the two engines are within
+  half a point, and Parakeet is ahead on accented speech. The target is kept.
+  Both findings need an issue before Tier 0 is called done; lowering the edge
+  trim floor has to be weighed against the last row, where whisper.cpp, which
+  has no such gate, wrote text for all 8 recordings without speech.
+- **Insertion success: not measured by the suite.** It stays with the manual
+  matrix in `testing/insertion-matrix`.
+- **Idle memory: met, but not settled.** Both runs are inside the ADR 0006
+  target, but the footprint with the engine loaded differed by more than
+  100 MB between two runs on the same virtual machine, so the figure needs a
+  measurement on hardware before anything is built on it.
+- **Idle CPU: met.** The suite measures CPU time as a share of one core, and
+  the target is read that way.
 
 ## Testing strategy
 
