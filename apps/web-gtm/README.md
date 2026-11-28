@@ -22,8 +22,8 @@ With JavaScript, playback starts when the pill is in view. Reduce Motion keeps
 the result visible and offers manual steps. Use invented text for all captures.
 
 To check playback against the static export, install the test browser once and
-run the browser tests. They cover the last scene on desktop and mobile, replay,
-and manual hands-free steps with Reduce Motion enabled.
+run the browser tests. They check that scrolling keeps the wave anchored on desktop and mobile, that
+hover and replay move nearby peaks, and that Reduce Motion offers manual steps.
 
 ```sh
 npx playwright install chromium
