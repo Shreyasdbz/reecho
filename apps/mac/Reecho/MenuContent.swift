@@ -35,6 +35,8 @@ struct MenuContent: View {
         }
         Button("Open Reecho") { model.openMain() }
             .keyboardShortcut("o")
+        Button("Check for Updates…") { model.updates.checkNow() }
+            .disabled(!model.updates.canCheck || model.isOnboardingOpen || !model.controller.state.isResting)
         Button("Quick Guide") { model.openMain(.guide) }
         Button("History") { model.openMain(.history) }
         Button("Settings…") { model.openMain(.general) }

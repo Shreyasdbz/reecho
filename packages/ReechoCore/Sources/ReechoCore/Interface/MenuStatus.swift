@@ -178,6 +178,11 @@ public struct Acknowledgement: Sendable, Equatable, Identifiable {
                 + "and VBx (Apache-2.0).",
             link: "https://github.com/FluidInference/FluidAudio"),
         Acknowledgement(
+            name: "Sparkle",
+            licence: "MIT and bundled component licences",
+            credit: "Checks for and installs verified macOS updates.",
+            link: "https://sparkle-project.org/"),
+        Acknowledgement(
             name: "SCOWL word lists",
             licence: "SCOWL licence (permissive)",
             credit: "Copyright 2000-2018 by Kevin Atkinson, with word lists by Alan Beale and others. Reecho "

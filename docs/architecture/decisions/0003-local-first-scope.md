@@ -1,6 +1,6 @@
 # ADR 0003: Local-only scope for the first release
 
-Status: accepted, 2026-11-27
+Status: accepted, 2026-11-27. Extended by [ADR 0009](0009-signed-app-updates.md) for optional update checks.
 
 ## Context
 

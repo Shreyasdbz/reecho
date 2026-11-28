@@ -9,9 +9,12 @@ options:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "0.1.1"
-    CURRENT_PROJECT_VERSION: "2"
+    MARKETING_VERSION: "0.2.0"
+    CURRENT_PROJECT_VERSION: "3"
 packages:
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    exactVersion: "2.10.1"
   ReechoCore:
     path: ../../packages/ReechoCore
   ReechoParakeet:
@@ -22,6 +25,7 @@ targets:
     platform: macOS
     sources: [Reecho]
     dependencies:
+      - package: Sparkle
       - package: ReechoCore
       - package: ReechoParakeet
         product: ReechoParakeet
@@ -32,6 +36,14 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSUIElement: true
+        SUFeedURL: https://reecho-production.up.railway.app/appcast.xml
+        SUPublicEDKey: yXveIX7ILsr1ylb3nMNJ6r8OpNvVP2MUO/lMM5meCGs=
+        SUEnableAutomaticChecks: false
+        SUAutomaticallyUpdate: false
+        SUEnableSystemProfiling: false
+        SUVerifyUpdateBeforeExtraction: true
+        SURequireSignedFeed: true
+        SURequireFeedBundleIdentifier: true
         LSApplicationCategoryType: public.app-category.productivity
         NSMicrophoneUsageDescription: Reecho records your voice while you hold the dictation key and transcribes it on this Mac.
     entitlements:

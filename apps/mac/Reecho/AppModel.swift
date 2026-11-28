@@ -25,6 +25,7 @@ final class AppModel {
     let engineHost: EngineHost
     let pill = PillModel()
     let microphoneCheck: MicrophoneCheck
+    let updates = AppUpdates()
 
     /// Whether the system lets the app see global key events. Rechecked
     /// continuously, because the user or an OS update can revoke it.
@@ -189,6 +190,7 @@ final class AppModel {
             engineHost.load()
             tasks.append(Task { _ = await MicrophoneRecorder.requestPermission() })
         }
+        updates.start(model: self)
     }
 
     // MARK: Health
@@ -275,6 +277,7 @@ final class AppModel {
     }
 
     private func sessionMoved(_ transition: DictationTransition) {
+        updates.resumeWhenReady()
         let capturesAudio = controller.capturesAudio
         pill.apply(transition, mode: settings.hotkeyMode, capturesAudio: capturesAudio)
         if settings.soundsEnabled, let cue = SoundPlan.cue(for: transition, capturesAudio: capturesAudio) {
@@ -328,7 +331,10 @@ final class AppModel {
         onboarding.resume(facts: onboardingFacts)
         isOnboardingOpen = true
         stepChanged()
-        windows.show(.onboarding, model: self) { [weak self] in self?.isOnboardingOpen = false }
+        windows.show(.onboarding, model: self) { [weak self] in
+            self?.isOnboardingOpen = false
+            self?.updates.resumeWhenReady()
+        }
     }
 
     /// The primary button of the step on screen.

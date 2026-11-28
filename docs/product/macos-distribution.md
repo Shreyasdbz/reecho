@@ -57,3 +57,32 @@ and automatic signing. If that team has granted cloud-managed Developer ID
 access, Xcode can sign and notarize using the team's cloud certificate.
 Export after notarization succeeds, then run the packaging checks above.
 See [Apple's Developer ID roles](https://developer.apple.com/help/account/certificates/create-developer-id-certificates/).
+
+## Publish a software update
+
+Make the build number (`CURRENT_PROJECT_VERSION` in `apps/mac/project.yml`)
+strictly greater than the previous release. Use the same Developer ID team
+and Sparkle public key. After packaging and passing Gatekeeper, place the
+ZIP by itself in a release staging directory and run Sparkle's
+`generate_appcast` from the same pinned version as the app:
+
+```sh
+generate_appcast --account app.reecho.mac.updates --maximum-deltas 0 \
+  --download-url-prefix https://reecho-production.up.railway.app/downloads/ \
+  --link https://reecho-production.up.railway.app/ /path/to/release-staging
+sign_update --account app.reecho.mac.updates --verify /path/to/release-staging/appcast.xml
+```
+
+The generated feed and archive already have signatures. Keep that XML
+byte-for-byte as `apps/web-gtm/public/appcast.xml`; regenerate the signature
+if the feed or release notes change. Ship the feed with the website build
+and seed its ZIP and checksum at the same time using the
+[website release procedure](../../apps/web-gtm/README.md).
+Re-download and verify the published files. Test with an updater-enabled
+build whose build number is lower. Existing versions through 0.1.1 require
+one manual download to get the updater.
+
+The private signing key is stored in the owner's login Keychain under the
+Sparkle account `app.reecho.mac.updates`. Keep key backups in owner-controlled
+secret storage. The website and Railway do not need a private signing key.
+[Signing Sparkle updates](https://sparkle-project.org/documentation/)
