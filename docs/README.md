@@ -10,6 +10,7 @@ design decisions. Epic and task tracking lives on the
 | `research/technical-findings.md` | Engineering lessons from existing dictation apps, with sources |
 | `product/feature-set.md` | Target feature set and the core-out build order |
 | `product/roadmap.md` | Current priorities, evidence for moving between tiers, and where decisions live |
+| `product/macos-distribution.md` | Local release archive and Mac App Store compatibility |
 | `architecture/overview.md` | System design, quality targets, testing strategy |
 | `architecture/decisions/` | Decision records (ADRs) |
 | `design/design-system.md` | Colour, type, spacing, elevation, motion, sound, haptics, icon; the tokens every view uses |
