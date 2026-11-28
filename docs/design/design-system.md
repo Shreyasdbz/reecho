@@ -217,7 +217,8 @@ The hero shows 360 pairs of positive and negative peaks from a locally
 synthesized reading of “Can we move tomorrow’s call to ten?” A transparent
 canvas draws one waveform. Scrolling changes its position, bends the peaks
 and sends a pulse in the direction of travel. The drawing rests after the
-impulse fades. Holding the sample shortcut also sets the wave in motion.
+impulse fades. Hovering over a peak makes a small cluster around it pulse
+until the pointer leaves. Holding the sample shortcut also sets the wave in motion.
 Reduce Motion uses a still print and immediately shows the completed examples.
 
 The interactive sample presses the shortcut once its controls are in view and
