@@ -1,9 +1,10 @@
 name: CI
 
+# Manual only while the project has no Actions budget for macOS runners.
+# Until it runs on every pull request again, run scripts/ci-local.sh on macOS
+# before merging and paste the result in the pull request.
 on:
-  pull_request:
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
