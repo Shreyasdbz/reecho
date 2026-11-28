@@ -118,18 +118,18 @@ struct DictionaryEntryEditor: View {
             Section {
                 TextField("Word", text: $term, prompt: Text("Saoirse"))
             } footer: {
-                Text(problem ?? "Spelled and capitalized the way it should appear.")
+                Text(problem ?? "Spelled the way it should appear.")
                     .foregroundStyle(problem == nil ? .secondary : Color.red)
             }
             Section {
-                TextField("Sounds Like", text: $aliases, prompt: Text("seersha, sir sha"))
+                TextField("Sounds Like", text: $aliases, prompt: Text("Optional"))
             } footer: {
-                Text("Optional. What Reecho writes when it gets the word wrong, separated by commas.")
+                Text("What Reecho writes when it mishears the word, separated by commas.")
             }
             Section {
                 TextField("Replace With", text: $replacement, prompt: Text("Optional"))
             } footer: {
-                Text("Text to insert instead of the word.")
+                Text("Text to insert in place of the word.")
             }
         }
         .formStyle(.grouped)

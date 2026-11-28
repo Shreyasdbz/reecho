@@ -23,7 +23,7 @@ Options considered for getting dictionary terms into the transcript:
   but only with a second model (Parakeet CTC 110M, about 102 MB, English only,
   CC BY 4.0 upstream). Measured on our corpus with default settings: 76.9%
   hard-term recall, a dictionary term written into 45.5% of the recordings in
-  which none was spoken, and 132 ms added per recording.
+  which none was spoken, and 136 ms added per recording.
 - **Guarded replacement on the transcript, pure Swift.** Measured on the same
   corpus: 75.0% recall with a plain list and 86.6% with sounds-like spellings,
   false-flip rates of 6.8% and 11.4% (all from spellings made of two ordinary

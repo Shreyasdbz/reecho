@@ -20,7 +20,7 @@
         /// - "health": "live", or a comma-separated list of "microphoneDenied", "microphoneMissing",
         ///   "accessibilityMissing", "modelFailed", "modelDownloading".
         /// - "onboarding": an `OnboardingStep` to open setup at; "reset" forgets that setup was done.
-        /// - "window": "settings", "acknowledgements" or "onboarding".
+        /// - "window": "settings", "dictionary", "acknowledgements" or "onboarding".
         /// - "session": "start", "stop" or "cancel", as the hotkey would send; "lock" as its double
         ///   press would.
         /// - "mode": "pushToTalk" or "toggle".
@@ -67,6 +67,7 @@
             switch info["window"] {
             case "settings": model.openSettings()
             case "acknowledgements": model.windows.show(.acknowledgements, model: model)
+            case "dictionary": model.windows.show(.dictionary, model: model)
             case "onboarding": model.openOnboarding()
             default: break
             }
