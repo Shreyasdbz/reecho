@@ -4,7 +4,7 @@ Produced by the eval suite on Apple M4 Pro (Virtual), 12 cores, 16 GB, macOS 26.
 
 Reproduce with `scripts/run-evals.sh --compare testing/corpus/work/whisper-cpp-large-v3-turbo.json --notes packages/ReechoEvals/Reports/tier0-baseline-notes.txt`.
 
-App, ReechoCore and engine sources as on `main` at 7371351, with the eval suite added by the change that carries this report; release build of `reecho-eval`, 4 passes over the corpus; the first pass gives the text.
+App, ReechoCore and engine sources as on `main` at 1b2a1bb, with the eval suite added by the change that carries this report (the later commit 7371351 on `main` changes the hotkey and the pill, not the pipeline, and was not re-measured); release build of `reecho-eval`, 4 passes over the corpus; the first pass gives the text.
 Pipeline as shipped: resample, edge trim, speech engine, rule formatter. Recordings are files; no microphone and no text insertion are involved.
 The machine is a virtual Mac. Repeat on hardware before treating the latency and memory numbers as the product's.
 Quiet speech: 7 of the 10 `quiet` recordings (the three attenuated by 40 dB and the four recorded at a very low level) gave no text at all, because the edge trim stage found no speech in them and the engine was never called. The three attenuated by 25 dB were transcribed. whisper.cpp has no such gate: it transcribed the quiet recordings and also wrote text for all 8 recordings without speech.
