@@ -78,7 +78,7 @@ h1 em, .workflow h2 em { color: var(--accent); }
 .note-title { font-family: var(--serif); font-size: clamp(27px, 3vw, 43px); line-height: 1; margin-bottom: 12px; }
 .note-line { margin-top: 11px; min-height: 46px; color: #80295c; font-weight: 800; }
 .cursor { display: inline-block; margin-left: 3px; width: 1.5px; height: 1em; background: #ac4c82; vertical-align: -.12em; }
-.demo-controls { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.demo-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .demo-pill {
   min-width: 0; display: inline-flex; align-items: center; gap: 10px; padding: 0 13px;
   min-height: 44px; background: #151016; color: #fdf2fa; border-radius: 99px;
@@ -133,7 +133,8 @@ h2 { font-size: clamp(50px, 6vw, 89px); line-height: .92; }
   .header-action { justify-self: end; }
   .hero { padding-block: 46px 50px; }
   .hero-grid, .workflow-grid, .privacy-grid { grid-template-columns: 1fr; gap: 27px; }
-  .hero-grid > *, .workflow-grid > *, .privacy-grid > * { grid-column: 1; }
+  .hero-copy, .workflow-grid > div:first-child, .privacy-grid > h2,
+  .demo-board, .steps, .privacy-copy { grid-column: 1; }
   h1 { font-size: clamp(52px, 11.2vw, 78px); }
   .lead { margin-top: 18px; }
   .hero-actions { margin-top: 19px; }
