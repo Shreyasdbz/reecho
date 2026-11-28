@@ -1,6 +1,6 @@
 // URLSessionModelTransport.swift
 // Downloads model files over HTTPS with URLSession, resuming with an HTTP
-// Range request. This is the only network code in Reecho (ADR 0003, ADR 0004).
+// Range request. This transport is used for speech model downloads (ADR 0003, ADR 0004).
 
 #if canImport(Darwin)
     import Foundation

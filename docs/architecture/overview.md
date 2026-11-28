@@ -44,6 +44,13 @@ target contains views and wiring only.
 
 ## Components
 
+### Software updates
+
+[ADR 0009](decisions/0009-signed-app-updates.md) adds optional update requests
+to the release site. The app wires Sparkle into General settings and the
+menu bar. Sparkle checks signed release metadata and archives before
+installing. See the [macOS release guide](../product/macos-distribution.md).
+
 ### Hotkey listener
 
 Runs independently of the pipeline. A failure in transcription must not stop

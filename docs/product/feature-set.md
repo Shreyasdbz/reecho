@@ -26,6 +26,7 @@ tier is not started until the previous one meets its exit criteria.
 | History | Local, searchable, "paste last", retention setting |
 | Onboarding | Permissions (microphone, accessibility), model download, optional hotkey practice, then the main window opens to Quick Guide |
 | Sound and motion | Start, stop, error cues; pill transitions |
+| Software updates | Manual checks by default, optional daily or weekly checks and automatic installation. Signed appcast and release packages. |
 | Health surface | Permission loss, missing model, secure input field |
 
 Exit criteria: latency, accuracy and insertion success targets met on the eval

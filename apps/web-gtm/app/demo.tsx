@@ -28,15 +28,15 @@ export function DictationDemo() {
   return (
     <section className="specimen" aria-labelledby="demo" aria-describedby="demo-note">
       <header className="specimen-header">
-        <h2 id="demo">Try Reecho</h2>
-        <p id="demo-note">A sample dictation</p>
+        <h2 id="demo">Try it here</h2>
+        <p id="demo-note">Sample text</p>
       </header>
       <div className="draft">
         <p className="sr-only" role="status">
           {listening ? "Listening." : inserted ? "Inserted: " + sample : ""}
         </p>
         <p className="transcript" aria-hidden="true">
-          Hey, Maya!{" "}
+          Hey!{" "}
           {inserted && <span className="inserted">{sample}</span>}
           {listening ? (
             <span className="voice-mark"><i /><i /><i /><i /><i /></span>

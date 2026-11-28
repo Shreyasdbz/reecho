@@ -82,13 +82,16 @@ public struct PrivacyFact: Sendable, Equatable, Identifiable {
 
     public static let neverStored: [PrivacyFact] = [
         PrivacyFact(title: "Audio", detail: "Transcribed in memory, then discarded."),
-        PrivacyFact(title: "Usage data", detail: "No account, analytics, crash reports or update checks."),
+        PrivacyFact(title: "Usage data", detail: "No account, analytics, system profile or crash reports."),
     ]
 
     public static let network: [PrivacyFact] = [
         PrivacyFact(
             title: "Model download",
-            detail: "The only network request. Files come from huggingface.co; no dictation data is sent.")
+            detail: "Files come from huggingface.co. The request carries no dictation data."),
+        PrivacyFact(
+            title: "Software updates",
+            detail: "Check Now and optional scheduled checks connect to the Reecho website. No system profile is sent."),
     ]
 }
 
