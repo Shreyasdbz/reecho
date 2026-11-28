@@ -82,16 +82,16 @@ h1, h2, p { margin: 0; }
   text-decoration: none;
 }
 
-/* Each print belongs to its section and scrolls with the surrounding type. */
+/* One sticky layer spans the story. Its footprint is independent of the content grid. */
 .score { position: relative; isolation: isolate; overflow: clip; }
-.sculpture { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wave-track { position: sticky; top: 0; height: 100svh; margin-bottom: -100svh; z-index: -1; pointer-events: none; }
+.sculpture { position: absolute; left: 0; width: 100%; height: clamp(10rem, 23vw, 20rem); bottom: 16svh; }
 .sculpture:not([data-ready]) { visibility: hidden; }
-.wave-seat { position: relative; min-width: 0; }
-.hero .wave-seat:not(:has(.sculpture[data-ready])) { background: center / contain no-repeat url("/wave-print.webp"); }
+.score:not(:has(.sculpture[data-ready])) .hero-print { background: center / contain no-repeat url("/wave-print.webp"); }
 .hero { width: min(100% - 3rem, 74rem); margin: auto; }
 .hero h1 { font: 500 clamp(4.6rem,8.3vw,8.6rem)/.91 Georgia,serif; letter-spacing: -.059em; }
 .demo-scene { display: grid; grid-template-columns: minmax(0,.85fr) minmax(0,1.15fr); align-items: center; gap: clamp(1rem,4vw,5rem); min-height: 90svh; }
-.demo-scene .wave-seat { height: clamp(13rem,26vw,25rem); }
+.demo-scene .specimen { grid-column: 2; }
 .score .transcript { font-size: clamp(2.6rem, 4.5vw, 4.6rem); }
 .lead {
   max-width: 41ch;
@@ -283,7 +283,8 @@ kbd {
   .masthead { min-height: 4rem; }
   .masthead nav { column-gap: .9rem; font-size: .9rem; }
   .demo-scene { grid-template-columns: minmax(0, 1fr); min-height: auto; gap: 0; }
-  .demo-scene .wave-seat { order: 1; height: 9rem; }
+  .demo-scene .specimen { grid-column: 1; }
+  .demo-scene { padding-bottom: 5rem; }
   .hero { width: calc(100% - 2rem); }
   .specimen-controls { flex-wrap: wrap; }
   /* Reserve the listening labels so a press cannot wrap a control onto a new row and move the wave. */
@@ -297,26 +298,23 @@ kbd {
 
 /* Keep a single printed edition of the sculpture for motion-sensitive readers. */
 @media (prefers-reduced-motion: reduce) {
-  .score .wave-seat { background-image: none; }
-  .score .hero .wave-seat { background: center / contain no-repeat url("/wave-print.webp"); }
-   .score .demo-scene { min-height: auto; padding-block: 3rem; }
-   .score .demo-scene { display: block; }
-  .score .demo-scene .wave-seat { display: none; }
+  .wave-track { display: none; }
+  .score .hero .hero-print { background: center / contain no-repeat url("/wave-print.webp"); }
+  .score .demo-scene { display: block; min-height: auto; padding-block: 3rem; }
   .demo-scene .specimen { max-width: 48rem; margin: auto; }
 }
 
-/* The first phrase extends past both edges; later phrases pass behind the app examples. */
+/* Reserve space for the waveform below the headline, including the static fallback. */
 .score .hero { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 0; min-height: calc(100svh - 5rem); }
 .hero-copy { position: relative; z-index: 1; display: grid; grid-template-columns: 1.45fr .7fr; align-items: end; gap: 3rem; padding: 2rem 0 0; }
 .hero-intro { max-width: 22rem; padding-bottom: .3rem; }
-.score .hero .wave-seat { align-self: center; width: 123vw; height: clamp(15rem,28vw,27rem); margin: 0; flex: none; }
-.demo-scene .wave-seat { width: max(56vw,100%); justify-self: end; }
+.score .hero .hero-print { align-self: center; width: 123vw; height: clamp(15rem,28vw,27rem); margin: 0; flex: none; }
 @media (max-width: 44rem) {
   .hero-copy { display: block; padding-top: 0; }
   .hero-copy h1 { font-size: clamp(3.8rem,13vw,5.7rem); }
-  .score .hero { min-height: auto; padding-top: 2.5rem; }
-  .score .hero .wave-seat { width: 153vw; height: clamp(12rem,55vw,23rem); }
-  .score .demo-scene .wave-seat { width: 118vw; margin-left: -12vw; }
+  .score .hero { min-height: calc(85svh - 4rem); padding-top: 2.5rem; justify-content: flex-start; }
+  .sculpture { bottom: 22svh; }
+  .score .hero .hero-print { width: 153vw; height: clamp(12rem,55vw,23rem); }
 }
 
 /* The live sample hands off to the editor, the review, the prompt and the document. */
@@ -329,12 +327,11 @@ kbd {
   padding-block: clamp(4rem, 9vw, 9rem);
   border-top: 1px solid var(--rule);
 }
-.scene-copy { position: relative; z-index: 1; background: var(--background); }
+.scene-copy { position: relative; z-index: 1; background: var(--background); box-shadow: 0 0 1.2rem .65rem var(--background); }
 .app-name { color: var(--accent); font: 550 .8rem/1.4 var(--mono); margin-bottom: 1.25rem; }
 .scene-copy h2 { max-width: 13ch; font: 500 clamp(2.6rem, 4.45vw, 4.85rem)/.96 Georgia, serif; letter-spacing: -.055em; text-wrap: balance; }
 .scene-copy > p:not(.app-name) { max-width: 37ch; margin-top: 1.4rem; color: var(--muted); }
 .scene-stage { position: relative; min-width: 0; }
-.scene-stage .wave-seat { position: absolute; width: 108%; height: clamp(5rem, 9vw, 9rem); left: 5%; top: 99%; transform: translateY(-50%); }
 .app-window { position: relative; border-radius: .55rem; overflow: hidden; box-shadow: 0 1.4rem 2.8rem -.9rem #2614213a, 0 0 0 1px #7b6b7638; }
 .screen-capture { position: relative; display: block; cursor: zoom-in; }
 .screen-capture img { width: 100%; display: block; height: auto; }
@@ -345,7 +342,6 @@ kbd {
 .app-review, .app-document { grid-template-columns: minmax(0, 1.42fr) minmax(0, .78fr); }
 :is(.app-review,.app-document) .scene-copy { grid-column: 2; }
 :is(.app-review,.app-document) .scene-stage { grid-row: 1; grid-column: 1; }
-:is(.app-review,.app-document) .wave-seat { left: auto; right: 5%; }
 .review-window { padding: clamp(1rem, 3vw, 2.5rem); background: #f7f9fb; color: #26323c; }
 .review-path, .chat-thread { font: .77rem/1.4 var(--mono); }
 .review-path span { color: #859097; padding: 0 .3rem; }
@@ -397,9 +393,7 @@ kbd {
   .scene-copy h2 { max-width: 16ch; }
   .scene-copy > p:not(.app-name) { margin-top: .85rem; }
   .app-name { margin-bottom: .8rem; }
-  .scene-stage .wave-seat { height: 4.5rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .app-scene { min-height: auto; padding-block: clamp(3rem,7vw,6rem); }
-  .scene-stage .wave-seat { display: none; }
 }

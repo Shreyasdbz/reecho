@@ -39,6 +39,7 @@ export default function Home() {
         </nav>
       </header>
       <main id="main" className="score">
+        <WaveCanvas />
         <section className="hero" aria-labelledby="headline">
           <div className="hero-copy">
             <h1 id="headline">
@@ -58,11 +59,10 @@ export default function Home() {
               )}
             </div>
           </div>
-          <WaveCanvas />
+          <div className="hero-print" aria-hidden="true" />
         </section>
         <div className="wrap">
           <div className="demo-scene">
-            <WaveCanvas />
             <DictationDemo />
           </div>
           <CodeScene />

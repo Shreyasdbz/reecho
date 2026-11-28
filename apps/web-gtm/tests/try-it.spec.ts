@@ -45,7 +45,7 @@ test("the mobile shortcut keeps the wave in place through press and release", as
   const shortcut = page.locator(".shortcut");
   await shortcut.scrollIntoViewIfNeeded();
   await expect(shortcut).toHaveText(/Hold to replay/);
-  const seat = page.locator(".demo-scene .wave-seat");
+  const seat = page.locator(".wave-track canvas[data-ready]");
   const resting = await seat.boundingBox();
   await shortcut.focus();
   await page.keyboard.down("Space");

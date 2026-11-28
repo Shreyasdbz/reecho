@@ -41,7 +41,7 @@ test("each app replay wakes the waveform and returns it to rest", async ({ page 
   await page.goto("/");
   for (const name of ["code", "review", "prompt", "document"]) {
     const scene = page.locator(`.app-${name}`);
-    const canvas = scene.locator("canvas[data-ready]");
+    const canvas = page.locator(".wave-track canvas[data-ready]");
     const pixels = () => canvas.evaluate((el: HTMLCanvasElement) => el.toDataURL());
     await scene.evaluate(el => el.scrollIntoView({ block: "center" }));
     const replay = scene.getByRole("button", { name: /Replay dictation/ });
