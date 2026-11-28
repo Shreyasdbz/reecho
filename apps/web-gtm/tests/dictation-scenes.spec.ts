@@ -34,3 +34,25 @@ test("reduced motion lets the reader step through hands-free dictation", async (
   }
   await expect(scene.locator(".drafted")).toBeVisible();
 });
+
+test("each app replay wakes the waveform and returns it to rest", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 820 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const canvas = page.locator("canvas[data-ready]");
+  const pixels = () => canvas.evaluate((el: HTMLCanvasElement) => el.toDataURL());
+  for (const name of ["code", "review", "prompt", "document"]) {
+    const scene = page.locator(`.app-${name}`);
+    await scene.evaluate(el => el.scrollIntoView({ block: "center" }));
+    const replay = scene.getByRole("button", { name: /Replay dictation/ });
+    await expect(scene.locator('[data-listening="true"]')).toBeAttached();
+    await expect(scene.locator('[data-phase="inserted"]')).toBeAttached();
+    // Allow the final syllable to decay before comparing the replay at the same scroll position.
+    await page.waitForTimeout(800);
+    const resting = await pixels();
+    await replay.evaluate(button => (button as HTMLButtonElement).click());
+    await expect.poll(async () => (await pixels()) !== resting).toBe(true);
+    await expect(scene.locator('[data-phase="inserted"]')).toBeAttached();
+    await expect.poll(async () => (await pixels()) === resting).toBe(true);
+  }
+});

@@ -11,10 +11,10 @@ const stepLabel: Record<Phase, string> = {
   inserted: "Show recording", listening: "Show transcription", processing: "Show inserted text",
 };
 
-export function ScenePlayback({ children, name }: { children: ReactNode; name: string }) {
+export function ScenePlayback({ children, name, wavePosition }: { children: ReactNode; name: string; wavePosition: number }) {
   const stage = useRef<HTMLDivElement>(null);
   const timers = useRef<number[]>([]);
-  const [phase, setPhase] = useState<Phase>("inserted");
+  const [phase, setPhase] = useState<Phase | "ready">("inserted");
   const [reduced, setReduced] = useState<boolean | null>(null);
 
   function stop() {
@@ -45,7 +45,7 @@ export function ScenePlayback({ children, name }: { children: ReactNode; name: s
         if (entry.intersectionRatio >= 0.9) play();
         else {
           stop();
-          setPhase("listening");
+          setPhase("ready");
         }
       }, { threshold: 0.9 });
       observer.observe(pill);
@@ -59,13 +59,15 @@ export function ScenePlayback({ children, name }: { children: ReactNode; name: s
     };
   }, []);
 
-  const label = reduced ? stepLabel[phase] : "Replay dictation";
+  const displayPhase = phase === "ready" ? "listening" : phase;
+  const label = reduced ? stepLabel[displayPhase] : "Replay dictation";
   return (
-    <div ref={stage} className="scene-stage" data-phase={phase}>
+    <div ref={stage} className="scene-stage" data-phase={displayPhase}
+      data-wave-position={wavePosition} data-listening={phase === "listening"}>
       {children}
       {reduced !== null && (
         <button className="scene-replay" type="button" aria-label={label + " · " + name}
-          onClick={() => reduced ? setPhase(nextPhase[phase]) : play()}>
+          onClick={() => reduced ? setPhase(nextPhase[displayPhase]) : play()}>
           <span aria-hidden="true">{reduced ? "→" : "↻"}</span> {label}
         </button>
       )}

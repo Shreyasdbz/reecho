@@ -38,3 +38,20 @@ test("Reduce Motion leaves the demo ready for manual dictation", async ({ page }
   await shortcut.click();
   await expect(page.locator(".specimen .inserted")).toBeVisible();
 });
+
+test("the mobile shortcut keeps the wave in place through press and release", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const shortcut = page.locator(".shortcut");
+  await shortcut.scrollIntoViewIfNeeded();
+  await expect(shortcut).toHaveText(/Hold to replay/);
+  const seat = page.locator(".demo-scene .wave-seat");
+  const resting = await seat.boundingBox();
+  await shortcut.focus();
+  await page.keyboard.down("Space");
+  await expect(shortcut).toHaveText(/Release to insert/);
+  expect(await seat.boundingBox()).toEqual(resting);
+  await page.keyboard.up("Space");
+  await expect(shortcut).toHaveText(/Hold to replay/);
+  expect(await seat.boundingBox()).toEqual(resting);
+});

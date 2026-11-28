@@ -286,6 +286,9 @@ kbd {
   .demo-scene .wave-seat { order: 1; height: 9rem; }
   .hero { width: calc(100% - 2rem); }
   .specimen-controls { flex-wrap: wrap; }
+  /* Reserve the listening labels so a press cannot wrap a control onto a new row and move the wave. */
+  .specimen-controls .recording { min-width: 0; flex: 0 0 min(100%, 7rem); white-space: nowrap; padding-inline: .45rem; }
+  .specimen-controls .shortcut { flex: 0 0 min(100%, 11.6rem); gap: .5rem; padding-inline: .6rem; white-space: nowrap; }
 }
 
 @media (forced-colors: active) {

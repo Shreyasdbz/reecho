@@ -217,8 +217,10 @@ The hero shows 360 pairs of positive and negative peaks from a locally
 synthesized reading of “Can we move tomorrow’s call to ten?” A transparent
 canvas draws one waveform. Scrolling changes its position, bends the peaks
 and sends a pulse in the direction of travel. The drawing rests after the
-impulse fades. Hovering over a peak makes a small cluster around it pulse
-until the pointer leaves. Holding the sample shortcut also sets the wave in motion.
+impulse fades. On hover, nearby tips follow the loudness and pauses of the same
+sentence, extending up to four CSS pixels from their resting positions. The spine stays still during dictation. The shortcut demo and each app example
+activate a different group along the visible wave while listening, including
+on replay. The tips settle on release. The scroll ripple eases as the hero leaves.
 Reduce Motion uses a still print and immediately shows the completed examples.
 
 The interactive sample presses the shortcut once its controls are in view and

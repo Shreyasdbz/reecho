@@ -8,6 +8,7 @@ type SceneProps = {
   app: string;
   title: string;
   menu: string;
+  wavePosition: number;
   handsFree?: boolean;
   copy: string;
   children: ReactNode;
@@ -37,7 +38,7 @@ function NativeStatus({ menuBar, handsFree }: { menuBar?: boolean; handsFree: bo
   );
 }
 
-function Scene({ name, app, menu, title, copy, children, controls, handsFree = false }: SceneProps) {
+function Scene({ name, app, menu, title, copy, children, controls, wavePosition, handsFree = false }: SceneProps) {
   return (
     <section className={`app-scene app-${name}`} aria-labelledby={`title-${name}`}>
       <div className="scene-copy">
@@ -46,7 +47,7 @@ function Scene({ name, app, menu, title, copy, children, controls, handsFree = f
         <p>{copy}</p>
         {controls}
       </div>
-      <ScenePlayback name={menu}>
+      <ScenePlayback name={menu} wavePosition={wavePosition}>
         <div className="wave-seat" aria-hidden="true" />
         <div className="desktop">
           <div className="desktop-menu" aria-hidden="true">
@@ -85,7 +86,7 @@ function Shortcuts() {
 
 export function CodeScene() {
   return (
-    <Scene name="code" menu="Code" app="Visual Studio Code" title="Leave a note in the code."
+    <Scene name="code" wavePosition={0.2} menu="Code" app="Visual Studio Code" title="Leave a note in the code."
       copy="Put the cursor after the slashes and hold fn. The pill follows your voice. Release to drop the comment into the editor."
       controls={<Shortcuts />}>
       <div className="file-tab">Gesture.swift</div>
@@ -96,7 +97,7 @@ export function CodeScene() {
 
 export function ReviewScene() {
   return (
-    <Scene name="review" menu="Safari" app="GitHub · mockup" title="Tell the next reviewer what changed."
+    <Scene name="review" wavePosition={0.68} menu="Safari" app="GitHub · mockup" title="Tell the next reviewer what changed."
       copy="Dictate the change for your reviewer. Need the same text in an issue? Control–Command–V pastes your last transcript.">
       <div className="review-window">
         <div className="review-path">Pull requests <span>/</span> New pull request</div>
@@ -111,7 +112,7 @@ export function ReviewScene() {
 
 export function PromptScene() {
   return (
-    <Scene name="prompt" menu="Chat" handsFree app="AI chat · mockup" title="Talk through the prompt."
+    <Scene name="prompt" wavePosition={0.44} menu="Chat" handsFree app="AI chat · mockup" title="Talk through the prompt."
       copy="In Claude or ChatGPT, double-press fn to keep talking hands-free. The lock appears in the pill and menu bar. Press fn again to finish.">
       <div className="prompt-window">
         <div className="chat-thread">Meeting notes</div>
@@ -127,7 +128,7 @@ export function PromptScene() {
 
 export function DocumentScene() {
   return (
-    <Scene name="document" menu="TextEdit" app="TextEdit" title="Finish the thought offline."
+    <Scene name="document" wavePosition={0.86} menu="TextEdit" app="TextEdit" title="Finish the thought offline."
       copy="Dictate a paragraph with Wi-Fi off. Reecho discards the audio after transcription. You can find the text again in History."
       controls={<a className="privacy-link" href="/privacy/">How Reecho handles your text ↗</a>}>
       <Screenshot file="listening-notes" alt="Listening notes in TextEdit. The final line reads: Keep the pause at the beginning. It makes the whole take work." />

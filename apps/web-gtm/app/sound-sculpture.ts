@@ -5,6 +5,12 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const tau = Math.PI * 2;
 
+// Two seconds of speech followed by a breath. Hover and listening use the same recorded dynamics.
+function speechLevel(elapsedMs: number) {
+  const index = Math.floor((Math.max(0, elapsedMs) % 2700) * peaks.length / 2000);
+  return index < peaks.length ? Math.max(...peaks[index]) / 100 : 0;
+}
+
 export function mountSculpture(canvas: HTMLCanvasElement) {
   const context = canvas.getContext("2d");
   if (!context) return;
@@ -12,7 +18,9 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
   const slots = Array.from(document.querySelectorAll<HTMLElement>(".wave-seat"));
   if (slots.length < 2) return;
   const scenes = slots.map(slot => slot.closest(".hero, .demo-scene, .app-scene") ?? slot);
-  const shortcut = document.querySelector(".shortcut");
+  const cues = Array.from(document.querySelectorAll<HTMLElement>("[data-wave-position]"), element => ({
+    element, position: Number(element.dataset.wavePosition), started: null as number | null,
+  }));
   const theme = matchMedia("(prefers-color-scheme: dark)");
   let frame = 0;
   let lastY = scrollY;
@@ -22,7 +30,8 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
   let previousFrame = 0;
   let pointer: { x: number; y: number } | null = null;
   let hoveredPeak = -1;
-  const hoverLevels = new Float32Array(peaks.length);
+  let hoverStarted = 0;
+  const tipLevels = new Float32Array(peaks.length);
   let topEdge = 0;
   let bottomEdge = 0;
 
@@ -85,11 +94,12 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
     const amplitude = lerp(a.height, b.height, t) * 0.44;
     const elapsed = clamp(now - previousFrame, 0, 40) / 1000;
     previousFrame = now;
-    const held = shortcut?.getAttribute("data-listening") === "true";
     const decay = Math.exp(-Math.max(0, now - lastScroll) / 185);
     const impulse = decay < 0.006 ? 0 : velocity * decay;
-    const energy = held ? 1 : Math.min(1, Math.abs(impulse));
-    phase += elapsed * (held ? 8 : impulse * 9);
+    // Ease out the scroll ripple as the hero gives way to the reading and dictation scenes.
+    const ripple = index === 0 ? lerp(1, 0.08, t) : 0.08;
+    const energy = Math.min(1, Math.abs(impulse)) * ripple;
+    phase += elapsed * impulse * 9 * ripple;
     const travel = scrollY / Math.max(400, height) * 2.8 + phase;
     const step = span / peaks.length;
     const dark = theme.matches;
@@ -100,8 +110,18 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
     let nextPeak = -1;
     let nearest = Math.max(5, step);
     let settling = false;
-    const radius = clamp(75 / step, 6, 20);
-    const ease = 1 - Math.exp(-elapsed * 12);
+    const radius = clamp(42 / step, 3, 12);
+    const accents = [];
+    const visibleLeft = Math.max(0, left);
+    const visibleRight = Math.min(width, left + span);
+    for (const cue of cues) {
+      if (cue.started === null) continue;
+      const centerX = lerp(visibleLeft, visibleRight, cue.position);
+      accents.push({ peak: (centerX - left) / step, syllable: speechLevel(now - cue.started) });
+    }
+    if (hoveredPeak >= 0) accents.push({ peak: hoveredPeak, syllable: speechLevel(now - hoverStarted) });
+    const attack = 1 - Math.exp(-elapsed / 0.055);
+    const release = 1 - Math.exp(-elapsed / 0.11);
     topEdge = Infinity;
     bottomEdge = -Infinity;
 
@@ -112,7 +132,7 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
       if (x < -amplitude || x > width + amplitude) continue;
       const roll = tau * u - travel;
       const lift = Math.sin(roll * 1.6);
-      let y = center + amplitude * (0.30 * Math.sin(roll) + 0.22 * (u - 0.5) +
+      const y = center + amplitude * (0.30 * Math.sin(roll) + 0.22 * (u - 0.5) +
         energy * (0.54 * lift + 0.12 * Math.sin(3 * roll)));
       const swell = 0.95 + 0.12 * Math.cos(roll) + energy * 0.34 * Math.sin(roll * 2.3);
       let high = Math.max(0.9, amplitude * swell * peaks[i][1] / 100);
@@ -128,16 +148,17 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
         }
       }
 
-      const proximity = hoveredPeak < 0 ? 0 : Math.max(0, 1 - Math.abs(i - hoveredPeak) / radius);
-      const target = proximity * proximity * (3 - 2 * proximity);
-      const level = lerp(hoverLevels[i], target, ease);
-      hoverLevels[i] = level < 0.002 ? 0 : level;
-      if (hoverLevels[i] > 0) {
-        const beat = Math.sin(now / 115 - i * 0.28);
-        const overtone = Math.sin(now / 76 + i * 0.15);
-        high *= 1 + level * (0.35 * beat + 0.21 * overtone);
-        low *= 1 + level * (0.32 * beat - 0.18 * overtone);
-        y += level * 6 * overtone;
+      let target = 0;
+      for (const accent of accents) {
+        const proximity = Math.max(0, 1 - Math.abs(i - accent.peak) / radius);
+        target = Math.max(target, accent.syllable * proximity * proximity * (3 - 2 * proximity));
+      }
+      const prior = tipLevels[i];
+      const level = lerp(prior, target, target > prior ? attack : release);
+      tipLevels[i] = level < 0.002 ? 0 : level;
+      if (tipLevels[i] > 0) {
+        high += level * Math.min(4, high * 0.07);
+        low += level * Math.min(4, low * 0.07);
         settling = true;
       }
       const shine = (1 + Math.sin(roll * 1.3 + energy * 2)) / 2;
@@ -158,15 +179,23 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
       ctx.fill();
     }
     canvas.dataset.ready = "true";
+    if (hoveredPeak < 0 && nextPeak >= 0) hoverStarted = now;
     hoveredPeak = nextPeak;
-    if (impulse !== 0 || held || nextPeak !== -1 || settling) schedule();
+    if (impulse !== 0 || accents.length > 0 || nextPeak !== -1 || settling) schedule();
   }
 
   const resize = new ResizeObserver(schedule);
   resize.observe(document.body);
   resize.observe(canvas);
-  const gesture = new MutationObserver(schedule);
-  if (shortcut) gesture.observe(shortcut, { attributes: true, attributeFilter: ["data-listening"] });
+  function syncCues() {
+    for (const cue of cues) {
+      cue.started = cue.element.dataset.listening === "true" ? cue.started ?? performance.now() : null;
+    }
+    schedule();
+  }
+  const gesture = new MutationObserver(syncCues);
+  for (const cue of cues) gesture.observe(cue.element, { attributes: true, attributeFilter: ["data-listening"] });
+  syncCues();
   theme.addEventListener("change", schedule);
   window.addEventListener("pointermove", movePointer, { passive: true });
   window.addEventListener("pointerout", leaveWindow);
