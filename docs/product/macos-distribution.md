@@ -70,6 +70,9 @@ ZIP by itself in a release staging directory and run Sparkle's
 generate_appcast --account app.reecho.mac.updates --maximum-deltas 0 \
   --download-url-prefix https://reecho-production.up.railway.app/downloads/ \
   --link https://reecho-production.up.railway.app/ /path/to/release-staging
+# Add <sparkle:bundleIdentifier>app.reecho.mac</sparkle:bundleIdentifier>
+# directly inside the generated <channel>, then sign again.
+sign_update --account app.reecho.mac.updates /path/to/release-staging/appcast.xml
 sign_update --account app.reecho.mac.updates --verify /path/to/release-staging/appcast.xml
 ```
 

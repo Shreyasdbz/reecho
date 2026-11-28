@@ -212,22 +212,15 @@ cd apps/mac && swift scripts/make-icon.swift
 
 ## Website
 
-The homepage treats a dictated sentence as the main visual. A sample draft
-shows the insertion point, a waveform appears at the caret while the key is
-held, and the released key puts the sentence in its place. The recording pill
-reports state in parallel. The example uses fixed text and runs without
-microphone access. The stage uses the app's plum palette, with a serif for
-the draft and system type for information and controls.
+The homepage uses the app's waveform as its only large graphic. The
+waveform moves with the page on browsers that support scroll-linked
+animation and stays still when Reduce Motion is enabled. Light and dark
+colors follow the visitor’s system setting. One sans-serif scale is used
+for headings, navigation and body copy. The transcript has a separate
+serif to distinguish what is being written.
 
-The original homepage used an italic headline, a decorative grid, and a
-second section that repeated the demo. A first redesign placed a draft
-beside the headline. Seeing that version at desktop and phone widths made
-clear that the headline still competed with the interaction. The final
-layout gives the interaction the full content width.
-
-Research on [web design homogenization](https://aux.engineering.ucsc.edu/publications/Goree_Doosti_Crandall_Su-HomogenizationWebDesign-CHI21.pdf),
-[fixation in visual ideation](https://arxiv.org/abs/2403.11164), and
-[how extra elements compete for attention](https://www.nngroup.com/articles/aesthetic-minimalist-design/)
-informed the comparison. [Maccy](https://maccy.app/) names the utility’s job
-first, [Tot](https://tot.rocks/) carries product details into its visual
-identity, and [Shottr](https://shottr.cc/) demonstrates specific workflows.
+The visitor can hold a key to see the caret become a waveform and
+release it to insert a fixed example. The demo requests no microphone
+access. Below it, a labeled rendition of the app’s default shortcuts
+shows the controls visitors will see in Keys. Setup and local processing
+are described in direct language.
