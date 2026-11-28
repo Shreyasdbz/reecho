@@ -50,8 +50,23 @@ actor AccessibilityBridge: InsertionTargetInspecting, FocusedElementWriting {
     }
 
     func replaceSelection(with text: String) async -> Bool {
-        guard let element = focusedElement(), hasSettableSelection(element) else { return false }
+        guard let element = focusedElement() else { return false }
+        var pid: pid_t = 0
+        AXUIElementGetPid(element, &pid)
+        // Reecho's own text views (the practice field in setup) apply the Accessibility call but
+        // report it as failed, which would make the chain paste the text a second time.
+        if pid == ProcessInfo.processInfo.processIdentifier { return await Self.insertInOwnWindow(text) }
+        guard hasSettableSelection(element) else { return false }
         return AXUIElementSetAttributeValue(element, kAXSelectedTextAttribute as CFString, text as CFString) == .success
+    }
+
+    @MainActor
+    private static func insertInOwnWindow(_ text: String) -> Bool {
+        guard let view = NSApplication.shared.keyWindow?.firstResponder as? NSTextView, view.isEditable else {
+            return false
+        }
+        view.insertText(text, replacementRange: view.selectedRange())
+        return true
     }
 
     private func hasSettableSelection(_ element: AXUIElement) -> Bool {

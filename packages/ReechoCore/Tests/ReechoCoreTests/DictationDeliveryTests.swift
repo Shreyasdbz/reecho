@@ -59,8 +59,9 @@ private final class FakeRecorder: RecordingSource {
     var fails = false
     var calls: [String] = []
 
-    func startRecording() throws {
+    func startRecording(onLevel: @escaping @Sendable (AudioLevel) -> Void) throws {
         calls.append("start")
+        onLevel(AudioLevel(rms: 0.5, peak: 0.5))
         if fails { throw NoMicrophone() }
     }
 
@@ -342,4 +343,35 @@ private final class FakeRecorder: RecordingSource {
         #expect(recorder.calls == ["start", "stop"])
         #expect(delivered == 0)
     }
+
+    @Test func passesLevelsOnAndCutsTheLeadIn() {
+        let recorder = FakeRecorder()
+        recorder.recording = PipelinePayload(samples: [0.1, 0.2, 0.3, 0.4], sampleRate: 10)
+        let capture = RecorderCapture(source: recorder)
+        let levels = Levels()
+        var recordings: [PipelinePayload] = []
+        capture.onLevel = { levels.add($0) }
+        capture.onRecording = { recordings.append($0) }
+        capture.leadIn = { 0.2 }
+        let controller = DictationController(capture: capture)
+        #expect(controller.capturesAudio)
+        controller.handle(.startRequested)
+        controller.handle(.stopRequested)
+        #expect(levels.all == [AudioLevel(rms: 0.5, peak: 0.5)])
+        #expect(recordings.map(\.samples) == [[0.3, 0.4]])
+
+        // A recording no longer than the lead-in holds nothing to transcribe.
+        capture.leadIn = { 1 }
+        controller.handle(.cancelRequested)
+        controller.handle(.startRequested)
+        controller.handle(.stopRequested)
+        #expect(recordings.count == 1)
+        #expect(controller.state == .idle)
+        #expect(PipelinePayload(samples: [1], sampleRate: 0).droppingFirst(seconds: 1).samples == [1])
+    }
+}
+
+private final class Levels: @unchecked Sendable {
+    private(set) var all: [AudioLevel] = []
+    func add(_ level: AudioLevel) { all.append(level) }
 }

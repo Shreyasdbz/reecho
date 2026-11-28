@@ -31,6 +31,7 @@ packages/
     Formatting/        rule-based formatter, optional LLM stage and guard
     Insertion/         strategies, app profiles, verification
     Storage/           history, settings, dictionary persistence
+    Interface/         pill phases and motion, sounds, setup flow, health checks, menu text
   ReechoParakeet/      Parakeet v3 engine (Core ML via FluidAudio), pinned model manifest, eval tool
   ReechoEvals/         eval runner, datasets manifest, metrics, reports
 docs/                  project-level planning
@@ -56,7 +57,8 @@ synchronously and hands events to the session controller without waiting on
 it. The defaults are `fn` and Control+Option, held (push-to-talk); Escape
 cancels while recording. An active tap needs Accessibility; with Input
 Monitoring only, the tap observes but cannot consume keys. The permission state
-(`HotkeyPermissionState`) is rechecked every two seconds and shown in the menu.
+(`HotkeyPermissionState`) is rechecked every two seconds and is one of the
+health checks (Interface, below).
 
 ### Session controller
 
@@ -186,6 +188,53 @@ never audio. `TranscriptHistory` owns the rules on top of the store:
 The history window (`apps/mac/Reecho/History`) lists, searches, copies and
 deletes entries and holds the retention setting.
 
+### Interface
+
+The pill, the menu, the sounds, setup and the health checks. What each shows is
+decided in `ReechoCore/Interface` as pure Swift; the app target draws it. The
+look, motion and sound choices are in
+[`design/pill-motion-sound.md`](../design/pill-motion-sound.md).
+
+- **Pill.** `PillPresenter` turns session transitions and the health report
+  into one `PillPhase` (resting, recording, hands-free recording, processing,
+  inserted, cancelled, nothing heard, error, attention). `PillSize`,
+  `PillMotion` and `Waveform` hold the geometry, the timings (with the Reduce
+  Motion variants) and the bar heights. In the app, `PillPanel` is a borderless
+  non-activating `NSPanel` that cannot become key or main, joins all Spaces and
+  full-screen apps, and sits at the bottom centre of the screen the pointer is
+  on; `PillView` renders the phase. Live levels reach it from
+  `RecorderCapture.onLevel`.
+- **Sounds.** `SoundPlan` picks the cue for a transition (start, stop, error,
+  cancel) and `ToneSynthesizer` renders each cue from a few sine partials at
+  run time; there are no audio files. The start cue cannot be transcribed:
+  `RecorderCapture` drops the head of every recording that covers the cue
+  (`SoundDesign.recordingLeadIn`), and nothing is dropped when sounds are off.
+- **Health.** `HealthReport.issues(for:)` turns `HealthFacts` (microphone
+  permission, microphone present, hotkey permission, engine status, history
+  error) into ordered `HealthIssue`s, each with a title, a detail and the
+  `HealthFix` that resolves it. The app refreshes the facts every two seconds;
+  the menu lists every issue with its fix, and the pill shows the first
+  blocking one at rest and the cause after a failed dictation. A missing or
+  corrupt model file is found by `ModelStore` verification on load, arrives as
+  `SpeechEngineStatus.failed` and offers the download again.
+- **Setup.** `OnboardingFlow` owns the step order (welcome, microphone,
+  Accessibility, model, try it), when a step is satisfied and what its button
+  does. Progress is stored in user defaults, so setup resumes where it stopped,
+  and reopening it from the menu starts at the first step that is not
+  satisfied. The last step is done when a real dictation has been inserted into
+  the field in the setup window. The model download starts on its step, not
+  before.
+- **Menu and settings.** `MenuStatus` gives the status line and the menu bar
+  symbol. Settings (hotkey mode, language, sounds, history retention, launch at
+  login through `SMAppService`) are a window of controls over values whose
+  meaning is in `ReechoCore`; `Acknowledgement.all` lists the model and library
+  credits shown in the acknowledgements window.
+
+Debug builds can hold the pill in any phase, show any health state and open
+setup at any step, and can take the recording from an audio file instead of the
+microphone, so the whole path runs on a Mac without one
+([`apps/mac/README.md`](../../apps/mac/README.md)).
+
 ## Quality targets for Tier 0
 
 Initial targets, to be confirmed against our own measurements on the first
@@ -197,7 +246,8 @@ working build:
 | Word error rate on our dictation set | at or below the best open-source app we measure |
 | Insertion success across the app matrix | 99.5%, with zero lost transcripts |
 | Idle CPU | under 1% |
-| Idle memory, default engine loaded | under 400 MB |
+| Idle memory, app without a model | under 40 MB |
+| Idle memory, default engine loaded | size of the model files plus at most 60 MB (530 MB for Parakeet v3; was "under 400 MB", see [ADR 0006](decisions/0006-idle-memory-target.md)) |
 | Empty or silent recording produces text | never |
 
 ## Testing strategy
@@ -209,7 +259,7 @@ working build:
 | Evals | WER, latency, vocabulary recall and false-flip rate, hallucination on silence, across a versioned audio corpus | `packages/ReechoEvals` |
 | Insertion matrix | Real insertion into a list of target apps on a macOS machine | `testing/insertion-matrix` |
 | Persona evals | A coding agent drives the built app through scripted user journeys (onboarding, first dictation, correction) and grades the outcome against a rubric | `testing/personas` |
-| UI | Snapshot tests for the pill and settings views | `apps/mac` tests |
+| UI | Pill phases, setup steps, health and menu text as unit tests of `ReechoCore/Interface`; the views are checked by hand with the debug hooks. Snapshot tests are not written yet | `packages/ReechoCore/Tests`, `apps/mac/scripts/debug-interface.sh` |
 
 Rules: coverage on `ReechoCore` has a floor enforced in CI; a change to a
 pipeline stage must include or update an eval result; eval reports are committed

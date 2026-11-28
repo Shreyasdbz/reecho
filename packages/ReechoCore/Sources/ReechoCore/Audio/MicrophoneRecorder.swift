@@ -106,7 +106,9 @@
     }
 
     extension MicrophoneRecorder: RecordingSource {
-        public func startRecording() throws { try start() }
+        public func startRecording(onLevel: @escaping @Sendable (AudioLevel) -> Void) throws {
+            try start(onLevel: onLevel)
+        }
         public func stopRecording() -> PipelinePayload? { stop() }
     }
 #endif

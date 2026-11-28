@@ -1,0 +1,67 @@
+// MenuStatusTests.swift
+// The menu's status line and symbol, hotkey names, the stored hotkey mode and
+// the acknowledgements.
+
+import Testing
+
+@testable import ReechoCore
+
+@Suite struct MenuStatusTests {
+    private let hotkey = HotkeyConfiguration()
+
+    @Test func namesTheHotkeys() {
+        #expect(hotkey.triggerNames == "fn or ⌃⌥")
+        #expect(HotkeyConfiguration.defaultPasteLast.displayName == "⌃⌘V")
+        #expect(HotkeyTrigger.key(code: 200, modifiers: [.shift]).displayName == "⇧key 200")
+    }
+
+    @Test func storesTheHotkeyMode() {
+        for mode in HotkeyMode.allCases {
+            #expect(HotkeyMode(storedValue: mode.storedValue) == mode)
+            #expect(!mode.title.isEmpty)
+        }
+        #expect(HotkeyMode(storedValue: nil) == .pushToTalk)
+        #expect(HotkeyMode(storedValue: "junk") == .pushToTalk)
+    }
+
+    @Test func describesWhatIsHappening() {
+        func line(_ state: DictationState, _ health: [HealthIssue] = []) -> String {
+            MenuStatus.line(state: state, health: health, hotkey: hotkey)
+        }
+        #expect(line(.idle) == "Ready: hold fn or ⌃⌥ to dictate")
+        #expect(
+            MenuStatus.line(state: .idle, health: [], hotkey: HotkeyConfiguration(mode: .toggle))
+                == "Ready: press fn or ⌃⌥ to dictate")
+        #expect(line(.recording) == "Listening… Esc cancels")
+        #expect(line(.processing) == "Transcribing…")
+        #expect(line(.inserting) == "Inserting…")
+        #expect(line(.failed(reason: "Odd")) == "Last dictation failed: Odd")
+        #expect(
+            line(.failed(reason: "microphone gone"), [.microphoneMissing])
+                == "Last dictation failed: No microphone found")
+        #expect(
+            line(.idle, [.historyNotSaved(reason: "full"), .accessibilityMissing]) == "Accessibility access needed")
+        #expect(
+            line(.idle, [.historyNotSaved(reason: "full"), .modelPreparing(.preparing(progress: nil))])
+                == "Loading speech model…")
+        #expect(line(.idle, [.historyNotSaved(reason: "full")]).hasPrefix("Ready"))
+    }
+
+    @Test func choosesTheSymbol() {
+        #expect(MenuStatus.symbolName(state: .idle, health: []) == "waveform")
+        #expect(MenuStatus.symbolName(state: .idle, health: [.microphoneMissing]) == "exclamationmark.triangle")
+        #expect(MenuStatus.symbolName(state: .idle, health: [.historyNotSaved(reason: "full")]) == "waveform")
+        #expect(MenuStatus.symbolName(state: .recording, health: []) == "waveform.circle.fill")
+        #expect(MenuStatus.symbolName(state: .processing, health: []) == "ellipsis.circle")
+        #expect(MenuStatus.symbolName(state: .inserting, health: []) == "ellipsis.circle")
+        #expect(MenuStatus.symbolName(state: .failed(reason: "x"), health: []) == "exclamationmark.triangle")
+    }
+
+    @Test func creditsTheSpeechModel() {
+        let model = Acknowledgement.all[0]
+        #expect(model.licence == "CC BY 4.0")
+        #expect(model.credit.contains("NVIDIA"))
+        #expect(model.id == model.name)
+        #expect(Acknowledgement.all.allSatisfy { $0.link.hasPrefix("https://") })
+    }
+}

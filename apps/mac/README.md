@@ -22,3 +22,28 @@ Privacy & Security > Accessibility, or run
 
 Session transitions are logged:
 `log stream --info --predicate 'subsystem == "app.reecho.mac"'`.
+
+## Driving the interface without a microphone (debug builds)
+
+`scripts/debug-interface.sh key=value ...` sends a local distributed
+notification to a running debug build. Keys are documented in
+`Reecho/Interface/InterfaceDebug.swift`.
+
+```sh
+scripts/debug-interface.sh pill=recording level=0.6     # hold the pill in a phase
+scripts/debug-interface.sh pill=live                    # follow the session again
+scripts/debug-interface.sh health=microphoneMissing     # show a health state; health=live to stop
+scripts/debug-interface.sh onboarding=model             # open setup at a step; onboarding=reset
+scripts/debug-interface.sh reduceMotion=1               # pill as with Reduce Motion on
+```
+
+To run real dictations on a Mac with no microphone, start the debug build with
+an audio file as the recording source. The hotkey, the level display, the
+engine and insertion all run as usual; only the samples come from the file.
+
+```sh
+say -o /tmp/speech.aiff "Reecho types what I say."
+open -n --env REECHO_DEBUG_AUDIO=/tmp/speech.aiff path/to/Reecho.app
+```
+
+Neither hook exists in a release build.

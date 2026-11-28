@@ -7,42 +7,29 @@ import SwiftUI
 
 @main
 struct ReechoApp: App {
-    @State private var model: AppModel
-    @State private var engineHost: EngineHost
-    @State private var microphoneCheck: MicrophoneCheck
-
-    init() {
-        // Load the speech model at launch so the first dictation does not wait for it.
-        let host = EngineHost()
-        host.load()
-        _engineHost = State(initialValue: host)
-        _model = State(initialValue: AppModel(engine: host.engine))
-        _microphoneCheck = State(initialValue: MicrophoneCheck(engine: host.engine))
-    }
+    @NSApplicationDelegateAdaptor private var delegate: AppDelegate
 
     var body: some Scene {
         MenuBarExtra("Reecho", systemImage: symbolName) {
-            MenuContent(model: model, engineHost: engineHost, microphoneCheck: microphoneCheck)
+            MenuContent(model: delegate.model)
         }
         Window("Reecho History", id: HistoryWindow.windowID) {
-            HistoryWindow(wiring: model.history)
+            HistoryWindow(wiring: delegate.model.history)
         }
     }
 
     private var symbolName: String {
-        model.hotkeyPermission == .missing
-            ? "exclamationmark.triangle" : MenuBarIcon.symbolName(for: model.controller.state)
+        MenuStatus.symbolName(state: delegate.model.controller.state, health: delegate.model.healthIssues)
     }
 }
 
-/// Maps the dictation state to the menu bar symbol.
-enum MenuBarIcon {
-    static func symbolName(for state: DictationState) -> String {
-        switch state {
-        case .idle: "waveform"
-        case .recording: "waveform.circle.fill"
-        case .processing, .inserting: "ellipsis.circle"
-        case .failed: "exclamationmark.triangle"
-        }
+/// Owns the app model and shows the pill and first-run setup once the app has launched; the menu
+/// bar scene alone creates no window to do that from.
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    let model = AppModel(engineHost: EngineHost())
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        model.start()
     }
 }
