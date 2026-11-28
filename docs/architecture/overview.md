@@ -274,12 +274,12 @@ They are to be repeated on hardware.
 
 | Metric | Target | Baseline | Verdict |
 | --- | --- | --- | --- |
-| End of speech to text inserted, 10 s utterance, p50 / p95 | 400 ms / 700 ms | 160 ms / 172 ms to the formatted text; the insertion leg is not measured | not measured |
+| End of speech to text inserted, 10 s utterance, p50 / p95 | 400 ms / 700 ms | 158 ms / 169 ms to the formatted text; the insertion leg is not measured | not measured |
 | Word error rate on our dictation set | at or below the best open-source app we measure | 4.6% against 3.3% for whisper.cpp large-v3-turbo (13.0% in the first baseline) | not met |
 | Insertion success across the app matrix | 99.5%, with zero lost transcripts | not part of the eval suite; `testing/insertion-matrix` | not measured |
-| Idle CPU | under 1% | 0.25% of one core | met |
-| Idle memory, app without a model | under 40 MB | 21 MB | met |
-| Idle memory, default engine loaded | size of the model files plus at most 60 MB (530 MB for Parakeet v3; was "under 400 MB", see [ADR 0006](decisions/0006-idle-memory-target.md)) | 507 MB; 391 MB and 505 MB in the runs for the first baseline | met |
+| Idle CPU | under 1% | 0.21% of one core | met |
+| Idle memory, app without a model | under 40 MB | 22 MB | met |
+| Idle memory, default engine loaded | size of the model files plus at most 60 MB (530 MB for Parakeet v3; was "under 400 MB", see [ADR 0006](decisions/0006-idle-memory-target.md)) | 506 MB; 391 MB and 505 MB in the runs for the first baseline | met |
 | Empty or silent recording produces text | never | 0 of 8 recordings without speech | met |
 
 What the baseline says about each target:
@@ -288,11 +288,11 @@ What the baseline says about each target:
   speech to text inserted. The suite is file-driven and stops at the formatted
   text, so the verdict stays "not measured" until the app records the
   insertion leg. The target is read as engine warm: a cold start is reported
-  separately (629 ms p50 for a new process, of which 470 ms is engine
+  separately (626 ms p50 for a new process, of which 469 ms is engine
   preparation) and is not what a user waits for after the first dictation.
   Long recordings are transcribed piece by piece, one after another, so the
-  time grows with the length: over all speech the warm p95 is 492 ms and the
-  longest run 1146 ms.
+  time grows with the length: over all speech the warm p95 is 486 ms and the
+  longest run 1137 ms.
 - **Word error rate: not met.** "Our dictation set" is the versioned corpus in
   `testing/corpus`. The first baseline stood at 13.0%, most of it from two
   defects that issue #29 fixed: quiet speech was discarded by the edge trim
