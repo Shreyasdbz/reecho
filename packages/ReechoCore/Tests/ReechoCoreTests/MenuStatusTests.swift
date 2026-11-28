@@ -24,15 +24,30 @@ import Testing
         #expect(HotkeyMode(storedValue: "junk") == .pushToTalk)
     }
 
+    @Test func storesThePillVisibility() {
+        for visibility in PillVisibility.allCases {
+            #expect(PillVisibility(storedValue: visibility.storedValue) == visibility)
+            #expect(!visibility.title.isEmpty)
+        }
+        #expect(PillVisibility(storedValue: nil) == .always)
+        #expect(PillVisibility(storedValue: "junk") == .always)
+    }
+
     @Test func describesWhatIsHappening() {
         func line(_ state: DictationState, _ health: [HealthIssue] = []) -> String {
             MenuStatus.line(state: state, health: health, hotkey: hotkey)
         }
-        #expect(line(.idle) == "Ready: hold fn or ⌃⌥ to dictate")
+        #expect(line(.idle) == "Ready: hold fn or ⌃⌥ to dictate, double-press to lock")
+        #expect(
+            MenuStatus.line(state: .idle, health: [], hotkey: HotkeyConfiguration(doublePressLocks: false))
+                == "Ready: hold fn or ⌃⌥ to dictate")
         #expect(
             MenuStatus.line(state: .idle, health: [], hotkey: HotkeyConfiguration(mode: .toggle))
                 == "Ready: press fn or ⌃⌥ to dictate")
         #expect(line(.recording) == "Listening… Esc cancels")
+        #expect(
+            MenuStatus.line(state: .recording, health: [], hotkey: hotkey, handsFree: true)
+                == "Listening, locked… press fn or ⌃⌥ to finish, Esc cancels")
         #expect(line(.processing) == "Transcribing…")
         #expect(line(.inserting) == "Inserting…")
         #expect(line(.failed(reason: "Odd")) == "Last dictation failed: Odd")
@@ -52,6 +67,9 @@ import Testing
         #expect(MenuStatus.symbolName(state: .idle, health: [.microphoneMissing]) == "exclamationmark.triangle")
         #expect(MenuStatus.symbolName(state: .idle, health: [.historyNotSaved(reason: "full")]) == "waveform")
         #expect(MenuStatus.symbolName(state: .recording, health: []) == "waveform.circle.fill")
+        #expect(MenuStatus.symbolName(state: .recording, health: [], handsFree: true) == "lock.circle.fill")
+        // The lock belongs to a recording only.
+        #expect(MenuStatus.symbolName(state: .processing, health: [], handsFree: true) == "ellipsis.circle")
         #expect(MenuStatus.symbolName(state: .processing, health: []) == "ellipsis.circle")
         #expect(MenuStatus.symbolName(state: .inserting, health: []) == "ellipsis.circle")
         #expect(MenuStatus.symbolName(state: .failed(reason: "x"), health: []) == "exclamationmark.triangle")

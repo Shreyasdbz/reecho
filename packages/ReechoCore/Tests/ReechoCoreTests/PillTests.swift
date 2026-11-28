@@ -28,7 +28,9 @@ import Testing
         #expect(pill.phase(state: .idle, at: 2.5) == .inserted)
         #expect(pill.nextChange(after: 2.5) == 2 + pill.timing.inserted)
         #expect(pill.phase(state: .idle, at: 2 + pill.timing.inserted) == .resting)
-        #expect(pill.nextChange(after: 4) == nil)
+        // The clock is asked for once more, when the linger of a pill shown only while dictating ends.
+        #expect(pill.nextChange(after: 4) == 2 + pill.timing.linger)
+        #expect(pill.nextChange(after: 2 + pill.timing.linger) == nil)
     }
 
     @Test func toggleModeAndPillClicksAreHandsFree() {
@@ -39,6 +41,67 @@ import Testing
         #expect(pill.phase(state: .recording, at: 0) == .recording(handsFree: false))
         pill.recordingStartedFromPill()
         #expect(pill.phase(state: .recording, at: 0) == .recording(handsFree: true))
+    }
+
+    @Test func aDoublePressLocksTheRecordingUnderWay() {
+        var pill = PillPresenter()
+        move(&pill, .idle, .startRequested, .recording)
+        pill.recordingLocked()
+        #expect(pill.phase(state: .recording, at: 0) == .recording(handsFree: true))
+        // The lock ends with its recording.
+        move(&pill, .recording, .stopRequested, .processing)
+        move(&pill, .idle, .startRequested, .recording)
+        #expect(pill.phase(state: .recording, at: 0) == .recording(handsFree: false))
+    }
+
+    @Test func alwaysVisibleByDefault() {
+        var pill = PillPresenter()
+        #expect(pill.isVisible(.always, state: .idle, at: 0))
+        move(&pill, .inserting, .insertionFinished, .idle, at: 2)
+        #expect(pill.isVisible(.always, state: .idle, at: 100))
+    }
+
+    @Test func shownOnlyWhileDictatingAndThreeSecondsAfter() {
+        var pill = PillPresenter()
+        #expect(pill.timing.linger == 3)
+        #expect(!pill.isVisible(.whileDictating, state: .idle, at: 0))
+        move(&pill, .idle, .startRequested, .recording, at: 10)
+        #expect(pill.isVisible(.whileDictating, state: .recording, at: 10))
+        move(&pill, .recording, .stopRequested, .processing, at: 20)
+        #expect(pill.isVisible(.whileDictating, state: .processing, at: 20))
+        #expect(pill.isVisible(.whileDictating, state: .inserting, at: 21))
+        #expect(pill.nextChange(after: 21) == nil)
+        move(&pill, .inserting, .insertionFinished, .idle, at: 22)
+        // The check mark, then the resting capsule, then nothing.
+        #expect(pill.phase(state: .idle, at: 22.5) == .inserted)
+        #expect(pill.isVisible(.whileDictating, state: .idle, at: 22.5))
+        #expect(pill.phase(state: .idle, at: 24) == .resting)
+        #expect(pill.isVisible(.whileDictating, state: .idle, at: 24.9))
+        #expect(pill.nextChange(after: 24) == 25)
+        #expect(!pill.isVisible(.whileDictating, state: .idle, at: 25))
+        #expect(pill.nextChange(after: 25) == nil)
+    }
+
+    @Test func lingersAfterACancelToo() {
+        var pill = PillPresenter()
+        move(&pill, .recording, .cancelRequested, .idle, at: 5)
+        #expect(pill.isVisible(.whileDictating, state: .idle, at: 7.9))
+        #expect(!pill.isVisible(.whileDictating, state: .idle, at: 8))
+    }
+
+    @Test func aHiddenPillStillShowsFailuresAndAttention() {
+        var pill = PillPresenter()
+        // A blocking health issue appears with no dictation at all, and goes when it is fixed.
+        #expect(pill.isVisible(.whileDictating, state: .idle, health: [.microphoneMissing], at: 0))
+        #expect(pill.isVisible(.whileDictating, state: .idle, health: [.microphoneMissing], at: 1000))
+        #expect(!pill.isVisible(.whileDictating, state: .idle, health: [.historyNotSaved(reason: "full")], at: 0))
+        // A failure outlasts the linger: it stays for as long as the error is shown.
+        move(&pill, .processing, .failure(reason: "Engine crashed"), .failed(reason: "Engine crashed"), at: 10)
+        #expect(pill.isVisible(.whileDictating, state: .failed(reason: "Engine crashed"), at: 15.9))
+        #expect(!pill.isVisible(.whileDictating, state: .failed(reason: "Engine crashed"), at: 16))
+        // Acknowledging the failure is not a dictation ending: it does not bring the pill back.
+        move(&pill, .failed(reason: "Engine crashed"), .reset, .idle, at: 30)
+        #expect(!pill.isVisible(.whileDictating, state: .idle, at: 30))
     }
 
     @Test func showsCancelAndNothingHeardBriefly() {

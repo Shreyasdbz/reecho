@@ -16,19 +16,25 @@ final class HotkeyListener: Sendable {
         /// Counts installed taps, so a thread started for a replaced tap exits.
         var generation = 0
         var runLoop: CFRunLoop?
+        /// Batches handed to `onEvents` that the owner has not applied yet. While there are any,
+        /// the session's state is older than the interpreter's prediction and must not replace it.
+        var unapplied = 0
     }
 
     private let state: OSAllocatedUnfairLock<State>
-    private let onEvents: @Sendable ([DictationEvent]) -> Void
+    private let onEvents: @Sendable ([DictationEvent], _ locks: Bool) -> Void
     private let onPasteLast: @Sendable () -> Void
 
     /// - Parameters:
-    ///   - onEvents: Called on the listener thread; must return without blocking.
+    ///   - onEvents: Called on the listener thread, or on a timer queue when a short tap ran out
+    ///     of time to become a double press, always in the order the batches were decided; must
+    ///     return without blocking. `locks` says a double press locked the recording under way.
+    ///     The owner calls ``batchApplied(sessionState:)`` after applying each batch.
     ///   - onPasteLast: Called on the listener thread when the paste-last shortcut is pressed; must
     ///     return without blocking.
     init(
         configuration: HotkeyConfiguration,
-        onEvents: @escaping @Sendable ([DictationEvent]) -> Void,
+        onEvents: @escaping @Sendable ([DictationEvent], _ locks: Bool) -> Void,
         onPasteLast: @escaping @Sendable () -> Void
     ) {
         self.state = OSAllocatedUnfairLock(
@@ -67,12 +73,12 @@ final class HotkeyListener: Sendable {
         }
         guard let tap = created else { return .missing }
 
-        let (generation, interrupted) = state.withLockUnchecked { state in
+        let generation = state.withLockUnchecked { state in
             state.tap = tap
             state.generation += 1
-            return (state.generation, state.interpreter.inputInterrupted(at: Self.now()))
+            publish(HotkeyDecision(events: state.interpreter.inputInterrupted(at: Self.now())), in: &state)
+            return state.generation
         }
-        if !interrupted.isEmpty { onEvents(interrupted) }
 
         let thread = Thread { [state] in
             let runLoop = CFRunLoopGetCurrent()
@@ -106,9 +112,29 @@ final class HotkeyListener: Sendable {
         if let runLoop { CFRunLoopStop(runLoop) }
     }
 
-    /// Keeps the interpreter's predicted state in step with the session.
+    /// Keeps the interpreter's predicted state in step with the session. A state reported while
+    /// batches are still on their way to the session is out of date; the last
+    /// ``batchApplied(sessionState:)`` brings the current one.
     func sessionStateChanged(_ sessionState: DictationState) {
-        state.withLockUnchecked { $0.interpreter.sessionStateChanged(sessionState) }
+        state.withLockUnchecked { state in
+            if state.unapplied == 0 { state.interpreter.sessionStateChanged(sessionState) }
+        }
+    }
+
+    /// Call after applying one batch from `onEvents`, with the session's state.
+    func batchApplied(sessionState: DictationState) {
+        state.withLockUnchecked { state in
+            state.unapplied = max(0, state.unapplied - 1)
+            if state.unapplied == 0 { state.interpreter.sessionStateChanged(sessionState) }
+        }
+    }
+
+    /// Hands a decision's events to the owner. Called with the state locked, so batches leave in
+    /// the order the interpreter decided them.
+    private func publish(_ decision: HotkeyDecision, in state: inout State) {
+        guard !decision.events.isEmpty || decision.locks else { return }
+        state.unapplied += 1
+        onEvents(decision.events, decision.locks)
     }
 
     /// Applies new hotkey settings.
@@ -122,21 +148,43 @@ final class HotkeyListener: Sendable {
         if event.getIntegerValueField(.eventSourceUserData) == SyntheticKeys.marker { return false }
         let time = Double(event.timestamp) / 1_000_000_000
         let decision: HotkeyDecision
+        var deadline: Double?
         switch type {
         case .tapDisabledByTimeout, .tapDisabledByUserInput:
             // The system switched the tap off; switch it back on and assume key events were lost.
-            let (tap, events) = state.withLockUnchecked { ($0.tap, $0.interpreter.inputInterrupted(at: Self.now())) }
+            let tap = state.withLockUnchecked { state in
+                publish(HotkeyDecision(events: state.interpreter.inputInterrupted(at: Self.now())), in: &state)
+                return state.tap
+            }
             if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
-            decision = HotkeyDecision(events: events)
+            decision = HotkeyDecision()
         case .keyDown, .keyUp, .flagsChanged:
             let input = Self.input(type: type, event: event)
-            decision = state.withLockUnchecked { $0.interpreter.handle(input, at: time) }
+            (decision, deadline) = state.withLockUnchecked { state in
+                let before = state.interpreter.pendingDeadline
+                let decision = state.interpreter.handle(input, at: time)
+                let after = state.interpreter.pendingDeadline
+                publish(decision, in: &state)
+                return (decision, after == before ? nil : after)
+            }
         default:
             return false
         }
-        if !decision.events.isEmpty { onEvents(decision.events) }
+        if let deadline { expire(at: deadline) }
         if decision.pasteLast { onPasteLast() }
         return decision.consume
+    }
+
+    /// Ends the wait for the second press of a double press when its time is up. The interpreter
+    /// ignores the call if a second press came, or if a newer wait replaced this one.
+    private func expire(at deadline: Double) {
+        let delay = max(0, deadline - Self.now()) + 0.002
+        DispatchQueue.global(qos: .userInteractive).asyncAfter(deadline: .now() + delay) { [self] in
+            state.withLockUnchecked { state in
+                let events = state.interpreter.deadlinePassed(at: max(deadline, Self.now()))
+                publish(HotkeyDecision(events: events), in: &state)
+            }
+        }
     }
 
     private static func input(type: CGEventType, event: CGEvent) -> HotkeyInput {

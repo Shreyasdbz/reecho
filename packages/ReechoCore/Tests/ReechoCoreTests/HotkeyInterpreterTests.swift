@@ -32,11 +32,219 @@ import Testing
         #expect(hotkey.handle(.modifiersChanged([]), at: 0.5) == HotkeyDecision(events: [.stopRequested]))
     }
 
-    @Test func accidentalTapCancels() {
+    @Test func accidentalTapCancelsOnceNoSecondPressCame() {
         var hotkey = interpreter(.pushToTalk)
+        _ = hotkey.handle(.modifiersChanged(.function), at: 0)
+        // The tap is kept for the double-press interval: nothing is cancelled on release.
+        #expect(hotkey.handle(.modifiersChanged([]), at: 0.1) == .ignore)
+        #expect(hotkey.predictedState == .recording)
+        #expect(hotkey.pendingDeadline == 0.1 + hotkey.configuration.doublePressInterval)
+        #expect(hotkey.deadlinePassed(at: 0.3).isEmpty)
+        #expect(hotkey.deadlinePassed(at: 0.4) == [.cancelRequested])
+        #expect(hotkey.predictedState == .idle)
+        #expect(hotkey.pendingDeadline == nil)
+        #expect(hotkey.deadlinePassed(at: 0.5).isEmpty)
+    }
+
+    @Test func accidentalTapCancelsAtOnceWithoutDoublePress() {
+        var configuration = HotkeyConfiguration()
+        configuration.doublePressLocks = false
+        var hotkey = HotkeyInterpreter(configuration: configuration)
         _ = hotkey.handle(.modifiersChanged(.function), at: 0)
         #expect(hotkey.handle(.modifiersChanged([]), at: 0.1).events == [.cancelRequested])
         #expect(hotkey.predictedState == .idle)
+        #expect(hotkey.pendingDeadline == nil)
+        // A second tap is a second accidental tap, not a lock.
+        #expect(hotkey.handle(.modifiersChanged(.function), at: 0.2).events == [.startRequested])
+        #expect(!hotkey.isLocked)
+    }
+
+    // MARK: Double press
+
+    /// Taps the trigger twice; the recording is locked afterwards, with nothing held.
+    private func locked(at time: Double = 0) -> HotkeyInterpreter {
+        var hotkey = interpreter(.pushToTalk)
+        _ = hotkey.handle(.modifiersChanged(.function), at: time)
+        _ = hotkey.handle(.modifiersChanged([]), at: time + 0.08)
+        _ = hotkey.handle(.modifiersChanged(.function), at: time + 0.2)
+        _ = hotkey.handle(.modifiersChanged([]), at: time + 0.28)
+        return hotkey
+    }
+
+    @Test func doublePressLocksOneRecording() {
+        var hotkey = interpreter(.pushToTalk)
+        // One start, no cancel and no second start: the first tap is neither dropped nor repeated.
+        #expect(hotkey.handle(.modifiersChanged(.function), at: 0).events == [.startRequested])
+        #expect(hotkey.handle(.modifiersChanged([]), at: 0.08) == .ignore)
+        #expect(hotkey.handle(.modifiersChanged(.function), at: 0.2) == HotkeyDecision(locks: true))
+        #expect(hotkey.isLocked)
+        #expect(hotkey.pendingDeadline == nil)
+        #expect(hotkey.handle(.modifiersChanged([]), at: 0.28) == .ignore)
+        // Nothing is held and the recording carries on, however long.
+        #expect(hotkey.deadlinePassed(at: 60).isEmpty)
+        #expect(hotkey.predictedState == .recording)
+    }
+
+    @Test func anotherShortcutAfterATapIsNotASecondPress() {
+        var hotkey = interpreter(.pushToTalk)
+        _ = hotkey.handle(.modifiersChanged(.function), at: 0)
+        _ = hotkey.handle(.modifiersChanged([]), at: 0.1)
+        _ = hotkey.handle(.modifiersChanged(.control), at: 0.15)
+        // The tap is dropped and the other shortcut starts its own hold.
+        let pressed = hotkey.handle(.modifiersChanged([.control, .option]), at: 0.2)
+        #expect(pressed == HotkeyDecision(events: [.cancelRequested, .startRequested]))
+        #expect(!hotkey.isLocked)
+        #expect(hotkey.pendingDeadline == nil)
+        #expect(hotkey.handle(.modifiersChanged([]), at: 1).events == [.stopRequested])
+    }
+
+    @Test func secondPressMayBeHeld() {
+        var hotkey = interpreter(.pushToTalk)
+        _ = hotkey.handle(.modifiersChanged(.function), at: 0)
+        _ = hotkey.handle(.modifiersChanged([]), at: 0.08)
+        #expect(hotkey.handle(.modifiersChanged(.function), at: 0.2).locks)
+        // Letting go late does not end a locked recording, and another key does not cancel it.
+        #expect(hotkey.handle(.keyDown(code: 123, modifiers: .function, isRepeat: false), at: 1) == .ignore)
+        #expect(hotkey.handle(.modifiersChanged([]), at: 2) == .ignore)
+        #expect(hotkey.isLocked)
+    }
+
+    @Test func singlePressEndsALockedRecording() {
+        var hotkey = locked()
+        #expect(hotkey.handle(.modifiersChanged(.function), at: 5).events == [.stopRequested])
+        #expect(!hotkey.isLocked)
+        #expect(hotkey.handle(.modifiersChanged([]), at: 6) == .ignore)
+        // A long press ended it, so the next press is a new dictation.
+        hotkey.sessionStateChanged(.idle)
+        #expect(hotkey.handle(.modifiersChanged(.function), at: 6.1).events == [.startRequested])
+    }
+
+    @Test func doublePressEndsALockedRecordingWithoutStartingAnother() {
+        var hotkey = locked()
+        #expect(hotkey.handle(.modifiersChanged(.function), at: 5).events == [.stopRequested])
+        #expect(hotkey.handle(.modifiersChanged([]), at: 5.08) == .ignore)
+        // The session may already be idle again (nothing was said) when the second press lands.
+        hotkey.sessionStateChanged(.idle)
+        #expect(hotkey.handle(.modifiersChanged(.function), at: 5.2) == .ignore)
+        #expect(hotkey.handle(.modifiersChanged([]), at: 5.28) == .ignore)
+        #expect(hotkey.predictedState == .idle)
+        #expect(hotkey.pendingDeadline == nil)
+        // Only that one press is swallowed.
+        #expect(hotkey.handle(.modifiersChanged(.function), at: 5.4).events == [.startRequested])
+    }
+
+    @Test func pressLongAfterEndingALockStartsANewRecording() {
+        var hotkey = locked()
+        _ = hotkey.handle(.modifiersChanged(.function), at: 5)
+        _ = hotkey.handle(.modifiersChanged([]), at: 5.08)
+        hotkey.sessionStateChanged(.idle)
+        #expect(hotkey.handle(.modifiersChanged(.function), at: 6).events == [.startRequested])
+    }
+
+    @Test func escapeCancelsALockedRecordingAndAWaitingTap() {
+        var hotkey = locked()
+        let escape = hotkey.handle(.keyDown(code: Self.escape, modifiers: [], isRepeat: false), at: 3)
+        #expect(escape == HotkeyDecision(events: [.cancelRequested], consume: true))
+        #expect(!hotkey.isLocked)
+
+        var waiting = interpreter(.pushToTalk)
+        _ = waiting.handle(.modifiersChanged(.function), at: 0)
+        _ = waiting.handle(.modifiersChanged([]), at: 0.08)
+        let cancelled = waiting.handle(.keyDown(code: Self.escape, modifiers: [], isRepeat: false), at: 0.1)
+        #expect(cancelled.events == [.cancelRequested])
+        #expect(waiting.pendingDeadline == nil)
+        #expect(waiting.deadlinePassed(at: 1).isEmpty)
+    }
+
+    @Test func aStopFromElsewhereEndsTheLock() {
+        // The pill's stop button, or a failure, moves the session; the lock goes with the recording.
+        var hotkey = locked()
+        hotkey.sessionStateChanged(.processing)
+        #expect(!hotkey.isLocked)
+        hotkey.sessionStateChanged(.idle)
+        #expect(hotkey.handle(.modifiersChanged(.function), at: 9).events == [.startRequested])
+        #expect(hotkey.handle(.modifiersChanged([]), at: 10).events == [.stopRequested])
+    }
+
+    @Test func aFailedStartIsNotLocked() {
+        // No microphone: the session fails while the keys of a double press are still arriving.
+        var hotkey = interpreter(.pushToTalk)
+        _ = hotkey.handle(.modifiersChanged(.function), at: 0)
+        _ = hotkey.handle(.modifiersChanged([]), at: 0.08)
+        hotkey.sessionStateChanged(.failed(reason: "No microphone found"))
+        #expect(hotkey.pendingDeadline == nil)
+        let second = hotkey.handle(.modifiersChanged(.function), at: 0.2)
+        #expect(second == HotkeyDecision(events: [.reset, .startRequested]))
+        #expect(!hotkey.isLocked)
+    }
+
+    @Test func slowSecondPressIsANewRecording() {
+        var hotkey = interpreter(.pushToTalk)
+        _ = hotkey.handle(.modifiersChanged(.function), at: 0)
+        _ = hotkey.handle(.modifiersChanged([]), at: 0.08)
+        // The wait ran out but its timer has not been served: the tap is cancelled first.
+        let second = hotkey.handle(.modifiersChanged(.function), at: 0.5)
+        #expect(second.events == [.cancelRequested, .startRequested])
+        #expect(!second.locks)
+        #expect(hotkey.handle(.modifiersChanged([]), at: 1.5).events == [.stopRequested])
+    }
+
+    @Test func aHoldIsNeverTakenForATap() {
+        var hotkey = interpreter(.pushToTalk)
+        _ = hotkey.handle(.modifiersChanged(.function), at: 0)
+        #expect(hotkey.handle(.modifiersChanged([]), at: 0.25).events == [.stopRequested])
+        #expect(hotkey.pendingDeadline == nil)
+        // A press while that dictation is processing does nothing, as before.
+        #expect(hotkey.handle(.modifiersChanged(.function), at: 0.3) == .ignore)
+        #expect(!hotkey.isLocked)
+    }
+
+    @Test func bounceDuringAHoldDoesNotLockOrCancel() {
+        var hotkey = interpreter(.pushToTalk)
+        _ = hotkey.handle(.modifiersChanged(.function), at: 0)
+        #expect(hotkey.handle(.modifiersChanged([]), at: 0.1) == .ignore)
+        #expect(hotkey.handle(.modifiersChanged(.function), at: 0.12) == .ignore)
+        #expect(!hotkey.isLocked)
+        #expect(hotkey.deadlinePassed(at: 1).isEmpty)
+        // The hold counts from the first press.
+        #expect(hotkey.handle(.modifiersChanged([]), at: 1.5).events == [.stopRequested])
+    }
+
+    @Test func doublePressWorksWithAKeyTrigger() {
+        var hotkey = interpreter(.pushToTalk, triggers: [Self.keyTrigger])
+        let down = HotkeyInput.keyDown(code: Self.space, modifiers: .option, isRepeat: false)
+        #expect(hotkey.handle(down, at: 0) == HotkeyDecision(events: [.startRequested], consume: true))
+        #expect(hotkey.handle(.keyUp(code: Self.space), at: 0.08) == HotkeyDecision(consume: true))
+        #expect(hotkey.handle(down, at: 0.2) == HotkeyDecision(consume: true, locks: true))
+        #expect(hotkey.handle(.keyUp(code: Self.space), at: 0.28) == HotkeyDecision(consume: true))
+        #expect(hotkey.handle(down, at: 4) == HotkeyDecision(events: [.stopRequested], consume: true))
+    }
+
+    @Test func toggleModeHasNoDoublePress() {
+        var hotkey = interpreter(.toggle)
+        _ = hotkey.handle(.modifiersChanged(.function), at: 0)
+        #expect(hotkey.handle(.modifiersChanged([]), at: 0.08) == .ignore)
+        #expect(hotkey.pendingDeadline == nil)
+        #expect(hotkey.handle(.modifiersChanged(.function), at: 0.2).events == [.stopRequested])
+        #expect(!hotkey.isLocked)
+    }
+
+    @Test func interruptedInputCancelsAWaitingTapAndKeepsALock() {
+        var waiting = interpreter(.pushToTalk)
+        _ = waiting.handle(.modifiersChanged(.function), at: 0)
+        _ = waiting.handle(.modifiersChanged([]), at: 0.08)
+        #expect(waiting.inputInterrupted(at: 0.1) == [.cancelRequested])
+        #expect(waiting.pendingDeadline == nil)
+
+        // A tap still held when the keys were lost may never report its release.
+        var held = interpreter(.pushToTalk)
+        _ = held.handle(.modifiersChanged(.function), at: 0)
+        #expect(held.inputInterrupted(at: 0.1) == [.cancelRequested])
+
+        var hotkey = locked()
+        #expect(hotkey.inputInterrupted(at: 3).isEmpty)
+        #expect(hotkey.isLocked)
+        #expect(hotkey.handle(.modifiersChanged(.function), at: 4).events == [.stopRequested])
     }
 
     @Test func fallbackChordWorksAndNeedsTheExactSet() {
