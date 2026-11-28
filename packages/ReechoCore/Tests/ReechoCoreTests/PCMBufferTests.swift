@@ -71,6 +71,7 @@
         @Test func microphoneErrorsHaveDistinctMessages() {
             let errors: [MicrophoneError] = [.noInputDevice, .permissionDenied, .alreadyRecording]
             #expect(Set(errors.map(\.message)).count == 3)
+            #expect(String(describing: MicrophoneError.noInputDevice) == MicrophoneError.noInputDevice.message)
         }
 
         @Test func stoppingARecorderThatNeverStartedReturnsNothing() {

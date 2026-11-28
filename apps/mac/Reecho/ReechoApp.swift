@@ -7,7 +7,7 @@ import SwiftUI
 
 @main
 struct ReechoApp: App {
-    @State private var model = AppModel()
+    @State private var model: AppModel
     @State private var engineHost: EngineHost
     @State private var microphoneCheck: MicrophoneCheck
 
@@ -16,6 +16,7 @@ struct ReechoApp: App {
         let host = EngineHost()
         host.load()
         _engineHost = State(initialValue: host)
+        _model = State(initialValue: AppModel(engine: host.engine))
         _microphoneCheck = State(initialValue: MicrophoneCheck(engine: host.engine))
     }
 

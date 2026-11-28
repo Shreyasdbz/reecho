@@ -7,10 +7,13 @@
     import AVFoundation
 
     /// Errors raised when a recording cannot start.
-    public enum MicrophoneError: Error, Equatable {
+    public enum MicrophoneError: Error, Equatable, CustomStringConvertible {
         case noInputDevice
         case permissionDenied
         case alreadyRecording
+
+        /// The display text, so a failed session shows a sentence and not a case name.
+        public var description: String { message }
 
         /// Short text for display.
         public var message: String {
@@ -100,5 +103,10 @@
             capture = nil
             return buffer.payload()
         }
+    }
+
+    extension MicrophoneRecorder: RecordingSource {
+        public func startRecording() throws { try start() }
+        public func stopRecording() -> PipelinePayload? { stop() }
     }
 #endif

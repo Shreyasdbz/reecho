@@ -66,9 +66,13 @@ timestamp; the UI renders from this state only. The transcript is written to
 history before insertion is attempted, so a failed insertion never loses text.
 
 `DictationController` owns the state machine and runs the side effects of each
-transition. Audio capture plugs in through the `DictationAudioCapture` protocol;
-until `MicrophoneRecorder` is connected to it, `UnavailableAudioCapture` records
-nothing and every dictation returns to idle.
+transition through four protocols: `DictationAudioCapture` (`RecorderCapture`
+around `MicrophoneRecorder`), `DictationTranscribing` (`PipelineTranscriber`,
+which runs `Pipeline.dictation(engine:)` in the `processing` state),
+`DictationTextInserting` (`InsertionChain`, in the `inserting` state) and
+`TranscriptHistoryRecording`. Until the history store exists (issue #10),
+`LastTranscriptStore` keeps the most recent transcript in memory, and the menu
+offers to copy it after a failed insertion.
 
 ### Pipeline
 
@@ -116,9 +120,21 @@ A chain of strategies selected by a per-app profile:
 3. Synthetic Unicode key events for apps where neither works.
 
 After inserting, the result is verified when the target exposes its text. If a
-strategy fails the next one runs; if all fail, the user is told and the text
-stays available through "paste last". Secure input fields and missing
-permissions are detected before attempting.
+strategy fails the next one runs; if all fail, the session ends in `failed`
+with the reason of each strategy, and the text stays available through the
+last transcript. Secure text fields, secure keyboard input, a missing
+Accessibility permission and a focused control that takes no text are detected
+before attempting, and again between strategies.
+
+The decisions are in `ReechoCore/Insertion` behind protocols
+(`InsertionTargetInspecting`, `FocusedElementWriting`, `PasteboardDriving`,
+`KeyEventPosting`); the app target holds only the AX, `NSPasteboard` and
+`CGEvent` calls. `InsertionProfiles.measured` is the per-app table, keyed by
+bundle identifier, and each entry is backed by a run of the
+[insertion matrix](../../testing/insertion-matrix/README.md). The previous
+pasteboard is put back once the target has read the staged text or the insert
+is verified; when neither is observed the transcript is left on the pasteboard,
+and a pasteboard the user changed in the meantime is never overwritten.
 
 ### Storage
 

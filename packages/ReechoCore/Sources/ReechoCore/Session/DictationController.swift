@@ -1,7 +1,8 @@
 // DictationController.swift
 // Owns the session state machine and runs the side effects of its
 // transitions. Hotkey events arrive here; the UI renders from `state`.
-// Audio capture plugs in through `DictationAudioCapture`.
+// Audio capture, the speech engine, insertion and the history plug in through
+// protocols (`DictationAudioCapture` here, the rest in DictationSeams.swift).
 
 import Observation
 
@@ -35,11 +36,27 @@ public final class DictationController {
 
     /// Called after every transition, for logging and for keeping the hotkey listener in step.
     @ObservationIgnored public var onTransition: ((DictationTransition) -> Void)?
+    /// Called with the outcome of every insertion, for logging and the insertion matrix.
+    @ObservationIgnored public var onInsertion: ((InsertionOutcome) -> Void)?
 
     @ObservationIgnored private let capture: any DictationAudioCapture
+    @ObservationIgnored private let transcriber: any DictationTranscribing
+    @ObservationIgnored private let inserter: any DictationTextInserting
+    @ObservationIgnored private let history: any TranscriptHistoryRecording
+    /// Counts dictations, so work that outlives its dictation cannot act on the next one.
+    @ObservationIgnored private var dictation = 0
+    @ObservationIgnored private var skipsCapture = false
 
-    public init(capture: any DictationAudioCapture = UnavailableAudioCapture()) {
+    public init(
+        capture: any DictationAudioCapture = UnavailableAudioCapture(),
+        transcriber: any DictationTranscribing = UnavailableTranscriber(),
+        inserter: any DictationTextInserting = UnavailableTextInserter(),
+        history: any TranscriptHistoryRecording = LastTranscriptStore()
+    ) {
         self.capture = capture
+        self.transcriber = transcriber
+        self.inserter = inserter
+        self.history = history
     }
 
     /// The current state; the UI renders from this only.
@@ -51,7 +68,9 @@ public final class DictationController {
     public func handle(_ event: DictationEvent) -> Bool {
         let before = session.state
         guard session.handle(event) else { return false }
+        if event == .startRequested { dictation += 1 }
         onTransition?(DictationTransition(from: before, event: event, to: session.state))
+        guard !skipsCapture else { return true }
 
         switch (before, event) {
         case (.idle, .startRequested):
@@ -70,5 +89,55 @@ public final class DictationController {
             break
         }
         return true
+    }
+
+    /// Transcribes a finished recording and inserts the result. The audio capture calls this while the
+    /// session is processing; a recording that arrives in any other state is ignored.
+    public func process(recording: PipelinePayload) async {
+        guard state == .processing else { return }
+        let current = dictation
+        let transcript: String
+        do {
+            transcript = try await transcriber.transcribe(recording)
+        } catch {
+            if current == dictation { handle(.failure(reason: "Transcription failed: \(error)")) }
+            return
+        }
+        guard current == dictation else { return }
+        await deliver(transcript: transcript)
+    }
+
+    /// Inserts a transcript while the session is processing. The transcript is recorded in the history
+    /// first, so it survives whatever happens to the insertion. An empty transcript returns to idle.
+    /// - Parameter inserter: Replaces the controller's inserter for this transcript (used by the insertion matrix).
+    public func deliver(transcript: String, using inserter: (any DictationTextInserting)? = nil) async {
+        guard state == .processing else { return }
+        guard !transcript.isEmpty else {
+            handle(.cancelRequested)
+            return
+        }
+        history.record(transcript)
+        handle(.transcriptReady)
+        let current = dictation
+        let outcome = await (inserter ?? self.inserter).insert(transcript)
+        onInsertion?(outcome)
+        guard current == dictation, state == .inserting else { return }
+        if let reason = outcome.failureReason {
+            handle(.failure(reason: reason))
+        } else {
+            handle(.insertionFinished)
+        }
+    }
+
+    /// Runs a dictation from text that already exists, without recording: the session goes through the
+    /// same states as a spoken dictation. Does nothing unless the session is idle or failed.
+    public func dictate(transcript: String, using inserter: (any DictationTextInserting)? = nil) async {
+        handle(.reset)
+        guard state == .idle else { return }
+        skipsCapture = true
+        handle(.startRequested)
+        handle(.stopRequested)
+        skipsCapture = false
+        await deliver(transcript: transcript, using: inserter)
     }
 }
