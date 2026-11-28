@@ -18,7 +18,7 @@ struct ShortcutRecordingSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(action.title).font(.headline)
-            Text(candidate?.displayName ?? "Press a shortcut").font(.title2)
+            Text(candidate?.displayName(keyLabels: model.settings.keyLabels) ?? "Press a shortcut").font(.title2)
             if let message {
                 Text(message).foregroundStyle(.secondary)
             }

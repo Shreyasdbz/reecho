@@ -23,7 +23,7 @@ struct QuickGuidePage: View {
                 } else {
                     Text(
                         OnboardingFlow.tryItPrompt(
-                            facts: OnboardingFacts(health: model.healthFacts), hotkey: hotkey.triggerNames,
+                            facts: OnboardingFacts(health: model.healthFacts), hotkey: model.settings.dictationKeyLabel,
                             mode: hotkey.mode))
                 }
                 TextField("Practice field", text: $draft, prompt: Text("Dictate here"), axis: .vertical)
@@ -43,7 +43,8 @@ struct QuickGuidePage: View {
                 Text("Click where you want to write in Notes, Mail, or another app. Use the same shortcut there.")
                 LabeledContent("Cancel a recording", value: "Esc")
                 if let shortcut = hotkey.pasteLast {
-                    LabeledContent("Paste the last transcript", value: shortcut.displayName)
+                    LabeledContent(
+                        "Paste the last transcript", value: shortcut.displayName(keyLabels: model.settings.keyLabels))
                 } else {
                     Text("Use Paste Last Transcript in the menu bar to reuse what you just said.")
                 }

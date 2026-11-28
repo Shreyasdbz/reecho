@@ -66,7 +66,9 @@ it. The defaults are `fn` and Control+Option, held (push-to-talk); Escape
 cancels while recording. The native recording sheet pauses global bindings
 while it captures keys. A modifier-only binding is captured on release, with
 right-hand modifiers distinguished from their other-side equivalents. A key
-combination uses a physical key code and device-independent modifiers. Core
+combination uses a physical key code and device-independent modifiers. The
+recorder, settings and guides show keycaps from the active macOS keyboard
+layout, even after the user switches input sources. Core
 validates conflicts before saving, including modifier-only dictation bindings
 that could start when the paste-last modifiers are pressed. Saved presets
 carry over, and Restore Defaults restores both global shortcuts. An active

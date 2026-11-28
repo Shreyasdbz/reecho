@@ -123,7 +123,7 @@ struct OnboardingView: View {
             VStack(spacing: Spacing.md) {
                 Text(
                     OnboardingFlow.tryItPrompt(
-                        facts: facts, hotkey: model.settings.hotkeyConfiguration.triggerNames,
+                        facts: facts, hotkey: model.settings.dictationKeyLabel,
                         mode: model.settings.hotkeyMode)
                 )
                 .font(.headline)

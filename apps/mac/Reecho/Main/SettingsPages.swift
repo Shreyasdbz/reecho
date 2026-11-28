@@ -69,7 +69,7 @@ struct KeysPage: View {
         @Bindable var settings = model.settings
         SettingsForm {
             Section {
-                shortcutRow(.dictation, value: settings.hotkeyConfiguration.triggerNames)
+                shortcutRow(.dictation, value: settings.dictationKeyLabel)
                 Picker("Mode", selection: $settings.values.hotkeyMode) {
                     ForEach(HotkeyMode.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
@@ -81,7 +81,9 @@ struct KeysPage: View {
                 }
             }
             Section {
-                shortcutRow(.pasteLast, value: settings.values.pasteLastKey?.displayName ?? "Off")
+                shortcutRow(
+                    .pasteLast, value: settings.values.pasteLastKey?.displayName(keyLabels: settings.keyLabels) ?? "Off"
+                )
                 LabeledContent("Cancel dictation", value: "Esc")
                 Button("Restore Defaults") { settings.values.restoreShortcutDefaults() }
                     .disabled(!model.controller.state.isResting)

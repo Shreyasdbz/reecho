@@ -5,11 +5,15 @@
 
 extension HotkeyTrigger {
     /// How the trigger is written for the user: "fn", "⌃⌥", "⌃⌘V".
-    public var displayName: String {
+    public var displayName: String { displayName(keyLabels: [:]) }
+
+    /// Names a physical shortcut with printable keycaps supplied by the active keyboard layout.
+    public func displayName(keyLabels: [UInt16: String]) -> String {
         switch self {
         case .modifiers(let modifiers):
             HotkeyModifiers.sidedKeys.first { modifiers == [$0.base, $0.right] }?.name ?? modifiers.displayName
-        case .key(let code, let modifiers): modifiers.displayName + (Self.keyNames[code] ?? "key \(code)")
+        case .key(let code, let modifiers):
+            modifiers.displayName + (keyLabels[code] ?? Self.keyNames[code] ?? "key \(code)")
         }
     }
 
@@ -86,8 +90,11 @@ extension PillVisibility {
 
 extension HotkeyConfiguration {
     /// The dictation triggers for display: "fn or ⌃⌥".
-    public var triggerNames: String {
-        triggers.map(\.displayName).joined(separator: " or ")
+    public var triggerNames: String { triggerNames(keyLabels: [:]) }
+
+    /// Names the configured triggers using the same keycaps as the shortcut recorder.
+    public func triggerNames(keyLabels: [UInt16: String]) -> String {
+        triggers.map { $0.displayName(keyLabels: keyLabels) }.joined(separator: " or ")
     }
 }
 
@@ -96,12 +103,13 @@ public enum MenuStatus {
     /// The first line of the menu: what Reecho is doing, or the most serious thing wrong.
     /// - Parameter handsFree: Whether the recording under way runs with no key held.
     public static func line(
-        state: DictationState, health: [HealthIssue], hotkey: HotkeyConfiguration, handsFree: Bool = false
+        state: DictationState, health: [HealthIssue], hotkey: HotkeyConfiguration, handsFree: Bool = false,
+        keyLabels: [UInt16: String] = [:]
     ) -> String {
         switch state {
         case .recording:
             return handsFree
-                ? "Listening, Locked. Press \(hotkey.triggerNames) to finish." : "Listening…"
+                ? "Listening, Locked. Press \(hotkey.triggerNames(keyLabels: keyLabels)) to finish." : "Listening…"
         case .processing: return "Transcribing…"
         case .inserting: return "Inserting…"
         case .failed(let reason):
@@ -114,8 +122,8 @@ public enum MenuStatus {
         }) {
             return status.description
         }
-        guard hotkey.mode == .pushToTalk else { return "Press \(hotkey.triggerNames) to dictate" }
-        return "Hold \(hotkey.triggerNames) to dictate"
+        guard hotkey.mode == .pushToTalk else { return "Press \(hotkey.triggerNames(keyLabels: keyLabels)) to dictate" }
+        return "Hold \(hotkey.triggerNames(keyLabels: keyLabels)) to dictate"
     }
 
     /// The glyph of the menu bar item.
