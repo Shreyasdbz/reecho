@@ -39,10 +39,10 @@ test("each app replay wakes the waveform and returns it to rest", async ({ page 
   await page.setViewportSize({ width: 1280, height: 820 });
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
-  const canvas = page.locator("canvas[data-ready]");
-  const pixels = () => canvas.evaluate((el: HTMLCanvasElement) => el.toDataURL());
   for (const name of ["code", "review", "prompt", "document"]) {
     const scene = page.locator(`.app-${name}`);
+    const canvas = scene.locator("canvas[data-ready]");
+    const pixels = () => canvas.evaluate((el: HTMLCanvasElement) => el.toDataURL());
     await scene.evaluate(el => el.scrollIntoView({ block: "center" }));
     const replay = scene.getByRole("button", { name: /Replay dictation/ });
     await expect(scene.locator('[data-listening="true"]')).toBeAttached();

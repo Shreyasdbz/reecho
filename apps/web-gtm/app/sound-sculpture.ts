@@ -1,4 +1,3 @@
-// Projects one sampled voice into the page. Wheel and touch input bend individual peaks.
 import peaks from "./voice-envelope.json";
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
@@ -15,25 +14,17 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
   const context = canvas.getContext("2d");
   if (!context) return;
   const ctx = context;
-  const slots = Array.from(document.querySelectorAll<HTMLElement>(".wave-seat"));
-  if (slots.length < 2) return;
-  const scenes = slots.map(slot => slot.closest(".hero, .demo-scene, .app-scene") ?? slot);
-  const cues = Array.from(document.querySelectorAll<HTMLElement>("[data-wave-position]"), element => ({
-    element, position: Number(element.dataset.wavePosition), started: null as number | null,
-  }));
+  const scene = canvas.closest(".hero, .demo-scene, .app-scene");
+  const cue = scene?.querySelector<HTMLElement>("[data-wave-position]");
   const theme = matchMedia("(prefers-color-scheme: dark)");
+  let cueStarted: number | null = null;
+  let visible = false;
   let frame = 0;
-  let lastY = scrollY;
-  let lastScroll = -Infinity;
-  let velocity = 0;
-  let phase = 0;
   let previousFrame = 0;
   let pointer: { x: number; y: number } | null = null;
   let hoveredPeak = -1;
   let hoverStarted = 0;
   const tipLevels = new Float32Array(peaks.length);
-  let topEdge = 0;
-  let bottomEdge = 0;
 
   function clearPointer() {
     pointer = null;
@@ -45,27 +36,13 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
       clearPointer();
       return;
     }
-    pointer = { x: event.clientX, y: event.clientY };
-    if (hoveredPeak !== -1 || (pointer.y >= topEdge && pointer.y <= bottomEdge)) schedule();
-  }
-
-  function leaveWindow(event: PointerEvent) {
-    if (!event.relatedTarget) clearPointer();
+    const bounds = canvas.getBoundingClientRect();
+    pointer = { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
+    schedule();
   }
 
   function schedule() {
-    if (!frame) frame = requestAnimationFrame(draw);
-  }
-
-  function scroll() {
-    const now = performance.now();
-    const delta = scrollY - lastY;
-    if (!delta) return;
-    const speed = delta / clamp(now - lastScroll, 12, 80);
-    velocity = clamp(speed * 0.65 + velocity * 0.35, -2.6, 2.6);
-    lastScroll = now;
-    lastY = scrollY;
-    schedule();
+    if (visible && !frame) frame = requestAnimationFrame(draw);
   }
 
   function draw(now: number) {
@@ -80,68 +57,38 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, width, height);
 
-    const stops = scenes.map(scene => scene.getBoundingClientRect());
-    const middle = (r: DOMRect) => r.top + r.height / 2;
-    let index = 0;
-    while (index < stops.length - 2 && middle(stops[index + 1]) < height / 2) index++;
-    const a = slots[index].getBoundingClientRect(), b = slots[index + 1].getBoundingClientRect();
-    const start = middle(stops[index]), end = middle(stops[index + 1]);
-    const linear = clamp((height / 2 - start) / Math.max(1, end - start), 0, 1);
-    const t = linear * linear * (3 - 2 * linear);
-    const left = lerp(a.left, b.left, t);
-    const span = lerp(a.width, b.width, t);
-    const center = lerp(middle(a), middle(b), t);
-    const amplitude = lerp(a.height, b.height, t) * 0.44;
+    const amplitude = height * 0.39;
     const elapsed = clamp(now - previousFrame, 0, 40) / 1000;
     previousFrame = now;
-    const decay = Math.exp(-Math.max(0, now - lastScroll) / 185);
-    const impulse = decay < 0.006 ? 0 : velocity * decay;
-    // Ease out the scroll ripple as the hero gives way to the reading and dictation scenes.
-    const ripple = index === 0 ? lerp(1, 0.08, t) : 0.08;
-    const energy = Math.min(1, Math.abs(impulse)) * ripple;
-    phase += elapsed * impulse * 9 * ripple;
-    const travel = scrollY / Math.max(400, height) * 2.8 + phase;
-    const step = span / peaks.length;
+    const step = width / peaks.length;
     const dark = theme.matches;
-
-    // Hit the unmodulated signal so a contracting peak cannot lose its own hover.
-    const surface = pointer && document.elementFromPoint(pointer.x, pointer.y);
-    const probe = surface && !surface.closest("a, button, summary, .desktop, .specimen, .scene-copy") ? pointer : null;
     let nextPeak = -1;
     let nearest = Math.max(5, step);
     let settling = false;
     const radius = clamp(42 / step, 3, 12);
     const accents = [];
-    const visibleLeft = Math.max(0, left);
-    const visibleRight = Math.min(width, left + span);
-    for (const cue of cues) {
-      if (cue.started === null) continue;
-      const centerX = lerp(visibleLeft, visibleRight, cue.position);
-      accents.push({ peak: (centerX - left) / step, syllable: speechLevel(now - cue.started) });
+    if (cue && cueStarted !== null) {
+      const bounds = canvas.getBoundingClientRect();
+      const visibleLeft = Math.max(0, -bounds.left);
+      const visibleRight = Math.min(width, window.innerWidth - bounds.left);
+      const centerX = lerp(visibleLeft, visibleRight, Number(cue.dataset.wavePosition));
+      accents.push({ peak: centerX / step, syllable: speechLevel(now - cueStarted) });
     }
     if (hoveredPeak >= 0) accents.push({ peak: hoveredPeak, syllable: speechLevel(now - hoverStarted) });
     const attack = 1 - Math.exp(-elapsed / 0.055);
     const release = 1 - Math.exp(-elapsed / 0.11);
-    topEdge = Infinity;
-    bottomEdge = -Infinity;
 
-    // Slender printed faces share one spine. Their lean and height vary locally with the pulse.
     for (let i = 0; i < peaks.length; i++) {
       const u = i / (peaks.length - 1);
-      const x = left + u * span;
-      if (x < -amplitude || x > width + amplitude) continue;
-      const roll = tau * u - travel;
-      const lift = Math.sin(roll * 1.6);
-      const y = center + amplitude * (0.30 * Math.sin(roll) + 0.22 * (u - 0.5) +
-        energy * (0.54 * lift + 0.12 * Math.sin(3 * roll)));
-      const swell = 0.95 + 0.12 * Math.cos(roll) + energy * 0.34 * Math.sin(roll * 2.3);
+      const x = u * width;
+      const roll = tau * u;
+      const y = height / 2 + amplitude * (0.30 * Math.sin(roll) + 0.22 * (u - 0.5));
+      const swell = 0.95 + 0.12 * Math.cos(roll);
       let high = Math.max(0.9, amplitude * swell * peaks[i][1] / 100);
       let low = Math.max(0.9, amplitude * swell * peaks[i][0] / 100);
-      const lean = 0.13 + 0.21 * Math.cos(roll) + energy * 0.32 * Math.cos(roll * 1.6);
-      topEdge = Math.min(topEdge, y - high - 5);
-      bottomEdge = Math.max(bottomEdge, y + low + 5);
-      if (probe && probe.y >= y - high - 5 && probe.y <= y + low + 5) {
-        const distance = Math.abs(probe.x - (x + (y - probe.y) * lean + step * 0.35));
+      const lean = 0.13 + 0.21 * Math.cos(roll);
+      if (pointer && pointer.y >= y - high - 5 && pointer.y <= y + low + 5) {
+        const distance = Math.abs(pointer.x - (x + (y - pointer.y) * lean + step * 0.35));
         if (distance < nearest) {
           nearest = distance;
           nextPeak = i;
@@ -161,7 +108,7 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
         low += level * Math.min(4, low * 0.07);
         settling = true;
       }
-      const shine = (1 + Math.sin(roll * 1.3 + energy * 2)) / 2;
+      const shine = (1 + Math.sin(roll * 1.3)) / 2;
       const hue = 313 + 35 * shine;
       ctx.fillStyle = 'hsl(' + hue + ' 66% ' + ((dark ? 57 : 32) + 16 * shine) + '%)';
       ctx.beginPath();
@@ -181,35 +128,45 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
     canvas.dataset.ready = "true";
     if (hoveredPeak < 0 && nextPeak >= 0) hoverStarted = now;
     hoveredPeak = nextPeak;
-    if (impulse !== 0 || accents.length > 0 || nextPeak !== -1 || settling) schedule();
+    if (accents.length > 0 || nextPeak !== -1 || settling) schedule();
   }
 
   const resize = new ResizeObserver(schedule);
-  resize.observe(document.body);
   resize.observe(canvas);
-  function syncCues() {
-    for (const cue of cues) {
-      cue.started = cue.element.dataset.listening === "true" ? cue.started ?? performance.now() : null;
+  const viewport = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    if (visible) {
+      schedule();
+    } else {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      pointer = null;
+      hoveredPeak = -1;
+      tipLevels.fill(0);
     }
+  }, { rootMargin: "100px 0px" });
+  viewport.observe(canvas);
+  function syncCue() {
+    cueStarted = cue?.dataset.listening === "true" ? cueStarted ?? performance.now() : null;
     schedule();
   }
-  const gesture = new MutationObserver(syncCues);
-  for (const cue of cues) gesture.observe(cue.element, { attributes: true, attributeFilter: ["data-listening"] });
-  syncCues();
+  const gesture = new MutationObserver(syncCue);
+  if (cue) gesture.observe(cue, { attributes: true, attributeFilter: ["data-listening"] });
+  syncCue();
   theme.addEventListener("change", schedule);
-  window.addEventListener("pointermove", movePointer, { passive: true });
-  window.addEventListener("pointerout", leaveWindow);
+  canvas.addEventListener("pointermove", movePointer, { passive: true });
+  canvas.addEventListener("pointerleave", clearPointer);
   window.addEventListener("blur", clearPointer);
-  window.addEventListener("scroll", scroll, { passive: true });
-  schedule();
+  window.addEventListener("scroll", clearPointer, { passive: true });
   return () => {
     resize.disconnect();
+    viewport.disconnect();
     gesture.disconnect();
     theme.removeEventListener("change", schedule);
-    window.removeEventListener("pointermove", movePointer);
-    window.removeEventListener("pointerout", leaveWindow);
+    canvas.removeEventListener("pointermove", movePointer);
+    canvas.removeEventListener("pointerleave", clearPointer);
     window.removeEventListener("blur", clearPointer);
-    window.removeEventListener("scroll", scroll);
+    window.removeEventListener("scroll", clearPointer);
     cancelAnimationFrame(frame);
     delete canvas.dataset.ready;
   };

@@ -214,13 +214,12 @@ cd apps/mac && swift scripts/make-icon.swift
 ## Website
 
 The hero shows 360 pairs of positive and negative peaks from a locally
-synthesized reading of “Can we move tomorrow’s call to ten?” A transparent
-canvas draws one waveform. Scrolling changes its position, bends the peaks
-and sends a pulse in the direction of travel. The drawing rests after the
-impulse fades. On hover, nearby tips follow the loudness and pauses of the same
-sentence, extending up to four CSS pixels from their resting positions. The spine stays still during dictation. The shortcut demo and each app example
-activate a different group along the visible wave while listening, including
-on replay. The tips settle on release. The scroll ripple eases as the hero leaves.
+synthesized reading of “Can we move tomorrow’s call to ten?”
+The hero, shortcut demo and app examples each frame the same phrase. Each print
+scrolls with its section, keeping its horizontal position, shape and scale.
+Hovering over a peak or playing an example moves a few neighboring tips by at
+most four CSS pixels. They follow the loudness and pauses of the recorded
+sentence and settle on release. Each demo cues a different part of its print.
 Reduce Motion uses a still print and immediately shows the completed examples.
 
 The interactive sample presses the shortcut once its controls are in view and

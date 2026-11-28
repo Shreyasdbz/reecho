@@ -1,4 +1,4 @@
-// Loads the spatial artwork only when the visitor allows scroll motion.
+// Loads the spatial artwork only when the visitor allows animation.
 "use client";
 import { useEffect, useRef } from "react";
 
@@ -41,5 +41,9 @@ export function WaveCanvas() {
       motion.removeEventListener("change", sync);
     };
   }, []);
-  return <canvas ref={ref} className="sculpture" aria-hidden="true" />;
+  return (
+    <div className="wave-seat" aria-hidden="true">
+      <canvas ref={ref} className="sculpture" />
+    </div>
+  );
 }
