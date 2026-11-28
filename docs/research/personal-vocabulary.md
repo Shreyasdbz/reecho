@@ -119,9 +119,9 @@ We ran that path as an arm of our eval, with FluidAudio's default settings, on
 | Arm | Hard-term recall | False-flip rate | Added time per recording |
 | --- | --- | --- | --- |
 | No dictionary | 25.0% | 0.0% | none |
-| Plain list, guarded replacement | 75.0% | 6.8% | 0.1 ms |
-| List with sounds-like spellings, guarded replacement | 86.6% | 11.4% | 0.1 ms |
-| FluidAudio CTC rescoring | 76.9% | 45.5% | 136 ms |
+| Plain list, guarded replacement | 75.0% | 6.8% | 0.2 ms |
+| List with sounds-like spellings, guarded replacement | 86.6% | 11.4% | 0.3 ms |
+| FluidAudio CTC rescoring | 76.9% | 45.5% | 151 ms |
 
 The CTC arm wrote dictionary terms into almost half of the recordings in which
 none was spoken: "He Shreyas the notes" for "he shares the notes", "a Wispr" for

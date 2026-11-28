@@ -1,22 +1,22 @@
 # Vocabulary eval: parakeet-tdt-v3
 
-- Machine: Apple M4 Pro (Virtual), 12 cores, 16 GB, macOS 26.6.2, Swift 6.4, release build
-- Corpus: synthesized speech, not recordings of people. 52 sentences (30 with dictionary terms: names, product names, jargon, acronyms; 22 distractors with ordinary words that sound like them) from `packages/ReechoEvals/Corpora/vocabulary`, each spoken by six macOS `say` voices (Samantha en-US, Daniel en-GB, Karen en-AU, Moira en-IE, Rishi en-IN, Tessa en-ZA). Audio is not committed; `scripts/make-vocabulary-corpus.py` regenerates it.
+- Machine: Apple M4 Pro (Virtual), 12 cores, 16 GB, macOS 26.6.2 (25G83), Apple Swift version 6.4 (swiftlang-6.4.0.34.1 clang-2100.3.34.1)
+- Command: `scripts/run-vocabulary-eval.sh --ctc-dir DIR`. Reecho commit 7d0b3ee, release build of `reecho-eval`, one pass, model already on disk.
+- Corpus: synthesized speech, not recordings of people. 52 sentences (30 with dictionary terms: names, product names, jargon, acronyms; 22 distractors with ordinary words that sound like them) from `testing/corpus/vocabulary`, each spoken by six macOS `say` voices (Samantha en-US, Daniel en-GB, Karen en-AU, Moira en-IE, Rishi en-IN, Tessa en-ZA). Audio is not committed; `scripts/make-vocabulary-corpus.py` regenerates it.
 - Some names are handed to the synthesizer in a respelling so that it pronounces them as a person would; the synthesizer's pronunciation of a rare name is still not a person's.
 - The 7 sounds-like spellings in the dictionary were written from what the engine wrote for Samantha and Daniel. The other four voices are held out and reported separately.
 - Distractors d21 ("tail scale") and d22 ("cube control") were added to show the known limit: two ordinary words that spell a term or a sounds-like spelling when joined are replaced.
 - The CTC arm's model (FluidInference/parakeet-ctc-110m-coreml at accdafd8) was fetched by hand for this run; Reecho does not download or ship it (ADR 0007).
-- Run: `reecho-vocabulary-eval`, one pass, model already installed on disk.
 - Recordings: 312 (180 with dictionary terms, 132 distractors); 216 spoken terms
 
 Hard-term recall is the share of spoken dictionary terms written exactly the dictionary's way (whole word, same capitalisation). A false flip is a dictionary term written where it was not spoken; the false-flip rate is the share of distractor recordings with at least one. WER is against references written the dictionary's way.
 
 | Arm | Hard-term recall | False-flip rate | False flips, all recordings | WER | Median added time |
 | --- | --- | --- | --- | --- | --- |
-| No dictionary | 25.0% (54/216) | 0.0% (0/132) | 0 | 9.9% | n/a |
-| Plain list | 75.0% (162/216) | 6.8% (9/132) | 9 | 5.9% | 0.12 ms |
-| List + sounds-like | 86.6% (187/216) | 11.4% (15/132) | 15 | 5.1% | 0.12 ms |
-| FluidAudio CTC rescoring (not shipped) | 76.9% (166/216) | 45.5% (60/132) | 63 | 6.6% | 136.2 ms |
+| No dictionary | 25.0% (54/216) | 0.0% (0/132) | 0 | 10.7% | n/a |
+| Plain list | 75.0% (162/216) | 6.8% (9/132) | 9 | 5.9% | 0.23 ms |
+| List + sounds-like | 86.6% (187/216) | 11.4% (15/132) | 15 | 5.1% | 0.25 ms |
+| FluidAudio CTC rescoring (not shipped) | 76.9% (166/216) | 45.5% (60/132) | 63 | 6.6% | 151.23 ms |
 
 - **No dictionary**: The default graph without a vocabulary stage.
 - **Plain list**: The vocabulary stage with the 24 terms only, no sounds-like spellings.
@@ -27,7 +27,7 @@ Hard-term recall is the share of spoken dictionary terms written exactly the dic
 
 | Arm | Hard-term recall | False-flip rate | False flips, all recordings | WER | Median added time |
 | --- | --- | --- | --- | --- | --- |
-| No dictionary | 25.0% (18/72) | 0.0% (0/44) | 0 | 9.7% | n/a |
+| No dictionary | 25.0% (18/72) | 0.0% (0/44) | 0 | 10.2% | n/a |
 | Plain list | 75.0% (54/72) | 4.5% (2/44) | 2 | 5.8% | n/a |
 | List + sounds-like | 90.3% (65/72) | 9.1% (4/44) | 4 | 4.5% | n/a |
 | FluidAudio CTC rescoring (not shipped) | 77.8% (56/72) | 45.5% (20/44) | 20 | 6.3% | n/a |
@@ -36,7 +36,7 @@ Hard-term recall is the share of spoken dictionary terms written exactly the dic
 
 | Arm | Hard-term recall | False-flip rate | False flips, all recordings | WER | Median added time |
 | --- | --- | --- | --- | --- | --- |
-| No dictionary | 25.0% (36/144) | 0.0% (0/88) | 0 | 10.0% | n/a |
+| No dictionary | 25.0% (36/144) | 0.0% (0/88) | 0 | 10.9% | n/a |
 | Plain list | 75.0% (108/144) | 8.0% (7/88) | 7 | 6.0% | n/a |
 | List + sounds-like | 84.7% (122/144) | 12.5% (11/88) | 11 | 5.4% | n/a |
 | FluidAudio CTC rescoring (not shipped) | 76.4% (110/144) | 45.5% (40/88) | 43 | 6.7% | n/a |
