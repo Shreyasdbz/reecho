@@ -47,6 +47,9 @@
             try execute("PRAGMA journal_mode = WAL")
             try execute("PRAGMA synchronous = FULL")
             try execute("PRAGMA fullfsync = ON")
+            // A deleted word is zeroed in its page, and the checkpoint after a delete removes the
+            // copies in the write-ahead log.
+            try execute("PRAGMA secure_delete = ON")
             try migrate()
         }
 
@@ -122,10 +125,12 @@
 
         public func delete(_ id: UUID) throws {
             try run("DELETE FROM entries WHERE id = ?", [.text(id.uuidString)])
+            try execute("PRAGMA wal_checkpoint(TRUNCATE)")
         }
 
         public func deleteAll() throws {
             try run("DELETE FROM entries", [])
+            try execute("PRAGMA wal_checkpoint(TRUNCATE)")
         }
 
         static func json(_ aliases: [String]) -> String {
