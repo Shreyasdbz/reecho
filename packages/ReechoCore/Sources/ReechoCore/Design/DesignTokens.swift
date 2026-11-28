@@ -205,8 +205,9 @@ public struct TypeStyle: Sendable, Equatable {
     public let tracking: Double
     public let monospaced: Bool
 
-    public init(size: Double, weight: TypeWeight, lineSpacing: Double = 0, tracking: Double = 0, monospaced: Bool = false)
-    {
+    public init(
+        size: Double, weight: TypeWeight, lineSpacing: Double = 0, tracking: Double = 0, monospaced: Bool = false
+    ) {
         self.size = size
         self.weight = weight
         self.lineSpacing = lineSpacing
