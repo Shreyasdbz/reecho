@@ -20,6 +20,29 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
   let velocity = 0;
   let phase = 0;
   let previousFrame = 0;
+  let pointer: { x: number; y: number } | null = null;
+  let hoveredPeak = -1;
+  const hoverLevels = new Float32Array(peaks.length);
+  let topEdge = 0;
+  let bottomEdge = 0;
+
+  function clearPointer() {
+    pointer = null;
+    if (hoveredPeak !== -1) schedule();
+  }
+
+  function movePointer(event: PointerEvent) {
+    if (event.pointerType === "touch" || event.buttons) {
+      clearPointer();
+      return;
+    }
+    pointer = { x: event.clientX, y: event.clientY };
+    if (hoveredPeak !== -1 || (pointer.y >= topEdge && pointer.y <= bottomEdge)) schedule();
+  }
+
+  function leaveWindow(event: PointerEvent) {
+    if (!event.relatedTarget) clearPointer();
+  }
 
   function schedule() {
     if (!frame) frame = requestAnimationFrame(draw);
@@ -71,6 +94,17 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
     const step = span / peaks.length;
     const dark = theme.matches;
 
+    // Hit the unmodulated signal so a contracting peak cannot lose its own hover.
+    const surface = pointer && document.elementFromPoint(pointer.x, pointer.y);
+    const probe = surface && !surface.closest("a, button, summary, .desktop, .specimen, .scene-copy") ? pointer : null;
+    let nextPeak = -1;
+    let nearest = Math.max(5, step);
+    let settling = false;
+    const radius = clamp(75 / step, 6, 20);
+    const ease = 1 - Math.exp(-elapsed * 12);
+    topEdge = Infinity;
+    bottomEdge = -Infinity;
+
     // Slender printed faces share one spine. Their lean and height vary locally with the pulse.
     for (let i = 0; i < peaks.length; i++) {
       const u = i / (peaks.length - 1);
@@ -78,12 +112,34 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
       if (x < -amplitude || x > width + amplitude) continue;
       const roll = tau * u - travel;
       const lift = Math.sin(roll * 1.6);
-      const y = center + amplitude * (0.30 * Math.sin(roll) + 0.22 * (u - 0.5) +
+      let y = center + amplitude * (0.30 * Math.sin(roll) + 0.22 * (u - 0.5) +
         energy * (0.54 * lift + 0.12 * Math.sin(3 * roll)));
       const swell = 0.95 + 0.12 * Math.cos(roll) + energy * 0.34 * Math.sin(roll * 2.3);
-      const high = Math.max(0.9, amplitude * swell * peaks[i][1] / 100);
-      const low = Math.max(0.9, amplitude * swell * peaks[i][0] / 100);
+      let high = Math.max(0.9, amplitude * swell * peaks[i][1] / 100);
+      let low = Math.max(0.9, amplitude * swell * peaks[i][0] / 100);
       const lean = 0.13 + 0.21 * Math.cos(roll) + energy * 0.32 * Math.cos(roll * 1.6);
+      topEdge = Math.min(topEdge, y - high - 5);
+      bottomEdge = Math.max(bottomEdge, y + low + 5);
+      if (probe && probe.y >= y - high - 5 && probe.y <= y + low + 5) {
+        const distance = Math.abs(probe.x - (x + (y - probe.y) * lean + step * 0.35));
+        if (distance < nearest) {
+          nearest = distance;
+          nextPeak = i;
+        }
+      }
+
+      const proximity = hoveredPeak < 0 ? 0 : Math.max(0, 1 - Math.abs(i - hoveredPeak) / radius);
+      const target = proximity * proximity * (3 - 2 * proximity);
+      const level = lerp(hoverLevels[i], target, ease);
+      hoverLevels[i] = level < 0.002 ? 0 : level;
+      if (hoverLevels[i] > 0) {
+        const beat = Math.sin(now / 115 - i * 0.28);
+        const overtone = Math.sin(now / 76 + i * 0.15);
+        high *= 1 + level * (0.35 * beat + 0.21 * overtone);
+        low *= 1 + level * (0.32 * beat - 0.18 * overtone);
+        y += level * 6 * overtone;
+        settling = true;
+      }
       const shine = (1 + Math.sin(roll * 1.3 + energy * 2)) / 2;
       const hue = 313 + 35 * shine;
       ctx.fillStyle = 'hsl(' + hue + ' 66% ' + ((dark ? 57 : 32) + 16 * shine) + '%)';
@@ -102,7 +158,8 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
       ctx.fill();
     }
     canvas.dataset.ready = "true";
-    if (impulse !== 0 || held) schedule();
+    hoveredPeak = nextPeak;
+    if (impulse !== 0 || held || nextPeak !== -1 || settling) schedule();
   }
 
   const resize = new ResizeObserver(schedule);
@@ -111,12 +168,18 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
   const gesture = new MutationObserver(schedule);
   if (shortcut) gesture.observe(shortcut, { attributes: true, attributeFilter: ["data-listening"] });
   theme.addEventListener("change", schedule);
+  window.addEventListener("pointermove", movePointer, { passive: true });
+  window.addEventListener("pointerout", leaveWindow);
+  window.addEventListener("blur", clearPointer);
   window.addEventListener("scroll", scroll, { passive: true });
   schedule();
   return () => {
     resize.disconnect();
     gesture.disconnect();
     theme.removeEventListener("change", schedule);
+    window.removeEventListener("pointermove", movePointer);
+    window.removeEventListener("pointerout", leaveWindow);
+    window.removeEventListener("blur", clearPointer);
     window.removeEventListener("scroll", scroll);
     cancelAnimationFrame(frame);
     delete canvas.dataset.ready;
