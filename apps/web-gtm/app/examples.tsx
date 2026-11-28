@@ -56,7 +56,7 @@ export function Examples() {
               onClick={() => setIndex(i)}
             >
               {item.title}
-              <span aria-hidden="true">↗</span>
+              <span aria-hidden="true">→</span>
             </button>
           ))}
         </div>
