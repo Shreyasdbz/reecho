@@ -23,6 +23,16 @@ import Testing
         #expect(verdict("hello", before, FocusedText(value: "say hello now")) == .confirmed)
     }
 
+    @Test func replacingTheSelectionWithTheSameTextIsConfirmedByTheCaret() {
+        let before = FocusedText(value: "say hello now", selection: 4..<9)
+        #expect(verdict("hello", before, FocusedText(value: "say hello now", selection: 9..<9)) == .confirmed)
+        // The selection is still there, or is not reported: nothing shows that the text went in.
+        #expect(verdict("hello", before, before) == .unchanged)
+        #expect(verdict("hello", before, FocusedText(value: "say hello now")) == .unchanged)
+        // Other text with the same value and a moved caret is not an insertion.
+        #expect(verdict("howdy", before, FocusedText(value: "say hello now", selection: 9..<9)) == .unchanged)
+    }
+
     @Test func selectionOffsetsAreUTF16() {
         // The emoji takes two UTF-16 units, so the caret after it is at offset 2.
         let before = FocusedText(value: "🎉", selection: 2..<2)

@@ -24,11 +24,16 @@ public enum InsertionVerifier {
         guard let before, let after else { return .unverifiable }
         let old = normalized(before.value)
         let new = normalized(after.value)
-        guard old != new else { return .unchanged }
-        let inserted = normalized(text)
-        if let expected = expectedValue(inserting: text, into: before), normalized(expected) == new {
-            return .confirmed
+        let expected = expectedValue(inserting: text, into: before).map(normalized)
+        guard old != new else {
+            // Replacing a selection with the same text leaves the value as it was; the caret moving
+            // off the selection is then the only sign that the text went in.
+            let replacedSelection = expected == old && before.selection?.isEmpty == false
+            let caretMoved = after.selection != nil && after.selection != before.selection
+            return replacedSelection && caretMoved ? .confirmed : .unchanged
         }
+        let inserted = normalized(text)
+        if expected == new { return .confirmed }
         return occurrences(of: inserted, in: new) > occurrences(of: inserted, in: old) ? .confirmed : .changed
     }
 
