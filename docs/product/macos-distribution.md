@@ -1,4 +1,10 @@
-# macOS release preflight
+# macOS direct distribution
+
+Reecho ships from the project website and GitHub. Both channels use the same
+Developer ID-signed, notarized ZIP. The app uses macOS Accessibility for
+global dictation and insertion at the cursor.
+
+## Archive
 
 From the repository root, run:
 
@@ -6,37 +12,41 @@ From the repository root, run:
 infra/macos/archive.sh "$PWD/Reecho-local.xcarchive"
 ```
 
-The command generates the Xcode project, archives Release for generic macOS,
-and checks the archived executable and privacy manifest. It uses a new output
-path and omits distribution signing. Keep the archive and build logs local.
-The archive uses the bundle identifier and versions in
+This generates the Xcode project, archives Release for generic macOS, and
+checks the archived executable and privacy manifest. This unsigned archive
+is for local preflight. The archive uses the bundle ID and version settings in
 [`apps/mac/project.yml`](../../apps/mac/project.yml).
 
-## Mac App Store compatibility
+## Sign and package
 
-| Area | Current behavior | What a store build needs |
-| --- | --- | --- |
-| App Sandbox and insertion | The app uses `AXUIElement` to inspect the focused control, detect secure fields, write selected text and try to verify the result. Fallbacks can post keyboard events. | Choose a delivery workflow that fits App Sandbox. Apple's DTS says a sandboxed dictation app has no supported way to identify the focused editable or secure field or confirm a posted paste, with system-wide Secure Event Input as a partial signal. [App Sandbox requirements](https://developer.apple.com/documentation/security/protecting-user-data-with-app-sandbox) · [Apple DTS on sandboxed dictation](https://developer.apple.com/forums/thread/848711) |
-| Global keys | The event tap can observe and consume keys. Dictation and insertion rely on permissions checked during setup and continually afterward. | Prototype the store hotkey and its permission recovery without relying on assistive Accessibility. Verify the actual key gestures on supported macOS versions. |
-| Model delivery | The first-run model is a pinned download of precompiled Core ML assets. | Bundle the pinned default model for initial review unless Apple confirms the current delivery is acceptable. Preserve model attribution and verify a clean install with networking unavailable. [App Review Guidelines, 2.4.5](https://developer.apple.com/app-store/review/guidelines/#hardware-compatibility) |
-| Files and microphone | History, settings and dictionary are local. Dictionary import and export use file pickers. Recording uses the microphone entitlement and usage description. | Use container-relative Application Support, verify the App Sandbox microphone and user-selected file entitlements, and test setup, import, export and retention inside the signed sandboxed build. [Sandbox configuration](https://developer.apple.com/documentation/xcode/configuring-the-macos-app-sandbox) |
-| Privacy | The app manifest declares app-private preferences and local timing. The existing policy lives in a private repo. | Review linked SDK API use and actual model delivery before filing privacy answers. Publish a public policy URL and make it accessible from the app. [Required reasons](https://developer.apple.com/documentation/bundleresources/app-privacy-configuration/nsprivacyaccessedapitypes/nsprivacyaccessedapitype) · [App Store Connect privacy](https://developer.apple.com/help/app-store-connect/manage-app-information/manage-app-privacy) |
-| Signing | No Apple distribution identity was available during local preflight. | Use the owner's personal Apple Developer team. Confirm ownership of the bundle ID, the corresponding App Store Connect record and the distribution signing setup before validating a signed archive in Xcode. [Apple signing guidance](https://developer.apple.com/documentation/xcode/creating-distribution-signed-code-for-the-mac/) |
+1. Build the release archive in Xcode using the owner's personal Apple
+   Developer team and `app.reecho.mac`. In Organizer, distribute using
+   Developer ID and export the notarized app. Check the selected team before
+   signing. [Apple signing guidance](https://developer.apple.com/developer-id/)
+2. Confirm the exported app has a stapled ticket. If necessary, staple the
+   notarized app with `xcrun stapler staple /path/to/Reecho.app`.
+   [Apple notarization workflow](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow)
+3. Package the exported app with the personal team ID and a versioned filename.
 
-The archive can compile for an architecture without proving that Parakeet
-transcribes on that architecture. Verify the model and live flow on each
-architecture and supported macOS version claimed in the listing.
+   ```sh
+   infra/macos/package.sh /path/to/Reecho.app PERSONAL_TEAM_ID "$PWD/Reecho-0.1.0-macOS.zip"
+   ```
 
-## Product decision
+   The command checks the bundle identifier, signature, team, stapled ticket
+   and Gatekeeper assessment before creating the ZIP. Keep the printed
+   SHA-256 with the release notes.
 
-The current delivery promise includes typing at the caret, recognizing a
-secure field, and verifying delivery where the destination exposes its text.
-Adding App Sandbox alone invalidates that workflow.
+## Test and publish
 
-The safest store starting point is explicit Copy followed by the user's own
-paste, with the transcript still available in history. A separately notarized
-direct build can preserve the existing insertion flow. If caret insertion
-is essential in the store build, prototype system-supported event posting
-with a strict recovery policy and decide whether the reduced target
-validation is acceptable before shipping it. The current archive leaves the
-user-facing behavior intact.
+- Install the final ZIP as a download on a clean Mac. Verify Gatekeeper,
+  onboarding, microphone and Accessibility permission, the pinned model
+  download, physical-key dictation into another app, and history recovery.
+  Verify each claimed architecture at runtime. The archive's slices only
+  establish build coverage.
+- Review the Git history, branches, issue content, and third-party notices
+  before opening the repository. Keep credentials, archives, diagnostics,
+  and personal transcripts out of the repository. Make the privacy policy
+  accessible to downloaders.
+- Publish the same ZIP and checksum to GitHub Releases and the website.
+  Identify the source tag used to build it. Keep signing keys and
+  notarization credentials in the owner's personal account and keychain.

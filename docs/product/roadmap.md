@@ -21,6 +21,10 @@ precedence over adding ways to generate or sync text.
    on each change. Close Tier 0 only after the published targets hold on both
    machines.
 
+Release builds of the macOS app are distributed directly through the website
+and GitHub. The [macOS release guide](macos-distribution.md) covers signing,
+notarization, and clean-install checks.
+
 ## Next · Personalization
 
 After Tier 0, start with the existing dictionary and measure how people
