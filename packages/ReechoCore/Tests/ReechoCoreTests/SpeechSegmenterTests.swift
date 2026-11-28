@@ -11,7 +11,8 @@ import Testing
 
     private func phrases(_ count: Int, seconds: Double, pause: Double) -> [Float] {
         let phrase = Signal.speech(duration: seconds, sampleRate: rate)
-        return Array(Array(repeating: phrase, count: count).joined(separator: Signal.silence(duration: pause, sampleRate: rate)))
+        let gap = Signal.silence(duration: pause, sampleRate: rate)
+        return Array(Array(repeating: phrase, count: count).joined(separator: gap))
     }
 
     @Test func recordingWithinTheLimitIsOnePiece() {

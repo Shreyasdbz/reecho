@@ -21,8 +21,8 @@ SNR is the RMS level of the speech bursts over the RMS level of the noise.
 | speech -24 dBFS peak, no noise, padded | yes | n/a | yes | 100.0% | 88.0% | pass |
 | speech -24 dBFS peak, -60 dBFS noise, padded | yes | 26 dB | yes | 100.0% | 88.0% | pass |
 | speech -24 dBFS peak, -45 dBFS noise, padded | yes | 11 dB | yes | 100.0% | 91.2% | pass |
-| speech -36 dBFS peak, no noise, padded | yes | n/a | yes | 100.0% | 92.0% | pass |
-| speech -36 dBFS peak, -60 dBFS noise, padded | yes | 14 dB | yes | 100.0% | 92.0% | pass |
+| speech -36 dBFS peak, no noise, padded | yes | n/a | yes | 100.0% | 88.0% | pass |
+| speech -36 dBFS peak, -60 dBFS noise, padded | yes | 14 dB | yes | 100.0% | 88.0% | pass |
 | speech -36 dBFS peak, -45 dBFS noise, padded | yes | -1 dB | no | 0.0% | 100.0% | FAIL |
 | speech -12 dBFS peak, no noise, 4 s pause | yes | n/a | yes | 100.0% | 70.0% | pass |
 | speech -12 dBFS peak, -60 dBFS noise, 4 s pause | yes | 38 dB | yes | 100.0% | 70.0% | pass |
@@ -30,8 +30,8 @@ SNR is the RMS level of the speech bursts over the RMS level of the noise.
 | speech -24 dBFS peak, no noise, 4 s pause | yes | n/a | yes | 100.0% | 70.0% | pass |
 | speech -24 dBFS peak, -60 dBFS noise, 4 s pause | yes | 26 dB | yes | 100.0% | 70.0% | pass |
 | speech -24 dBFS peak, -45 dBFS noise, 4 s pause | yes | 11 dB | yes | 100.0% | 70.0% | pass |
-| speech -36 dBFS peak, no noise, 4 s pause | yes | n/a | yes | 100.0% | 80.0% | pass |
-| speech -36 dBFS peak, -60 dBFS noise, 4 s pause | yes | 14 dB | yes | 100.0% | 80.0% | pass |
+| speech -36 dBFS peak, no noise, 4 s pause | yes | n/a | yes | 100.0% | 70.0% | pass |
+| speech -36 dBFS peak, -60 dBFS noise, 4 s pause | yes | 14 dB | yes | 100.0% | 70.0% | pass |
 | speech -36 dBFS peak, -45 dBFS noise, 4 s pause | yes | -1 dB | no | 0.0% | 100.0% | FAIL |
 | speech -12 dBFS peak, no noise, no silence at edges | yes | n/a | yes | 100.0% | 100.0% | pass |
 | speech -12 dBFS peak, -60 dBFS noise, no silence at edges | yes | 38 dB | yes | 100.0% | 100.0% | pass |

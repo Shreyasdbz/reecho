@@ -67,7 +67,7 @@ import Testing
     @Test func emptyAndInvalidInputHaveNoSpeech() {
         #expect(trimmer.speechRange(in: [], sampleRate: rate) == nil)
         #expect(trimmer.speechRange(in: [0.5, 0.5], sampleRate: 0) == nil)
-        #expect(trimmer.threshold(forFrameLevels: []) == -45)
+        #expect(trimmer.threshold(forFrameLevels: []) == -80)
     }
 
     @Test func shortClickIsNotSpeech() {
@@ -143,15 +143,31 @@ import Testing
     }
 
     @Test func thresholdsFollowTheNoiseFloorWithinLimits() {
-        #expect(trimmer.threshold(forFrameLevels: [-160, -160, -20]) == -45)
-        #expect(trimmer.edgeThreshold(forFrameLevels: [-160, -160, -20]) == -51)
-        #expect(trimmer.threshold(forFrameLevels: [-50, -50, -20]) == -40)
-        #expect(trimmer.edgeThreshold(forFrameLevels: [-50, -50, -20]) == -46)
-        #expect(trimmer.threshold(forFrameLevels: [-38, -38, -20]) == -30)
+        let quiet = [Float](repeating: -160, count: 7)
+        let loud = [Float](repeating: -20, count: 3)
+        // A floor below the dynamic range is taken to be 40 dB under the loudest sustained sound.
+        #expect(trimmer.noiseFloor(ofFrameLevels: quiet + loud) == -60)
+        #expect(trimmer.threshold(forFrameLevels: quiet + loud) == -50)
+        #expect(trimmer.edgeThreshold(forFrameLevels: quiet + loud) == -56)
+        // The same recording 40 dB down: every level moves with it.
+        let faint = [Float](repeating: -60, count: 3)
+        #expect(trimmer.threshold(forFrameLevels: quiet + faint) == -80)
+        #expect(trimmer.edgeThreshold(forFrameLevels: quiet + faint) == -86)
+        #expect(trimmer.threshold(forFrameLevels: [-50, -50, -50, -50, -20, -20, -20]) == -40)
+        #expect(trimmer.edgeThreshold(forFrameLevels: [-50, -50, -50, -50, -20, -20, -20]) == -46)
+        #expect(trimmer.threshold(forFrameLevels: [-38, -38, -38, -20, -20, -20]) == -30)
         // Noise louder than the ceiling: only what stands out from it can be speech.
         #expect(trimmer.threshold(forFrameLevels: [-20, -20, -20]) == -20)
         #expect(trimmer.edgeThreshold(forFrameLevels: [-20, -20, -20]) == -20)
-        #expect(trimmer.noiseFloor(ofFrameLevels: []) == -55)
+        // Nothing sustained: the floor is the limit of the recording chain.
+        #expect(trimmer.noiseFloor(ofFrameLevels: []) == -90)
+        #expect(trimmer.noiseFloor(ofFrameLevels: [-160, -20]) == -90)
+        #expect(trimmer.threshold(forFrameLevels: quiet) == -80)
+    }
+
+    @Test func sustainedPeakIgnoresSoundShorterThanSpeech() {
+        #expect(trimmer.sustainedPeak(ofFrameLevels: [-70, -5, -70, -30, -25, -28, -70]) == -30)
+        #expect(trimmer.sustainedPeak(ofFrameLevels: [-5, -5]) == AudioLevel.silenceDecibels)
     }
 
     @Test func softWordEndingsAreKeptOnceSpeechIsFound() throws {
