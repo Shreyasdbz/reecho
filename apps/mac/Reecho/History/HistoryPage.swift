@@ -37,7 +37,7 @@ struct HistoryPage: View {
                                 Button("Copy") { wiring.copy(entry.text) }
                                 Button("Delete", role: .destructive) { wiring.history.delete(entry.id) }
                             }
-                            .swipeActions {
+                            .swipeActions(allowsFullSwipe: false) {
                                 Button("Delete", role: .destructive) { wiring.history.delete(entry.id) }
                             }
                     }
