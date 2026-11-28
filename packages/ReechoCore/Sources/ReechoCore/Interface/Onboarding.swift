@@ -202,10 +202,17 @@ public struct OnboardingFlow: Sendable, Equatable {
     }
 
     /// What the last step tells the user to do now.
-    public static func tryItPrompt(facts: OnboardingFacts, hotkey: String) -> String {
+    /// - Parameter mode: Decides the wording: a held key is let go, a toggle key is pressed again.
+    public static func tryItPrompt(facts: OnboardingFacts, hotkey: String, mode: HotkeyMode = .pushToTalk) -> String {
         if facts.dictated { return "That is all there is to it. Reecho is in the menu bar whenever you need it." }
         if !facts.health.hasMicrophone { return "No microphone is connected. Connect one to try a dictation." }
-        if facts.hotkeyPressed { return "The key works. Now hold \(hotkey), say a sentence, and let go." }
-        return "Click in the box, then hold \(hotkey) and say a sentence."
+        switch mode {
+        case .pushToTalk:
+            if facts.hotkeyPressed { return "The key works. Now hold \(hotkey), say a sentence, and let go." }
+            return "Click in the box, then hold \(hotkey) and say a sentence."
+        case .toggle:
+            if facts.hotkeyPressed { return "The key works. Say a sentence, then press \(hotkey) again." }
+            return "Click in the box, press \(hotkey), say a sentence, then press it again."
+        }
     }
 }

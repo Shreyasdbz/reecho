@@ -118,9 +118,13 @@ struct OnboardingView: View {
             }
         case .tryIt:
             VStack(spacing: 10) {
-                Text(OnboardingFlow.tryItPrompt(facts: facts, hotkey: model.settings.hotkeyConfiguration.triggerNames))
-                    .font(.system(size: 13, weight: .medium))
-                    .multilineTextAlignment(.center)
+                Text(
+                    OnboardingFlow.tryItPrompt(
+                        facts: facts, hotkey: model.settings.hotkeyConfiguration.triggerNames,
+                        mode: model.settings.hotkeyMode)
+                )
+                .font(.system(size: 13, weight: .medium))
+                .multilineTextAlignment(.center)
                 TextEditor(text: $practiceText)
                     .font(.system(size: 14))
                     .focused($practiceFocused)

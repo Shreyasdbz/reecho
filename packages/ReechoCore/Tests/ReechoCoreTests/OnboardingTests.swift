@@ -125,8 +125,10 @@ import Testing
     @Test func theTestStepSaysWhatToDoNext() {
         var facts = ready
         #expect(OnboardingFlow.tryItPrompt(facts: facts, hotkey: "fn").contains("hold fn"))
+        #expect(OnboardingFlow.tryItPrompt(facts: facts, hotkey: "fn", mode: .toggle).contains("press it again"))
         facts.hotkeyPressed = true
         #expect(OnboardingFlow.tryItPrompt(facts: facts, hotkey: "fn").hasPrefix("The key works"))
+        #expect(OnboardingFlow.tryItPrompt(facts: facts, hotkey: "fn", mode: .toggle).hasSuffix("press fn again."))
         facts.health.hasMicrophone = false
         #expect(OnboardingFlow.tryItPrompt(facts: facts, hotkey: "fn").hasPrefix("No microphone"))
         #expect(OnboardingFlow.blocker(of: .tryIt, facts: facts) == .microphoneMissing)
