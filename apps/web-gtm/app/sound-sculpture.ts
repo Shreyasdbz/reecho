@@ -5,6 +5,9 @@ import peaks from "./voice-envelope.json";
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const tau = Math.PI * 2;
+const rippleTravelMs = 290;
+const rippleCycleMs = 320;
+type HoverRipple = { peak: number; started: number };
 
 // Two seconds of speech followed by a breath. Hover and listening use the same recorded dynamics.
 function speechLevel(elapsedMs: number) {
@@ -63,6 +66,8 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
   let pointer: { x: number; y: number } | null = null;
   let hoveredPeak = -1;
   let hoverStarted = 0;
+  let ripples: HoverRipple[] = [];
+  let lastRipplePeak = -1;
   const tipLevels = new Float32Array(peaks.length);
 
   function clearPointer() {
@@ -122,7 +127,10 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
     let nextPeak = -1;
     let nearest = Math.max(5, step);
     let settling = false;
-    const hoverRadius = clamp((42 + 68 * hero) / step, 3, 64);
+    const hoverRadius = clamp(42 / step, 3, 12);
+    const overHero = hero > 0.05;
+    const rippleRadius = clamp(92 / step, 6, 30);
+    ripples = ripples.filter(ripple => now - ripple.started < rippleTravelMs + rippleCycleMs);
     // A crest crosses the hero as it leaves. Its ends meet the resting print at both scroll stops.
     const heroRipple = Math.min(20, height * 0.07) * Math.sin(Math.PI * intro) ** 2;
     const voiceRadius = clamp(64 / step, 8, 30);
@@ -152,15 +160,15 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
       const u = i / (peaks.length - 1);
       const x = u * width;
       const roll = tau * u;
-      const y = center + amplitude * (0.30 * Math.sin(roll) + 0.22 * (u - 0.5))
+      const spine = center + amplitude * (0.30 * Math.sin(roll) + 0.22 * (u - 0.5))
         + heroRipple * Math.sin(roll * 2 - intro * tau * 1.25);
       const swell = 0.95 + 0.12 * Math.cos(roll);
       const contour = 1 + 0.045 * Math.sin(roll * 1.5 + progress * tau * 2.5);
       let high = Math.max(0.9, amplitude * swell * contour * peaks[i][1] / 100);
       let low = Math.max(0.9, amplitude * swell * contour * peaks[i][0] / 100);
       const lean = 0.13 + 0.21 * Math.cos(roll);
-      if (pointer && pointer.y >= y - high - 5 && pointer.y <= y + low + 5) {
-        const distance = Math.abs(pointer.x - (x + (y - pointer.y) * lean + step * 0.35));
+      if (pointer && pointer.y >= spine - high - 5 && pointer.y <= spine + low + 5) {
+        const distance = Math.abs(pointer.x - (x + (spine - pointer.y) * lean + step * 0.35));
         if (distance < nearest) {
           nearest = distance;
           nextPeak = i;
@@ -172,14 +180,20 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
         const proximity = Math.max(0, 1 - Math.abs(i - accent.peak) / voiceRadius);
         target = Math.max(target, 1.8 * accent.syllable * proximity * proximity * (3 - 2 * proximity));
       }
-      if (hoveredPeak >= 0) {
-        const distance = Math.abs(i - hoveredPeak) / hoverRadius;
-        if (distance < 1) {
-          const weight = 1 - distance * distance * (3 - 2 * distance);
-          const age = now - hoverStarted - distance * 190 * hero;
-          if (age >= 0) target = Math.max(target, speechLevel(age) * weight * (1 + 2.4 * hero));
-        }
+      if (!overHero && hoveredPeak >= 0) {
+        const proximity = Math.max(0, 1 - Math.abs(i - hoveredPeak) / hoverRadius);
+        target = Math.max(target, speechLevel(now - hoverStarted) * proximity * proximity * (3 - 2 * proximity));
       }
+      // Each fixed bar lifts and falls once as the crest reaches its distance from the cursor.
+      let displacement = 0;
+      for (const ripple of ripples) {
+        const distance = Math.abs(i - ripple.peak) / rippleRadius;
+        const phase = (now - ripple.started - distance * rippleTravelMs) / rippleCycleMs;
+        if (distance >= 1 || phase <= 0 || phase >= 1) continue;
+        const envelope = (1 - distance) * (1 - phase) ** 2;
+        displacement += 19 * envelope * Math.sin(tau * phase);
+      }
+      const y = spine - hero * clamp(displacement, -16, 16);
       const prior = tipLevels[i];
       const level = lerp(prior, target, target > prior ? attack : release);
       tipLevels[i] = level < 0.002 ? 0 : level;
@@ -208,9 +222,15 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
       ctx.fill();
     }
     canvas.dataset.ready = "true";
+    if (nextPeak < 0) lastRipplePeak = -1;
+    if (overHero && nextPeak >= 0 && ripples.length < 2 &&
+        (lastRipplePeak < 0 || Math.abs(nextPeak - lastRipplePeak) >= 6)) {
+      ripples.push({ peak: nextPeak, started: now });
+      lastRipplePeak = nextPeak;
+    }
     if (hoveredPeak < 0 && nextPeak >= 0) hoverStarted = now;
     hoveredPeak = nextPeak;
-    if (accents.length > 0 || nextPeak !== -1 || settling) schedule();
+    if (accents.length || ripples.length || (!overHero && nextPeak !== -1) || settling) schedule();
   }
 
   const resize = new ResizeObserver(() => {
@@ -229,6 +249,8 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
       frame = 0;
       pointer = null;
       hoveredPeak = -1;
+      lastRipplePeak = -1;
+      ripples = [];
       tipLevels.fill(0);
     }
   }, { rootMargin: "100px 0px" });
@@ -247,6 +269,8 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
   for (const cue of cues) gesture.observe(cue.element, { attributes: true, attributeFilter: ["data-listening", "data-wave-start"] });
   syncCue();
   function onScroll() {
+    ripples = [];
+    lastRipplePeak = -1;
     for (const cue of cues) cue.peak = null;
     clearPointer();
     schedule();
