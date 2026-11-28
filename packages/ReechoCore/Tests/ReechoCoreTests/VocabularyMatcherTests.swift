@@ -84,6 +84,9 @@ private let dictionary = [
         let matcher = matcher([DictionaryEntry(term: "Trader Joe\u{2019}s"), DictionaryEntry(term: "Saoirse")])
         #expect(matcher.apply(to: "We went to trader joe's today.").text == "We went to Trader Joe\u{2019}s today.")
         #expect(matcher.apply(to: "It is saoirse's turn.").text == "It is Saoirse's turn.")
+        let plural = VocabularyMatcher(
+            entries: [DictionaryEntry(term: "Teams", replacement: "Microsoft Teams")], lexicon: ordinary)
+        #expect(plural.apply(to: "The team's ready.").text == "The team's ready.")
     }
 
     @Test func aSpellingLongerThanTheUsualSpanStillMatches() {
