@@ -31,8 +31,8 @@ export default function Home() {
           <a href="#demo">Try it</a>
           <a href="/privacy/">Privacy</a>
           <a
-            href="https://github.com/Shreyasdbz"
-            aria-label="Reecho maintainer on GitHub"
+            href="https://github.com/Shreyasdbz/reecho"
+            aria-label="Reecho source on GitHub"
           >
             GitHub ↗
           </a>
@@ -47,15 +47,17 @@ export default function Home() {
               <br />
               of typing.
             </h1>
-            <p className="lead">
-              Offline dictation for Mac. Hold a key, speak, and release to type
-              at the cursor.
-            </p>
-            {download && (
-              <a className="download" href={download}>
-                Download for Mac
-              </a>
-            )}
+            <div className="hero-intro">
+              <p className="lead">
+                Offline dictation for Mac. Hold a key, speak, and release to
+                type at the cursor.
+              </p>
+              {download && (
+                <a className="download" href={download}>
+                  Download for Mac
+                </a>
+              )}
+            </div>
           </div>
           <div className="wave-seat" aria-hidden="true" />
         </section>
@@ -126,7 +128,7 @@ export default function Home() {
       </main>
       <footer className="wrap footer">
         <span>Requires macOS 14 or later</span>
-        <a href="https://github.com/Shreyasdbz">Maintainer on GitHub ↗</a>
+        <a href="https://github.com/Shreyasdbz/reecho">Source on GitHub ↗</a>
         <a href="/privacy/">Privacy policy</a>
       </footer>
     </>

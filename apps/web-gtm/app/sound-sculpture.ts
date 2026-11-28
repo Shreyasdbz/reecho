@@ -1,50 +1,52 @@
-// Folds the amplitude envelope of the demo sentence into a single strip of ribbed metal.
+// Models the spoken phrase as a continuous, rounded oscilloscope trace.
 import * as THREE from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import envelope from "./voice-envelope.json";
 
-function tape() {
-  const along = 1024,
-    across = 12;
-  const positions = [],
-    uvs = [],
-    indices = [];
-  for (let i = 0; i <= along; i++) {
-    const t = i / along;
-    const turn = t * Math.PI * 2.35 - 1.24;
-    const sample = t * (envelope.length - 1);
-    const amplitude =
-      THREE.MathUtils.lerp(
-        envelope[Math.floor(sample)],
-        envelope[Math.ceil(sample)],
-        sample % 1,
-      ) / 100;
-    const taper = Math.pow(Math.sin(Math.PI * t), 0.55);
-    const width = 0.03 + taper * (0.52 + amplitude * 0.25);
-    for (let j = 0; j <= across; j++) {
-      const v = (2 * j) / across - 1;
-      const radius = 1 + width * v;
-      const flute = 0.025 * Math.cos(t * Math.PI * 300) * taper;
-      positions.push(
-        (t - 0.5) * 4.15 + v * width * 0.34 + flute,
-        radius * Math.sin(turn) + (t - 0.5) * 0.52,
-        radius * Math.cos(turn) + 0.1 * (1 - v * v),
-      );
-      uvs.push(t, j / across);
-      if (i < along && j < across) {
-        const a = i * (across + 1) + j,
-          b = a + across + 1;
-        indices.push(a, b, a + 1, a + 1, b, b + 1);
+// Longitudinal contours share one envelope. Their timing separates at loud syllables.
+function voiceTrace() {
+  const strands = [-2, -1, 0, 1, 2].map((lane) => {
+    const points: THREE.Vector3[] = [];
+    for (let i = 0; i <= 240; i++) {
+      const t = i / 240;
+      let energy = 0,
+        weights = 0;
+      for (let j = 0; j < envelope.length; j++) {
+        const distance = (j / (envelope.length - 1) - t) * 30;
+        const weight = Math.exp(-distance * distance);
+        energy += (envelope[j] * weight) / 100;
+        weights += weight;
       }
+      const level = energy / weights;
+      const phase =
+        2 * Math.PI * (3.75 * t + 0.075 * Math.sin(2 * Math.PI * t));
+      const lag = lane * (0.08 + 0.42 * level);
+      points.push(
+        new THREE.Vector3(
+          10 * (t - 0.5),
+          (0.27 + 1.8 * level) * Math.sin(phase + lag) +
+            0.2 * Math.sin(2 * Math.PI * t) +
+            lane * 0.065,
+          0.42 * Math.cos(phase + lag) + lane * 0.105,
+        ),
+      );
     }
-  }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute(
-    "position",
-    new THREE.Float32BufferAttribute(positions, 3),
-  );
-  geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
-  geometry.setIndex(indices);
-  geometry.computeVertexNormals();
+    const radius = 0.104 - Math.abs(lane) * 0.019;
+    const tube = new THREE.TubeGeometry(
+      new THREE.CatmullRomCurve3(points),
+      360,
+      radius,
+      20,
+      false,
+    );
+    const colors = new Float32Array(tube.getAttribute("position").count).fill(
+      lane,
+    );
+    tube.setAttribute("lane", new THREE.BufferAttribute(colors, 1));
+    return tube;
+  });
+  const geometry = mergeGeometries(strands);
+  strands.forEach((strand) => strand.dispose());
   return geometry;
 }
 
@@ -57,27 +59,30 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 80);
   camera.position.z = 10;
-  const geometry = tape();
+  const geometry = voiceTrace();
   const material = new THREE.ShaderMaterial({
-    side: THREE.DoubleSide,
+    uniforms: { travel: { value: 0 } },
     vertexShader: `
-      varying vec3 n; varying vec2 coord; varying vec3 eye;
+      attribute float lane; varying float band; uniform float travel; varying vec3 n; varying vec2 coord; varying vec3 eye;
       void main() {
-        vec4 p = modelViewMatrix * vec4(position, 1.);
+        band = lane; vec3 point = position;
+        point.y += .24 * sin(10. * uv.x + travel) + .1 * cos(19. * uv.x - travel);
+        vec4 p = modelViewMatrix * vec4(point, 1.);
         n = normalMatrix * normal; coord = uv; eye = -p.xyz;
         gl_Position = projectionMatrix * p;
       }`,
     fragmentShader: `
-      varying vec3 n; varying vec2 coord; varying vec3 eye;
+      varying float band; varying vec3 n; varying vec2 coord; varying vec3 eye;
       void main() {
         vec3 normal = normalize(n) * (gl_FrontFacing ? 1. : -1.);
         vec3 reflection = reflect(-normalize(eye), normal);
-        float studio = smoothstep(-.8,.95,reflection.y);
-        vec3 ink = mix(vec3(.16,.035,.105),vec3(.78,.34,.55),studio);
-        float foil = smoothstep(.48,.76,reflection.x*.72 + reflection.y*.64);
-        ink = mix(ink,vec3(.99,.85,.82),foil*.96);
-        ink += vec3(.18,.14,.16) * exp(-10.*abs(reflection.x+.36));
-        ink += .12 * pow(abs(coord.y*2.-1.),14.);
+        float light = .53 + .47 * dot(normal, normalize(vec3(-.35,.80,1.)));
+        float stripe = .5 + .5 * sin(1.3 * band + 4. * coord.x);
+        vec3 enamel = mix(vec3(.58,.07,.36),vec3(1.,.41,.57),stripe);
+        enamel = mix(enamel,vec3(1.,.69,.41),smoothstep(.78,.99,stripe)*.91);
+        vec3 ink = enamel * (.54 + .47 * light);
+        ink += vec3(.53,.42,.46) * smoothstep(.62,.93,reflection.y);
+        ink += vec3(.22,.13,.23) * pow(1. - abs(dot(normal,normalize(eye))), 2.);
         gl_FragColor = vec4(ink,1.);
       }`,
   });
@@ -87,11 +92,11 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
     document.querySelectorAll<HTMLElement>(".wave-seat"),
   );
   const poses = [
-    [0.28, -0.4, 0.18],
-    [0.48, 0.78, -0.78],
-    [0.36, 1.32, -0.2],
-    [-0.55, 1.85, 0.64],
-    [0.26, 2.65, -0.32],
+    [0.08, -0.12, 0.12],
+    [0.48, 0.54, -0.32],
+    [-0.2, -0.65, 0.42],
+    [0.45, 0.35, -0.42],
+    [-0.18, -0.18, 0.1],
   ];
   const shortcut = document.querySelector(".shortcut");
   const gesture = new MutationObserver(schedule);
@@ -131,7 +136,7 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
       height;
     const x = mix(a.left + a.width / 2, b.left + b.width / 2);
     const y = mix(center(a), center(b));
-    // A view offset composes the object without distorting the far side of the ribbon.
+    // A view offset composes the object without distorting the shape of the projected wave.
     camera.setViewOffset(
       width,
       height,
@@ -140,7 +145,10 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
       width,
       height,
     );
-    wave.scale.setScalar((mix(a.width, b.width) * units) / 4.65);
+    const span = mix(a.width, b.width);
+    wave.scale.setScalar((span * units) / 10);
+    if (i === 0) wave.scale.y *= mix(0.68, 1);
+    material.uniforms.travel.value = (i + t) * 2.2;
     wave.rotation.set(
       mix(poses[i][0], poses[i + 1][0]),
       mix(poses[i][1], poses[i + 1][1]),
@@ -148,6 +156,7 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
     );
     if (shortcut?.getAttribute("data-listening") === "true") {
       const beat = performance.now() / 300;
+      material.uniforms.travel.value += beat;
       wave.scale.y *= 1.07 + 0.045 * Math.sin(beat);
       wave.rotation.x += 0.1 * Math.sin(beat);
       schedule();
