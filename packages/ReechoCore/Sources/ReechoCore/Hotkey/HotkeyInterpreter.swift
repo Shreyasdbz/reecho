@@ -64,6 +64,8 @@ public struct HotkeyInterpreter: Sendable {
     private var consumedKeys: Set<UInt16> = []
     /// Set while a short tap waits for the second press of a double press: when the wait ends.
     public private(set) var pendingDeadline: Double?
+    /// The trigger of the tap that is waiting; only the same one pressed again locks.
+    private var pendingTrigger: HotkeyTrigger?
     /// Whether the recording under way was locked by a double press.
     public private(set) var isLocked = false
     /// Whether the held press ended a recording that ran with no key held.
@@ -197,8 +199,15 @@ public struct HotkeyInterpreter: Sendable {
                 pressStartedRecording = true
                 return HotkeyDecision()
             }
-            isLocked = true
-            return HotkeyDecision(locks: true)
+            if trigger == pendingTrigger {
+                isLocked = true
+                return HotkeyDecision(locks: true)
+            }
+            // Another shortcut is not a second press: the tap ends as an accidental one and this
+            // press starts its own recording.
+            pressedAt = time
+            pressStartedRecording = true
+            return HotkeyDecision(events: emit([.cancelRequested, .startRequested]))
         }
         pressedAt = time
         if bounced { return HotkeyDecision() }
@@ -226,6 +235,7 @@ public struct HotkeyInterpreter: Sendable {
     private mutating func release(at time: Double) -> [DictationEvent] {
         let startedRecording = pressStartedRecording
         let endedHandsFree = pressEndedHandsFree
+        let trigger = heldTrigger
         heldTrigger = nil
         pressStartedRecording = false
         pressEndedHandsFree = false
@@ -240,6 +250,7 @@ public struct HotkeyInterpreter: Sendable {
         guard isTap else { return emit([.stopRequested]) }
         if configuration.doublePressLocks {
             pendingDeadline = time + configuration.doublePressInterval
+            pendingTrigger = trigger
             return []
         }
         return emit([.cancelRequested])

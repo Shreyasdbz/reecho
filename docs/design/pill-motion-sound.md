@@ -52,6 +52,8 @@ off). Holding the key works as before.
   locked form and the menu bar item to `lock.circle.fill`. Nothing is
   cancelled and no second start sound plays, so the two taps make one
   dictation and one start cue.
+- Only the same shortcut pressed again counts. A different one (fn, then
+  Control-Option) cancels the tap and starts its own hold.
 - No second press: the recording is cancelled when the time is up, as a short
   tap always was, only 0.3 s later.
 - A locked recording ends with the next press of the key (so a double press

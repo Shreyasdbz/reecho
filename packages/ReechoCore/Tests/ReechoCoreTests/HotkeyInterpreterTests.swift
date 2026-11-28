@@ -85,6 +85,19 @@ import Testing
         #expect(hotkey.predictedState == .recording)
     }
 
+    @Test func anotherShortcutAfterATapIsNotASecondPress() {
+        var hotkey = interpreter(.pushToTalk)
+        _ = hotkey.handle(.modifiersChanged(.function), at: 0)
+        _ = hotkey.handle(.modifiersChanged([]), at: 0.1)
+        _ = hotkey.handle(.modifiersChanged(.control), at: 0.15)
+        // The tap is dropped and the other shortcut starts its own hold.
+        let pressed = hotkey.handle(.modifiersChanged([.control, .option]), at: 0.2)
+        #expect(pressed == HotkeyDecision(events: [.cancelRequested, .startRequested]))
+        #expect(!hotkey.isLocked)
+        #expect(hotkey.pendingDeadline == nil)
+        #expect(hotkey.handle(.modifiersChanged([]), at: 1).events == [.stopRequested])
+    }
+
     @Test func secondPressMayBeHeld() {
         var hotkey = interpreter(.pushToTalk)
         _ = hotkey.handle(.modifiersChanged(.function), at: 0)
