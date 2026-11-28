@@ -52,6 +52,7 @@ machines.
 | AI notes | Dictate into a notes window; structure, summarize, action items; model selectable |
 | Meeting notes | Microphone plus system audio, no bot; speaker labels |
 | Bring your own model | Local server or remote endpoint, user-supplied key, clearly marked as leaving the device |
+| Local MCP server | Lets assistants such as Claude or ChatGPT request meeting transcripts and recent dictations; Reecho does the fetching across local and synced storage. Off by default, local connections only, user approves each client. Needs an ADR before it is built |
 
 ## Tier 3: sync and platforms
 
