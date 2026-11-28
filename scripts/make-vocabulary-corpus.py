@@ -3,7 +3,7 @@
 
 Usage: scripts/make-vocabulary-corpus.py <output-dir> [voice ...]
 Writes `<id>-<voice>.aiff` for every sentence in
-packages/ReechoEvals/Corpora/vocabulary/sentences.tsv and every voice.
+testing/corpus/vocabulary/sentences.tsv and every voice.
 """
 
 import pathlib
@@ -19,7 +19,7 @@ def main() -> None:
     out = pathlib.Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
     root = pathlib.Path(__file__).resolve().parent.parent
-    sentences = root / "packages/ReechoEvals/Corpora/vocabulary/sentences.tsv"
+    sentences = root / "testing/corpus/vocabulary/sentences.tsv"
     for line in sentences.read_text(encoding="utf-8").splitlines():
         identifier, _kind, _unused, written, spoken = (line.split("\t") + [""] * 5)[:5]
         for voice in sys.argv[2:] or VOICES:

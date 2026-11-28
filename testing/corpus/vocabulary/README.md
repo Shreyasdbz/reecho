@@ -1,8 +1,9 @@
 # Vocabulary eval corpus
 
-Text for the personal-dictionary eval (`reecho-vocabulary-eval`, report in
-`../../Reports/vocabulary-parakeet-v3.md`). The audio is not committed; it is
-synthesized from this text.
+Text for the personal-dictionary eval (`scripts/run-vocabulary-eval.sh`, report
+in `packages/ReechoEvals/Reports/vocabulary-parakeet-v3.md`). The audio is not
+committed and not fetched; it is synthesized from this text on the machine that
+runs the eval, so it is not in `manifest.json` and has no checksum.
 
 - `sentences.tsv`: `id`, `kind`, unused, the sentence written the dictionary's
   way, and for some sentences a respelling that is handed to the synthesizer so
@@ -15,7 +16,10 @@ synthesized from this text.
   for the voices Samantha and Daniel, the way a user adds them after seeing a
   wrong transcript. The other voices are held out.
 
-Make the audio with `scripts/make-vocabulary-corpus.py <output-dir>` (macOS `say`).
+- `report-notes.txt`: what the report says about this corpus, one note per line.
+
+`scripts/run-vocabulary-eval.sh` makes the audio with
+`scripts/make-vocabulary-corpus.py` (macOS `say`) and runs it.
 This is synthesized speech, not recordings of people: it measures the
 dictionary's text handling on the engine's real output, not how people say
 these words.

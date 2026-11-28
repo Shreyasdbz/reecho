@@ -81,7 +81,7 @@ synthesized speech, 312 recordings, a 24-term dictionary.
   (`term,sounds like;sounds like,replacement`), and merges into existing entries.
 - **Eval.** `VocabularyEval` reports hard-term recall and false-flip rate per
   arm. `VocabularyReport.verifyDictionaryHasEffect` fails when the dictionary arm
-  recalls no more than the baseline, and `reecho-vocabulary-eval` calls it, so a
+  recalls no more than the baseline, and `reecho-eval vocabulary` calls it, so a
   stage that silently does nothing is an error. The CTC path stays in that tool
   as an opt-in arm (`--ctc-dir`, model supplied by the caller) so the comparison
   can be repeated.

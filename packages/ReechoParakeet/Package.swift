@@ -11,7 +11,6 @@ let package = Package(
     products: [
         .library(name: "ReechoParakeet", targets: ["ReechoParakeet"]),
         .executable(name: "reecho-eval", targets: ["reecho-eval"]),
-        .executable(name: "reecho-vocabulary-eval", targets: ["reecho-vocabulary-eval"]),
     ],
     dependencies: [
         .package(path: "../ReechoCore"),
@@ -23,12 +22,9 @@ let package = Package(
         .target(
             name: "ReechoParakeet",
             dependencies: ["ReechoCore", .product(name: "FluidAudio", package: "FluidAudio")]),
-        .executableTarget(
-            name: "reecho-eval",
-            dependencies: ["ReechoParakeet", "ReechoCore", "ReechoEvals"]),
         // Uses FluidAudio directly for the optional CTC rescoring arm, which the app does not ship (ADR 0007).
         .executableTarget(
-            name: "reecho-vocabulary-eval",
+            name: "reecho-eval",
             dependencies: [
                 "ReechoParakeet", "ReechoCore", "ReechoEvals", .product(name: "FluidAudio", package: "FluidAudio"),
             ]),

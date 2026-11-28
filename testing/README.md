@@ -5,7 +5,7 @@ are in [`CONTRIBUTING.md`](../CONTRIBUTING.md#testing).
 
 | Directory | What it is |
 | --- | --- |
-| [`corpus/`](corpus) | The versioned eval corpus: `manifest.json` lists every recording with its source, licence, checksum, reference transcript and tags. Audio is fetched, never committed. |
+| [`corpus/`](corpus) | The versioned eval corpus: `manifest.json` lists every recording with its source, licence, checksum, reference transcript and tags. Audio is fetched, never committed. [`corpus/vocabulary/`](corpus/vocabulary) holds the sentences and dictionary of the dictionary eval. |
 | [`personas/`](personas) | Persona evals: scripted onboarding and first-dictation scenarios with pass criteria, and recorded runs. |
 | [`insertion-matrix/`](insertion-matrix) | The app and field matrix for text insertion. |
 
@@ -84,6 +84,21 @@ whisper.cpp is an external tool here. It is not a dependency of the app or of
 any package, and nothing from it is committed. The script exports the corpus
 with `reecho-eval export`, so both engines get identical samples, and the
 transcripts are scored by the same code.
+
+## The dictionary eval (manual)
+
+```sh
+scripts/run-vocabulary-eval.sh
+```
+
+Runs the personal dictionary through the same tool and pipeline: no
+dictionary, a plain word list, and the list with its sounds-like spellings.
+It reports hard-term recall and false-flip rate for each and writes
+`packages/ReechoEvals/Reports/vocabulary-parakeet-v3.md`. The run fails if the
+dictionary recalls no more terms than no dictionary. The speech is synthesized
+with the macOS `say` command; see
+[`corpus/vocabulary/README.md`](corpus/vocabulary/README.md). Run it again
+after changing the vocabulary stage, the matcher or that corpus.
 
 ## Changing the corpus
 

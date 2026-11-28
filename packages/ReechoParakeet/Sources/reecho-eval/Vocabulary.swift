@@ -1,13 +1,10 @@
-// main.swift
-// Opt-in eval of the personal dictionary on the real Parakeet model. Runs the
-// same recordings without a dictionary, with a plain word list, and with the
-// list plus its sounds-like spellings, and reports hard-term recall and false
-// flips for each. Downloads the speech model on first use, so it is never run
-// in CI.
+// Vocabulary.swift
+// The `vocabulary` subcommand: the personal dictionary on the real Parakeet
+// model. Runs the same recordings without a dictionary, with a plain word
+// list, and with the list plus its sounds-like spellings, and reports
+// hard-term recall and false flips for each. `scripts/run-vocabulary-eval.sh`
+// drives it; the text is in testing/corpus/vocabulary.
 //
-// Usage: reecho-vocabulary-eval <audio-dir> --sentences sentences.tsv --dictionary dictionary.json
-//            --machine "<description>" [--held-out Karen,Moira] [--ctc-dir <dir>] [--note "<text>"]... [--out report.md]
-// The audio directory holds `<sentence id>-<voice>.<ext>` files (scripts/make-vocabulary-corpus.py).
 // `--ctc-dir` adds an arm that runs FluidAudio's CTC vocabulary rescoring with a Parakeet CTC 110M
 // model the caller has already put in that directory; this tool never downloads it (ADR 0007).
 
@@ -16,54 +13,35 @@ import ReechoCore
 import ReechoEvals
 import ReechoParakeet
 
-struct UsageError: Error, CustomStringConvertible {
-    let description: String
-}
-
-func run() async throws {
-    var arguments = Array(CommandLine.arguments.dropFirst())
-    var options: [String: [String]] = [:]
-    var positional: [String] = []
-    while !arguments.isEmpty {
-        let argument = arguments.removeFirst()
-        guard argument.hasPrefix("--") else {
-            positional.append(argument)
-            continue
-        }
-        guard !arguments.isEmpty else { throw UsageError(description: "\(argument) needs a value") }
-        options[argument, default: []].append(arguments.removeFirst())
-    }
-    guard let audioPath = positional.first, let machine = options["--machine"]?.last,
-        let sentencesPath = options["--sentences"]?.last, let dictionaryPath = options["--dictionary"]?.last
-    else {
-        throw UsageError(
-            description: "usage: reecho-vocabulary-eval <audio-dir> --sentences <tsv> --dictionary <json> "
-                + "--machine \"<description>\"")
-    }
-    let audio = URL(fileURLWithPath: audioPath, isDirectory: true)
-    let entries = try DictionaryTransfer.parse(Data(contentsOf: URL(fileURLWithPath: dictionaryPath)))
-    let written = entries.map(\.written)
-
+/// The recordings in `--audio` named `<sentence id>-<voice>.<ext>`, with the reference of their sentence.
+func vocabularyCases(_ options: Options, dictionary: [String]) throws -> [VocabularyCase] {
     var references: [String: String] = [:]
-    for line in try String(contentsOfFile: sentencesPath, encoding: .utf8).split(whereSeparator: \.isNewline) {
+    let sentences = try String(contentsOf: try options.url("sentences"), encoding: .utf8)
+    for line in sentences.split(whereSeparator: \.isNewline) {
         let fields = line.split(separator: "\t", omittingEmptySubsequences: false)
         guard fields.count >= 4 else { continue }
         references[String(fields[0])] = String(fields[3])
     }
-    let files = try FileManager.default.contentsOfDirectory(atPath: audio.path).sorted()
-    let cases = try files.compactMap { file -> VocabularyCase? in
+    let audio = try options.url("audio")
+    let cases = try FileManager.default.contentsOfDirectory(atPath: audio.path).sorted().compactMap {
+        file -> VocabularyCase? in
         guard let reference = references[String(file.prefix { $0 != "-" })] else { return nil }
         return VocabularyCase(
             name: file, recording: try PCMBuffer.load(contentsOf: audio.appendingPathComponent(file)),
-            reference: reference, dictionary: written)
+            reference: reference, dictionary: dictionary)
     }
-    guard !cases.isEmpty else { throw UsageError(description: "no recording in \(audioPath) matches a sentence") }
+    guard !cases.isEmpty else { throw UsageError(description: "no recording in \(audio.path) matches a sentence") }
+    return cases
+}
 
-    let engine = ParakeetEngine { progress in
-        guard case .downloading = progress.phase else { return }
-        FileHandle.standardError.write(Data("\rdownloading model \(Int(progress.fraction * 100))%".utf8))
-    }
+func runVocabulary(_ options: Options) async throws {
+    let machine = try options.required("machine")
+    let entries = try DictionaryTransfer.parse(Data(contentsOf: try options.url("dictionary")))
+    let written = entries.map(\.written)
+    let cases = try vocabularyCases(options, dictionary: written)
+    let engine = makeEngine()
     try await engine.prepare()
+    log("engine ready; running \(cases.count) recordings")
 
     let plain = InMemoryDictionaryStore(entries.map { DictionaryEntry(term: $0.term, replacement: $0.replacement) })
     let full = InMemoryDictionaryStore(entries)
@@ -84,14 +62,14 @@ func run() async throws {
             pipeline: Pipeline(Pipeline.dictation(engine: engine, vocabulary: full)), cases: cases,
             dictionary: written, timedStageID: VocabularyStage.stageID),
     ]
-    if let directory = options["--ctc-dir"]?.last {
+    if let directory = options.optional("ctc-dir") {
         arms.append(
             try await ctcRescoringArm(
                 modelDirectory: URL(fileURLWithPath: directory, isDirectory: true), entries: entries, cases: cases))
     }
 
     var subsets: [(title: String, arms: [VocabularyArm])] = []
-    let heldOut = (options["--held-out"]?.last ?? "").split(separator: ",").map(String.init)
+    let heldOut = (options.optional("held-out") ?? "").split(separator: ",").map(String.init)
     if !heldOut.isEmpty {
         func isHeldOut(_ result: VocabularyCaseResult) -> Bool {
             heldOut.contains { result.name.contains("-\($0).") }
@@ -102,18 +80,12 @@ func run() async throws {
         ]
     }
     let report = VocabularyReport(
-        engineID: engine.id, machine: machine, notes: options["--note"] ?? [], arms: arms, subsets: subsets)
+        engineID: engine.id, machine: machine, notes: options.all("note"), arms: arms, subsets: subsets)
     // The arm the app runs is compared with the baseline: a stage that changes nothing is an error.
     try VocabularyReport(engineID: engine.id, machine: machine, arms: [arms[0], arms[2]]).verifyDictionaryHasEffect()
-    if let out = options["--out"]?.last {
+    if let out = options.optional("out") {
         try report.markdown.write(toFile: out, atomically: true, encoding: .utf8)
+    } else {
+        print(report.markdown)
     }
-    print(report.markdown)
-}
-
-do {
-    try await run()
-} catch {
-    FileHandle.standardError.write(Data("error: \(error)\n".utf8))
-    exit(1)
 }

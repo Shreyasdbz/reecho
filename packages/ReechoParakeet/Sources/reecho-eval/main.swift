@@ -10,6 +10,8 @@
 //   export  --manifest M --audio DIR --out DIR                     every recording as 16 kHz mono WAV
 //   report  --manifest M --run run.json --machine TEXT --command TEXT [--compare other.json]...
 //           [--cold cold.jsonl] [--idle idle.jsonl] [--note TEXT]... [--notes-file FILE]... [--out report.md]
+//   vocabulary --audio DIR --sentences TSV --dictionary JSON --machine TEXT [--held-out VOICE,...]
+//           [--ctc-dir DIR] [--note TEXT]... [--out report.md]      the personal dictionary (Vocabulary.swift)
 
 import Foundation
 import ReechoCore
@@ -40,7 +42,7 @@ struct Options {
     init(_ arguments: [String]) throws {
         var arguments = arguments
         guard !arguments.isEmpty else {
-            throw UsageError(description: "usage: reecho-eval run|cold|idle|export|report [options]")
+            throw UsageError(description: "usage: reecho-eval run|cold|idle|export|report|vocabulary [options]")
         }
         command = arguments.removeFirst()
         while !arguments.isEmpty {
@@ -256,6 +258,7 @@ do {
     case "idle": try await runIdle(options)
     case "export": try runExport(options)
     case "report": try runReport(options)
+    case "vocabulary": try await runVocabulary(options)
     default: throw UsageError(description: "unknown subcommand \(options.command)")
     }
 } catch {
