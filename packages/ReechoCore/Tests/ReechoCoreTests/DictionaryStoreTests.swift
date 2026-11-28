@@ -310,5 +310,8 @@ private struct ScriptedEngine: SpeechEngine {
             try DictionaryTransfer.parse(Data("word\nTerm\nVercel".utf8)).map(\.term) == ["word", "Term", "Vercel"])
         #expect(try DictionaryTransfer.parse(Data("term,sounds like\nVercel,versel".utf8)).map(\.term) == ["Vercel"])
         #expect(throws: DictionaryTransferError.self) { try DictionaryTransfer.parse(Data("[\"Vercel\"]".utf8)) }
+        #expect(
+            try DictionaryTransfer.parse(Data("[Project Atlas],project at las".utf8)).map(\.term) == ["[Project Atlas]"]
+        )
     }
 }

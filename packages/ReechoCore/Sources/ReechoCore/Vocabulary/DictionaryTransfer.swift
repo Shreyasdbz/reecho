@@ -73,7 +73,9 @@ public enum DictionaryTransfer {
     private static func candidates(in data: Data) throws -> [DictionaryEntry] {
         let text = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
         // A JSON file that is not an export is not a list of words either.
-        guard !text.hasPrefix("[") else { throw DictionaryTransferError.unreadable }
+        if text.hasPrefix("["), (try? JSONSerialization.jsonObject(with: Data(text.utf8))) != nil {
+            throw DictionaryTransferError.unreadable
+        }
         if text.hasPrefix("{") {
             guard let file = try? JSONDecoder().decode(File.self, from: Data(text.utf8)) else {
                 throw DictionaryTransferError.unreadable
