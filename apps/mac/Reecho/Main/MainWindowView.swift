@@ -40,7 +40,7 @@ struct MainWindowView: View {
         switch page {
         case .general: GeneralPage(model: model)
         case .keys: KeysPage(model: model)
-        case .dictionary: DictionaryPage()
+        case .dictionary: DictionaryPage(dictionary: model.dictionary)
         case .history: HistoryPage(wiring: model.history)
         case .sounds: SoundsPage(model: model)
         case .models: ModelsPage(model: model)

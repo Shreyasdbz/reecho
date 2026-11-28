@@ -11,7 +11,10 @@ let package = Package(
         .library(name: "ReechoCore", targets: ["ReechoCore"])
     ],
     targets: [
-        .target(name: "ReechoCore"),
+        // The English word list the vocabulary matcher uses (SCOWL, see Resources/english-words-LICENSE.txt).
+        .target(
+            name: "ReechoCore",
+            resources: [.copy("Resources/english-words.txt"), .copy("Resources/english-words-LICENSE.txt")]),
         .testTarget(name: "ReechoCoreTests", dependencies: ["ReechoCore"]),
     ]
 )

@@ -20,6 +20,7 @@ final class AppModel {
     let insertion: InsertionWiring
     /// The transcript history and its settings.
     let history: HistoryWiring
+    let dictionary: DictionaryWiring
     let settings: AppSettings
     let engineHost: EngineHost
     let pill = PillModel()
@@ -65,6 +66,7 @@ final class AppModel {
         let settings = AppSettings()
         let wiring = InsertionWiring()
         let history = HistoryWiring(settings: settings)
+        let dictionary = DictionaryWiring()
         var source: any RecordingSource = MicrophoneRecorder()
         #if DEBUG
             let recorded = FileRecordingSource.fromEnvironment()
@@ -74,7 +76,8 @@ final class AppModel {
         let capture = RecorderCapture(source: source)
         // The default graph has no duplicate stage, so building it does not fail.
         let transcriber: any DictationTranscribing =
-            (try? PipelineTranscriber(engine: engine, language: { DictationLanguage.current }))
+            (try? PipelineTranscriber(
+                engine: engine, language: { DictationLanguage.current }, vocabulary: dictionary.store))
             ?? UnavailableTranscriber()
         let controller = DictationController(
             capture: capture,
@@ -90,6 +93,7 @@ final class AppModel {
         wiring.connect(to: controller, history: history.history)
         self.insertion = wiring
         self.history = history
+        self.dictionary = dictionary
         self.settings = settings
         self.engineHost = engineHost
         self.microphoneCheck = MicrophoneCheck(engine: engine)

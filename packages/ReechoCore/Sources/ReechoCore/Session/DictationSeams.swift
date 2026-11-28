@@ -26,8 +26,13 @@ public struct PipelineTranscriber: DictationTranscribing {
     }
 
     /// The default dictation graph around a speech engine (`Pipeline.dictation(engine:)`).
-    public init(engine: any SpeechEngine, language: @escaping @Sendable () -> String? = { nil }) throws {
-        self.init(pipeline: try Pipeline(Pipeline.dictation(engine: engine)), language: language)
+    /// - Parameter vocabulary: The personal dictionary applied to every transcript, if any.
+    public init(
+        engine: any SpeechEngine, language: @escaping @Sendable () -> String? = { nil },
+        vocabulary: (any DictionaryStore)? = nil
+    ) throws {
+        self.init(
+            pipeline: try Pipeline(Pipeline.dictation(engine: engine, vocabulary: vocabulary)), language: language)
     }
 
     public func transcribe(_ recording: PipelinePayload) async throws -> String {

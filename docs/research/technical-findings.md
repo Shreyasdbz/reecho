@@ -41,6 +41,10 @@ decoder, then a guarded replacement pass), and it ships with an eval that
 reports both recall and false-flip rate. A boosting stage that silently does
 nothing must fail a test.
 
+The detailed research, the measurement of FluidAudio's CTC rescoring on our
+corpus and what a plain word list can do are in
+[`personal-vocabulary.md`](personal-vocabulary.md); the decision is ADR 0007.
+
 ## 3. Text insertion
 
 This is where existing apps fail most.

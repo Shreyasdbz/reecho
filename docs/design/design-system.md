@@ -34,6 +34,7 @@ When a value changes in code, change it here.
 | --- | --- |
 | Main window | `NavigationSplitView`: source-list sidebar, unified toolbar, page title in the title bar |
 | Settings pages | `Form` with `.formStyle(.grouped)`: `Toggle`, `Picker`, `Slider`, `LabeledContent`, section footers |
+| Dictionary | `Table`, `.searchable`, toolbar items, context menu, a grouped `Form` in a sheet, the system's open and save panels |
 | History | Inset `List`, `.searchable`, toolbar items, context menu, `confirmationDialog` |
 | Empty states | `ContentUnavailableView` |
 | Menu bar | A standard menu (`MenuBarExtra`, menu style) with template glyphs |
@@ -196,9 +197,8 @@ cd apps/mac && swift scripts/make-icon.swift
 - **Main window.** Sidebar (General, Keys, Dictionary, History / Sounds &
   Feedback, Models / Privacy, About) and a page. Opening it puts Reecho in the
   Dock and the app switcher; closing it takes it out again, so day to day Reecho
-  is a menu bar app (`DockPresence`). The Dictionary page is an empty state
-  until the personal dictionary lands; the slot is marked in
-  `Main/DictionaryPage.swift`.
+  is a menu bar app (`DockPresence`). The Dictionary page is
+  `Dictionary/DictionaryView.swift`.
 - **Menu.** Status, anything that needs attention with its fix, the last
   transcript, the window, quit.
 - **Pill.** See [`pill-motion-sound.md`](pill-motion-sound.md). A locked
