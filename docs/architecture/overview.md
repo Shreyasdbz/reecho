@@ -55,14 +55,24 @@ installing. See the [macOS release guide](../product/macos-distribution.md).
 
 Runs independently of the pipeline. A failure in transcription must not stop
 the listener. Supports push-to-talk and toggle, `fn`/Globe on Apple keyboards
-and a standard-modifier shortcut elsewhere.
+and a standard-modifier fallback on other keyboards by default. The Keys page
+can replace both defaults with one recorded modifier or key combination.
 
 The decision logic (`HotkeyInterpreter` in `ReechoCore/Hotkey`) is pure: key
 events and timestamps in, dictation events out. The app target holds only the
 event tap (`HotkeyListener`), which runs on its own thread, decides each key
 synchronously and hands events to the session controller without waiting on
 it. The defaults are `fn` and Control+Option, held (push-to-talk); Escape
-cancels while recording. An active tap needs Accessibility; with Input
+cancels while recording. The native recording sheet pauses global bindings
+while it captures keys. A modifier-only binding is captured on release, with
+right-hand modifiers distinguished from their other-side equivalents. A key
+combination uses a physical key code and device-independent modifiers. The
+recorder, settings and guides show keycaps from the active macOS keyboard
+layout, even after the user switches input sources. Core
+validates conflicts before saving, including modifier-only dictation bindings
+that could start when the paste-last modifiers are pressed. Saved presets
+carry over, and Restore Defaults restores both global shortcuts. An active
+tap needs Accessibility; with Input
 Monitoring only, the tap observes but cannot consume keys.
 
 A tap is installed only while the system would allow one of its kind
@@ -75,6 +85,9 @@ and a recording in progress is cancelled; when it succeeds again the tap is
 reinstalled without a relaunch. A tap the system switched off is switched back
 on only if the same check passes. The resulting state
 (`HotkeyPermissionState`) is one of the health checks (Interface, below).
+When Accessibility is missing or limited, Open leads directly to its System
+Settings pane. The pill and menu tell the user to enable Reecho or add it
+with the plus button.
 
 ### Session controller
 

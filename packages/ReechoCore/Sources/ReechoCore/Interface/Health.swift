@@ -38,8 +38,9 @@ public enum HealthFix: Sendable, Equatable {
     case requestMicrophone
     case openMicrophoneSettings
     case openSoundInputSettings
-    /// Asks for Accessibility and opens its settings pane.
+    /// Asks for initial hotkey permissions during setup.
     case requestAccessibility
+    case openAccessibilitySettings
     /// Verifies the model files again and downloads what is missing or damaged.
     case retryModel
 
@@ -50,6 +51,7 @@ public enum HealthFix: Sendable, Equatable {
         case .openMicrophoneSettings: "Open Microphone Settings…"
         case .openSoundInputSettings: "Open Sound Settings…"
         case .requestAccessibility: "Allow Accessibility…"
+        case .openAccessibilitySettings: "Open Accessibility Settings"
         case .retryModel: "Download Again"
         }
     }
@@ -58,7 +60,7 @@ public enum HealthFix: Sendable, Equatable {
     public var shortTitle: String {
         switch self {
         case .requestMicrophone, .requestAccessibility: "Allow"
-        case .openMicrophoneSettings, .openSoundInputSettings: "Open"
+        case .openMicrophoneSettings, .openSoundInputSettings, .openAccessibilitySettings: "Open"
         case .retryModel: "Retry"
         }
     }
@@ -109,9 +111,8 @@ public enum HealthIssue: Sendable, Equatable {
         case .microphoneDenied: "Allow Reecho in Privacy & Security > Microphone."
         case .microphoneNotDecided: "Reecho needs the microphone to dictate."
         case .microphoneMissing: "Connect a microphone or choose an input in Sound settings."
-        case .accessibilityMissing: "Reecho needs it to detect the dictation key and type in other apps."
-        case .accessibilityLimited:
-            "Some apps can’t be typed into, and Esc also reaches the front app."
+        case .accessibilityMissing, .accessibilityLimited:
+            "Enable Reecho in Accessibility, or use + to add it."
         case .modelPreparing: "Dictation is available when the speech model loads."
         case .modelUnavailable(let message): message
         case .historyNotSaved(let reason): "Transcripts are kept until you quit. \(reason)"
@@ -124,7 +125,7 @@ public enum HealthIssue: Sendable, Equatable {
         case .microphoneDenied: .openMicrophoneSettings
         case .microphoneNotDecided: .requestMicrophone
         case .microphoneMissing: .openSoundInputSettings
-        case .accessibilityMissing, .accessibilityLimited: .requestAccessibility
+        case .accessibilityMissing, .accessibilityLimited: .openAccessibilitySettings
         case .modelUnavailable: .retryModel
         case .modelPreparing, .historyNotSaved: nil
         }

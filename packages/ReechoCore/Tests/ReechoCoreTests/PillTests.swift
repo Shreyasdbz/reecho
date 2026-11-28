@@ -148,7 +148,10 @@ import Testing
         let health: [HealthIssue] = [.historyNotSaved(reason: "full"), .accessibilityMissing]
         #expect(
             pill.phase(state: .idle, health: health, at: 0)
-                == .attention(PillAlert(message: "Accessibility access needed", fix: .requestAccessibility)))
+                == .attention(
+                    PillAlert(
+                        message: "Enable Reecho in Accessibility, or use + to add it.", fix: .openAccessibilitySettings)
+                ))
         #expect(pill.phase(state: .recording, health: health, at: 0) == .recording(handsFree: false))
         #expect(pill.phase(state: .idle, health: [.historyNotSaved(reason: "full")], at: 0) == .resting)
     }

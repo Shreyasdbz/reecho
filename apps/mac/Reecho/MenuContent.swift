@@ -14,7 +14,7 @@ struct MenuContent: View {
         Text(
             MenuStatus.line(
                 state: model.controller.state, health: issues, hotkey: model.settings.hotkeyConfiguration,
-                handsFree: model.isDictationHandsFree))
+                handsFree: model.isDictationHandsFree, keyLabels: model.settings.keyLabels))
         ForEach(issues.indices, id: \.self) { index in
             let issue = issues[index]
             if case .modelPreparing = issue {
@@ -22,6 +22,7 @@ struct MenuContent: View {
             } else {
                 Divider()
                 Text(issue.title)
+                if issue.fix == .openAccessibilitySettings { Text(issue.detail) }
                 if let fix = issue.fix {
                     Button(fix.title) { model.perform(fix) }
                 }

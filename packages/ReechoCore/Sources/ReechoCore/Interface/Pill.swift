@@ -136,10 +136,11 @@ public struct PillPresenter: Sendable, Equatable {
         if let transient, time < transientEnd {
             guard case .error(let alert) = transient else { return transient }
             let cause = HealthReport.issue(explaining: alert.message, in: health)
-            return .error(PillAlert(message: cause?.title ?? Self.short(alert.message), fix: cause?.fix))
+            return .error(
+                PillAlert(message: cause.map(Self.alertMessage) ?? Self.short(alert.message), fix: cause?.fix))
         }
         if let issue = health.first(where: \.isBlocking) {
-            return .attention(PillAlert(message: issue.title, fix: issue.fix))
+            return .attention(PillAlert(message: Self.alertMessage(issue), fix: issue.fix))
         }
         return .resting
     }
@@ -174,6 +175,10 @@ public struct PillPresenter: Sendable, Equatable {
     private mutating func show(_ phase: PillPhase, for duration: Double, at time: Double) {
         transient = phase
         transientEnd = time + duration
+    }
+
+    private static func alertMessage(_ issue: HealthIssue) -> String {
+        issue.fix == .openAccessibilitySettings ? issue.detail : issue.title
     }
 
     /// The first sentence of a failure reason, cut to what fits in the pill.

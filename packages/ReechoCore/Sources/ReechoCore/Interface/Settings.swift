@@ -24,81 +24,6 @@ public struct InMemorySettingsStorage: SettingsStorage, Sendable, Equatable {
     public mutating func set(_ value: Bool, forKey key: String) { bools[key] = value }
 }
 
-/// Which keys start a dictation.
-public enum DictationKey: String, Sendable, CaseIterable {
-    /// `fn`, and Control+Option for keyboards without `fn`.
-    case functionOrControlOption
-    case function
-    case controlOption
-    case optionCommand
-
-    public var triggers: [HotkeyTrigger] {
-        switch self {
-        case .functionOrControlOption: [.modifiers(.function), .modifiers([.control, .option])]
-        case .function: [.modifiers(.function)]
-        case .controlOption: [.modifiers([.control, .option])]
-        case .optionCommand: [.modifiers([.option, .command])]
-        }
-    }
-
-    /// The name shown in settings: the keys, as written in the menu.
-    public var title: String {
-        triggers.map(\.displayName).joined(separator: " or ")
-    }
-
-    /// A line under the choice saying when to pick it.
-    public var detail: String {
-        switch self {
-        case .functionOrControlOption: "Use Control-Option on keyboards without an fn key."
-        case .function: "Requires an Apple keyboard."
-        case .controlOption: "Works on any keyboard."
-        case .optionCommand: "Works on any keyboard."
-        }
-    }
-
-    public init(storedValue: String?) {
-        self = storedValue.flatMap(DictationKey.init(rawValue:)) ?? .functionOrControlOption
-    }
-}
-
-/// The shortcut that inserts the last transcript again.
-public enum PasteLastKey: String, Sendable, CaseIterable {
-    case controlCommandV
-    case optionCommandV
-    case controlOptionV
-    case off
-
-    /// Virtual key code of V.
-    static let keyCode: UInt16 = 9
-
-    public var trigger: HotkeyTrigger? {
-        switch self {
-        case .controlCommandV: .key(code: Self.keyCode, modifiers: [.control, .command])
-        case .optionCommandV: .key(code: Self.keyCode, modifiers: [.option, .command])
-        case .controlOptionV: .key(code: Self.keyCode, modifiers: [.control, .option])
-        case .off: nil
-        }
-    }
-
-    public var title: String { trigger?.displayName ?? "Off" }
-
-    /// Whether holding this shortcut's modifiers alone is itself the dictation key. Dictation would then
-    /// start before V arrives and the shortcut could never fire.
-    public func conflicts(with dictationKey: DictationKey) -> Bool {
-        guard case .key(_, let modifiers) = trigger else { return false }
-        return dictationKey.triggers.contains(.modifiers(modifiers))
-    }
-
-    /// The shortcuts that can be offered next to a dictation key.
-    public static func choices(for dictationKey: DictationKey) -> [PasteLastKey] {
-        allCases.filter { !$0.conflicts(with: dictationKey) }
-    }
-
-    public init(storedValue: String?) {
-        self = storedValue.flatMap(PasteLastKey.init(rawValue:)) ?? .controlCommandV
-    }
-}
-
 /// Light, dark, or whatever the system is.
 public enum AppearanceChoice: String, Sendable, CaseIterable {
     case system, light, dark
@@ -123,8 +48,10 @@ public struct ReechoSettings: Sendable, Equatable {
     public var doublePressLocks = true
     /// Whether the pill is always there or only around a dictation.
     public var pillVisibility = PillVisibility.always
-    public var dictationKey = DictationKey.functionOrControlOption
-    public var pasteLastKey = PasteLastKey.controlCommandV
+    /// A custom binding, with the two default triggers used when no binding is set.
+    public private(set) var dictationKey: HotkeyTrigger?
+    /// A custom or default paste shortcut. Nil turns the action's shortcut off.
+    public private(set) var pasteLastKey: HotkeyTrigger? = HotkeyConfiguration.defaultPasteLast
     public var soundsEnabled = true
     /// 0...1.
     public var soundVolume = SoundVolume.standard
@@ -158,8 +85,12 @@ public struct ReechoSettings: Sendable, Equatable {
         hotkeyMode = HotkeyMode(storedValue: storage.string(forKey: Key.hotkeyMode))
         doublePressLocks = storage.bool(forKey: Key.doublePressLocks) ?? true
         pillVisibility = PillVisibility(storedValue: storage.string(forKey: Key.pillVisibility))
-        dictationKey = DictationKey(storedValue: storage.string(forKey: Key.dictationKey))
-        pasteLastKey = PasteLastKey(storedValue: storage.string(forKey: Key.pasteLastKey))
+        dictationKey = Self.readDictationKey(storage.string(forKey: Key.dictationKey))
+        pasteLastKey = Self.readPasteLastKey(storage.string(forKey: Key.pasteLastKey))
+        if let pasteLastKey, dictationTriggers.contains(where: { $0.conflicts(withPasteLast: pasteLastKey) }) {
+            let fallback = HotkeyConfiguration.defaultPasteLast
+            self.pasteLastKey = dictationTriggers.contains { $0.conflicts(withPasteLast: fallback) } ? nil : fallback
+        }
         soundsEnabled = storage.bool(forKey: Key.soundsEnabled) ?? true
         soundVolume = SoundVolume.clamped(storage.string(forKey: Key.soundVolume).flatMap(Double.init))
         hapticsEnabled = storage.bool(forKey: Key.hapticsEnabled) ?? true
@@ -175,8 +106,8 @@ public struct ReechoSettings: Sendable, Equatable {
         storage.set(hotkeyMode.storedValue, forKey: Key.hotkeyMode)
         storage.set(doublePressLocks, forKey: Key.doublePressLocks)
         storage.set(pillVisibility.storedValue, forKey: Key.pillVisibility)
-        storage.set(dictationKey.rawValue, forKey: Key.dictationKey)
-        storage.set(pasteLastKey.rawValue, forKey: Key.pasteLastKey)
+        storage.set(dictationKey?.storedValue, forKey: Key.dictationKey)
+        storage.set(pasteLastKey?.storedValue ?? "off", forKey: Key.pasteLastKey)
         storage.set(soundsEnabled, forKey: Key.soundsEnabled)
         storage.set(String(SoundVolume.clamped(soundVolume)), forKey: Key.soundVolume)
         storage.set(hapticsEnabled, forKey: Key.hapticsEnabled)
@@ -186,16 +117,67 @@ public struct ReechoSettings: Sendable, Equatable {
         storage.set(dictationLanguage, forKey: Key.dictationLanguage)
     }
 
-    /// The paste-last shortcut in force: the chosen one, or the default when the chosen one cannot fire
-    /// with the dictation key.
-    public var effectivePasteLastKey: PasteLastKey {
-        pasteLastKey.conflicts(with: dictationKey) ? .controlCommandV : pasteLastKey
+    /// Restores the original triggers, keeping the mode and double-press setting.
+    public mutating func restoreShortcutDefaults() {
+        dictationKey = nil
+        pasteLastKey = HotkeyConfiguration.defaultPasteLast
+    }
+
+    /// Disables the global shortcut. The menu action is still available.
+    public mutating func disablePasteLastShortcut() { pasteLastKey = nil }
+
+    /// Applies a shortcut or returns an explanation while keeping both previous shortcuts.
+    @discardableResult
+    public mutating func setShortcut(_ shortcut: HotkeyTrigger, for action: ShortcutAction) -> String? {
+        if let message = shortcut.validationMessage(for: action) { return message }
+        switch action {
+        case .dictation:
+            if let pasteLastKey, shortcut.conflicts(withPasteLast: pasteLastKey) {
+                return "Choose a different shortcut or change Paste Last Transcript first."
+            }
+            dictationKey = shortcut
+        case .pasteLast:
+            if dictationTriggers.contains(where: { $0.conflicts(withPasteLast: shortcut) }) {
+                return "This shortcut overlaps with the dictation key."
+            }
+            pasteLastKey = shortcut
+        }
+        return nil
+    }
+
+    private var dictationTriggers: [HotkeyTrigger] {
+        dictationKey.map { [$0] } ?? HotkeyConfiguration.defaultTriggers
     }
 
     /// The hotkey configuration these settings describe.
     public var hotkeyConfiguration: HotkeyConfiguration {
         HotkeyConfiguration(
-            triggers: dictationKey.triggers, mode: hotkeyMode, pasteLast: effectivePasteLastKey.trigger,
+            triggers: dictationTriggers, mode: hotkeyMode, pasteLast: pasteLastKey,
             doublePressLocks: doublePressLocks)
+    }
+
+    private static func readDictationKey(_ stored: String?) -> HotkeyTrigger? {
+        switch stored {
+        case "function": return .modifiers(.function)
+        case "controlOption": return .modifiers([.control, .option])
+        case "optionCommand": return .modifiers([.option, .command])
+        default: return readShortcut(stored, for: .dictation)
+        }
+    }
+
+    private static func readPasteLastKey(_ stored: String?) -> HotkeyTrigger? {
+        switch stored {
+        case "off": return nil
+        case "optionCommandV": return .key(code: 9, modifiers: [.option, .command])
+        case "controlOptionV": return .key(code: 9, modifiers: [.control, .option])
+        default: return readShortcut(stored, for: .pasteLast) ?? HotkeyConfiguration.defaultPasteLast
+        }
+    }
+
+    private static func readShortcut(_ stored: String?, for action: ShortcutAction) -> HotkeyTrigger? {
+        guard let stored, let shortcut = HotkeyTrigger(storedValue: stored),
+            shortcut.validationMessage(for: action) == nil
+        else { return nil }
+        return shortcut
     }
 }

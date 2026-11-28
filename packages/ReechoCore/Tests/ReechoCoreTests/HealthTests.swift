@@ -15,8 +15,8 @@ import Testing
             (HealthFacts(microphone: .denied), .microphoneDenied, .openMicrophoneSettings),
             (HealthFacts(microphone: .notDetermined), .microphoneNotDecided, .requestMicrophone),
             (HealthFacts(hasMicrophone: false), .microphoneMissing, .openSoundInputSettings),
-            (HealthFacts(hotkey: .missing), .accessibilityMissing, .requestAccessibility),
-            (HealthFacts(hotkey: .listenOnly), .accessibilityLimited, .requestAccessibility),
+            (HealthFacts(hotkey: .missing), .accessibilityMissing, .openAccessibilitySettings),
+            (HealthFacts(hotkey: .listenOnly), .accessibilityLimited, .openAccessibilitySettings),
             (
                 HealthFacts(engine: .failed(message: "bad checksum")), .modelUnavailable(message: "bad checksum"),
                 .retryModel
@@ -58,10 +58,11 @@ import Testing
 
     @Test func fixesHaveTitles() {
         let fixes: [HealthFix] = [
-            .requestMicrophone, .openMicrophoneSettings, .openSoundInputSettings, .requestAccessibility, .retryModel,
+            .requestMicrophone, .openMicrophoneSettings, .openSoundInputSettings, .requestAccessibility,
+            .openAccessibilitySettings, .retryModel,
         ]
         #expect(Set(fixes.map(\.title)).count == fixes.count)
-        #expect(fixes.map(\.shortTitle) == ["Allow", "Open", "Open", "Allow", "Retry"])
+        #expect(fixes.map(\.shortTitle) == ["Allow", "Open", "Open", "Allow", "Open", "Retry"])
     }
 
     @Test func matchesAFailureToTheIssueBehindIt() {

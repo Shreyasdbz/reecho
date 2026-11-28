@@ -3,11 +3,11 @@
 // (hold or tap), the double-press lock and the timing thresholds. Pure data; the system event tap
 // that produces the key events lives in the app target.
 
-/// Modifier keys the hotkey logic distinguishes. Left and right variants are not told apart.
+/// Modifier keys held during a keyboard event. Right-hand keys also carry a side flag.
 public struct HotkeyModifiers: OptionSet, Sendable, Hashable {
-    public let rawValue: UInt8
+    public let rawValue: UInt16
 
-    public init(rawValue: UInt8) {
+    public init(rawValue: UInt16) {
         self.rawValue = rawValue
     }
 
@@ -17,6 +17,27 @@ public struct HotkeyModifiers: OptionSet, Sendable, Hashable {
     public static let shift = HotkeyModifiers(rawValue: 1 << 3)
     /// The `fn`/Globe key. Only Apple keyboards report it.
     public static let function = HotkeyModifiers(rawValue: 1 << 4)
+
+    /// Side flag accompanying Command when its right-hand key is held.
+    public static let rightCommand = HotkeyModifiers(rawValue: 1 << 5)
+    /// Side flag accompanying Option when its right-hand key is held.
+    public static let rightOption = HotkeyModifiers(rawValue: 1 << 6)
+    /// Side flag accompanying Control when its right-hand key is held.
+    public static let rightControl = HotkeyModifiers(rawValue: 1 << 7)
+    /// Side flag accompanying Shift when its right-hand key is held.
+    public static let rightShift = HotkeyModifiers(rawValue: 1 << 8)
+
+    static let sidedKeys: [(base: Self, right: Self, name: String)] = [
+        (.command, .rightCommand, "Right Command"),
+        (.option, .rightOption, "Right Option"),
+        (.control, .rightControl, "Right Control"),
+        (.shift, .rightShift, "Right Shift"),
+    ]
+    static let standard: Self = [.command, .option, .control, .shift, .function]
+
+    /// The device-independent modifiers, used for key combinations and legacy shortcuts.
+    public var standardModifiers: Self { intersection(Self.standard) }
+
 }
 
 /// A key combination that starts and stops a dictation.
@@ -39,6 +60,8 @@ public enum HotkeyMode: Sendable, Equatable, CaseIterable {
 public struct HotkeyConfiguration: Sendable, Equatable {
     /// Virtual key code of Escape.
     public static let escapeKeyCode: UInt16 = 53
+    /// The two triggers used until a custom dictation shortcut is recorded.
+    public static let defaultTriggers: [HotkeyTrigger] = [.modifiers(.function), .modifiers([.control, .option])]
     /// Control+Command+V: next to the system's paste, and not a dictation trigger with a key added.
     public static let defaultPasteLast = HotkeyTrigger.key(code: 9, modifiers: [.control, .command])
 
@@ -61,7 +84,7 @@ public struct HotkeyConfiguration: Sendable, Equatable {
     public var doublePressInterval: Double
 
     public init(
-        triggers: [HotkeyTrigger] = [.modifiers(.function), .modifiers([.control, .option])],
+        triggers: [HotkeyTrigger] = HotkeyConfiguration.defaultTriggers,
         mode: HotkeyMode = .pushToTalk,
         cancelKeyCode: UInt16 = HotkeyConfiguration.escapeKeyCode,
         pasteLast: HotkeyTrigger? = HotkeyConfiguration.defaultPasteLast,

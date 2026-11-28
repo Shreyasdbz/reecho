@@ -14,6 +14,7 @@
 
 import CoreGraphics
 import Foundation
+import IOKit.hidsystem
 import ReechoCore
 import os
 
@@ -29,6 +30,7 @@ final class HotkeyListener: Sendable {
         /// Batches handed to `onEvents` that the owner has not applied yet. While there are any,
         /// the session's state is older than the interpreter's prediction and must not replace it.
         var unapplied = 0
+        var isRecordingShortcut = false
     }
 
     private let state: OSAllocatedUnfairLock<State>
@@ -189,6 +191,16 @@ final class HotkeyListener: Sendable {
         state.withLockUnchecked { $0.interpreter.configuration = configuration }
     }
 
+    /// Lets the settings window receive its input without triggering a global action.
+    func setRecordingShortcut(_ recording: Bool) {
+        state.withLockUnchecked { state in
+            state.isRecordingShortcut = recording
+            if recording {
+                publish(HotkeyDecision(events: state.interpreter.inputInterrupted(at: Self.now())), in: &state)
+            }
+        }
+    }
+
     /// Handles one tapped event. Returns whether to keep it from the focused app.
     fileprivate func handle(type: CGEventType, event: CGEvent) -> Bool {
         // Reecho's own insertion events are not the user's keys.
@@ -219,6 +231,7 @@ final class HotkeyListener: Sendable {
         case .keyDown, .keyUp, .flagsChanged:
             let input = Self.input(type: type, event: event)
             (decision, deadline) = state.withLockUnchecked { state in
+                guard !state.isRecordingShortcut else { return (.ignore, nil) }
                 let before = state.interpreter.pendingDeadline
                 let decision = state.interpreter.handle(input, at: time)
                 let after = state.interpreter.pendingDeadline
@@ -245,7 +258,7 @@ final class HotkeyListener: Sendable {
         }
     }
 
-    private static func input(type: CGEventType, event: CGEvent) -> HotkeyInput {
+    static func input(type: CGEventType, event: CGEvent) -> HotkeyInput {
         let code = UInt16(truncatingIfNeeded: event.getIntegerValueField(.keyboardEventKeycode))
         let modifiers = modifiers(from: event.flags)
         switch type {
@@ -266,6 +279,18 @@ final class HotkeyListener: Sendable {
         if flags.contains(.maskControl) { modifiers.insert(.control) }
         if flags.contains(.maskShift) { modifiers.insert(.shift) }
         if flags.contains(.maskSecondaryFn) { modifiers.insert(.function) }
+        if modifiers.contains(.command), flags.rawValue & UInt64(NX_DEVICERCMDKEYMASK) != 0 {
+            modifiers.insert(.rightCommand)
+        }
+        if modifiers.contains(.option), flags.rawValue & UInt64(NX_DEVICERALTKEYMASK) != 0 {
+            modifiers.insert(.rightOption)
+        }
+        if modifiers.contains(.control), flags.rawValue & UInt64(NX_DEVICERCTLKEYMASK) != 0 {
+            modifiers.insert(.rightControl)
+        }
+        if modifiers.contains(.shift), flags.rawValue & UInt64(NX_DEVICERSHIFTKEYMASK) != 0 {
+            modifiers.insert(.rightShift)
+        }
         return modifiers
     }
 

@@ -200,14 +200,17 @@ cd apps/mac && swift scripts/make-icon.swift
   Sounds & Feedback, Models / Privacy, About) and a page. The window keeps a
   shared toolbar with the guide action while pages add their own controls. Opening it puts Reecho in the
   Dock and the app switcher; closing it takes it out again, so day to day Reecho
-  is a menu bar app (`DockPresence`). The Dictionary page is
+  is a menu bar app (`DockPresence`). In Keys, click a shortcut to record a
+  new one in a sheet. Save applies it immediately, and a conflict is shown
+  next to the candidate. Restore Defaults resets both shortcuts. The Dictionary page is
   `Dictionary/DictionaryView.swift`.
 - **Menu.** Status, anything that needs attention with its fix, the last
   transcript, the window, quit.
 - **Pill.** See [`pill-motion-sound.md`](pill-motion-sound.md). A locked
   recording shows a padlock between Cancel and Stop.
-- **Setup.** Five steps, one decision each, one default button. Completing
-  setup or skipping its optional practice opens Quick Guide. The guide uses
+- **Setup.** Five steps, one default button per step. The Accessibility step offers the
+  system prompt and a direct link to Settings. If access is revoked after setup, opening
+  Settings becomes the primary action. Completing setup or skipping its optional practice opens Quick Guide. The guide uses
   the configured shortcut and offers a sample sentence in a working field.
   Dictionary and History empty states offer a next action.
 

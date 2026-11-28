@@ -15,6 +15,17 @@ import Testing
         #expect(HotkeyTrigger.key(code: 200, modifiers: [.shift]).displayName == "⇧key 200")
     }
 
+    @Test func namesRecordedKeysInTheActiveLayout() {
+        let trigger = HotkeyTrigger.key(code: 0, modifiers: [.control, .option])
+        let french: [UInt16: String] = [0: "Q"]
+        let config = HotkeyConfiguration(triggers: [trigger])
+        #expect(trigger.displayName(keyLabels: french) == "⌃⌥Q")
+        #expect(config.triggerNames(keyLabels: french) == "⌃⌥Q")
+        #expect(MenuStatus.line(state: .idle, health: [], hotkey: config, keyLabels: french) == "Hold ⌃⌥Q to dictate")
+        #expect(HotkeyTrigger.modifiers(.function).displayName(keyLabels: french) == "fn")
+        #expect(HotkeyTrigger.key(code: 123, modifiers: .option).displayName(keyLabels: french) == "⌥←")
+    }
+
     @Test func storesTheHotkeyMode() {
         for mode in HotkeyMode.allCases {
             #expect(HotkeyMode(storedValue: mode.storedValue) == mode)

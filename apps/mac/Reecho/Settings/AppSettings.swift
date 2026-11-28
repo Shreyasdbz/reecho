@@ -5,6 +5,8 @@
 // and passes changes on to the parts of the app that act on them.
 
 import AppKit
+import Carbon
+import Combine
 import Observation
 import ReechoCore
 import ServiceManagement
@@ -44,10 +46,18 @@ final class AppSettings {
     @ObservationIgnored var onHotkeyChange: ((HotkeyConfiguration) -> Void)?
     @ObservationIgnored private let defaults: UserDefaults
 
+    /// Printable keycaps on the user's current keyboard, shared by all shortcut labels.
+    private(set) var keyLabels = KeyboardLayout.keyLabels()
+    @ObservationIgnored private var inputSourceObservation: AnyCancellable?
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         values = ReechoSettings(storage: UserDefaultsStorage(defaults: defaults))
         launchesAtLogin = SMAppService.mainApp.status == .enabled
+        let changed = Notification.Name(kTISNotifySelectedKeyboardInputSourceChanged as String)
+        inputSourceObservation = DistributedNotificationCenter.default().publisher(for: changed).sink { [weak self] _ in
+            Task { @MainActor in self?.keyLabels = KeyboardLayout.keyLabels() }
+        }
     }
 
     var hotkeyMode: HotkeyMode {
@@ -75,6 +85,8 @@ final class AppSettings {
 
     /// The hotkey configuration with the chosen keys and mode.
     var hotkeyConfiguration: HotkeyConfiguration { values.hotkeyConfiguration }
+
+    var dictationKeyLabel: String { hotkeyConfiguration.triggerNames(keyLabels: keyLabels) }
 
     /// Makes every window light, dark or follow the system.
     func applyAppearance() {
