@@ -162,6 +162,24 @@ private final class FakeRecorder: RecordingSource {
         #expect(controller.state == .idle)
     }
 
+    @Test func aRecordingRunsThroughTheDictationPipeline() async throws {
+        let engine = FakeSpeechEngine(transcript: "hello world")
+        let inserter = FakeInserter()
+        let controller = processing(inserter: inserter)
+        let transcriber = try PipelineTranscriber(engine: engine)
+        let speech = PipelinePayload(
+            samples: Signal.speech(duration: 1, sampleRate: 16_000), sampleRate: 16_000)
+        let text = try await transcriber.transcribe(speech)
+        #expect(text == RuleFormatter().format("hello world"))
+        // Silence never reaches the engine and produces no text.
+        let silence = PipelinePayload(samples: Signal.silence(duration: 1, sampleRate: 16_000))
+        #expect(try await transcriber.transcribe(silence).isEmpty)
+        #expect(engine.transcribedSampleCounts.count == 1)
+
+        await controller.deliver(transcript: text)
+        #expect(await inserter.texts == [text])
+    }
+
     @Test func aTranscriptionErrorFailsTheSession() async {
         let inserter = FakeInserter()
         let controller = processing(transcriber: FakeTranscriber(fails: true), inserter: inserter)

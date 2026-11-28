@@ -23,13 +23,16 @@ final class AppModel {
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
     @ObservationIgnored private let log = Logger(subsystem: "app.reecho.mac", category: "session")
 
-    init() {
+    /// - Parameter engine: Transcribes each recording, inside `Pipeline.dictation(engine:)`.
+    init(engine: any SpeechEngine) {
         let wiring = InsertionWiring()
         let capture = RecorderCapture(source: MicrophoneRecorder())
-        // The speech engine (issue #7) replaces `UnavailableTranscriber` here.
+        // The default graph has no duplicate stage, so building it does not fail.
+        let transcriber: any DictationTranscribing =
+            (try? PipelineTranscriber(engine: engine)) ?? UnavailableTranscriber()
         let controller = DictationController(
             capture: capture,
-            transcriber: UnavailableTranscriber(),
+            transcriber: transcriber,
             inserter: wiring.chain,
             history: wiring.lastTranscript
         )
@@ -52,6 +55,8 @@ final class AppModel {
                 """
             )
         }
+        // Ask for the microphone before the first hotkey press, which cannot wait for a prompt.
+        tasks.append(Task { _ = await MicrophoneRecorder.requestPermission() })
         tasks.append(
             Task {
                 for await batch in events {

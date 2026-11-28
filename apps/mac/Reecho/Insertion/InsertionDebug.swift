@@ -1,6 +1,6 @@
 // InsertionDebug.swift
 // Debug builds only: inserts fixed sample text through a real dictation
-// session, so insertion can be exercised before the speech engine exists and
+// session, so insertion can be exercised on a machine without a microphone and
 // the insertion matrix (testing/insertion-matrix) can be run. Triggered from
 // the menu or by a local distributed notification; nothing leaves the machine.
 
