@@ -1,5 +1,5 @@
 // WindowPresenter.swift
-// Opens the app's ordinary windows (setup, settings, acknowledgements). The
+// Opens the app's ordinary windows (setup, settings, dictionary, acknowledgements). The
 // app has no Dock icon and its only scene is the menu bar item, so these are
 // created here and brought to the front by hand.
 
@@ -11,12 +11,14 @@ final class WindowPresenter: NSObject, NSWindowDelegate {
     enum Kind: String {
         case onboarding
         case settings
+        case dictionary
         case acknowledgements
 
         var title: String {
             switch self {
             case .onboarding: "Set Up Reecho"
             case .settings: "Reecho Settings"
+            case .dictionary: "Dictionary"
             case .acknowledgements: "Acknowledgements"
             }
         }
@@ -45,12 +47,14 @@ final class WindowPresenter: NSObject, NSWindowDelegate {
             switch kind {
             case .onboarding: AnyView(OnboardingView(model: model))
             case .settings: AnyView(SettingsView(model: model))
+            case .dictionary: AnyView(DictionaryView(dictionary: model.dictionary))
             case .acknowledgements: AnyView(AcknowledgementsView())
             }
         let window = NSWindow(contentViewController: NSHostingController(rootView: content))
         window.title = kind.title
         window.identifier = NSUserInterfaceItemIdentifier(kind.rawValue)
         window.styleMask = [.titled, .closable, .fullSizeContentView]
+        if kind == .dictionary { window.styleMask = [.titled, .closable, .resizable, .miniaturizable] }
         if kind == .onboarding {
             window.titlebarAppearsTransparent = true
             window.titleVisibility = .hidden

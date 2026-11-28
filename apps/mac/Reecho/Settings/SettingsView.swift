@@ -29,6 +29,11 @@ struct SettingsView: View {
                     ForEach(PillVisibility.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
             }
+            Section("Dictionary") {
+                LabeledContent("Words") {
+                    Button("Edit…") { model.windows.show(.dictionary, model: model) }
+                }
+            }
             Section("History") {
                 Picker("Keep transcripts", selection: $history.retention) {
                     ForEach(HistoryRetention.choices, id: \.self) { Text($0.title).tag($0) }
