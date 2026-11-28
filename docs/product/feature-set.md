@@ -16,7 +16,7 @@ tier is not started until the previous one meets its exit criteria.
 | Feature | Notes |
 | --- | --- |
 | Menu bar app | No dock icon unless the main window is open; launch at login |
-| Main window | Sidebar with General, Keys, Dictionary, History, Sounds & Feedback, Models, Privacy, About |
+| Main window | Stable sidebar and toolbar with Quick Guide, General, Keys, Dictionary, History, Sounds & Feedback, Models, Privacy, About |
 | Design system | Tokens for colour, type, spacing, motion, sound and haptics; original icon and glyphs ([design system](../design/design-system.md)) |
 | Push-to-talk and toggle hotkeys | Configurable; `fn` with fallback for non-Apple keyboards |
 | Recording indicator | Floating pill with live level, matching the Wispr Flow interaction |
@@ -24,7 +24,7 @@ tier is not started until the previous one meets its exit criteria.
 | Reliable insertion | Per-app strategy chain, verified, with fallback |
 | Rule-based formatting | Punctuation, capitalization, numbers, filler removal |
 | History | Local, searchable, "paste last", retention setting |
-| Onboarding | Permissions (microphone, accessibility), model download, hotkey test |
+| Onboarding | Permissions (microphone, accessibility), model download, optional hotkey practice, then the main window opens to Quick Guide |
 | Sound and motion | Start, stop, error cues; pill transitions |
 | Health surface | Permission loss, missing model, secure input field |
 

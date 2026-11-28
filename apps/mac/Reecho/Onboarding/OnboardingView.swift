@@ -51,11 +51,12 @@ struct OnboardingView: View {
                 }
                 Spacer()
                 if step == .tryIt, !facts.dictated {
-                    Button("Skip") { model.onboardingSkipTest() }
+                    Button("Skip Practice") { model.onboardingSkipTest() }
+                        .help("Finish setup and open Reecho")
                 }
                 let action = model.onboarding.action(facts: facts)
                 if !(step == .tryIt && action == .wait) {
-                    Button(action.title) { model.onboardingPrimaryAction() }
+                    Button(action == .finish ? "Open Reecho" : action.title) { model.onboardingPrimaryAction() }
                         .keyboardShortcut(.defaultAction)
                         .disabled(action == .wait)
                 }
@@ -127,6 +128,9 @@ struct OnboardingView: View {
                 )
                 .font(.headline)
                 .multilineTextAlignment(.center)
+                if !facts.dictated {
+                    Text("Try saying “I’ll send the draft tomorrow.”").font(.callout).foregroundStyle(.secondary)
+                }
                 TextEditor(text: $practiceText)
                     .font(.body)
                     .focused($practiceFocused)

@@ -16,12 +16,6 @@ final class WindowPresenter: NSObject, NSWindowDelegate {
         case onboarding
         case main
 
-        var title: String {
-            switch self {
-            case .onboarding: "Set Up Reecho"
-            case .main: "Reecho"
-            }
-        }
     }
 
     private var windows: [Kind: NSWindow] = [:]
@@ -61,15 +55,16 @@ final class WindowPresenter: NSObject, NSWindowDelegate {
             case .main: AnyView(MainWindowView(model: model))
             }
         let window = NSWindow(contentViewController: NSHostingController(rootView: content))
-        window.title = kind.title
         window.identifier = NSUserInterfaceItemIdentifier(kind.rawValue)
         switch kind {
         case .onboarding:
+            window.title = "Set Up Reecho"
             window.styleMask = [.titled, .closable, .fullSizeContentView]
             window.titlebarAppearsTransparent = true
             window.titleVisibility = .hidden
             window.isMovableByWindowBackground = true
         case .main:
+            window.title = model.mainPage.title
             // The split view supplies the sidebar, the title and the toolbar.
             window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
             window.toolbarStyle = .unified

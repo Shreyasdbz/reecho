@@ -12,6 +12,7 @@ struct HistoryPage: View {
     static let listLimit = 500
 
     @Bindable var wiring: HistoryWiring
+    let openGuide: () -> Void
     @State private var query = ""
     @State private var confirmingDeleteAll = false
 
@@ -22,10 +23,18 @@ struct HistoryPage: View {
         Group {
             if entries.isEmpty {
                 if query.isEmpty {
-                    ContentUnavailableView(
-                        "No Transcripts", systemImage: MainPage.history.symbolName,
-                        description: Text(
-                            wiring.retention == .nothing ? "History is off." : "Dictations appear here."))
+                    ContentUnavailableView {
+                        Label("No Transcripts", systemImage: MainPage.history.symbolName)
+                    } description: {
+                        Text(
+                            wiring.retention == .nothing
+                                ? "History is off. Choose a retention period to keep future transcripts."
+                                : "Dictations appear here, even when Reecho can’t insert them.")
+                    } actions: {
+                        if wiring.retention != .nothing {
+                            Button("Try Dictation", action: openGuide)
+                        }
+                    }
                 } else {
                     ContentUnavailableView.search(text: query)
                 }

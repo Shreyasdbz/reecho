@@ -337,8 +337,9 @@ final class AppModel {
         case .fix(let fix): perform(fix)
         case .wait: break
         case .next, .finish:
-            if onboarding.advance(facts: onboardingFacts) { windows.close(.onboarding) }
+            let completed = onboarding.advance(facts: onboardingFacts)
             stepChanged()
+            if completed { showGuideAfterSetup() }
         }
     }
 
@@ -348,8 +349,14 @@ final class AppModel {
     }
 
     func onboardingSkipTest() {
-        if onboarding.skipTest() { windows.close(.onboarding) }
+        guard onboarding.skipTest() else { return }
         stepChanged()
+        showGuideAfterSetup()
+    }
+
+    private func showGuideAfterSetup() {
+        openMain(.guide)
+        windows.close(.onboarding)
     }
 
     #if DEBUG

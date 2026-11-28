@@ -47,7 +47,7 @@ public enum OnboardingStep: String, Sendable, CaseIterable, Comparable {
             "Lets Reecho detect the dictation key and type in other apps."
         case .model:
             "A one-time 483 MB download. Reecho doesn’t use the network after this."
-        case .tryIt: "Dictate a sentence to finish."
+        case .tryIt: "Practice in this field or come back to it in Quick Guide."
         }
     }
 }

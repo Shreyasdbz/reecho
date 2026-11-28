@@ -24,8 +24,18 @@ struct MainWindowView: View {
             }
             .navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 260)
         } detail: {
-            page(model.mainPage)
-                .navigationTitle(model.mainPage.title)
+            VStack(spacing: 0) {
+                page(model.mainPage)
+            }
+            .navigationTitle(model.mainPage.title)
+            .toolbar {
+                // A regular toolbar item keeps the window chrome the same size
+                // when pages contribute their own search and actions.
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Quick Guide", systemImage: "questionmark.circle") { model.mainPage = .guide }
+                        .help("Open the Quick Guide")
+                }
+            }
         }
         .frame(minWidth: Layout.mainWindowMinimum.width, minHeight: Layout.mainWindowMinimum.height)
     }
@@ -38,10 +48,11 @@ struct MainWindowView: View {
     @ViewBuilder
     private func page(_ page: MainPage) -> some View {
         switch page {
+        case .guide: QuickGuidePage(model: model)
         case .general: GeneralPage(model: model)
         case .keys: KeysPage(model: model)
         case .dictionary: DictionaryPage(dictionary: model.dictionary)
-        case .history: HistoryPage(wiring: model.history)
+        case .history: HistoryPage(wiring: model.history) { model.mainPage = .guide }
         case .sounds: SoundsPage(model: model)
         case .models: ModelsPage(model: model)
         case .privacy: PrivacyPage(model: model)
