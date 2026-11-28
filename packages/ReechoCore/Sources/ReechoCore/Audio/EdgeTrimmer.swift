@@ -10,6 +10,8 @@
 // sound), not against full scale, so the same recording made with less input
 // gain gives the same answer. Speech is told from noise by how far it rises
 // above the quietest tenth of the recording, never by how loud it is.
+// One level is fixed: loud speech does not lift the floor above -55 dBFS by
+// itself, so it cannot hide a much quieter phrase of the same recording.
 
 import Foundation
 
@@ -29,6 +31,9 @@ public struct EdgeTrimmer: Sendable, Equatable {
     /// recording with a lower measured floor (a muted or gated input) the floor is taken to be this far
     /// below the loudest sound, so breaths and room sound around the speech stay outside the kept span.
     public var dynamicRange: Float
+    /// The highest floor that `dynamicRange` may set, in dBFS. Loud speech therefore cannot lift the
+    /// floor over a quiet phrase of the same recording; only measured noise raises the floor further.
+    public var dynamicRangeCeiling: Float
     /// How far above the recording's own noise floor a frame must be to count as speech, in decibels.
     public var noiseMargin: Float
     /// How far above the noise floor a frame must be to lie inside the kept span once speech has been found,
@@ -41,14 +46,15 @@ public struct EdgeTrimmer: Sendable, Equatable {
 
     public init(
         frameDuration: Double = 0.02, minimumSpeechDuration: Double = 0.06, padding: Double = 0.15,
-        absoluteFloor: Float = -90, dynamicRange: Float = 40, noiseMargin: Float = 10, edgeMargin: Float = 4,
-        thresholdCeiling: Float = -30
+        absoluteFloor: Float = -90, dynamicRange: Float = 40, dynamicRangeCeiling: Float = -55,
+        noiseMargin: Float = 10, edgeMargin: Float = 4, thresholdCeiling: Float = -30
     ) {
         self.frameDuration = frameDuration
         self.minimumSpeechDuration = minimumSpeechDuration
         self.padding = padding
         self.absoluteFloor = absoluteFloor
         self.dynamicRange = dynamicRange
+        self.dynamicRangeCeiling = dynamicRangeCeiling
         self.noiseMargin = noiseMargin
         self.edgeMargin = edgeMargin
         self.thresholdCeiling = thresholdCeiling
@@ -74,11 +80,12 @@ public struct EdgeTrimmer: Sendable, Equatable {
     }
 
     /// The recording's noise floor in dBFS: the 10th percentile frame level, raised to `dynamicRange`
-    /// below the loudest sustained sound and to `absoluteFloor` when those are higher.
+    /// below the loudest sustained sound (at most to `dynamicRangeCeiling`) and to `absoluteFloor` when
+    /// those are higher.
     public func noiseFloor(ofFrameLevels levels: [Float]) -> Float {
         guard !levels.isEmpty else { return absoluteFloor }
-        return max(
-            absoluteFloor, sustainedPeak(ofFrameLevels: levels) - dynamicRange, levels.sorted()[levels.count / 10])
+        let relative = min(dynamicRangeCeiling, sustainedPeak(ofFrameLevels: levels) - dynamicRange)
+        return max(absoluteFloor, relative, levels.sorted()[levels.count / 10])
     }
 
     /// The level a run of frames must reach for the recording to count as containing speech:

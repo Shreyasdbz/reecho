@@ -161,6 +161,10 @@ import Testing
         #expect(trimmer.noiseFloor(ofFrameLevels: quiet + loud) == -60)
         #expect(trimmer.threshold(forFrameLevels: quiet + loud) == -50)
         #expect(trimmer.edgeThreshold(forFrameLevels: quiet + loud) == -56)
+        // Louder speech does not lift the floor past -55 dBFS; measured noise still does.
+        let shout = [Float](repeating: -5, count: 3)
+        #expect(trimmer.noiseFloor(ofFrameLevels: quiet + shout) == -55)
+        #expect(trimmer.edgeThreshold(forFrameLevels: quiet + shout) == -51)
         // The same recording 40 dB down: every level moves with it.
         let faint = [Float](repeating: -60, count: 3)
         #expect(trimmer.threshold(forFrameLevels: quiet + faint) == -80)
