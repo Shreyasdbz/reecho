@@ -84,6 +84,9 @@ Options considered for running the model:
 - Accuracy and latency are in
   `packages/ReechoEvals/Reports/transcription-parakeet-v3.md` (model on disk)
   and `transcription-parakeet-v3-first-run.md` (including the download).
+  Those two used an ad-hoc corpus of 11 recordings; the versioned corpus and
+  the Tier 0 baseline are in `packages/ReechoEvals/Reports/tier0-baseline.md`,
+  which supersedes their accuracy and latency numbers.
 - The idle memory target in the overview (under 400 MB with the engine loaded)
   is not met: `footprint` showed 504 MB for the debug app 15 s after launch
   with the model loaded, on an Apple M4 Pro (Virtual) with macOS 26.6.2. This

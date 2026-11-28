@@ -1,0 +1,93 @@
+# Testing
+
+What lives here and how to run it. The rules for what a change must come with
+are in [`CONTRIBUTING.md`](../CONTRIBUTING.md#testing).
+
+| Directory | What it is |
+| --- | --- |
+| [`corpus/`](corpus) | The versioned eval corpus: `manifest.json` lists every recording with its source, licence, checksum, reference transcript and tags. Audio is fetched, never committed. |
+| [`personas/`](personas) | Persona evals: scripted onboarding and first-dictation scenarios with pass criteria, and recorded runs. |
+| [`insertion-matrix/`](insertion-matrix) | The app and field matrix for text insertion. |
+
+## What CI runs
+
+CI downloads no audio and no model. It runs the eval code's own tests
+(`scripts/check-coverage.sh packages/ReechoEvals 90`, which covers the
+manifest, the audio derivations, the scoring, the target comparison and the
+report with scripted engines and generated audio) and checks the committed
+manifest (`scripts/fetch-corpus.py --check`: every source has an allowed
+licence, every file a SHA-256 and a location, every recording a reference and
+tags).
+
+## The full eval run (manual)
+
+Needs an Apple silicon Mac with Xcode, `xcodegen` and network access for the
+corpus (about 80 MB) and, on first use, the Parakeet model (about 480 MB).
+It takes a few minutes.
+
+```sh
+scripts/run-evals.sh
+```
+
+That one command:
+
+1. fetches the corpus audio into `testing/corpus/audio` and verifies every
+   SHA-256 (`scripts/fetch-corpus.py`);
+2. builds `reecho-eval` (in `packages/ReechoParakeet`) in release mode;
+3. runs every recording through the shipped dictation pipeline four times:
+   word error rate overall and per tag, text on recordings without speech,
+   warm latency p50 and p95, time per stage;
+4. starts a new process for each of ten 8 to 12 s recordings: cold latency and
+   engine prepare time;
+5. builds the app in release mode, starts it and samples its CPU time and
+   memory footprint while idle with the engine loaded, then does the same for
+   the eval tool after a transcription;
+6. writes `packages/ReechoEvals/Reports/tier0-baseline.md`, with each Tier 0
+   target from [`docs/architecture/overview.md`](../docs/architecture/overview.md)
+   marked met, not met or not measured.
+
+Options: `--skip-app` leaves out the app build and sample, `--out FILE` writes
+the report elsewhere, `--compare FILE` adds another engine's run (below), `--notes FILE` adds
+observations about the run, one per line, to the report.
+`PASSES`, `COLD_RUNS` and `IDLE_SECONDS` change the amount of work.
+Intermediate files are in `testing/corpus/work` (ignored by git).
+
+Commit the report only from a quiet machine, and say in the pull request which
+machine it was. A number that did not come from this command does not go into
+the docs ([`AGENTS.md`](../AGENTS.md)).
+
+### What the numbers mean
+
+- **Latency** is from the moment the finished recording is handed to the
+  pipeline to the formatted text: the "end of speech to text" part of the
+  target. Capture and insertion are not in it; the suite is file-driven.
+  *Warm* is every pass after the first, engine loaded. *Cold* is a new process
+  with the model on disk: it includes `SpeechEngine.prepare()`.
+- **Word error rate** is word-level edit distance over reference words after
+  `WordErrorRate.normalize`: lower case, punctuation removed, hyphens split.
+  Numbers are not rewritten, so "fifteenth" against "15th" is an error; this
+  affects every engine alike and is most visible under `long-form` and
+  `numbers-dates`, whose references differ in how they write numbers.
+- **Idle** CPU is CPU time over wall time, as a percentage of one core, and
+  memory is the physical footprint (what Activity Monitor calls Memory), both
+  from `proc_pid_rusage`.
+
+## The comparison run (manual)
+
+```sh
+brew install whisper-cpp
+scripts/compare-whisper-cpp.py --model large-v3-turbo   # add --passes 1 where it is slow
+scripts/run-evals.sh --compare testing/corpus/work/whisper-cpp-large-v3-turbo.json
+```
+
+whisper.cpp is an external tool here. It is not a dependency of the app or of
+any package, and nothing from it is committed. The script exports the corpus
+with `reecho-eval export`, so both engines get identical samples, and the
+transcripts are scored by the same code.
+
+## Changing the corpus
+
+Edit `corpus/manifest.json`, raise its `version`, run
+`scripts/fetch-corpus.py` and then the full run, and commit the new report
+with the manifest. See [`corpus/README.md`](corpus/README.md) for the format
+and the licence rules.
