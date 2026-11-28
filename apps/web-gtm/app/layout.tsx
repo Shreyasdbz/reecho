@@ -1,9 +1,6 @@
-// Defines site metadata and loads the local typefaces and styles.
+// Defines site metadata and loads the homepage and policy styles.
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import "@fontsource-variable/manrope";
-import "@fontsource/instrument-serif/400.css";
-import "@fontsource/instrument-serif/400-italic.css";
 import "./styles.css";
 
 const description = "Reecho is on-device dictation for macOS. Hold a key, speak, and put words at the cursor in the app you’re using.";

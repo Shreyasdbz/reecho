@@ -1,64 +1,97 @@
-// Plays a local, scripted illustration of the dictation workflow.
+// Demonstrates Reecho’s press-and-release gesture with a scripted sentence.
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
-type Phase = "ready" | "listening" | "typing" | "done";
-
-const sample = "I’ll bring the first draft to our call tomorrow.";
-const wave = [5, 10, 17, 12, 21, 14, 8, 5];
+const sample = "Can we move tomorrow’s call to ten?";
 
 export function DictationDemo() {
-  const [phase, setPhase] = useState<Phase>("ready");
-  const timers = useRef<number[]>([]);
+  const [listening, setListening] = useState(false);
+  const [inserted, setInserted] = useState(false);
+  const spaceHeld = useRef(false);
 
-  useEffect(() => {
-    return () => timers.current.forEach(window.clearTimeout);
-  }, []);
-
-  function play() {
-    timers.current.forEach(window.clearTimeout);
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setPhase("done");
-      return;
-    }
-    setPhase("listening");
-    timers.current = [
-      window.setTimeout(() => setPhase("typing"), 850),
-      window.setTimeout(() => setPhase("done"), 1300),
-    ];
+  function start() {
+    setInserted(false);
+    setListening(true);
   }
 
-  const running = phase === "listening" || phase === "typing";
-  const status = {
-    ready: "Ready to dictate",
-    listening: "Listening",
-    typing: "Transcribing",
-    done: "Inserted at the cursor",
-  }[phase];
+  function insert() {
+    setListening(false);
+    setInserted(true);
+  }
+
+  function cancel() {
+    spaceHeld.current = false;
+    setListening(false);
+  }
 
   return (
-    <div className="demo-board" id="demo" data-visual aria-label="Interactive dictation example">
-      <div className="demo-heading"><span>Dictation demo</span></div>
-      <div className="note-window">
-        <div className="note-toolbar"><span className="window-dots" aria-hidden="true"><i/><i/><i/></span><span>Draft note</span></div>
-        <div className="note-body">
-          <p className="note-title">Tomorrow’s call</p>
-          <p>Send a quick follow-up before the meeting.</p>
-          <p className="note-line">
-            {phase === "done" ? sample : ""}<span className="cursor" aria-hidden="true"/>
-          </p>
-        </div>
+    <section className="specimen" aria-labelledby="demo" aria-describedby="demo-note">
+      <header className="specimen-header">
+        <h2 id="demo">Try Reecho</h2>
+        <p id="demo-note">A sample dictation</p>
+      </header>
+      <div className="draft">
+        <p className="sr-only" role="status">
+          {listening ? "Listening." : inserted ? "Inserted: " + sample : ""}
+        </p>
+        <p className="transcript" aria-hidden="true">
+          Hey, Maya!{" "}
+          {inserted && <span className="inserted">{sample}</span>}
+          {listening ? (
+            <span className="voice-mark"><i /><i /><i /><i /><i /></span>
+          ) : (
+            <span className="caret" />
+          )}
+        </p>
       </div>
-      <div className="demo-controls">
-        <div className="demo-pill" data-phase={phase}>
-          <span className="wave" aria-hidden="true">{wave.map((height, index) => <i key={index} style={{ height }} />)}</span>
-          <span role="status">{status}</span>
+      <div className="specimen-controls">
+        <div className="recording" data-listening={listening} aria-hidden="true">
+          <span className="wave"><i /><i /><i /><i /><i /></span>
+          {listening ? "Listening" : inserted ? "Text inserted" : "Ready"}
         </div>
-        <button className="button demo-button" type="button" onClick={play} disabled={running}>
-          <span aria-hidden="true">▶</span>{phase === "done" ? "Replay dictation" : "Play dictation"}
+        <button
+          className="shortcut"
+          data-listening={listening}
+          type="button"
+          aria-describedby="demo-note"
+          aria-keyshortcuts="Space"
+          onPointerDown={(event) => {
+            if (event.isPrimary && event.button === 0) {
+              event.currentTarget.setPointerCapture(event.pointerId);
+              start();
+            }
+          }}
+          onPointerCancel={cancel}
+          onClick={() => {
+            if (listening) {
+              insert();
+            } else {
+              start();
+            }
+          }}
+          onBlur={cancel}
+          onKeyDown={(event) => {
+            if (event.key === " ") {
+              event.preventDefault();
+              if (!spaceHeld.current) {
+                spaceHeld.current = true;
+                start();
+              }
+            }
+          }}
+          onKeyUp={(event) => {
+            if (event.key === " " && spaceHeld.current) {
+              event.preventDefault();
+              spaceHeld.current = false;
+              insert();
+            }
+          }}
+        >
+          <span className="keycap" aria-hidden="true">fn</span>
+          <span>{listening ? "Release to insert" : inserted ? "Hold to replay" : "Hold to dictate"}</span>
         </button>
       </div>
-    </div>
+    </section>
   );
 }
