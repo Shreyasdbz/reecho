@@ -323,7 +323,7 @@ kbd {
   .wrap { width: calc(100% - 2rem); }
   .masthead { min-height: 4rem; }
   .masthead nav { column-gap: .9rem; font-size: .9rem; }
-   .hero, .demo-scene, .workflow, .privacy-summary { grid-template-columns: 1fr; min-height: auto; gap: 0; }
+   .hero, .demo-scene, .workflow, .privacy-summary { grid-template-columns: minmax(0, 1fr); min-height: auto; gap: 0; }
   .hero { width: calc(100% - 2rem); padding-top: 2.5rem; }
   .hero-copy { padding: 0; }
   .hero .wave-seat, .wave-seat { height: clamp(13rem, 73vw, 27rem); min-height: 0; margin: 0; }
