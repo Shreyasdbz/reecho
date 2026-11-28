@@ -34,8 +34,8 @@ machines.
 
 | Feature | Notes |
 | --- | --- |
-| Personal dictionary | Terms, aliases, replacements; import and export |
-| Vocabulary biasing | Retrieval of relevant terms plus decoder biasing |
+| Personal dictionary | Terms, sounds-like spellings, replacements; import and export (ADR 0007) |
+| Vocabulary biasing | Guarded replacement after the engine, measured for recall and false flips (ADR 0007). Decoder biasing waits for an engine that supports it |
 | Correction learning | Detect edits to inserted text; suggest dictionary entries |
 | App context | Focused app and field type select a style profile; reads no screen content by default |
 | Snippets | Spoken shortcut expands to saved text |

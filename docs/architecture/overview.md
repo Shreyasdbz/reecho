@@ -93,7 +93,7 @@ rendering of this same structure, not a separate model.
 Default Tier 0 graph:
 
 ```
-capture → resample (16 kHz mono) → edge trim (VAD) → speech engine → rule formatter
+capture → resample (16 kHz mono) → edge trim (VAD) → speech engine → rule formatter → vocabulary
 ```
 
 The audio front (`ReechoCore/Audio`):
@@ -117,8 +117,14 @@ and no number rewriting, so "um" is removed in English and kept in Portuguese.
 Number rules exist for English only. The cases and the known limits are in
 `packages/ReechoEvals/Reports/formatter.md`.
 
-Tier 1 adds `vocabulary retrieval → biasing` around the engine and a `guarded
-replacement` stage after it. Tier 2 adds an optional LLM stage with a fallback
+The `vocabulary` stage ([ADR 0007](decisions/0007-personal-dictionary-guarded-replacement.md))
+runs last and writes personal dictionary terms the user's way: an exact pass
+(case, spacing, sounds-like spellings) and a similar-spelling pass that never
+replaces ordinary words. It is optional in the graph, so a dictionary that
+cannot be read costs no transcript. Parakeet takes no vocabulary hints, so
+nothing is biased inside the engine; an engine that accepts hints will read the
+same store. Recall and false flips are in
+`packages/ReechoEvals/Reports/vocabulary-parakeet-v3.md`. Tier 2 adds an optional LLM stage with a fallback
 guard. Denoising is an optional stage, off until an eval shows it helps the
 selected engine.
 
@@ -165,6 +171,10 @@ and a pasteboard the user changed in the meantime is never overwritten.
 Local SQLite for history and the dictionary; settings in user defaults. Storage
 sits behind a protocol so iCloud sync (Tier 3) is an added implementation, not a
 rewrite.
+
+The dictionary (ADR 0007) is a second database under the same rules,
+`~/Library/Application Support/Reecho/Dictionary/dictionary.sqlite`, behind
+`DictionaryStore`, with JSON export and JSON, CSV or plain-list import.
 
 History ([ADR 0005](decisions/0005-sqlite-history-store.md)) is one SQLite
 database in `~/Library/Application Support/Reecho/History/`, opened through the
