@@ -11,6 +11,7 @@ design decisions. Epic and task tracking lives on the
 | `product/feature-set.md` | Target feature set and the core-out build order |
 | `architecture/overview.md` | System design, quality targets, testing strategy |
 | `architecture/decisions/` | Decision records (ADRs) |
+| `design/pill-motion-sound.md` | The recording pill: states, motion and sounds, and what was taken from Wispr Flow |
 
 Rules for this directory:
 

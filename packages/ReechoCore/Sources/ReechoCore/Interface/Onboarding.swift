@@ -49,7 +49,7 @@ public enum OnboardingStep: String, Sendable, CaseIterable, Comparable {
         case .model:
             "The speech model runs on this Mac. It is downloaded once (about 483 MB) and checked before use. "
                 + "This is the only time Reecho uses the network."
-        case .tryIt: "Click in the box, hold the key, say a sentence, then let go."
+        case .tryIt: "One real dictation, into the box below, and setup is done."
         }
     }
 }
