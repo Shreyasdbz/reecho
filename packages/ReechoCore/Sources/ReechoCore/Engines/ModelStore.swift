@@ -34,6 +34,12 @@ public struct ModelInstallProgress: Sendable, Equatable {
     public let completedByteCount: Int64
     public let totalByteCount: Int64
 
+    public init(phase: Phase, completedByteCount: Int64, totalByteCount: Int64) {
+        self.phase = phase
+        self.completedByteCount = completedByteCount
+        self.totalByteCount = totalByteCount
+    }
+
     /// Share of the model that is in place, 0...1.
     public var fraction: Double {
         totalByteCount > 0 ? min(1, Double(completedByteCount) / Double(totalByteCount)) : 1

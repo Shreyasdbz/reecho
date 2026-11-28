@@ -48,6 +48,10 @@ public final class DictationController {
     @ObservationIgnored private var dictation = 0
     @ObservationIgnored private var skipsCapture = false
 
+    /// Whether the dictation under way records audio. `false` while a paste-last or scripted
+    /// insertion runs; `onTransition` reads it to leave out what only a recording needs.
+    public var capturesAudio: Bool { !skipsCapture }
+
     public init(
         capture: any DictationAudioCapture = UnavailableAudioCapture(),
         transcriber: any DictationTranscribing = UnavailableTranscriber(),

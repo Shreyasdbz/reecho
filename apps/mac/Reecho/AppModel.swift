@@ -1,7 +1,11 @@
 // AppModel.swift
-// Wires the hotkey listener to the dictation controller and tracks the
-// hotkey permission. Wiring only; the logic is in ReechoCore.
+// Wires the app together: the hotkey listener and recorder to the dictation
+// controller, and the controller's transitions to the pill, the sounds and
+// setup. Also gathers the facts for the health checks and runs their fixes.
+// Wiring only; the decisions are in ReechoCore.
 
+import AVFoundation
+import AppKit
 import ApplicationServices
 import Observation
 import ReechoCore
@@ -16,20 +20,54 @@ final class AppModel {
     let insertion: InsertionWiring
     /// The transcript history and its settings.
     let history: HistoryWiring
+    let settings: AppSettings
+    let engineHost: EngineHost
+    let pill = PillModel()
+    let microphoneCheck: MicrophoneCheck
 
     /// Whether the system lets the app see global key events. Rechecked
     /// continuously, because the user or an OS update can revoke it.
     private(set) var hotkeyPermission = HotkeyPermissionState.missing
+    /// Microphone access and presence, rechecked with the hotkey permission.
+    private(set) var microphonePermission = PermissionStatus.notDetermined
+    private(set) var hasMicrophone = true
 
+    /// Setup, while its window is open.
+    private(set) var onboarding: OnboardingFlow
+    private(set) var isOnboardingOpen = false
+    /// What the user has done on the last setup step.
+    private(set) var hotkeyPressedInSetup = false
+    private(set) var dictatedInSetup = false
+
+    #if DEBUG
+        /// Set by the debug hook to show a health state this Mac is not in.
+        var forcedHealth: HealthFacts?
+    #endif
+
+    @ObservationIgnored let windows = WindowPresenter()
     @ObservationIgnored private let listener: HotkeyListener
+    @ObservationIgnored private let sounds = SoundPlayer()
+    @ObservationIgnored private var pillPanel: PillPanel?
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
     @ObservationIgnored private let log = Logger(subsystem: "app.reecho.mac", category: "session")
+    #if DEBUG
+        @ObservationIgnored private var interfaceDebug: InterfaceDebug?
+        /// A recording read from a file stands in for the microphone (see InterfaceDebug.swift).
+        @ObservationIgnored private let usesRecordedAudio: Bool
+    #endif
 
-    /// - Parameter engine: Transcribes each recording, inside `Pipeline.dictation(engine:)`.
-    init(engine: any SpeechEngine) {
+    init(engineHost: EngineHost) {
+        let engine = engineHost.engine
+        let settings = AppSettings()
         let wiring = InsertionWiring()
         let history = HistoryWiring()
-        let capture = RecorderCapture(source: MicrophoneRecorder())
+        var source: any RecordingSource = MicrophoneRecorder()
+        #if DEBUG
+            let recorded = FileRecordingSource.fromEnvironment()
+            usesRecordedAudio = recorded != nil
+            if let recorded { source = recorded }
+        #endif
+        let capture = RecorderCapture(source: source)
         // The default graph has no duplicate stage, so building it does not fail.
         let transcriber: any DictationTranscribing =
             (try? PipelineTranscriber(engine: engine, language: { DictationLanguage.current }))
@@ -41,22 +79,32 @@ final class AppModel {
             history: history.history
         )
         capture.onRecording = { recording in Task { await controller.process(recording: recording) } }
+        // The start sound plays as recording starts; the part of the recording it could be in is cut.
+        capture.leadIn = { SoundDesign.recordingLeadIn(soundsEnabled: settings.soundsEnabled) }
         wiring.connect(to: controller, history: history.history)
         self.insertion = wiring
         self.history = history
+        self.settings = settings
+        self.engineHost = engineHost
+        self.microphoneCheck = MicrophoneCheck(engine: engine)
+        self.onboarding = OnboardingFlow(progress: settings.onboarding)
         let (events, continuation) = AsyncStream.makeStream(of: [DictationEvent].self)
         let (pastes, pasteContinuation) = AsyncStream.makeStream(of: Void.self)
         let listener = HotkeyListener(
-            configuration: HotkeyConfiguration(),
+            configuration: settings.hotkeyConfiguration,
             onEvents: { continuation.yield($0) },
             onPasteLast: { pasteContinuation.yield() }
         )
         self.controller = controller
         self.listener = listener
+        settings.onHotkeyModeChange = { listener.update(configuration: HotkeyConfiguration(mode: $0)) }
 
+        let pill = self.pill
+        capture.onLevel = { level in Task { @MainActor in pill.show(level) } }
         let log = self.log
-        controller.onTransition = { transition in
+        controller.onTransition = { [weak self] transition in
             listener.sessionStateChanged(transition.to)
+            self?.sessionMoved(transition)
             log.info(
                 """
                 \(String(describing: transition.from), privacy: .public) \
@@ -65,8 +113,11 @@ final class AppModel {
                 """
             )
         }
-        // Ask for the microphone before the first hotkey press, which cannot wait for a prompt.
-        tasks.append(Task { _ = await MicrophoneRecorder.requestPermission() })
+        let logInsertion = controller.onInsertion
+        controller.onInsertion = { [weak self] outcome in
+            logInsertion?(outcome)
+            self?.inserted(outcome)
+        }
         tasks.append(
             Task {
                 for await batch in events {
@@ -83,10 +134,181 @@ final class AppModel {
             Task { [weak self] in
                 while !Task.isCancelled {
                     self?.refreshHotkeyPermission()
+                    self?.refreshMicrophone()
+                    self?.pillPanel?.reposition()
                     try? await Task.sleep(for: .seconds(2))
                 }
             }
         )
+        #if DEBUG
+            interfaceDebug = InterfaceDebug(model: self)
+        #endif
+    }
+
+    /// Shows the pill and, on first launch, setup. Called once the app has finished launching.
+    func start() {
+        guard pillPanel == nil else { return }
+        pillPanel = PillPanel(model: self)
+        if onboarding.presentsAtLaunch {
+            // The model is fetched on its setup step, after the user has read what is downloaded;
+            // a setup that had already reached that step carries on at once.
+            if onboarding.step >= .model { engineHost.load() }
+            openOnboarding()
+        } else {
+            // Load the speech model at launch so the first dictation does not wait for it, and ask
+            // for the microphone before the first hotkey press, which cannot wait for a prompt.
+            engineHost.load()
+            tasks.append(Task { _ = await MicrophoneRecorder.requestPermission() })
+        }
+    }
+
+    // MARK: Health
+
+    /// What the health checks look at.
+    var healthFacts: HealthFacts {
+        #if DEBUG
+            if let forcedHealth { return forcedHealth }
+        #endif
+        return HealthFacts(
+            microphone: microphonePermission, hasMicrophone: hasMicrophone, hotkey: hotkeyPermission,
+            engine: engineHost.status, historyError: history.openError ?? history.history.lastError)
+    }
+
+    var healthIssues: [HealthIssue] { HealthReport.issues(for: healthFacts) }
+
+    /// Runs the fix a health issue offers.
+    func perform(_ fix: HealthFix) {
+        switch fix {
+        case .requestMicrophone:
+            Task {
+                _ = await MicrophoneRecorder.requestPermission()
+                refreshMicrophone()
+            }
+        case .openMicrophoneSettings:
+            openSystemSettings("com.apple.preference.security?Privacy_Microphone")
+        case .openSoundInputSettings:
+            openSystemSettings("com.apple.preference.sound?input")
+        case .requestAccessibility:
+            requestHotkeyPermission()
+        case .retryModel:
+            engineHost.load()
+        }
+    }
+
+    private func openSystemSettings(_ pane: String) {
+        guard let url = URL(string: "x-apple.systempreferences:\(pane)") else { return }
+        NSWorkspace.shared.open(url)
+    }
+
+    private func refreshMicrophone() {
+        #if DEBUG
+            if usesRecordedAudio {
+                (microphonePermission, hasMicrophone) = (.granted, true)
+                return
+            }
+        #endif
+        let permission: PermissionStatus =
+            switch AVCaptureDevice.authorizationStatus(for: .audio) {
+            case .authorized: .granted
+            case .notDetermined: .notDetermined
+            default: .denied
+            }
+        let present = MicrophoneRecorder.hasInputDevice
+        if permission != microphonePermission { microphonePermission = permission }
+        if present != hasMicrophone { hasMicrophone = present }
+    }
+
+    // MARK: Pill
+
+    var pillPhase: PillPhase { pill.phase(state: controller.state, health: healthIssues) }
+
+    var isPillVisible: Bool {
+        PillVisibility.isVisible(
+            onboardingCompleted: settings.onboarding.completed, onboardingStep: isOnboardingOpen ? onboarding.step : nil
+        )
+    }
+
+    /// A click on the pill outside its buttons: starts a hands-free dictation at rest, dismisses a message.
+    func pillClicked() {
+        switch pillPhase {
+        case .resting:
+            controller.handle(.reset)
+            if controller.handle(.startRequested) { pill.recordingStartedFromPill() }
+        case .error, .nothingHeard:
+            pill.dismiss()
+            controller.handle(.reset)
+        case .recording, .processing, .inserted, .cancelled, .attention:
+            break
+        }
+    }
+
+    private func sessionMoved(_ transition: DictationTransition) {
+        let capturesAudio = controller.capturesAudio
+        pill.apply(transition, mode: settings.hotkeyMode, capturesAudio: capturesAudio)
+        if settings.soundsEnabled, let cue = SoundPlan.cue(for: transition, capturesAudio: capturesAudio) {
+            sounds.play(cue)
+        }
+        if transition.to == .recording {
+            pillPanel?.reposition()
+            if isOnboardingOpen, onboarding.step == .tryIt, capturesAudio { hotkeyPressedInSetup = true }
+        }
+    }
+
+    private func inserted(_ outcome: InsertionOutcome) {
+        if isOnboardingOpen, onboarding.step == .tryIt, outcome.isInserted { dictatedInSetup = true }
+    }
+
+    // MARK: Setup
+
+    var onboardingFacts: OnboardingFacts {
+        OnboardingFacts(health: healthFacts, hotkeyPressed: hotkeyPressedInSetup, dictated: dictatedInSetup)
+    }
+
+    /// Opens setup where it stopped, or at the first thing that needs attention.
+    func openOnboarding() {
+        refreshMicrophone()
+        hotkeyPressedInSetup = false
+        dictatedInSetup = false
+        onboarding = OnboardingFlow(progress: settings.onboarding)
+        onboarding.resume(facts: onboardingFacts)
+        isOnboardingOpen = true
+        stepChanged()
+        windows.show(.onboarding, model: self) { [weak self] in self?.isOnboardingOpen = false }
+    }
+
+    /// The primary button of the step on screen.
+    func onboardingPrimaryAction() {
+        switch onboarding.action(facts: onboardingFacts) {
+        case .fix(let fix): perform(fix)
+        case .wait: break
+        case .next, .finish:
+            if onboarding.advance(facts: onboardingFacts) { windows.close(.onboarding) }
+            stepChanged()
+        }
+    }
+
+    func onboardingBack() {
+        onboarding.back()
+        stepChanged()
+    }
+
+    func onboardingSkipTest() {
+        if onboarding.skipTest() { windows.close(.onboarding) }
+        stepChanged()
+    }
+
+    #if DEBUG
+        func showOnboarding(step: OnboardingStep) {
+            if !isOnboardingOpen { openOnboarding() }
+            onboarding = OnboardingFlow(
+                progress: OnboardingProgress(completed: settings.onboarding.completed, step: step))
+            stepChanged()
+        }
+    #endif
+
+    private func stepChanged() {
+        settings.onboarding = onboarding.progress
+        if onboarding.step >= .model { engineHost.load() }
     }
 
     /// Inserts the most recent transcript again into whatever has focus.

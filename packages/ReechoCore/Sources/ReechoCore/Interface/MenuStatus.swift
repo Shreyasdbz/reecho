@@ -1,0 +1,120 @@
+// MenuStatus.swift
+// The words and the symbol of the menu bar item, the names of the hotkey
+// for display, the stored form of the settings that have no other home, and
+// the acknowledgements the app must show. Text only; the views are in the app.
+
+extension HotkeyTrigger {
+    /// How the trigger is written for the user: "fn", "⌃⌥", "⌃⌘V".
+    public var displayName: String {
+        switch self {
+        case .modifiers(let modifiers): modifiers.displayName
+        case .key(let code, let modifiers): modifiers.displayName + (Self.keyNames[code] ?? "key \(code)")
+        }
+    }
+
+    /// Names of the few keys used in default shortcuts (US layout positions).
+    static let keyNames: [UInt16: String] = [9: "V", 49: "Space", 53: "Esc", 36: "Return"]
+}
+
+extension HotkeyModifiers {
+    /// The modifier symbols in the order macOS writes them; `fn` alone is written "fn".
+    public var displayName: String {
+        var name = contains(.function) ? "fn" : ""
+        for (modifier, symbol) in [(HotkeyModifiers.control, "⌃"), (.option, "⌥"), (.shift, "⇧"), (.command, "⌘")]
+        where contains(modifier) {
+            name += symbol
+        }
+        return name
+    }
+}
+
+extension HotkeyMode {
+    /// The form kept in user defaults.
+    public var storedValue: String {
+        switch self {
+        case .pushToTalk: "pushToTalk"
+        case .toggle: "toggle"
+        }
+    }
+
+    /// Reads `storedValue`; anything else is the default, push-to-talk.
+    public init(storedValue: String?) {
+        self = storedValue == HotkeyMode.toggle.storedValue ? .toggle : .pushToTalk
+    }
+
+    /// The name shown in settings.
+    public var title: String {
+        switch self {
+        case .pushToTalk: "Hold to talk"
+        case .toggle: "Press to start and stop"
+        }
+    }
+}
+
+extension HotkeyConfiguration {
+    /// The dictation triggers for display: "fn or ⌃⌥".
+    public var triggerNames: String {
+        triggers.map(\.displayName).joined(separator: " or ")
+    }
+}
+
+/// The menu bar item.
+public enum MenuStatus {
+    /// The first line of the menu: what Reecho is doing, or the most serious thing wrong.
+    public static func line(state: DictationState, health: [HealthIssue], hotkey: HotkeyConfiguration) -> String {
+        switch state {
+        case .recording: return "Listening… Esc cancels"
+        case .processing: return "Transcribing…"
+        case .inserting: return "Inserting…"
+        case .failed(let reason):
+            return "Last dictation failed: \(HealthReport.issue(explaining: reason, in: health)?.title ?? reason)"
+        case .idle: break
+        }
+        if let issue = health.first(where: \.isBlocking) { return issue.title }
+        if case .modelPreparing(let status)? = health.first(where: {
+            if case .modelPreparing = $0 { true } else { false }
+        }) {
+            return status.description
+        }
+        return hotkey.mode == .pushToTalk
+            ? "Ready: hold \(hotkey.triggerNames) to dictate" : "Ready: press \(hotkey.triggerNames) to dictate"
+    }
+
+    /// The SF Symbol of the menu bar item.
+    public static func symbolName(state: DictationState, health: [HealthIssue]) -> String {
+        switch state {
+        case .recording: "waveform.circle.fill"
+        case .processing, .inserting: "ellipsis.circle"
+        case .failed: "exclamationmark.triangle"
+        case .idle: health.contains(where: \.isBlocking) ? "exclamationmark.triangle" : "waveform"
+        }
+    }
+}
+
+/// Work by others that Reecho uses and must credit.
+public struct Acknowledgement: Sendable, Equatable, Identifiable {
+    public let name: String
+    public let licence: String
+    /// Who made it and what was changed, as the licence asks.
+    public let credit: String
+    public let link: String
+
+    public var id: String { name }
+
+    /// Everything the app ships or downloads. The speech model is CC BY 4.0, which requires this
+    /// credit wherever the app lists licences (ADR 0004).
+    public static let all: [Acknowledgement] = [
+        Acknowledgement(
+            name: "Parakeet TDT 0.6B v3 speech model",
+            licence: "CC BY 4.0",
+            credit: "Created by NVIDIA. Reecho downloads the Core ML conversion published by FluidInference "
+                + "(parakeet-tdt-0.6b-v3-coreml) and uses it unmodified.",
+            link: "https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3"),
+        Acknowledgement(
+            name: "FluidAudio",
+            licence: "Apache-2.0",
+            credit: "By FluidInference. Runs the speech model on Core ML. Includes fastcluster (BSD 2-Clause) "
+                + "and VBx (Apache-2.0).",
+            link: "https://github.com/FluidInference/FluidAudio"),
+    ]
+}

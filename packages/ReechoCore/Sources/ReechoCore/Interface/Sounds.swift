@@ -1,0 +1,141 @@
+// Sounds.swift
+// The four sound cues: which one a session transition plays, what each one
+// is made of, and the synthesizer that renders them. The cues are generated
+// here from sine partials, so the app ships no audio files and every sound is
+// original (docs/design/pill-motion-sound.md).
+
+import Foundation
+
+/// The sounds the app makes.
+public enum SoundCue: String, Sendable, CaseIterable {
+    case start
+    case stop
+    case error
+    case cancel
+}
+
+/// Chooses the cue for a session transition.
+public enum SoundPlan {
+    /// - Parameter capturesAudio: `false` for paste-last and debug insertions: nothing is recorded,
+    ///   so there is no start or stop to mark, but a failure is still announced.
+    /// - Returns: The cue to play, or `nil` for a silent transition.
+    public static func cue(for transition: DictationTransition, capturesAudio: Bool = true) -> SoundCue? {
+        switch (transition.from, transition.to) {
+        case (_, .failed): .error
+        case (_, .recording): capturesAudio ? .start : nil
+        case (.recording, .processing): capturesAudio ? .stop : nil
+        case (.recording, .idle): capturesAudio ? .cancel : nil
+        default: nil
+        }
+    }
+}
+
+/// One decaying sine partial of a cue.
+public struct ToneNote: Sendable, Equatable {
+    /// Hertz at the start of the note.
+    public let frequency: Double
+    /// Hertz at the end of the note; differs from `frequency` for a glide.
+    public let endFrequency: Double
+    /// Seconds from the start of the cue.
+    public let start: Double
+    /// Seconds the note sounds.
+    public let duration: Double
+    /// Peak amplitude, 0...1.
+    public let gain: Double
+
+    public init(frequency: Double, endFrequency: Double? = nil, start: Double, duration: Double, gain: Double) {
+        self.frequency = frequency
+        self.endFrequency = endFrequency ?? frequency
+        self.start = start
+        self.duration = duration
+        self.gain = gain
+    }
+}
+
+/// The notes of each cue. All are short and quiet: none passes 0.2 of full scale.
+public enum SoundDesign {
+    /// The notes of a cue.
+    public static func notes(for cue: SoundCue) -> [ToneNote] {
+        switch cue {
+        case .start:
+            // Two soft notes a fifth apart, rising: "go".
+            [
+                ToneNote(frequency: 587.33, start: 0, duration: 0.07, gain: 0.16),
+                ToneNote(frequency: 880, start: 0.045, duration: 0.075, gain: 0.14),
+            ]
+        case .stop:
+            // The same two notes falling: "got it".
+            [
+                ToneNote(frequency: 880, start: 0, duration: 0.07, gain: 0.13),
+                ToneNote(frequency: 587.33, start: 0.045, duration: 0.09, gain: 0.15),
+            ]
+        case .error:
+            // Two low notes a semitone apart: unmistakably not the stop cue, still not an alarm.
+            [
+                ToneNote(frequency: 233.08, start: 0, duration: 0.11, gain: 0.18),
+                ToneNote(frequency: 220, start: 0.12, duration: 0.16, gain: 0.18),
+            ]
+        case .cancel:
+            // One note sliding down: "dropped".
+            [ToneNote(frequency: 520, endFrequency: 330, start: 0, duration: 0.11, gain: 0.13)]
+        }
+    }
+
+    /// Seconds from the start of a cue to the end of its last note.
+    public static func duration(of cue: SoundCue) -> Double {
+        notes(for: cue).map { $0.start + $0.duration }.max() ?? 0
+    }
+
+    /// Seconds cut from the start of a recording so the start cue cannot be in it: the cue itself
+    /// plus time for the output device to finish playing it. Nothing is cut when sounds are off.
+    public static func recordingLeadIn(soundsEnabled: Bool, outputLatency: Double = 0.04) -> Double {
+        soundsEnabled ? duration(of: .start) + outputLatency : 0
+    }
+}
+
+/// Renders notes to samples and samples to a WAV file in memory.
+public enum ToneSynthesizer {
+    /// Mono samples in -1...1.
+    public static func render(_ notes: [ToneNote], sampleRate: Double = 44_100) -> [Float] {
+        guard sampleRate > 0, let length = notes.map({ $0.start + $0.duration }).max(), length > 0 else { return [] }
+        var samples = [Float](repeating: 0, count: Int((length * sampleRate).rounded(.up)))
+        for note in notes where note.duration > 0 {
+            let first = Int(note.start * sampleRate)
+            let count = Int(note.duration * sampleRate)
+            var phase = 0.0
+            for offset in 0..<count where first + offset < samples.count {
+                let progress = Double(offset) / Double(count)
+                let frequency = note.frequency + (note.endFrequency - note.frequency) * progress
+                phase += 2 * Double.pi * frequency / sampleRate
+                // A 4 ms attack and a release that reaches silence exactly at the end: no clicks.
+                let attack = min(1, Double(offset) / (0.004 * sampleRate))
+                let release = (1 - progress) * (1 - progress)
+                // A little second harmonic makes the sine less like a test tone.
+                let wave = sin(phase) + 0.18 * sin(2 * phase)
+                samples[first + offset] += Float(note.gain * attack * release * wave / 1.18)
+            }
+        }
+        return samples
+    }
+
+    /// The samples of a cue.
+    public static func samples(for cue: SoundCue, sampleRate: Double = 44_100) -> [Float] {
+        render(SoundDesign.notes(for: cue), sampleRate: sampleRate)
+    }
+
+    /// A 16-bit mono PCM WAV file holding `samples`.
+    public static func wave(_ samples: [Float], sampleRate: Double = 44_100) -> Data {
+        func bytes<T: FixedWidthInteger>(_ value: T) -> [UInt8] {
+            withUnsafeBytes(of: value.littleEndian) { Array($0) }
+        }
+        let dataSize = UInt32(samples.count * 2)
+        let rate = UInt32(sampleRate)
+        var file: [UInt8] = Array("RIFF".utf8) + bytes(36 + dataSize) + Array("WAVEfmt ".utf8)
+        file += bytes(UInt32(16)) + bytes(UInt16(1)) + bytes(UInt16(1)) + bytes(rate) + bytes(rate * 2)
+        file += bytes(UInt16(2)) + bytes(UInt16(16)) + Array("data".utf8) + bytes(dataSize)
+        for sample in samples {
+            file += bytes(Int16((max(-1, min(1, sample)) * Float(Int16.max)).rounded()))
+        }
+        return Data(file)
+    }
+}
