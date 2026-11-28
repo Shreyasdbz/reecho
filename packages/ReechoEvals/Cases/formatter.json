@@ -98,6 +98,12 @@
   {
     "category": "punctuation and capitalization",
     "language": "en",
+    "input": "open report.pdf. then email it",
+    "expected": "Open report.pdf. Then email it."
+  },
+  {
+    "category": "punctuation and capitalization",
+    "language": "en",
     "input": "/usr/bin is on the path",
     "expected": "/usr/bin is on the path."
   },
@@ -266,6 +272,12 @@
   {
     "category": "ordinals",
     "language": "en",
+    "input": "record a twenty-second clip",
+    "expected": "Record a twenty-second clip."
+  },
+  {
+    "category": "ordinals",
+    "language": "en",
     "input": "the tenth time",
     "expected": "The 10th time."
   },
@@ -370,6 +382,12 @@
     "language": "en",
     "input": "5 percent",
     "expected": "5%."
+  },
+  {
+    "category": "currency and percentages",
+    "language": "en",
+    "input": "five dollars and fifty cent coins",
+    "expected": "$5 and 50 cent coins."
   },
   {
     "category": "known limit",

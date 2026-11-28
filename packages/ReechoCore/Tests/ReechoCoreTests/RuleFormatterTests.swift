@@ -21,6 +21,8 @@ import Testing
         ("version 2 is out", "Version 2 is out."),
         ("are you ready? um.", "Are you ready?"),
         ("open report.pdf now", "Open report.pdf now."),
+        ("open report.pdf. then email it", "Open report.pdf. Then email it."),
+        ("she has a Ph.D. in physics", "She has a Ph.D. in physics."),
         ("it costs 3.5 dollars", "It costs 3.5 dollars."),
         ("\"hello there\" she said", "\"Hello there\" she said."),
         ("he asked \"why?\" then left", "He asked \"why?\" then left."),
@@ -95,6 +97,9 @@ import Testing
     @Test(arguments: [
         ("the twenty first of may", "The 21st of May."),
         ("the twenty-second floor", "The 22nd floor."),
+        ("record a twenty-second clip", "Record a twenty-second clip."),
+        ("five dollars and fifty cent coins", "$5 and 50 cent coins."),
+        ("five dollars and one cent", "$5.01."),
         ("twenty second delay", "Twenty second delay."),
         ("the tenth time", "The 10th time."),
         ("the twelfth and thirteenth", "The 12th and 13th."),

@@ -8,19 +8,19 @@ Regenerate with `REECHO_WRITE_REPORTS=1 swift test` in `packages/ReechoEvals`.
 
 | Metric | Value |
 | --- | --- |
-| Cases | 70 |
-| Scored cases formatted as expected | 62 of 62 |
+| Cases | 73 |
+| Scored cases formatted as expected | 65 of 65 |
 | Known limits (not scored) | 8 |
 
 | Category | Passed |
 | --- | --- |
 | fillers | 12 of 12 |
-| punctuation and capitalization | 11 of 11 |
+| punctuation and capitalization | 12 of 12 |
 | engine output | 10 of 10 |
 | numbers | 9 of 9 |
-| ordinals | 6 of 6 |
+| ordinals | 7 of 7 |
 | times | 6 of 6 |
-| currency and percentages | 8 of 8 |
+| currency and percentages | 9 of 9 |
 | known limit | 0 of 8 |
 
 | Category | Language | Input | Expected | Output | Result |
@@ -41,6 +41,7 @@ Regenerate with `REECHO_WRITE_REPORTS=1 swift test` in `packages/ReechoEvals`.
 | punctuation and capitalization | en | `is it ready? yes` | `Is it ready? Yes.` | `Is it ready? Yes.` | pass |
 | punctuation and capitalization | en | `i think i'm done` | `I think I'm done.` | `I think I'm done.` | pass |
 | punctuation and capitalization | en | `open report.pdf now` | `Open report.pdf now.` | `Open report.pdf now.` | pass |
+| punctuation and capitalization | en | `open report.pdf. then email it` | `Open report.pdf. Then email it.` | `Open report.pdf. Then email it.` | pass |
 | punctuation and capitalization | en | `/usr/bin is on the path` | `/usr/bin is on the path.` | `/usr/bin is on the path.` | pass |
 | punctuation and capitalization | en | `done. (see the notes)` | `Done. (See the notes).` | `Done. (See the notes).` | pass |
 | punctuation and capitalization | en | `is it 5 p.m. um?` | `Is it 5 p.m.?` | `Is it 5 p.m.?` | pass |
@@ -69,6 +70,7 @@ Regenerate with `REECHO_WRITE_REPORTS=1 swift test` in `packages/ReechoEvals`.
 | numbers | en | `ten, twenty, thirty` | `10, 20, 30.` | `10, 20, 30.` | pass |
 | ordinals | en | `the twenty first of the month` | `The 21st of the month.` | `The 21st of the month.` | pass |
 | ordinals | en | `the twenty-second floor` | `The 22nd floor.` | `The 22nd floor.` | pass |
+| ordinals | en | `record a twenty-second clip` | `Record a twenty-second clip.` | `Record a twenty-second clip.` | pass |
 | ordinals | en | `the tenth time` | `The 10th time.` | `The 10th time.` | pass |
 | ordinals | en | `the one hundred and first run` | `The 101st run.` | `The 101st run.` | pass |
 | ordinals | en | `the first and second` | `The first and second.` | `The first and second.` | pass |
@@ -87,6 +89,7 @@ Regenerate with `REECHO_WRITE_REPORTS=1 swift test` in `packages/ReechoEvals`.
 | currency and percentages | en | `twenty percent off` | `20% off.` | `20% off.` | pass |
 | currency and percentages | en | `two point five percent` | `2.5%.` | `2.5%.` | pass |
 | currency and percentages | en | `5 percent` | `5%.` | `5%.` | pass |
+| currency and percentages | en | `five dollars and fifty cent coins` | `$5 and 50 cent coins.` | `$5 and 50 cent coins.` | pass |
 | known limit | en | `nineteen ninety nine was a good year` | `1999 was a good year.` | `Nineteen ninety nine was a good year.` | limit |
 | known limit | en | `in twenty twenty four` | `In 2024.` | `In twenty twenty four.` | limit |
 | known limit | en | `at five thirty` | `At 5:30.` | `At five thirty.` | limit |

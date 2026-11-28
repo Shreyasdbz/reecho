@@ -112,7 +112,9 @@ public struct RuleFormatter: Sendable {
         guard word.last == "." else { return false }
         let body = word.dropLast()
         if dottedWords.contains(body.lowercased()) { return true }
-        return body.contains(".") && body.allSatisfy { $0.isLetter || $0 == "." } && body.last != "."
+        // Initials and short parts only: "u.s.a." and "Ph.D." are words, "report.pdf." is a file name ending a sentence.
+        let parts = body.split(separator: ".", omittingEmptySubsequences: false)
+        return parts.count > 1 && parts.allSatisfy { (1...2).contains($0.count) && $0.allSatisfy(\.isLetter) }
     }
 
     /// How a token leaves the sentence it is in.

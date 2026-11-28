@@ -166,7 +166,8 @@ enum EnglishNumbers {
             end += 1
             if number.isPlainInteger, next(words, end) == "and",
                 let cents = readNumber(in: words, at: end + 1, continuing: true), let value = cents.value, value < 100,
-                next(words, cents.end) == "cents" || next(words, cents.end) == "cent"
+                // "fifty cent coins" names a coin, not an amount.
+                next(words, cents.end) == (value == 1 ? "cent" : "cents")
             {
                 return .replace(text: "\(symbol)\(text).\(value < 10 ? "0" : "")\(value)", end: cents.end + 1)
             }
@@ -207,8 +208,12 @@ enum EnglishNumbers {
 
         if let ordinal = next(words, end) ?? (run.isEmpty ? first : nil), isOrdinalWord(ordinal) {
             let ordinalEnd = run.isEmpty ? start + 1 : end + 1
-            // "twenty second" is the 22nd or 20 seconds; only the hyphenated form is an ordinal for certain.
-            if ordinal == "second", !run.isEmpty, !words[end].hyphenated { return Number(text: "", end: ordinalEnd) }
+            // "twenty second" is the 22nd or 20 seconds. The hyphenated form is an ordinal ("the twenty-second
+            // floor") unless an indefinite article makes it a duration ("a twenty-second clip").
+            let article = start > 0 ? words[start - 1].text : ""
+            if ordinal == "second", !run.isEmpty, !words[end].hyphenated || article == "a" || article == "an" {
+                return Number(text: "", end: ordinalEnd)
+            }
             guard let value = ordinalValue(run: run, ordinal: ordinal) else {
                 return run.isEmpty ? nil : Number(text: "", end: ordinalEnd)
             }
