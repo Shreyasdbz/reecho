@@ -61,7 +61,9 @@
                 let info = notification.userInfo ?? [:]
                 let sample = (info["sample"] as? String).flatMap(InsertionSample.init) ?? .plain
                 let strategy = (info["strategy"] as? String).flatMap(InsertionStrategyKind.init)
-                let delay = (info["delay"] as? String).flatMap(Double.init) ?? 0
+                // The notification comes from another process: a delay that is not a small number is ignored.
+                let requested = (info["delay"] as? String).flatMap(Double.init) ?? 0
+                let delay = requested.isFinite ? min(max(requested, 0), 60) : 0
                 Task { @MainActor in self?.insert(sample, strategy: strategy, after: .seconds(delay)) }
             }
         }
