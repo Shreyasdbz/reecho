@@ -22,6 +22,7 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
   let previousFrame = 0;
   let pointer: { x: number; y: number } | null = null;
   let hoveredPeak = -1;
+  let hoverStarted = 0;
   const hoverLevels = new Float32Array(peaks.length);
   let topEdge = 0;
   let bottomEdge = 0;
@@ -100,8 +101,12 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
     let nextPeak = -1;
     let nearest = Math.max(5, step);
     let settling = false;
-    const radius = clamp(75 / step, 6, 20);
-    const ease = 1 - Math.exp(-elapsed * 12);
+    const radius = clamp(42 / step, 3, 12);
+    // Play the two-second sampled sentence, followed by a breath between readings.
+    const sampleIndex = Math.floor(((now - hoverStarted) % 2700) * peaks.length / 2000);
+    const syllable = hoveredPeak < 0 || sampleIndex >= peaks.length ? 0 : Math.max(...peaks[sampleIndex]) / 100;
+    const attack = 1 - Math.exp(-elapsed / 0.055);
+    const release = 1 - Math.exp(-elapsed / 0.11);
     topEdge = Infinity;
     bottomEdge = -Infinity;
 
@@ -112,7 +117,7 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
       if (x < -amplitude || x > width + amplitude) continue;
       const roll = tau * u - travel;
       const lift = Math.sin(roll * 1.6);
-      let y = center + amplitude * (0.30 * Math.sin(roll) + 0.22 * (u - 0.5) +
+      const y = center + amplitude * (0.30 * Math.sin(roll) + 0.22 * (u - 0.5) +
         energy * (0.54 * lift + 0.12 * Math.sin(3 * roll)));
       const swell = 0.95 + 0.12 * Math.cos(roll) + energy * 0.34 * Math.sin(roll * 2.3);
       let high = Math.max(0.9, amplitude * swell * peaks[i][1] / 100);
@@ -129,15 +134,13 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
       }
 
       const proximity = hoveredPeak < 0 ? 0 : Math.max(0, 1 - Math.abs(i - hoveredPeak) / radius);
-      const target = proximity * proximity * (3 - 2 * proximity);
-      const level = lerp(hoverLevels[i], target, ease);
+      const target = syllable * proximity * proximity * (3 - 2 * proximity);
+      const prior = hoverLevels[i];
+      const level = lerp(prior, target, target > prior ? attack : release);
       hoverLevels[i] = level < 0.002 ? 0 : level;
       if (hoverLevels[i] > 0) {
-        const beat = Math.sin(now / 115 - i * 0.28);
-        const overtone = Math.sin(now / 76 + i * 0.15);
-        high *= 1 + level * (0.35 * beat + 0.21 * overtone);
-        low *= 1 + level * (0.32 * beat - 0.18 * overtone);
-        y += level * 6 * overtone;
+        high += level * Math.min(4, high * 0.07);
+        low += level * Math.min(4, low * 0.07);
         settling = true;
       }
       const shine = (1 + Math.sin(roll * 1.3 + energy * 2)) / 2;
@@ -158,6 +161,7 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
       ctx.fill();
     }
     canvas.dataset.ready = "true";
+    if (hoveredPeak < 0 && nextPeak >= 0) hoverStarted = now;
     hoveredPeak = nextPeak;
     if (impulse !== 0 || held || nextPeak !== -1 || settling) schedule();
   }
