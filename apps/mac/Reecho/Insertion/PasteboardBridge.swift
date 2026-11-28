@@ -17,6 +17,9 @@ final class PasteboardBridge: NSObject, PasteboardDriving, NSPasteboardItemDataP
     private var saved: [[NSPasteboard.PasteboardType: Data]]?
     private var stagedText: String?
     private var wasRead = false
+    /// The change count of the staged write. Rechecked in the same main-actor turn as each write
+    /// back, so a copy made after ReechoCore's own check is not overwritten.
+    private var stagedChangeCount: Int?
 
     func stage(_ text: String) async -> Int? {
         let previous = (pasteboard.pasteboardItems ?? []).map { item in
@@ -34,6 +37,7 @@ final class PasteboardBridge: NSObject, PasteboardDriving, NSPasteboardItemDataP
             return nil
         }
         saved = previous
+        stagedChangeCount = pasteboard.changeCount
         return pasteboard.changeCount
     }
 
@@ -44,19 +48,22 @@ final class PasteboardBridge: NSObject, PasteboardDriving, NSPasteboardItemDataP
     func sendPasteKeystroke() async -> Bool { SyntheticKeys.paste() }
 
     func restoreSavedContents() async {
-        if let saved { write(saved) }
+        if let saved, pasteboard.changeCount == stagedChangeCount { write(saved) }
         await discardSavedContents()
     }
 
     func keepOnPasteboard(_ text: String) async {
-        pasteboard.clearContents()
-        pasteboard.setString(text, forType: .string)
+        if pasteboard.changeCount == stagedChangeCount {
+            pasteboard.clearContents()
+            pasteboard.setString(text, forType: .string)
+        }
         await discardSavedContents()
     }
 
     func discardSavedContents() async {
         saved = nil
         stagedText = nil
+        stagedChangeCount = nil
     }
 
     private func write(_ items: [[NSPasteboard.PasteboardType: Data]]) {
