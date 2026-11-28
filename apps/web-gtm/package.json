@@ -9,7 +9,8 @@
     "dev": "next dev",
     "build": "next build --webpack",
     "start": "sh start.sh",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:browser": "npm run build && playwright test"
   },
   "dependencies": {
     "next": "16.4.6",
@@ -18,6 +19,7 @@
     "serve": "14.2.8"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.1",
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",

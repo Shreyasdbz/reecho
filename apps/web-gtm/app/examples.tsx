@@ -1,5 +1,6 @@
 // The app windows are part of the reading order, with original screenshots for code and notes.
 import Image from "next/image";
+import { ScenePlayback } from "./scene-playback";
 import type { ReactNode } from "react";
 
 type SceneProps = {
@@ -45,7 +46,7 @@ function Scene({ name, app, menu, title, copy, children, controls, handsFree = f
         <p>{copy}</p>
         {controls}
       </div>
-      <div className="scene-stage">
+      <ScenePlayback name={menu}>
         <div className="wave-seat" aria-hidden="true" />
         <div className="desktop">
           <div className="desktop-menu" aria-hidden="true">
@@ -55,7 +56,7 @@ function Scene({ name, app, menu, title, copy, children, controls, handsFree = f
           <div className="app-window">{children}</div>
           <NativeStatus handsFree={handsFree} />
         </div>
-      </div>
+      </ScenePlayback>
     </section>
   );
 }
@@ -71,12 +72,13 @@ function Screenshot({ file, alt }: { file: string; alt: string }) {
 function Shortcuts() {
   return (
     <details className="shortcut-guide">
-      <summary>Mac shortcuts</summary>
+      <summary>Shortcuts and custom words</summary>
       <dl className="keys-preview">
         <div><dt>Dictate</dt><dd><kbd>fn</kbd> or <kbd>⌃</kbd><kbd>⌥</kbd></dd></div>
         <div><dt>Paste last transcript</dt><dd><kbd>⌃</kbd><kbd>⌘</kbd><kbd>V</kbd></dd></div>
         <div><dt>Cancel recording</dt><dd><kbd>esc</kbd></dd></div>
       </dl>
+      <p>For an identifier like <code>ReechoCore</code>, add the spelling in Dictionary. Use Sounds Like for the way you say it.</p>
     </details>
   );
 }

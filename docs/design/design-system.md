@@ -226,7 +226,8 @@ review shows how to reuse the last transcript, the AI prompt demonstrates the
 hands-free lock, and the TextEdit note explains offline transcription and History.
 
 Each staged desktop has the native Reecho menu glyph and a pill captured from
-the Mac app. On browsers with scroll timelines they move through recording,
-processing and insertion together. The editor and document are original app
+the Mac app. Playback starts when the pill itself is visible. The menu glyph, pill and
+text move through recording, processing and insertion together. Each example
+can be replayed. Visitors using Reduce Motion can step through it by hand. The editor and document are original app
 screenshots. GitHub and the AI composer are labeled mockups. The screenshots
 open at full size. The GitHub links open the Reecho source repository.
