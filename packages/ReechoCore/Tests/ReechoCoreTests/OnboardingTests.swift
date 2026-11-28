@@ -128,7 +128,7 @@ import Testing
         #expect(OnboardingFlow.tryItPrompt(facts: facts, hotkey: "fn", mode: .toggle).contains("press it again"))
         facts.hotkeyPressed = true
         #expect(OnboardingFlow.tryItPrompt(facts: facts, hotkey: "fn").hasPrefix("The key works"))
-        #expect(OnboardingFlow.tryItPrompt(facts: facts, hotkey: "fn", mode: .toggle).hasSuffix("press fn again."))
+        #expect(OnboardingFlow.tryItPrompt(facts: facts, hotkey: "fn", mode: .toggle).contains("Now press fn, say"))
         facts.health.hasMicrophone = false
         #expect(OnboardingFlow.tryItPrompt(facts: facts, hotkey: "fn").hasPrefix("No microphone"))
         #expect(OnboardingFlow.blocker(of: .tryIt, facts: facts) == .microphoneMissing)

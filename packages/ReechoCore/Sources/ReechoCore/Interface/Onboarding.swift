@@ -211,7 +211,7 @@ public struct OnboardingFlow: Sendable, Equatable {
             if facts.hotkeyPressed { return "The key works. Now hold \(hotkey), say a sentence, and let go." }
             return "Click in the box, then hold \(hotkey) and say a sentence."
         case .toggle:
-            if facts.hotkeyPressed { return "The key works. Say a sentence, then press \(hotkey) again." }
+            if facts.hotkeyPressed { return "The key works. Now press \(hotkey), say a sentence, then press it again." }
             return "Click in the box, press \(hotkey), say a sentence, then press it again."
         }
     }
