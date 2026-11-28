@@ -1,28 +1,60 @@
 // Demonstrates Reecho’s press-and-release gesture with a scripted sentence.
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const sample = "Can we move tomorrow’s call to ten?";
 
 export function DictationDemo() {
-  const [listening, setListening] = useState(false);
-  const [inserted, setInserted] = useState(false);
+  const controls = useRef<HTMLDivElement>(null);
   const spaceHeld = useRef(false);
+  const [phase, setPhase] = useState<"ready" | "preview" | "listening" | "inserted" | "cancelled">("ready");
+  const listening = phase === "preview" || phase === "listening";
+  const inserted = phase === "inserted";
 
-  function start() {
-    setInserted(false);
-    setListening(true);
-  }
+  const previewAvailable = phase === "ready" || phase === "preview";
+  useEffect(() => {
+    if (!previewAvailable || !controls.current ||
+        !("IntersectionObserver" in window)) return;
 
-  function insert() {
-    setListening(false);
-    setInserted(true);
-  }
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.intersectionRatio >= 0.95 && !motion.matches) {
+        setPhase(current => current === "ready" ? "preview" : current);
+      } else {
+        setPhase(current => current === "preview" ? "ready" : current);
+      }
+    }, { threshold: 0.95 });
+    const target = controls.current;
+    function observe() {
+      observer.disconnect();
+      if (motion.matches) {
+        setPhase(current => current === "preview" ? "ready" : current);
+      } else {
+        observer.observe(target);
+      }
+    }
+    observe();
+    motion.addEventListener("change", observe);
+    return () => {
+      observer.disconnect();
+      motion.removeEventListener("change", observe);
+    };
+  }, [previewAvailable]);
 
+  useEffect(() => {
+    if (phase !== "preview") return;
+    const release = window.setTimeout(() => {
+      setPhase(current => current === "preview" ? "inserted" : current);
+    }, 1400);
+    return () => window.clearTimeout(release);
+  }, [phase]);
+
+  function start() { setPhase("listening"); }
+  function insert() { setPhase("inserted"); }
   function cancel() {
     spaceHeld.current = false;
-    setListening(false);
+    setPhase(current => current === "listening" ? "cancelled" : current);
   }
 
   return (
@@ -45,7 +77,7 @@ export function DictationDemo() {
           )}
         </p>
       </div>
-      <div className="specimen-controls">
+      <div className="specimen-controls" ref={controls}>
         <div className="recording" data-listening={listening} aria-hidden="true">
           <span className="wave"><i /><i /><i /><i /><i /></span>
           {listening ? "Listening" : inserted ? "Text inserted" : "Ready"}
@@ -64,7 +96,7 @@ export function DictationDemo() {
           }}
           onPointerCancel={cancel}
           onClick={() => {
-            if (listening) {
+            if (phase === "listening") {
               insert();
             } else {
               start();

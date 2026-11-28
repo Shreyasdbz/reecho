@@ -220,8 +220,9 @@ and sends a pulse in the direction of travel. The drawing rests after the
 impulse fades. Holding the sample shortcut also sets the wave in motion.
 Reduce Motion uses a still print and immediately shows the completed examples.
 
-The interactive sample inserts a fixed sentence without requesting microphone
-access. Further down, the VS Code comment introduces the shortcut, the GitHub
+The interactive sample presses the shortcut once its controls are in view and
+inserts the demo sentence on release. Visitors can take over or replay it.
+Reduce Motion keeps this sample manual. It requests no microphone access. Further down, the VS Code comment introduces the shortcut, the GitHub
 review shows how to reuse the last transcript, the AI prompt demonstrates the
 hands-free lock, and the TextEdit note explains offline transcription and History.
 
