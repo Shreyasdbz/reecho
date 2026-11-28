@@ -57,6 +57,16 @@ final class AppSettings {
 
     var soundsEnabled: Bool { values.soundsEnabled }
 
+    var doublePressLocks: Bool {
+        get { values.doublePressLocks }
+        set { values.doublePressLocks = newValue }
+    }
+
+    var pillVisibility: PillVisibility {
+        get { values.pillVisibility }
+        set { values.pillVisibility = newValue }
+    }
+
     /// Where setup stopped and whether it was finished.
     var onboarding: OnboardingProgress {
         get { values.onboarding }

@@ -52,6 +52,18 @@ final class PillModel {
         presenter.recordingStartedFromPill()
     }
 
+    /// A double press locked the recording. A start that failed has nothing to lock.
+    func lockRecording(state: DictationState) {
+        if state == .recording { presenter.recordingLocked() }
+    }
+
+    func isVisible(_ visibility: PillVisibility, state: DictationState, health: [HealthIssue]) -> Bool {
+        #if DEBUG
+            if forcedPhase != nil { return true }
+        #endif
+        return presenter.isVisible(visibility, state: state, health: health, at: time)
+    }
+
     func dismiss() {
         presenter.dismiss()
         refresh(at: ProcessInfo.processInfo.systemUptime)
@@ -69,7 +81,7 @@ final class PillModel {
         }
     #endif
 
-    /// Moves the clock and, when a short-lived phase is showing, comes back when it ends.
+    /// Moves the clock and comes back when a short-lived phase, or the linger after a dictation, ends.
     private func refresh(at now: Double) {
         time = now
         expiry?.cancel()

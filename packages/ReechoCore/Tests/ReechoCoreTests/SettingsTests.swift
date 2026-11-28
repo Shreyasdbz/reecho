@@ -20,6 +20,8 @@ import Testing
     @Test func everySettingRoundTrips() {
         var settings = ReechoSettings()
         settings.hotkeyMode = .toggle
+        settings.doublePressLocks = false
+        settings.pillVisibility = .whileDictating
         settings.dictationKey = .controlOption
         settings.pasteLastKey = .off
         settings.soundsEnabled = false

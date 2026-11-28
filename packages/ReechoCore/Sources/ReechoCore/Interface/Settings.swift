@@ -119,6 +119,10 @@ public enum AppearanceChoice: String, Sendable, CaseIterable {
 /// All settings with their defaults.
 public struct ReechoSettings: Sendable, Equatable {
     public var hotkeyMode = HotkeyMode.pushToTalk
+    /// In push-to-talk, whether a double press locks the recording.
+    public var doublePressLocks = true
+    /// Whether the pill is always there or only around a dictation.
+    public var pillVisibility = PillVisibility.always
     public var dictationKey = DictationKey.functionOrControlOption
     public var pasteLastKey = PasteLastKey.controlCommandV
     public var soundsEnabled = true
@@ -136,6 +140,8 @@ public struct ReechoSettings: Sendable, Equatable {
         public static let hotkeyMode = "hotkeyMode"
         public static let soundsEnabled = "soundsEnabled"
         public static let onboarding = "onboarding"
+        public static let doublePressLocks = "doublePressLocks"
+        public static let pillVisibility = "pillVisibility"
         public static let dictationKey = "dictationKey"
         public static let pasteLastKey = "pasteLastKey"
         public static let soundVolume = "soundVolume"
@@ -150,6 +156,8 @@ public struct ReechoSettings: Sendable, Equatable {
     /// Reads every setting; a missing or unreadable value is its default.
     public init(storage: some SettingsStorage) {
         hotkeyMode = HotkeyMode(storedValue: storage.string(forKey: Key.hotkeyMode))
+        doublePressLocks = storage.bool(forKey: Key.doublePressLocks) ?? true
+        pillVisibility = PillVisibility(storedValue: storage.string(forKey: Key.pillVisibility))
         dictationKey = DictationKey(storedValue: storage.string(forKey: Key.dictationKey))
         pasteLastKey = PasteLastKey(storedValue: storage.string(forKey: Key.pasteLastKey))
         soundsEnabled = storage.bool(forKey: Key.soundsEnabled) ?? true
@@ -165,6 +173,8 @@ public struct ReechoSettings: Sendable, Equatable {
     /// Writes every setting.
     public func write(to storage: inout some SettingsStorage) {
         storage.set(hotkeyMode.storedValue, forKey: Key.hotkeyMode)
+        storage.set(doublePressLocks, forKey: Key.doublePressLocks)
+        storage.set(pillVisibility.storedValue, forKey: Key.pillVisibility)
         storage.set(dictationKey.rawValue, forKey: Key.dictationKey)
         storage.set(pasteLastKey.rawValue, forKey: Key.pasteLastKey)
         storage.set(soundsEnabled, forKey: Key.soundsEnabled)
@@ -185,6 +195,7 @@ public struct ReechoSettings: Sendable, Equatable {
     /// The hotkey configuration these settings describe.
     public var hotkeyConfiguration: HotkeyConfiguration {
         HotkeyConfiguration(
-            triggers: dictationKey.triggers, mode: hotkeyMode, pasteLast: effectivePasteLastKey.trigger)
+            triggers: dictationKey.triggers, mode: hotkeyMode, pasteLast: effectivePasteLastKey.trigger,
+            doublePressLocks: doublePressLocks)
     }
 }

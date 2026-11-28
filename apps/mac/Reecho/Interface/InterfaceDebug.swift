@@ -23,8 +23,11 @@
         /// - "window": "main" (with "page": a `MainPage` name), "onboarding", or "close" to close both.
         /// - "appearance": "light", "dark" or "system".
         /// - "history": a transcript to add to the history, as a finished dictation would.
-        /// - "session": "start", "stop" or "cancel", as the hotkey would send.
+        /// - "session": "start", "stop" or "cancel", as the hotkey would send; "lock" as its double
+        ///   press would.
         /// - "mode": "pushToTalk" or "toggle".
+        /// - "pillVisibility": "always" or "whileDictating".
+        /// - "doublePress": "1" or "0" switches the double-press lock on or off.
         static let notification = Notification.Name("app.reecho.mac.debug.interface")
 
         private var observer: (any NSObjectProtocol)?
@@ -44,6 +47,10 @@
 
         private static func apply(_ info: [String: String], to model: AppModel) {
             if let mode = info["mode"] { model.settings.hotkeyMode = HotkeyMode(storedValue: mode) }
+            if let visibility = info["pillVisibility"] {
+                model.settings.pillVisibility = PillVisibility(storedValue: visibility)
+            }
+            if let doublePress = info["doublePress"] { model.settings.doublePressLocks = doublePress == "1" }
             if let health = info["health"] { model.forcedHealth = facts(health) }
             if let name = info["pill"] {
                 model.pill.forcedPhase = phase(name, message: info["message"])
@@ -75,6 +82,7 @@
             case "start":
                 model.controller.handle(.reset)
                 model.controller.handle(.startRequested)
+            case "lock": model.pill.lockRecording(state: model.controller.state)
             case "stop": model.controller.handle(.stopRequested)
             case "cancel": model.controller.handle(.cancelRequested)
             default: break

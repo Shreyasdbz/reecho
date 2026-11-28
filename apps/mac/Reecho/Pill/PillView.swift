@@ -15,9 +15,10 @@ struct PillView: View {
         let phase = model.pillPhase
         let motion = PillMotion(reduceMotion: reduceMotion)
         let size = PillSize.size(for: phase, hovered: model.pill.isHovered)
+        let visible = model.isPillVisible
         VStack {
             Spacer(minLength: 0)
-            if model.isPillVisible {
+            if visible {
                 content(phase, motion: motion)
                     .frame(width: size.width, height: size.height)
                     .background(background(phase))
@@ -40,6 +41,7 @@ struct PillView: View {
         }
         .padding(.bottom, PillPanel.margin)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .animation(.easeOut(duration: motion.contentFade), value: visible)
         .onChange(of: model.pill.errors) {
             guard motion.shakesOnError else { return }
             shake = 0
@@ -78,6 +80,10 @@ struct PillView: View {
                         RoundButton(symbol: "xmark", tint: Palette.pillControl, label: "Cancel") {
                             model.controller.handle(.cancelRequested)
                         }
+                        Image(systemName: "lock.fill")
+                            .font(.system(size: 9, weight: .semibold))
+                            .foregroundStyle(.white.opacity(0.7))
+                            .accessibilityHidden(true)
                     }
                     Bars(
                         heights: Waveform.heights(
@@ -120,7 +126,7 @@ struct PillView: View {
     private func accessibilityText(_ phase: PillPhase) -> String {
         switch phase {
         case .resting: "ready"
-        case .recording: "listening"
+        case .recording(let handsFree): handsFree ? "listening, locked" : "listening"
         case .processing: "transcribing"
         case .inserted: "inserted"
         case .cancelled: "cancelled"

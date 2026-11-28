@@ -234,8 +234,8 @@ tokens themselves are in `ReechoCore/Design`; views use only those.
   the field in the setup window. The model download starts on its step, not
   before.
 - **Menu and settings.** `MenuStatus` gives the status line and the menu bar
-  symbol. Settings (hotkey mode, language, sounds, history retention, launch at
-  login through `SMAppService`) are a window of controls over values whose
+  symbol. Settings (hotkey mode, double-press lock, pill visibility, language,
+  sounds, history retention, launch at login through `SMAppService`) are a window of controls over values whose
   meaning is in `ReechoCore`; `Acknowledgement.all` lists the model and library
   credits shown in the acknowledgements window.
 

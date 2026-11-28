@@ -94,11 +94,11 @@ final class AppModel {
         self.engineHost = engineHost
         self.microphoneCheck = MicrophoneCheck(engine: engine)
         self.onboarding = OnboardingFlow(progress: settings.onboarding)
-        let (events, continuation) = AsyncStream.makeStream(of: [DictationEvent].self)
+        let (events, continuation) = AsyncStream.makeStream(of: (events: [DictationEvent], locks: Bool).self)
         let (pastes, pasteContinuation) = AsyncStream.makeStream(of: Void.self)
         let listener = HotkeyListener(
             configuration: settings.hotkeyConfiguration,
-            onEvents: { continuation.yield($0) },
+            onEvents: { continuation.yield(($0, $1)) },
             onPasteLast: { pasteContinuation.yield() }
         )
         self.controller = controller
@@ -127,7 +127,9 @@ final class AppModel {
         tasks.append(
             Task {
                 for await batch in events {
-                    for event in batch { controller.handle(event) }
+                    for event in batch.events { controller.handle(event) }
+                    if batch.locks { pill.lockRecording(state: controller.state) }
+                    listener.batchApplied(sessionState: controller.state)
                 }
             }
         )
@@ -229,10 +231,13 @@ final class AppModel {
 
     var pillPhase: PillPhase { pill.phase(state: controller.state, health: healthIssues) }
 
+    /// Whether the recording under way runs with no key held; the menu bar item shows a lock.
+    var isDictationHandsFree: Bool { pillPhase == .recording(handsFree: true) }
+
     var isPillVisible: Bool {
         PillVisibility.isVisible(
             onboardingCompleted: settings.onboarding.completed, onboardingStep: isOnboardingOpen ? onboarding.step : nil
-        )
+        ) && pill.isVisible(settings.pillVisibility, state: controller.state, health: healthIssues)
     }
 
     /// A click on the pill outside its buttons: starts a hands-free dictation at rest, dismisses a message.

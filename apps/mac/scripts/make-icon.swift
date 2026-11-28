@@ -1,5 +1,4 @@
-#!/usr/bin/env swift
-// make-icon.swift
+#!/usr/bin/env swift  // make-icon.swift
 // Draws Reecho's app icon and menu bar glyphs from code, so the artwork is
 // original, reviewable and reproducible. Run from apps/mac:
 //
@@ -172,6 +171,32 @@ let glyphs: [(name: String, draw: (CGContext, CGRect) -> Void)] = [
                 context.addPath(capsule(rect))
             }
             context.fillPath(using: .evenOdd)
+        }
+    ),
+    // Locked: the recording lozenge with a padlock where the centre bar was; the recording carries on
+    // with no key held.
+    (
+        "MenuLocked",
+        { context, box in
+            context.addPath(
+                CGPath(roundedRect: box.insetBy(dx: 0.5, dy: 1.5), cornerWidth: 5, cornerHeight: 5, transform: nil))
+            let all = bars(heights: glyphHeights, in: glyphArea.insetBy(dx: 1.5, dy: 1.75), gap: 0.75)
+            for (index, rect) in all.enumerated() where index == 0 || index == 4 { context.addPath(capsule(rect)) }
+            let body = CGRect(x: box.midX - 2.9, y: box.midY - 3.4, width: 5.8, height: 4.4)
+            context.addPath(CGPath(roundedRect: body, cornerWidth: 1.1, cornerHeight: 1.1, transform: nil))
+            context.fillPath(using: .evenOdd)
+            // The shackle is cut out as a stroke, apart from the body so the two do not cancel.
+            let shackle = CGMutablePath()
+            shackle.move(to: CGPoint(x: box.midX - 1.6, y: body.maxY + 0.45))
+            shackle.addLine(to: CGPoint(x: box.midX - 1.6, y: body.maxY + 1.5))
+            shackle.addArc(
+                center: CGPoint(x: box.midX, y: body.maxY + 1.5), radius: 1.6, startAngle: .pi, endAngle: 0,
+                clockwise: true)
+            shackle.addLine(to: CGPoint(x: box.midX + 1.6, y: body.maxY + 0.45))
+            context.setBlendMode(.clear)
+            context.addPath(shackle.copy(strokingWithWidth: 1.1, lineCap: .butt, lineJoin: .round, miterLimit: 1))
+            context.fillPath()
+            context.setBlendMode(.normal)
         }
     ),
     // Processing: the bars at rest, as dots: the sound is in, the text is not out yet.

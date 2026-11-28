@@ -51,6 +51,29 @@ extension HotkeyMode {
     }
 }
 
+extension PillVisibility {
+    /// The form kept in user defaults.
+    public var storedValue: String {
+        switch self {
+        case .always: "always"
+        case .whileDictating: "whileDictating"
+        }
+    }
+
+    /// Reads `storedValue`; anything else is the default, always.
+    public init(storedValue: String?) {
+        self = storedValue == PillVisibility.whileDictating.storedValue ? .whileDictating : .always
+    }
+
+    /// The name shown in settings.
+    public var title: String {
+        switch self {
+        case .always: "Always"
+        case .whileDictating: "Only while dictating"
+        }
+    }
+}
+
 extension HotkeyConfiguration {
     /// The dictation triggers for display: "fn or ⌃⌥".
     public var triggerNames: String {
@@ -61,9 +84,14 @@ extension HotkeyConfiguration {
 /// The menu bar item.
 public enum MenuStatus {
     /// The first line of the menu: what Reecho is doing, or the most serious thing wrong.
-    public static func line(state: DictationState, health: [HealthIssue], hotkey: HotkeyConfiguration) -> String {
+    /// - Parameter handsFree: Whether the recording under way runs with no key held.
+    public static func line(
+        state: DictationState, health: [HealthIssue], hotkey: HotkeyConfiguration, handsFree: Bool = false
+    ) -> String {
         switch state {
-        case .recording: return "Listening… Esc cancels"
+        case .recording:
+            return handsFree
+                ? "Listening, locked… press \(hotkey.triggerNames) to finish, Esc cancels" : "Listening… Esc cancels"
         case .processing: return "Transcribing…"
         case .inserting: return "Inserting…"
         case .failed(let reason):
@@ -76,14 +104,16 @@ public enum MenuStatus {
         }) {
             return status.description
         }
-        return hotkey.mode == .pushToTalk
-            ? "Ready: hold \(hotkey.triggerNames) to dictate" : "Ready: press \(hotkey.triggerNames) to dictate"
+        guard hotkey.mode == .pushToTalk else { return "Ready: press \(hotkey.triggerNames) to dictate" }
+        return "Ready: hold \(hotkey.triggerNames) to dictate"
+            + (hotkey.doublePressLocks ? ", double-press to lock" : "")
     }
 
     /// The glyph of the menu bar item.
-    public static func glyph(state: DictationState, health: [HealthIssue]) -> MenuGlyph {
+    /// - Parameter handsFree: Whether the recording under way runs with no key held; it gets a lock.
+    public static func glyph(state: DictationState, health: [HealthIssue], handsFree: Bool = false) -> MenuGlyph {
         switch state {
-        case .recording: .recording
+        case .recording: handsFree ? .locked : .recording
         case .processing, .inserting: .processing
         case .failed: .attention
         case .idle: health.contains(where: \.isBlocking) ? .attention : .idle
@@ -96,6 +126,7 @@ public enum MenuStatus {
 public enum MenuGlyph: String, Sendable, CaseIterable {
     case idle
     case recording
+    case locked
     case processing
     case attention
 
@@ -104,6 +135,7 @@ public enum MenuGlyph: String, Sendable, CaseIterable {
         switch self {
         case .idle: "MenuIdle"
         case .recording: "MenuRecording"
+        case .locked: "MenuLocked"
         case .processing: "MenuProcessing"
         case .attention: "MenuAttention"
         }
@@ -114,6 +146,7 @@ public enum MenuGlyph: String, Sendable, CaseIterable {
         switch self {
         case .idle: "Reecho"
         case .recording: "Reecho, listening"
+        case .locked: "Reecho, listening, locked"
         case .processing: "Reecho, transcribing"
         case .attention: "Reecho, needs attention"
         }

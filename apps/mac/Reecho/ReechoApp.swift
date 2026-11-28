@@ -15,7 +15,9 @@ struct ReechoApp: App {
         MenuBarExtra {
             MenuPanel(model: delegate.model)
         } label: {
-            let glyph = MenuStatus.glyph(state: delegate.model.controller.state, health: delegate.model.healthIssues)
+            let glyph = MenuStatus.glyph(
+                state: delegate.model.controller.state, health: delegate.model.healthIssues,
+                handsFree: delegate.model.isDictationHandsFree)
             Image(glyph.assetName).accessibilityLabel(glyph.accessibilityLabel)
         }
         .menuBarExtraStyle(.window)
