@@ -46,10 +46,13 @@ synthesized speech, 312 recordings, a 24-term dictionary.
   sounds-like spellings, optional replacement text written instead of the term.
 - **Matching** (`VocabularyMatcher`), whole words only, never across
   punctuation other than a space or hyphen:
-  1. *Exact.* A run of up to four words whose letters and digits equal a term
-     or a sounds-like spelling, ignoring case, accents, spaces and hyphens, is
-     written the dictionary's way. A term wins over another entry's sounds-like
-     spelling; the longest run wins.
+  1. *Exact.* A run of words (up to four, or as many as the longest saved
+     spelling) whose letters and digits equal a term or a sounds-like spelling,
+     ignoring case, accents, spaces and hyphens, is written the dictionary's
+     way. A term wins over another entry's sounds-like spelling; the longest
+     run wins. A spelling that starts or ends with a symbol ("C++", ".NET") is
+     not matched by its letters, which are another word's ("C", "net"); such a
+     term needs a sounds-like spelling.
   2. *Similar.* A run that is not made only of ordinary words, at least four
      letters long, is replaced by the entry it is closest to when both start
      with the same sound and either they share a sound key (`PhoneticKey`) with
