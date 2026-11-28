@@ -218,12 +218,12 @@ synthesized reading of “Can we move tomorrow’s call to ten?”
 One canvas carries the phrase behind the hero, shortcut demo and app windows.
 Each peak keeps its horizontal position. As the reader scrolls, the wave
 moves lower by up to an eighth of the viewport height, with a slight
-rise and fall between examples. The contour varies gently with scroll position and retraces on
-the way back. Hover lifts a small group of tips by up to four CSS pixels.
-During recording a wider group extends by up to seven pixels and picks up a
-little more ink, following the loudness and pauses in the sample. Each demo
-favors a different part of the wave and selects exposed peaks when a screenshot
-covers its usual spot. The pulse settles when recording ends.
+rise and fall between examples. Scrolling out of the hero sends a crest
+through the signal. On hover, the nearest peaks lift first, then their
+neighbors respond. The ripple fades with the headline. In the demos, the
+exposed peaks nearest the pictured pill trace that example’s spoken phrase.
+They start with the listening state, release during processing and reach
+rest as the text appears. Replay starts the phrase clock again.
 Reduce Motion uses a still print and immediately shows the completed examples.
 
 The interactive sample presses the shortcut once its controls are in view and

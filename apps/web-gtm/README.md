@@ -19,7 +19,11 @@ and `npm start`. The server listens on `PORT`, defaulting to 3000 locally.
 Each example in [examples.tsx](app/examples.tsx) pairs a destination window
 with Reecho’s pill and menu glyph. The default HTML shows the completed example.
 With JavaScript, playback starts when the pill is in view. Reduce Motion keeps
-the result visible and offers manual steps. Use invented text for all captures.
+the result visible and offers manual steps. The levels in
+[demo-phrases.ts](app/demo-phrases.ts) come from local readings of the
+dictated text using the macOS Samantha voice. Each curve samples loudness in
+64 intervals across its phrase and ends at zero. The pill timeline fits the
+curve to the example’s listening time. Use invented text for all captures.
 
 To check playback against the static export, install the test browser once and
 run the browser tests. They check that one wave keeps its horizontal position and gently changes shape on desktop and mobile, that

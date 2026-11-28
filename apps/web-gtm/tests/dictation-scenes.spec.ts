@@ -36,19 +36,18 @@ test("reduced motion lets the reader step through hands-free dictation", async (
 });
 
 for (const width of [390, 1280]) {
-  test(`each replay pulses exposed waveform ink at ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 820 });
-    await page.emulateMedia({ reducedMotion: "no-preference" });
-    await page.goto("/");
-    const canvas = page.locator(".wave-track canvas[data-ready]");
-    for (const name of ["code", "review", "prompt", "document"]) {
+  for (const name of ["code", "review", "prompt", "document"]) {
+    test(`${name} pulses next to the window and settles on insertion at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 820 });
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await page.goto("/");
+      const canvas = page.locator(".wave-track canvas[data-ready]");
       const scene = page.locator(`.app-${name}`);
       await scene.evaluate(el => el.scrollIntoView({ block: "center" }));
       await expect(scene.locator('[data-listening="true"]')).toBeAttached();
       await expect(scene.locator('[data-phase="inserted"]')).toBeAttached();
-      // Allow any automatic playback and its final syllable to settle before replay.
+      // Capture the resting wave as soon as automatic insertion completes.
       await expect(scene.getByRole("button", { name: /Replay dictation/ })).toBeAttached();
-      await page.waitForTimeout(900);
       const resting = await canvas.evaluateHandle((el: HTMLCanvasElement) =>
         el.getContext("2d")!.getImageData(0, 0, el.width, el.height).data);
       const print = () => canvas.evaluate((el: HTMLCanvasElement) => el.toDataURL());
@@ -57,19 +56,26 @@ for (const width of [390, 1280]) {
       await expect.poll(() => canvas.evaluate((el: HTMLCanvasElement, before) => {
         const pixels = el.getContext("2d")!.getImageData(0, 0, el.width, el.height).data;
         const rect = el.getBoundingClientRect();
+        const desktop = document.querySelector('.app-scene [data-listening="true"] .desktop')?.getBoundingClientRect();
+        if (!desktop) return false;
         for (let y = 0; y < el.height; y += 2) {
           for (let x = 0; x < el.width; x += 2) {
             const alpha = (y * el.width + x) * 4 + 3;
             if (Math.abs(pixels[alpha] - before[alpha]) < 12) continue;
-            const at = document.elementFromPoint(rect.left + x * rect.width / el.width, rect.top + y * rect.height / el.height);
+            const px = rect.left + x * rect.width / el.width;
+            const py = rect.top + y * rect.height / el.height;
+            const gap = Math.hypot(Math.max(0, desktop.left - px, px - desktop.right),
+              Math.max(0, desktop.top - py, py - desktop.bottom));
+            if (gap > 110) continue;
+            const at = document.elementFromPoint(px, py);
             if (at && !at.closest(".desktop, .scene-copy, .specimen, button")) return true;
           }
         }
         return false;
       }, resting)).toBe(true);
       await expect(scene.locator('[data-phase="inserted"]')).toBeAttached();
-      await expect.poll(async () => (await print()) === original).toBe(true);
+      expect((await print()) === original).toBe(true);
       await resting.dispose();
-    }
-  });
+    });
+  }
 }
