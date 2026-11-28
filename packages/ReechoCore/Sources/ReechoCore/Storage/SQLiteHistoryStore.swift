@@ -139,23 +139,31 @@
 
         public func delete(_ id: UUID) throws {
             try run("DELETE FROM entries WHERE id = ?", [.text(id.uuidString)])
+            try scrubLog()
         }
 
         public func deleteAll(except id: UUID?) throws {
             try run("DELETE FROM entries WHERE id IS NOT ?", [.optional(id?.uuidString)])
-            if id == nil {
-                // Deleted text must not stay readable in freed pages or in the write-ahead log.
-                try execute("VACUUM")
-                try execute("PRAGMA wal_checkpoint(TRUNCATE)")
-            }
+            // Deleted text must not stay readable in freed pages or in the write-ahead log.
+            if id == nil { try execute("VACUUM") }
+            try execute("PRAGMA wal_checkpoint(TRUNCATE)")
         }
 
         public func deleteEntries(createdBefore date: Date) throws {
             try run("DELETE FROM entries WHERE created_at < ?", [.real(date.timeIntervalSince1970)])
+            try scrubLog()
         }
 
         public func deleteEntries(with delivery: HistoryDelivery) throws {
             try run("DELETE FROM entries WHERE delivery = ?", [.text(delivery.rawValue)])
+            try scrubLog()
+        }
+
+        /// Empties the write-ahead log, where frames written before a delete still hold the deleted text.
+        /// `secure_delete` has already zeroed it in the pages the checkpoint writes back.
+        private func scrubLog() throws {
+            guard sqlite3_changes(database) > 0 else { return }
+            try execute("PRAGMA wal_checkpoint(TRUNCATE)")
         }
 
         public func interruptPending(at date: Date) throws {

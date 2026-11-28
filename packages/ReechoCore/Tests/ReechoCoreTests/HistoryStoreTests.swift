@@ -152,6 +152,24 @@ private func date(_ seconds: Double) -> Date { Date(timeIntervalSince1970: 1_700
             }
         }
 
+        @Test func deletingOneOrByRuleLeavesNoTextInTheFiles() throws {
+            let store = try SQLiteHistoryStore(url: database.url)
+            let one = HistoryEntry(createdAt: date(0), text: "first secret sentence")
+            try store.add(one)
+            try store.add(HistoryEntry(createdAt: date(1), text: "second secret sentence", delivery: .inserted))
+            try store.add(HistoryEntry(createdAt: date(2), text: "third secret sentence"))
+            try store.add(HistoryEntry(createdAt: date(9), text: "kept"))
+            try store.delete(one.id)
+            try store.deleteEntries(with: .inserted)
+            try store.deleteEntries(createdBefore: date(5))
+            #expect(try store.entries(matching: "", limit: 10).map(\.text) == ["kept"])
+            let folder = database.url.deletingLastPathComponent()
+            for name in try FileManager.default.contentsOfDirectory(atPath: folder.path) {
+                let bytes = try Data(contentsOf: folder.appendingPathComponent(name))
+                #expect(bytes.range(of: Data("secret sentence".utf8)) == nil, "found in \(name)")
+            }
+        }
+
         @Test func refusesADatabaseFromANewerVersion() throws {
             _ = try SQLiteHistoryStore(url: database.url)
             var handle: OpaquePointer?
