@@ -35,6 +35,7 @@ struct MenuContent: View {
         }
         Button("Open Reecho") { model.openMain() }
             .keyboardShortcut("o")
+        Button("Quick Guide") { model.openMain(.guide) }
         Button("History") { model.openMain(.history) }
         Button("Settings…") { model.openMain(.general) }
             .keyboardShortcut(",")

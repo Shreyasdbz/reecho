@@ -19,7 +19,10 @@ Network available. TextEdit open with an empty document.
 1. Launch Reecho.
 2. Follow whatever the app presents until it says it is ready. Allow every
    permission it asks for. Do nothing the app did not ask for.
-3. When the app offers a hotkey test, do it.
+3. When the app offers a hotkey test, do it. Finish setup and check that the
+   main window opens to Quick Guide. Switch to Keys, Dictionary, and History
+   and back. Compare the position of the first sidebar label and the title
+   bar controls across pages. Reopen the guide from the toolbar.
 4. Click into the TextEdit document. Hold the dictation hotkey the app named.
    **Say** "The birch canoe slid on the smooth planks." (corpus:
    `osr-us-000-0010-8k`, first sentence). Release.
@@ -42,3 +45,5 @@ Network available. TextEdit open with an empty document.
 | 1.10 | **must** Step 5 inserts nothing and shows no error that would alarm the user. |
 | 1.11 | **must** On relaunch, onboarding does not run again, the app is ready without a new download, and the hotkey works. |
 | 1.12 | The menu bar menu shows the app is ready and how to dictate. |
+| 1.13 | Finishing setup opens Quick Guide. The practice field, example sentence, and current shortcut are visible. |
+| 1.14 | The title bar controls and sidebar rows stay in place across Keys, Dictionary, and History. The toolbar can reopen Quick Guide. |

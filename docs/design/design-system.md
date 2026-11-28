@@ -172,17 +172,18 @@ started from the pill. One setting turns it off; it is on by default.
 
 ## Icon and glyphs
 
-`apps/mac/scripts/make-icon.swift` draws the app icon and the menu bar glyphs
-and writes them into `Reecho/Assets.xcassets`. Run it again after changing it:
+`apps/mac/scripts/make-icon.swift` draws the menu bar glyphs and accent catalog
+into `Reecho/Assets.xcassets`. Run it again after changing either:
 
 ```sh
 cd apps/mac && swift scripts/make-icon.swift
 ```
 
-- **App icon.** A rounded square in the accent, lit from the top, with seven
-  white bars: a voice and its fading echo on either side. All ten macOS sizes
-  (16 to 512 points at 1x and 2x) are drawn from the same vector code; at 32
-  pixels and below there are five bars, drawn stronger, so they stay distinct.
+- **App icon.** Edit `apps/mac/Reecho/AppIcon.icon` in Icon Composer. A
+  seven-bar plum waveform sits on the neutral system base, with soft color
+  near the left and right edges. The waveform uses the lighter accent in
+  dark appearance. The Mono appearance is the basis for the system's Clear
+  and Tinted options. Xcode also emits an ICNS for older macOS versions.
 - **Accent colour.** `AccentColor.colorset`, written from the same values as
   `Palette.accent`; `DesignTokensTests` fails if the two differ.
 - **Menu bar glyphs.** Template PDFs, tinted by the system: `MenuIdle` (five
@@ -194,8 +195,9 @@ cd apps/mac && swift scripts/make-icon.swift
 
 ## Surfaces
 
-- **Main window.** Sidebar (General, Keys, Dictionary, History / Sounds &
-  Feedback, Models / Privacy, About) and a page. Opening it puts Reecho in the
+- **Main window.** Sidebar (Quick Guide, General, Keys, Dictionary, History /
+  Sounds & Feedback, Models / Privacy, About) and a page. The window keeps a
+  shared toolbar with the guide action while pages add their own controls. Opening it puts Reecho in the
   Dock and the app switcher; closing it takes it out again, so day to day Reecho
   is a menu bar app (`DockPresence`). The Dictionary page is
   `Dictionary/DictionaryView.swift`.
@@ -203,7 +205,10 @@ cd apps/mac && swift scripts/make-icon.swift
   transcript, the window, quit.
 - **Pill.** See [`pill-motion-sound.md`](pill-motion-sound.md). A locked
   recording shows a padlock between Cancel and Stop.
-- **Setup.** Five steps, one decision each, one default button.
+- **Setup.** Five steps, one decision each, one default button. Completing
+  setup or skipping its optional practice opens Quick Guide. The guide uses
+  the configured shortcut and offers a sample sentence in a working field.
+  Dictionary and History empty states offer a next action.
 
 ## Website
 
