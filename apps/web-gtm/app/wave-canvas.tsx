@@ -25,7 +25,7 @@ export function WaveCanvas() {
     }
     function lost(event: Event) {
       event.preventDefault();
-      delete canvas.dataset.ready;
+      delete surface.dataset.ready;
     }
     void sync();
     canvas.addEventListener("webglcontextlost", lost);
