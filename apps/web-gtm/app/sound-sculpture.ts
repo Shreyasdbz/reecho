@@ -1,185 +1,124 @@
-// Models the spoken phrase as a continuous, rounded oscilloscope trace.
-import * as THREE from "three";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import envelope from "./voice-envelope.json";
+// Projects one sampled voice into the page. Wheel and touch input bend individual peaks.
+import peaks from "./voice-envelope.json";
 
-// Longitudinal contours share one envelope. Their timing separates at loud syllables.
-function voiceTrace() {
-  const strands = [-2, -1, 0, 1, 2].map((lane) => {
-    const points: THREE.Vector3[] = [];
-    for (let i = 0; i <= 240; i++) {
-      const t = i / 240;
-      let energy = 0,
-        weights = 0;
-      for (let j = 0; j < envelope.length; j++) {
-        const distance = (j / (envelope.length - 1) - t) * 30;
-        const weight = Math.exp(-distance * distance);
-        energy += (envelope[j] * weight) / 100;
-        weights += weight;
-      }
-      const level = energy / weights;
-      const phase =
-        2 * Math.PI * (3.75 * t + 0.075 * Math.sin(2 * Math.PI * t));
-      const lag = lane * (0.08 + 0.42 * level);
-      points.push(
-        new THREE.Vector3(
-          10 * (t - 0.5),
-          (0.27 + 1.8 * level) * Math.sin(phase + lag) +
-            0.2 * Math.sin(2 * Math.PI * t) +
-            lane * 0.065,
-          0.42 * Math.cos(phase + lag) + lane * 0.105,
-        ),
-      );
-    }
-    const radius = 0.104 - Math.abs(lane) * 0.019;
-    const tube = new THREE.TubeGeometry(
-      new THREE.CatmullRomCurve3(points),
-      360,
-      radius,
-      20,
-      false,
-    );
-    const colors = new Float32Array(tube.getAttribute("position").count).fill(
-      lane,
-    );
-    tube.setAttribute("lane", new THREE.BufferAttribute(colors, 1));
-    return tube;
-  });
-  const geometry = mergeGeometries(strands);
-  strands.forEach((strand) => strand.dispose());
-  return geometry;
-}
+const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const tau = Math.PI * 2;
 
 export function mountSculpture(canvas: HTMLCanvasElement) {
-  const renderer = new THREE.WebGLRenderer({
-    canvas,
-    alpha: true,
-    antialias: true,
-  });
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 80);
-  camera.position.z = 10;
-  const geometry = voiceTrace();
-  const material = new THREE.ShaderMaterial({
-    uniforms: { travel: { value: 0 } },
-    vertexShader: `
-      attribute float lane; varying float band; uniform float travel; varying vec3 n; varying vec2 coord; varying vec3 eye;
-      void main() {
-        band = lane; vec3 point = position;
-        point.y += .24 * sin(10. * uv.x + travel) + .1 * cos(19. * uv.x - travel);
-        vec4 p = modelViewMatrix * vec4(point, 1.);
-        n = normalMatrix * normal; coord = uv; eye = -p.xyz;
-        gl_Position = projectionMatrix * p;
-      }`,
-    fragmentShader: `
-      varying float band; varying vec3 n; varying vec2 coord; varying vec3 eye;
-      void main() {
-        vec3 normal = normalize(n) * (gl_FrontFacing ? 1. : -1.);
-        vec3 reflection = reflect(-normalize(eye), normal);
-        float light = .53 + .47 * dot(normal, normalize(vec3(-.35,.80,1.)));
-        float stripe = .5 + .5 * sin(1.3 * band + 4. * coord.x);
-        vec3 enamel = mix(vec3(.58,.07,.36),vec3(1.,.41,.57),stripe);
-        enamel = mix(enamel,vec3(1.,.69,.41),smoothstep(.78,.99,stripe)*.91);
-        vec3 ink = enamel * (.54 + .47 * light);
-        ink += vec3(.53,.42,.46) * smoothstep(.62,.93,reflection.y);
-        ink += vec3(.22,.13,.23) * pow(1. - abs(dot(normal,normalize(eye))), 2.);
-        gl_FragColor = vec4(ink,1.);
-      }`,
-  });
-  const wave = new THREE.Mesh(geometry, material);
-  scene.add(wave);
-  const slots = Array.from(
-    document.querySelectorAll<HTMLElement>(".wave-seat"),
-  );
-  const poses = [
-    [0.08, -0.12, 0.12],
-    [0.48, 0.54, -0.32],
-    [-0.2, -0.65, 0.42],
-    [0.45, 0.35, -0.42],
-    [-0.18, -0.18, 0.1],
-  ];
+  const context = canvas.getContext("2d");
+  if (!context) return;
+  const ctx = context;
+  const slots = Array.from(document.querySelectorAll<HTMLElement>(".wave-seat"));
+  if (slots.length < 2) return;
+  const scenes = slots.map(slot => slot.closest(".hero, .demo-scene, .app-scene") ?? slot);
   const shortcut = document.querySelector(".shortcut");
-  const gesture = new MutationObserver(schedule);
-  if (shortcut)
-    gesture.observe(shortcut, {
-      attributes: true,
-      attributeFilter: ["data-listening"],
-    });
+  const theme = matchMedia("(prefers-color-scheme: dark)");
   let frame = 0;
-  function draw() {
-    frame = 0;
-    const width = canvas.clientWidth,
-      height = canvas.clientHeight;
-    if (!width || !height || slots.length !== poses.length) return;
-    const ratio = Math.min(window.devicePixelRatio, 1.6);
-    if (
-      canvas.width !== Math.floor(width * ratio) ||
-      canvas.height !== Math.floor(height * ratio)
-    ) {
-      renderer.setPixelRatio(ratio);
-      renderer.setSize(width, height, false);
-      camera.aspect = width / height;
-      camera.updateProjectionMatrix();
-    }
-    const seats = slots.map((el) => el.getBoundingClientRect());
-    const center = (r: DOMRect) => r.top + r.height / 2;
-    let i = 0;
-    while (i < seats.length - 2 && center(seats[i + 1]) < height / 2) i++;
-    const a = seats[i],
-      b = seats[i + 1];
-    const t = THREE.MathUtils.smoothstep(height / 2, center(a), center(b));
-    const mix = (x: number, y: number) => THREE.MathUtils.lerp(x, y, t);
-    const units =
-      (2 *
-        camera.position.z *
-        Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) /
-      height;
-    const x = mix(a.left + a.width / 2, b.left + b.width / 2);
-    const y = mix(center(a), center(b));
-    // A view offset composes the object without distorting the shape of the projected wave.
-    camera.setViewOffset(
-      width,
-      height,
-      width / 2 - x,
-      height / 2 - y,
-      width,
-      height,
-    );
-    const span = mix(a.width, b.width);
-    wave.scale.setScalar((span * units) / 10);
-    if (i === 0) wave.scale.y *= mix(0.68, 1);
-    material.uniforms.travel.value = (i + t) * 2.2;
-    wave.rotation.set(
-      mix(poses[i][0], poses[i + 1][0]),
-      mix(poses[i][1], poses[i + 1][1]),
-      mix(poses[i][2], poses[i + 1][2]),
-    );
-    if (shortcut?.getAttribute("data-listening") === "true") {
-      const beat = performance.now() / 300;
-      material.uniforms.travel.value += beat;
-      wave.scale.y *= 1.07 + 0.045 * Math.sin(beat);
-      wave.rotation.x += 0.1 * Math.sin(beat);
-      schedule();
-    }
-    renderer.render(scene, camera);
-    if (!renderer.getContext().isContextLost()) canvas.dataset.ready = "true";
-  }
+  let lastY = scrollY;
+  let lastScroll = -Infinity;
+  let velocity = 0;
+  let phase = 0;
+  let previousFrame = 0;
+
   function schedule() {
     if (!frame) frame = requestAnimationFrame(draw);
   }
-  const observer = new ResizeObserver(schedule);
-  observer.observe(document.body);
-  observer.observe(canvas);
-  window.addEventListener("scroll", schedule, { passive: true });
+
+  function scroll() {
+    const now = performance.now();
+    const delta = scrollY - lastY;
+    if (!delta) return;
+    const speed = delta / clamp(now - lastScroll, 12, 80);
+    velocity = clamp(speed * 0.65 + velocity * 0.35, -2.6, 2.6);
+    lastScroll = now;
+    lastY = scrollY;
+    schedule();
+  }
+
+  function draw(now: number) {
+    frame = 0;
+    const width = canvas.clientWidth, height = canvas.clientHeight;
+    if (!width || !height) return;
+    const ratio = Math.min(devicePixelRatio, 1.75);
+    if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+    }
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+
+    const stops = scenes.map(scene => scene.getBoundingClientRect());
+    const middle = (r: DOMRect) => r.top + r.height / 2;
+    let index = 0;
+    while (index < stops.length - 2 && middle(stops[index + 1]) < height / 2) index++;
+    const a = slots[index].getBoundingClientRect(), b = slots[index + 1].getBoundingClientRect();
+    const start = middle(stops[index]), end = middle(stops[index + 1]);
+    const linear = clamp((height / 2 - start) / Math.max(1, end - start), 0, 1);
+    const t = linear * linear * (3 - 2 * linear);
+    const left = lerp(a.left, b.left, t);
+    const span = lerp(a.width, b.width, t);
+    const center = lerp(middle(a), middle(b), t);
+    const amplitude = lerp(a.height, b.height, t) * 0.44;
+    const elapsed = clamp(now - previousFrame, 0, 40) / 1000;
+    previousFrame = now;
+    const held = shortcut?.getAttribute("data-listening") === "true";
+    const decay = Math.exp(-Math.max(0, now - lastScroll) / 185);
+    const impulse = decay < 0.006 ? 0 : velocity * decay;
+    const energy = held ? 1 : Math.min(1, Math.abs(impulse));
+    phase += elapsed * (held ? 8 : impulse * 9);
+    const travel = scrollY / Math.max(400, height) * 2.8 + phase;
+    const step = span / peaks.length;
+    const dark = theme.matches;
+
+    // Slender printed faces share one spine. Their lean and height vary locally with the pulse.
+    for (let i = 0; i < peaks.length; i++) {
+      const u = i / (peaks.length - 1);
+      const x = left + u * span;
+      if (x < -amplitude || x > width + amplitude) continue;
+      const roll = tau * u - travel;
+      const lift = Math.sin(roll * 1.6);
+      const y = center + amplitude * (0.30 * Math.sin(roll) + 0.22 * (u - 0.5) +
+        energy * (0.54 * lift + 0.12 * Math.sin(3 * roll)));
+      const swell = 0.95 + 0.12 * Math.cos(roll) + energy * 0.34 * Math.sin(roll * 2.3);
+      const high = Math.max(0.9, amplitude * swell * peaks[i][1] / 100);
+      const low = Math.max(0.9, amplitude * swell * peaks[i][0] / 100);
+      const lean = 0.13 + 0.21 * Math.cos(roll) + energy * 0.32 * Math.cos(roll * 1.6);
+      const shine = (1 + Math.sin(roll * 1.3 + energy * 2)) / 2;
+      const hue = 313 + 35 * shine;
+      ctx.fillStyle = 'hsl(' + hue + ' 66% ' + ((dark ? 57 : 32) + 16 * shine) + '%)';
+      ctx.beginPath();
+      ctx.moveTo(x + high * lean, y - high);
+      ctx.lineTo(x + step * 0.66 + high * lean, y - high * 0.97);
+      ctx.lineTo(x + step * 0.75 - low * lean, y + low);
+      ctx.lineTo(x - low * lean, y + low * 0.98);
+      ctx.fill();
+      // The fine returning edge picks up light where a syllable folds towards the viewer.
+      ctx.fillStyle = 'hsl(' + (hue + 8) + ' 84% ' + ((dark ? 71 : 55) + 8 * shine) + '%)';
+      ctx.beginPath();
+      ctx.moveTo(x + high * lean, y - high);
+      ctx.lineTo(x + high * lean + step * 0.52, y - high + Math.min(high * 0.18, step * 2));
+      ctx.lineTo(x + step * 0.25, y);
+      ctx.fill();
+    }
+    canvas.dataset.ready = "true";
+    if (impulse !== 0 || held) schedule();
+  }
+
+  const resize = new ResizeObserver(schedule);
+  resize.observe(document.body);
+  resize.observe(canvas);
+  const gesture = new MutationObserver(schedule);
+  if (shortcut) gesture.observe(shortcut, { attributes: true, attributeFilter: ["data-listening"] });
+  theme.addEventListener("change", schedule);
+  window.addEventListener("scroll", scroll, { passive: true });
   schedule();
   return () => {
-    observer.disconnect();
+    resize.disconnect();
     gesture.disconnect();
-    window.removeEventListener("scroll", schedule);
+    theme.removeEventListener("change", schedule);
+    window.removeEventListener("scroll", scroll);
     cancelAnimationFrame(frame);
     delete canvas.dataset.ready;
-    geometry.dispose();
-    material.dispose();
-    renderer.dispose();
   };
 }
