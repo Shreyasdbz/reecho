@@ -39,17 +39,18 @@ import Testing
         #expect(
             line(.failed(reason: "microphone gone"), [.microphoneMissing])
                 == "Last dictation failed: No microphone found")
-        #expect(line(.idle, [.accessibilityLimited, .accessibilityMissing]) == "Accessibility access needed")
         #expect(
-            line(.idle, [.accessibilityLimited, .modelPreparing(.preparing(progress: nil))])
+            line(.idle, [.historyNotSaved(reason: "full"), .accessibilityMissing]) == "Accessibility access needed")
+        #expect(
+            line(.idle, [.historyNotSaved(reason: "full"), .modelPreparing(.preparing(progress: nil))])
                 == "Loading speech model…")
-        #expect(line(.idle, [.accessibilityLimited]).hasPrefix("Ready"))
+        #expect(line(.idle, [.historyNotSaved(reason: "full")]).hasPrefix("Ready"))
     }
 
     @Test func choosesTheSymbol() {
         #expect(MenuStatus.symbolName(state: .idle, health: []) == "waveform")
         #expect(MenuStatus.symbolName(state: .idle, health: [.microphoneMissing]) == "exclamationmark.triangle")
-        #expect(MenuStatus.symbolName(state: .idle, health: [.accessibilityLimited]) == "waveform")
+        #expect(MenuStatus.symbolName(state: .idle, health: [.historyNotSaved(reason: "full")]) == "waveform")
         #expect(MenuStatus.symbolName(state: .recording, health: []) == "waveform.circle.fill")
         #expect(MenuStatus.symbolName(state: .processing, health: []) == "ellipsis.circle")
         #expect(MenuStatus.symbolName(state: .inserting, health: []) == "ellipsis.circle")

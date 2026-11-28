@@ -42,10 +42,11 @@ import Testing
             engine: .failed(message: "gone"), historyError: "read-only")
         #expect(
             HealthReport.issues(for: facts) == [
-                .microphoneMissing, .modelUnavailable(message: "gone"), .accessibilityLimited,
+                .microphoneMissing, .accessibilityLimited, .modelUnavailable(message: "gone"),
                 .historyNotSaved(reason: "read-only"),
             ])
         #expect(HealthIssue.accessibilityMissing.isBlocking)
+        #expect(HealthIssue.accessibilityLimited.isBlocking)
         #expect(!HealthIssue.modelPreparing(.preparing(progress: nil)).isBlocking)
     }
 

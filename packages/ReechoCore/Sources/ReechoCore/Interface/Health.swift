@@ -82,10 +82,11 @@ public enum HealthIssue: Sendable, Equatable {
     /// Whether dictation cannot work until this is fixed. The pill shows blocking issues at rest.
     public var isBlocking: Bool {
         switch self {
+        // With Input Monitoring alone the key is seen but the insertion chain refuses to type.
         case .microphoneDenied, .microphoneNotDecided, .microphoneMissing, .accessibilityMissing,
-            .modelUnavailable:
+            .accessibilityLimited, .modelUnavailable:
             true
-        case .accessibilityLimited, .modelPreparing, .historyNotSaved: false
+        case .modelPreparing, .historyNotSaved: false
         }
     }
 

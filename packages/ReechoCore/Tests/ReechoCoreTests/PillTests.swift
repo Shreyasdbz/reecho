@@ -82,12 +82,12 @@ import Testing
 
     @Test func blockingHealthShowsAtRestOnly() {
         let pill = PillPresenter()
-        let health: [HealthIssue] = [.accessibilityLimited, .accessibilityMissing]
+        let health: [HealthIssue] = [.historyNotSaved(reason: "full"), .accessibilityMissing]
         #expect(
             pill.phase(state: .idle, health: health, at: 0)
                 == .attention(PillAlert(message: "Accessibility access needed", fix: .requestAccessibility)))
         #expect(pill.phase(state: .recording, health: health, at: 0) == .recording(handsFree: false))
-        #expect(pill.phase(state: .idle, health: [.accessibilityLimited], at: 0) == .resting)
+        #expect(pill.phase(state: .idle, health: [.historyNotSaved(reason: "full")], at: 0) == .resting)
     }
 
     @Test func shortensLongReasons() {
