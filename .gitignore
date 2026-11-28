@@ -17,3 +17,6 @@ apps/mac/Reecho/Reecho.entitlements
 # Eval corpus audio is fetched by scripts/fetch-corpus.py, never committed.
 testing/corpus/audio/
 testing/corpus/work/
+
+# Local Xcode release archives.
+*.xcarchive/

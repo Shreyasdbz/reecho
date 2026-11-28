@@ -29,6 +29,8 @@ targets:
       path: Reecho/Info.plist
       properties:
         CFBundleDisplayName: Reecho
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSUIElement: true
         LSApplicationCategoryType: public.app-category.productivity
         NSMicrophoneUsageDescription: Reecho records your voice while you hold the dictation key and transcribes it on this Mac.
