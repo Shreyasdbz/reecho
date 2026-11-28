@@ -208,8 +208,12 @@ final class HotkeyListener: Sendable {
             case .keep:
                 if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
             case .remove, .install:
-                stop()
-                onTapRemoved()
+                // Only if the disabled tap is still the installed one; a newer tap is not this one's to remove.
+                let current = state.withLockUnchecked { $0.tap }
+                if let tap, let current, current === tap {
+                    stop()
+                    onTapRemoved()
+                }
             }
             decision = HotkeyDecision()
         case .keyDown, .keyUp, .flagsChanged:
