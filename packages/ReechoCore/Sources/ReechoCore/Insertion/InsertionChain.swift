@@ -1,8 +1,9 @@
 // InsertionChain.swift
 // Runs the strategies of the target app's profile in order until one puts the
 // text in. Refuses secure fields and missing permission before any strategy
-// runs, and checks the secure state again before each attempt because focus
-// can move while a strategy is waiting.
+// runs, and checks the target again before each attempt because focus can
+// move while a strategy is waiting: a fallback never goes to another app or
+// into a password field.
 
 /// Inserts text into the frontmost app.
 public struct InsertionChain: Sendable {
@@ -59,7 +60,14 @@ public struct InsertionChain: Sendable {
                 )
                 continue
             }
-            if !tried.isEmpty { target = await inspector.currentTarget() }
+            if !tried.isEmpty {
+                let original = target.bundleIdentifier
+                target = await inspector.currentTarget()
+                if target.bundleIdentifier != original {
+                    status = .refused(.frontmostAppChanged)
+                    break
+                }
+            }
             if let refusal = Self.refusal(for: target) {
                 status = .refused(refusal)
                 break

@@ -174,6 +174,8 @@ public enum InsertionRefusal: Sendable, Equatable {
     case noTextInputFocused
     /// There is no text to insert.
     case emptyText
+    /// Another app came to the front while a strategy was waiting; the text is not typed into the wrong app.
+    case frontmostAppChanged
 }
 
 /// One strategy's part in an insertion.
@@ -229,6 +231,8 @@ public struct InsertionOutcome: Sendable, Equatable {
             return "Not inserted: no text field has focus"
         case .refused(.emptyText):
             return "Nothing to insert"
+        case .refused(.frontmostAppChanged):
+            return "Not inserted: another app came to the front"
         case .failed:
             return "Not inserted (" + attemptDescriptions(failedOnly: true).joined(separator: "; ") + ")"
         }

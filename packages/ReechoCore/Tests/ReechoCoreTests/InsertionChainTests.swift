@@ -125,6 +125,18 @@ import Testing
         #expect(await accessibility.conclusions == [false])
     }
 
+    @Test func stopsWhenAnotherAppComesToTheFrontBetweenStrategies() async {
+        let field = FakeField()
+        await field.setLaterTargets([InsertionTarget(bundleIdentifier: "other.app")])
+        let accessibility = ScriptedStrategy(.accessibility, .failed(reason: "no"))
+        let pasteboard = ScriptedStrategy(.pasteboard, .inserted(verified: true))
+        let outcome = await chain(field, [accessibility, pasteboard]).insert("hello")
+        #expect(outcome.status == .refused(.frontmostAppChanged))
+        #expect(outcome.failureReason == "Not inserted: another app came to the front")
+        #expect(await pasteboard.inserted.isEmpty)
+        #expect(await accessibility.conclusions == [false])
+    }
+
     @Test func realStrategiesFallBackAndGiveThePasteboardBack() async {
         // An app that ignores the Accessibility write and never reads the pasteboard, but takes typing.
         let field = FakeField(text: FocusedText(value: "", selection: 0..<0))
