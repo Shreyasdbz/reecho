@@ -72,6 +72,8 @@ public enum DictionaryTransfer {
 
     private static func candidates(in data: Data) throws -> [DictionaryEntry] {
         let text = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+        // A JSON file that is not an export is not a list of words either.
+        guard !text.hasPrefix("[") else { throw DictionaryTransferError.unreadable }
         if text.hasPrefix("{") {
             guard let file = try? JSONDecoder().decode(File.self, from: Data(text.utf8)) else {
                 throw DictionaryTransferError.unreadable
@@ -82,7 +84,8 @@ public enum DictionaryTransfer {
             }
         }
         var rows = text.split(whereSeparator: \.isNewline).map { fields(ofLine: String($0)) }
-        if let header = rows.first?.first, ["term", "word"].contains(DictionaryEntry.folded(header)) {
+        // A header has more than one column; a single "word" on the first line is an entry.
+        if let first = rows.first, first.count > 1, ["term", "word"].contains(DictionaryEntry.folded(first[0])) {
             rows.removeFirst()
         }
         return rows.map { row in

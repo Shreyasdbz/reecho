@@ -304,4 +304,11 @@ private struct ScriptedEngine: SpeechEngine {
         let transcriber = try PipelineTranscriber(engine: ScriptedEngine(text: "Superbase"), vocabulary: store)
         #expect(try await transcriber.transcribe(speech) == "Supabase.")
     }
+
+    @Test func aPlainListMayStartWithTheWordWordAndAJSONArrayIsNotAList() throws {
+        #expect(
+            try DictionaryTransfer.parse(Data("word\nTerm\nVercel".utf8)).map(\.term) == ["word", "Term", "Vercel"])
+        #expect(try DictionaryTransfer.parse(Data("term,sounds like\nVercel,versel".utf8)).map(\.term) == ["Vercel"])
+        #expect(throws: DictionaryTransferError.self) { try DictionaryTransfer.parse(Data("[\"Vercel\"]".utf8)) }
+    }
 }
