@@ -7,6 +7,7 @@ cd "$(dirname "$0")/.."
 swift format lint --strict --recursive packages apps
 scripts/check-coverage.sh packages/ReechoCore 90
 scripts/check-coverage.sh packages/ReechoEvals 90
+scripts/fetch-corpus.py --check
 
 if [[ "$(uname)" == "Darwin" ]]; then
     swift test --package-path packages/ReechoParakeet
