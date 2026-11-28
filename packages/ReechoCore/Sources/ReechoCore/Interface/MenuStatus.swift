@@ -146,5 +146,12 @@ public struct Acknowledgement: Sendable, Equatable, Identifiable {
             credit: "By FluidInference. Runs the speech model on Core ML. Includes fastcluster (BSD 2-Clause) "
                 + "and VBx (Apache-2.0).",
             link: "https://github.com/FluidInference/FluidAudio"),
+        Acknowledgement(
+            name: "SCOWL word lists",
+            licence: "SCOWL licence (permissive)",
+            credit: "Copyright 2000-2018 by Kevin Atkinson, with word lists by Alan Beale and others. Reecho "
+                + "ships the English lists up to size 50, lower-cased and merged, to tell ordinary words from "
+                + "misheard dictionary terms.",
+            link: "https://github.com/en-wl/wordlist"),
     ]
 }
