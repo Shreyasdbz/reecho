@@ -213,10 +213,11 @@ cd apps/mac && swift scripts/make-icon.swift
 
 ## Website
 
-One fluted ribbon carries the visitor through the introduction, demo, shortcut
-guide and privacy section. Its width follows the amplitude of a locally
-synthesized reading of the demo sentence. Native scroll moves and turns a
-single mesh between space reserved in each section. Holding the demo shortcut
+The voice trace crosses the viewport as five rounded contours of the same
+spoken phrase. Each contour follows the amplitude of a locally synthesized
+reading of the demo sentence, with a slight delay at louder syllables.
+Native scroll turns the trace around the sample, screenshots and shortcut guide.
+Holding the demo shortcut
 animates it. The renderer rests between interactions. System appearance sets
 the page colors. Reduce Motion shows a still render and a compact reading layout.
 The headline and sample use serif type, with system sans-serif for controls
@@ -230,5 +231,4 @@ are described in direct language.
 
 The app examples pair original sample text with screenshots from VS Code and
 TextEdit. The pull request and AI composer are labeled mockups. A composited
-Reecho status pill shows where each sample ends. The GitHub link identifies
-the maintainer while the repository is private.
+Reecho status pill shows where each sample ends. The GitHub links open the Reecho source repository.
