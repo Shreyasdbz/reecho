@@ -1,0 +1,52 @@
+h01	hard	Shreyas	Please send the notes to Shreyas before lunch.	Please send the notes to Shrayus before lunch.
+h02	hard	Saoirse	I asked Saoirse to review the pull request.	I asked Seersha to review the pull request.
+h03	hard	Siobhan	Siobhan will join the call at three.	Shivawn will join the call at three.
+h04	hard	Nguyen	Forward the invoice to Mister Nguyen today.	Forward the invoice to Mister Nwin today.
+h05	hard	Krzysztof	Krzysztof fixed the build last night.	Kshishtof fixed the build last night.
+h06	hard	Reecho	I dictated this message with Reecho.	I dictated this message with Ree echo.
+h07	hard	kubectl	Run kubectl get pods to see what is running.	Run cube control get pods to see what is running.
+h08	hard	PostgreSQL	We store the history in PostgreSQL.	We store the history in Postgress Q L.
+h09	hard	Kubernetes	The service runs on Kubernetes in production.	
+h10	hard	FluidAudio	The engine is loaded through FluidAudio.	The engine is loaded through Fluid Audio.
+h11	hard	Tailscale	Connect to the server over Tailscale first.	Connect to the server over Tail scale first.
+h12	hard	Supabase	The login is handled by Supabase.	The login is handled by Soopabase.
+h13	hard	Vercel	Deploy the preview to Vercel when you are done.	Deploy the preview to Versell when you are done.
+h14	hard	pgvector	The embeddings live in pgvector.	The embeddings live in P G vector.
+h15	hard	Grafana	Check the latency graph in Grafana.	Check the latency graph in Grafahna.
+h16	hard	Terraform	The network is described in Terraform.	
+h17	hard	Wispr	Many people compare it with Wispr.	Many people compare it with Whisper.
+h18	hard	ADR	Write an ADR before adding a network call.	Write an A D R before adding a network call.
+h19	hard	SQLite	The dictionary is kept in SQLite.	The dictionary is kept in S Q Lite.
+h20	hard	OAuth	The app signs in with OAuth.	The app signs in with Oh Auth.
+h21	hard	gRPC	The two services talk over gRPC.	The two services talk over G R P C.
+h22	hard	WER	The WER went down after the change.	The W E R went down after the change.
+h23	hard	Anthropic	The model was trained by Anthropic.	
+h24	hard	Deshpande	Ask Anjali Deshpande for the budget.	Ask Anjali Deshpanday for the budget.
+h25	hard	Shreyas;Vercel	Shreyas moved the site to Vercel.	Shrayus moved the site to Versell.
+h26	hard	Kubernetes;Terraform	We manage Kubernetes with Terraform.	
+h27	hard	Supabase;PostgreSQL	Supabase is built on PostgreSQL.	Soopabase is built on Postgress Q L.
+h28	hard	Reecho;SQLite	Reecho keeps its history in SQLite.	Ree echo keeps its history in S Q Lite.
+h29	hard	Nguyen;Grafana	Nguyen shared the Grafana dashboard.	Nwin shared the Grafahna dashboard.
+h30	hard	Saoirse;Tailscale	Saoirse set up Tailscale on the laptop.	Seersha set up Tail scale on the laptop.
+d01	distractor		She spoke in a whisper so nobody else could hear.	
+d02	distractor		The sound will echo across the valley.	
+d03	distractor		He shares the notes with the whole team.	
+d04	distractor		That tool is very versatile and universal.	
+d05	distractor		When will you win the next game?	
+d06	distractor		The fish has a tail and each scale is silver.	
+d07	distractor		We want to transform the old platform.	
+d08	distractor		They were here and we were there.	
+d09	distractor		He took an oath in front of the author.	
+d10	distractor		The database is on a super base of concrete.	
+d11	distractor		Please search for the dear old adder in the garden.	
+d12	distractor		The chiffon dress is on the shelf.	
+d13	distractor		Cybernetics is the study of control systems.	
+d14	distractor		Draw a vector from the origin to the point.	
+d15	distractor		The graph shows a gradual fall in price.	
+d16	distractor		The fluid moved through the audio cable housing.	
+d17	distractor		Please schedule a meeting for tomorrow at ten.	
+d18	distractor		I will send the report by the end of the day.	
+d19	distractor		The quick brown fox jumps over the lazy dog.	
+d20	distractor		Thanks for the update, I will take a look this afternoon.	
+d21	distractor		Measure the tail scale and the fin length of the fish.	
+d22	distractor		We turned the cube control knob slowly.	

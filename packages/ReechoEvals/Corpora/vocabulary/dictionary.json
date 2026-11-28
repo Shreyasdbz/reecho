@@ -1,0 +1,29 @@
+{
+  "entries" : [
+    { "term" : "ADR" },
+    { "term" : "Anthropic" },
+    { "term" : "Deshpande" },
+    { "term" : "FluidAudio" },
+    { "term" : "Grafana" },
+    { "term" : "gRPC" },
+    { "aliases" : [ "shishtoff" ], "term" : "Krzysztof" },
+    { "aliases" : [ "cube control" ], "term" : "kubectl" },
+    { "term" : "Kubernetes" },
+    { "aliases" : [ "wynn", "wynne" ], "term" : "Nguyen" },
+    { "term" : "OAuth" },
+    { "term" : "pgvector" },
+    { "term" : "PostgreSQL" },
+    { "term" : "Reecho" },
+    { "aliases" : [ "seersha", "sir sha" ], "term" : "Saoirse" },
+    { "term" : "Shreyas" },
+    { "aliases" : [ "shivon" ], "term" : "Siobhan" },
+    { "term" : "SQLite" },
+    { "term" : "Supabase" },
+    { "term" : "Tailscale" },
+    { "term" : "Terraform" },
+    { "term" : "Vercel" },
+    { "term" : "WER" },
+    { "term" : "Wispr" }
+  ],
+  "version" : 1
+}

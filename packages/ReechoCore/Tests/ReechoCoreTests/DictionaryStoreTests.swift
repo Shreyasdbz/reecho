@@ -287,6 +287,16 @@ private struct ScriptedEngine: SpeechEngine {
         }
     }
 
+    @Test func aLanguageWithoutAWordListGetsExactMatchesOnly() async throws {
+        let store = InMemoryDictionaryStore([DictionaryEntry(term: "Supabase"), DictionaryEntry(term: "Tailscale")])
+        let stage = VocabularyStage(store: store)
+        let said = "Superbase et tail scale"
+        #expect(
+            try await stage.process(PipelinePayload(text: said, language: "fr-FR")).text == "Superbase et Tailscale")
+        #expect(try await stage.process(PipelinePayload(text: said, language: "en-GB")).text == "Supabase et Tailscale")
+        #expect(try await stage.process(PipelinePayload(text: said)).text == "Supabase et Tailscale")
+    }
+
     @Test func silenceStaysEmptyAndTheTranscriberPassesTheDictionaryOn() async throws {
         let store = InMemoryDictionaryStore([DictionaryEntry(term: "Supabase")])
         let stage = VocabularyStage(store: BrokenStore())

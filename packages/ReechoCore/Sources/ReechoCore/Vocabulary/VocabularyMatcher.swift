@@ -74,15 +74,16 @@ public struct VocabularyMatcher: Sendable {
     private let exact: [String: Int]
     /// Patterns for the similar pass, grouped by the length of their key.
     private let byLength: [Int: [Pattern]]
-    private let lexicon: any WordLexicon
+    private let lexicon: (any WordLexicon)?
     private let options: VocabularyMatcherOptions
 
     /// - Parameters:
     ///   - entries: The dictionary. An earlier entry wins when two claim the same spelling, and a
     ///     term wins over an alias.
-    ///   - lexicon: The ordinary words the similar pass leaves alone.
+    ///   - lexicon: The ordinary words the similar pass leaves alone. Without one there is nothing
+    ///     to protect ordinary words, so the similar pass is not run and only exact matches apply.
     public init(
-        entries: [DictionaryEntry], lexicon: any WordLexicon = EnglishLexicon(),
+        entries: [DictionaryEntry], lexicon: (any WordLexicon)? = EnglishLexicon(),
         options: VocabularyMatcherOptions = VocabularyMatcherOptions()
     ) {
         self.entries = entries
@@ -140,7 +141,7 @@ public struct VocabularyMatcher: Sendable {
             if !matched { start += 1 }
         }
 
-        start = 0
+        start = lexicon == nil ? tokens.count : 0
         while start < tokens.count {
             guard !taken[start], let match = bestSimilar(tokens, from: start, taken: taken, in: text) else {
                 start += 1
@@ -209,7 +210,7 @@ public struct VocabularyMatcher: Sendable {
     }
 
     private func isOrdinary(_ token: Token) -> Bool {
-        token.key.allSatisfy(\.isNumber) || lexicon.contains(token.word)
+        token.key.allSatisfy(\.isNumber) || lexicon?.contains(token.word) != false
     }
 
     /// Whether the tokens in `range` are separated only by spaces or a hyphen, so that they can be
