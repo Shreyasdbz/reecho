@@ -35,24 +35,41 @@ test("reduced motion lets the reader step through hands-free dictation", async (
   await expect(scene.locator(".drafted")).toBeVisible();
 });
 
-test("each app replay wakes the waveform and returns it to rest", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 820 });
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/");
-  for (const name of ["code", "review", "prompt", "document"]) {
-    const scene = page.locator(`.app-${name}`);
+for (const width of [390, 1280]) {
+  test(`each replay pulses exposed waveform ink at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 820 });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/");
     const canvas = page.locator(".wave-track canvas[data-ready]");
-    const pixels = () => canvas.evaluate((el: HTMLCanvasElement) => el.toDataURL());
-    await scene.evaluate(el => el.scrollIntoView({ block: "center" }));
-    const replay = scene.getByRole("button", { name: /Replay dictation/ });
-    await expect(scene.locator('[data-listening="true"]')).toBeAttached();
-    await expect(scene.locator('[data-phase="inserted"]')).toBeAttached();
-    // Allow the final syllable to decay before comparing the replay at the same scroll position.
-    await page.waitForTimeout(800);
-    const resting = await pixels();
-    await replay.evaluate(button => (button as HTMLButtonElement).click());
-    await expect.poll(async () => (await pixels()) !== resting).toBe(true);
-    await expect(scene.locator('[data-phase="inserted"]')).toBeAttached();
-    await expect.poll(async () => (await pixels()) === resting).toBe(true);
-  }
-});
+    for (const name of ["code", "review", "prompt", "document"]) {
+      const scene = page.locator(`.app-${name}`);
+      await scene.evaluate(el => el.scrollIntoView({ block: "center" }));
+      await expect(scene.locator('[data-listening="true"]')).toBeAttached();
+      await expect(scene.locator('[data-phase="inserted"]')).toBeAttached();
+      // Allow any automatic playback and its final syllable to settle before replay.
+      await expect(scene.getByRole("button", { name: /Replay dictation/ })).toBeAttached();
+      await page.waitForTimeout(900);
+      const resting = await canvas.evaluateHandle((el: HTMLCanvasElement) =>
+        el.getContext("2d")!.getImageData(0, 0, el.width, el.height).data);
+      const print = () => canvas.evaluate((el: HTMLCanvasElement) => el.toDataURL());
+      const original = await print();
+      await scene.getByRole("button", { name: /Replay dictation/ }).evaluate(el => (el as HTMLButtonElement).click());
+      await expect.poll(() => canvas.evaluate((el: HTMLCanvasElement, before) => {
+        const pixels = el.getContext("2d")!.getImageData(0, 0, el.width, el.height).data;
+        const rect = el.getBoundingClientRect();
+        for (let y = 0; y < el.height; y += 2) {
+          for (let x = 0; x < el.width; x += 2) {
+            const alpha = (y * el.width + x) * 4 + 3;
+            if (Math.abs(pixels[alpha] - before[alpha]) < 12) continue;
+            const at = document.elementFromPoint(rect.left + x * rect.width / el.width, rect.top + y * rect.height / el.height);
+            if (at && !at.closest(".desktop, .scene-copy, .specimen, button")) return true;
+          }
+        }
+        return false;
+      }, resting)).toBe(true);
+      await expect(scene.locator('[data-phase="inserted"]')).toBeAttached();
+      await expect.poll(async () => (await print()) === original).toBe(true);
+      await resting.dispose();
+    }
+  });
+}

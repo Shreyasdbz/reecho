@@ -59,7 +59,7 @@ for (const width of [390, 1440]) {
         }
         bands.push({ center: (top + bottom) / 2, span: bottom - top });
       }
-      return { x: el.getBoundingClientRect().x, width, bands };
+      return { x: el.getBoundingClientRect().x, offsetY: new DOMMatrix(getComputedStyle(el).transform).m42, width, bands };
     });
     const start = await measure();
     for (const name of ["code", "document"]) {
@@ -70,8 +70,9 @@ for (const width of [390, 1440]) {
       expect(current.x).toBe(start.x);
       expect(current.width).toBe(start.width);
       const shifts = current.bands.map((b, i) => start.bands[i].center - b.center);
-      expect(Math.max(...shifts)).toBeLessThan(24);
-      expect(Math.min(...shifts)).toBeGreaterThan(1);
+      expect(current.offsetY).toBeGreaterThan(name === "document" ? 64 : 18);
+      expect(current.offsetY).toBeLessThan(110);
+      expect(Math.max(...shifts.map(Math.abs))).toBeLessThan(8);
       expect(current.bands.some((b, i) => b.span !== start.bands[i].span)).toBe(true);
     }
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));

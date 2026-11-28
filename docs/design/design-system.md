@@ -216,12 +216,14 @@ cd apps/mac && swift scripts/make-icon.swift
 The hero shows 360 pairs of positive and negative peaks from a locally
 synthesized reading of “Can we move tomorrow’s call to ten?”
 One canvas carries the phrase behind the hero, shortcut demo and app windows.
-Each peak keeps its horizontal position. Across the page the spine rises by
-16 CSS pixels and the peak heights vary by up to 3.5% around the sampled
-contour. Returning to an earlier scroll position restores that shape. The ink
-softens as the examples enter. Hover and playback lift nearby tips by up to
-four CSS pixels, following the pauses in the sample. Each demo cues a
-different part of the same phrase.
+Each peak keeps its horizontal position. As the reader scrolls, the wave
+moves lower by up to an eighth of the viewport height, with a slight
+rise and fall between examples. The contour varies gently with scroll position and retraces on
+the way back. Hover lifts a small group of tips by up to four CSS pixels.
+During recording a wider group extends by up to seven pixels and picks up a
+little more ink, following the loudness and pauses in the sample. Each demo
+favors a different part of the wave and selects exposed peaks when a screenshot
+covers its usual spot. The pulse settles when recording ends.
 Reduce Motion uses a still print and immediately shows the completed examples.
 
 The interactive sample presses the shortcut once its controls are in view and
