@@ -50,7 +50,9 @@ struct AcknowledgementRows: View {
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 LabeledContent(item.name, value: item.licence)
                 Text(item.credit).font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
-                if let url = URL(string: item.link) { Link(item.link, destination: url).font(.callout).foregroundStyle(.tint) }
+                if let url = URL(string: item.link) {
+                    Link(item.link, destination: url).font(.callout).foregroundStyle(.tint)
+                }
             }
         }
     }
@@ -66,7 +68,9 @@ struct PrivacyPage: View {
             facts("Network", PrivacyFact.network)
             Section {
                 Button("Manage History…") { model.mainPage = .history }
-                if let url = URL(string: ProjectLinks.privacyPolicy) { Link("Privacy Policy", destination: url).foregroundStyle(.tint) }
+                if let url = URL(string: ProjectLinks.privacyPolicy) {
+                    Link("Privacy Policy", destination: url).foregroundStyle(.tint)
+                }
             }
         }
     }

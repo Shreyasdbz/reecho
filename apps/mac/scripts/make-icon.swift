@@ -1,5 +1,4 @@
-#!/usr/bin/env swift  // make-icon.swift  // Draws Reecho's app icon and menu bar glyphs from code, so the artwork is
-// original, reviewable and reproducible. Run from apps/mac:
+#!/usr/bin/env swift  // make-icon.swift  // Draws Reecho's app icon and menu bar glyphs from code, so the artwork is  // original, reviewable and reproducible. Run from apps/mac:
 //
 //     swift scripts/make-icon.swift
 //
