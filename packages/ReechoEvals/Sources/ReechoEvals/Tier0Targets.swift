@@ -74,8 +74,8 @@ public enum Tier0Targets {
     /// - Parameters:
     ///   - run: Reecho's pipeline on the corpus.
     ///   - comparisons: Other engines on the same corpus and machine.
-    ///   - idle: The idle samples, the app first when it was measured. CPU and loaded memory are judged
-    ///     on the first sample with the engine loaded, the app's own memory on the first without.
+    ///   - idle: Idle samples. Only samples labelled `Reecho.app` (optionally followed by a comma and
+    ///     details) count. CPU and loaded memory use the first app sample with an engine.
     public static func checks(run: CorpusRun, comparisons: [CorpusRun], idle: [IdleSample]) -> [TargetCheck] {
         func ms(_ value: Double) -> String { "\(Int(value.rounded())) ms" }
         func percent(_ value: Double) -> String { "\((value * 1_000).rounded() / 10)%" }
@@ -118,11 +118,13 @@ public enum Tier0Targets {
                 metric: "Insertion success across the app matrix", target: "99.5%, with zero lost transcripts",
                 measured: "not part of this suite; see testing/insertion-matrix", verdict: .notMeasured))
 
-        let loaded = idle.first { $0.engineLoaded }
-        let bare = idle.first { !$0.engineLoaded }
+        let appSamples = idle.filter { $0.process == "Reecho.app" || $0.process.hasPrefix("Reecho.app,") }
+        let loaded = appSamples.first { $0.engineLoaded }
+        let bare = appSamples.first { !$0.engineLoaded }
         func memory(_ sample: IdleSample?, metric: String, target: String, limit: Double) -> TargetCheck {
             guard let sample else {
-                return TargetCheck(metric: metric, target: target, measured: "no idle sample", verdict: .notMeasured)
+                return TargetCheck(
+                    metric: metric, target: target, measured: "no Reecho.app sample", verdict: .notMeasured)
             }
             return TargetCheck(
                 metric: metric, target: target,
@@ -138,7 +140,8 @@ public enum Tier0Targets {
                     verdict: loaded.cpuPercent < idleCPUPercent ? .met : .notMet))
         } else {
             checks.append(
-                TargetCheck(metric: "Idle CPU", target: "under 1%", measured: "no idle sample", verdict: .notMeasured))
+                TargetCheck(
+                    metric: "Idle CPU", target: "under 1%", measured: "no Reecho.app sample", verdict: .notMeasured))
         }
         checks.append(
             memory(

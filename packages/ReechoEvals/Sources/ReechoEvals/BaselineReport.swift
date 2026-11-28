@@ -20,7 +20,7 @@ public struct BaselineReport: Sendable {
     public var coldMilliseconds: [Double]
     /// Milliseconds `SpeechEngine.prepare()` took in each new process.
     public var prepareMilliseconds: [Double]
-    /// Idle samples; the first one is judged against the targets.
+    /// Idle samples for the diagnostics table and, for Reecho.app, the targets.
     public var idle: [IdleSample]
 
     public init(

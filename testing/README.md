@@ -71,7 +71,8 @@ the docs ([`AGENTS.md`](../AGENTS.md)).
   `numbers-dates`, whose references differ in how they write numbers.
 - **Idle** CPU is CPU time over wall time, as a percentage of one core, and
   memory is the physical footprint (what Activity Monitor calls Memory), both
-  from `proc_pid_rusage`.
+  from `proc_pid_rusage`. The eval tool’s own reading is diagnostic. Only
+  Reecho.app samples count toward the app resource targets.
 
 ## The comparison run (manual)
 
