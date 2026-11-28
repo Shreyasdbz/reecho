@@ -123,6 +123,7 @@ final class AppModel {
                 for await batch in events {
                     for event in batch.events { controller.handle(event) }
                     if batch.locks { pill.lockRecording(state: controller.state) }
+                    listener.batchApplied(sessionState: controller.state)
                 }
             }
         )
