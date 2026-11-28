@@ -39,7 +39,7 @@ struct MenuContent: View {
             NSApplication.shared.activate(ignoringOtherApps: true)
         }
         Divider()
-        Button("Settings…") { model.windows.show(.settings, model: model) }
+        Button("Settings…") { model.openSettings() }
             .keyboardShortcut(",")
         Button("Setup Guide…") { model.openOnboarding() }
         #if DEBUG

@@ -255,7 +255,15 @@ final class AppModel {
     }
 
     private func inserted(_ outcome: InsertionOutcome) {
-        if isOnboardingOpen, onboarding.step == .tryIt, outcome.isInserted { dictatedInSetup = true }
+        // Paste-last also ends in an insertion; only a recorded dictation counts as the practice.
+        if isOnboardingOpen, onboarding.step == .tryIt, controller.capturesAudio, outcome.isInserted {
+            dictatedInSetup = true
+        }
+    }
+
+    /// Opens settings. Closing the window ends a microphone test that is still recording.
+    func openSettings() {
+        windows.show(.settings, model: self) { [weak self] in self?.microphoneCheck.cancel() }
     }
 
     // MARK: Setup

@@ -51,6 +51,14 @@ final class MicrophoneCheck {
         }
     }
 
+    /// Stops a running test and discards what it recorded.
+    func cancel() {
+        guard isRecording else { return }
+        isRecording = false
+        level = 0
+        _ = recorder.stop()
+    }
+
     private func stop() {
         isRecording = false
         level = 0

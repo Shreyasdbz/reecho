@@ -58,7 +58,7 @@
                 }
             }
             switch info["window"] {
-            case "settings": model.windows.show(.settings, model: model)
+            case "settings": model.openSettings()
             case "acknowledgements": model.windows.show(.acknowledgements, model: model)
             case "onboarding": model.openOnboarding()
             default: break
