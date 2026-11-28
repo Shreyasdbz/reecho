@@ -45,8 +45,8 @@ extension HotkeyMode {
     /// The name shown in settings.
     public var title: String {
         switch self {
-        case .pushToTalk: "Hold to talk"
-        case .toggle: "Press to start and stop"
+        case .pushToTalk: "Hold to Talk"
+        case .toggle: "Press to Start and Stop"
         }
     }
 }
@@ -69,7 +69,7 @@ extension PillVisibility {
     public var title: String {
         switch self {
         case .always: "Always"
-        case .whileDictating: "Only while dictating"
+        case .whileDictating: "While Dictating"
         }
     }
 }
@@ -91,11 +91,11 @@ public enum MenuStatus {
         switch state {
         case .recording:
             return handsFree
-                ? "Listening, locked… press \(hotkey.triggerNames) to finish, Esc cancels" : "Listening… Esc cancels"
+                ? "Listening, Locked. Press \(hotkey.triggerNames) to finish." : "Listening…"
         case .processing: return "Transcribing…"
         case .inserting: return "Inserting…"
         case .failed(let reason):
-            return "Last dictation failed: \(HealthReport.issue(explaining: reason, in: health)?.title ?? reason)"
+            return "Dictation failed. \(HealthReport.issue(explaining: reason, in: health)?.title ?? reason)"
         case .idle: break
         }
         if let issue = health.first(where: \.isBlocking) { return issue.title }
@@ -104,9 +104,8 @@ public enum MenuStatus {
         }) {
             return status.description
         }
-        guard hotkey.mode == .pushToTalk else { return "Ready: press \(hotkey.triggerNames) to dictate" }
-        return "Ready: hold \(hotkey.triggerNames) to dictate"
-            + (hotkey.doublePressLocks ? ", double-press to lock" : "")
+        guard hotkey.mode == .pushToTalk else { return "Press \(hotkey.triggerNames) to dictate" }
+        return "Hold \(hotkey.triggerNames) to dictate"
     }
 
     /// The glyph of the menu bar item.

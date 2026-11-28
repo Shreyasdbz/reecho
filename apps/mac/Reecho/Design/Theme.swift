@@ -1,7 +1,9 @@
 // Theme.swift
-// Turns the design tokens of ReechoCore into SwiftUI and AppKit types. Views
-// take every colour, font, radius, shadow and animation from here; none
-// states a value of its own. Design: docs/design/design-system.md.
+// Turns the design tokens of ReechoCore into SwiftUI and AppKit types. Windows
+// are built from system controls, colours, materials and text styles; the
+// tokens cover what the system does not: the pill's colours and shadow, and
+// motion. The accent is the asset catalog's AccentColor.
+// Design: docs/design/design-system.md.
 
 import AppKit
 import ReechoCore
@@ -27,20 +29,6 @@ extension NSColor {
 extension Color {
     init(_ token: ColorToken) {
         self.init(nsColor: NSColor(token))
-    }
-}
-
-extension Font {
-    /// The system font for a step of the type scale.
-    static func token(_ style: TypeStyle) -> Font {
-        let weight: Font.Weight =
-            switch style.weight {
-            case .light: .light
-            case .regular: .regular
-            case .medium: .medium
-            case .semibold: .semibold
-            }
-        return .system(size: style.size, weight: weight, design: style.monospaced ? .monospaced : .default)
     }
 }
 
@@ -75,11 +63,6 @@ private struct ElevationModifier: ViewModifier {
 }
 
 extension View {
-    /// Font, tracking, line spacing and colour of a type style.
-    func textStyle(_ style: TypeStyle, _ color: ColorToken = Palette.textPrimary) -> some View {
-        font(.token(style)).tracking(style.tracking).lineSpacing(style.lineSpacing).foregroundStyle(Color(color))
-    }
-
     /// The shadow of an elevation level.
     func elevation(_ level: Elevation) -> some View {
         modifier(ElevationModifier(level: level))

@@ -1,6 +1,6 @@
 // MainWindow.swift
-// The pages of the main window, in sidebar order, with their names, symbols
-// and one-line descriptions, and the rule for when the app shows in the Dock.
+// The pages of the main window, in sidebar order, with their names and symbols,
+// and the rule for when the app shows in the Dock.
 // The views are in apps/mac/Reecho/Main.
 
 /// A page of the main window.
@@ -26,20 +26,6 @@ public enum MainPage: String, Sendable, CaseIterable, Identifiable {
         case .models: "Models"
         case .privacy: "Privacy"
         case .about: "About"
-        }
-    }
-
-    /// One line under the page title.
-    public var subtitle: String {
-        switch self {
-        case .general: "How Reecho starts, looks and which language it formats for."
-        case .keys: "The keys that start a dictation and paste the last one again."
-        case .dictionary: "Names and terms Reecho should spell your way."
-        case .history: "What you dictated, kept on this Mac only."
-        case .sounds: "The cues you hear and feel when a dictation starts and ends."
-        case .models: "The speech model that runs on this Mac."
-        case .privacy: "What Reecho stores, and the one thing it downloads."
-        case .about: "Version, licence and the work Reecho builds on."
         }
     }
 
@@ -86,39 +72,20 @@ public struct PrivacyFact: Sendable, Equatable, Identifiable {
     public var id: String { title }
 
     public static let stored: [PrivacyFact] = [
-        PrivacyFact(
-            title: "Transcripts",
-            detail: "The text of each dictation, with its time, whether it was inserted and the app it went to, "
-                + "in a database in ~/Library/Application Support/Reecho/History. Kept for as long as the History "
-                + "setting says; deleting removes the text from the file."),
-        PrivacyFact(
-            title: "Settings",
-            detail: "Your choices on these pages and how far setup got, in the app's preferences."),
-        PrivacyFact(
-            title: "The speech model",
-            detail: "Downloaded once to ~/Library/Application Support/Reecho/Models and checked against a known "
-                + "checksum every time it is loaded."),
+        PrivacyFact(title: "Transcripts", detail: "Text, time and destination app. Kept as set in History."),
+        PrivacyFact(title: "Settings", detail: "Saved in the app’s preferences."),
+        PrivacyFact(title: "Speech model", detail: "Downloaded once and verified each time it loads."),
     ]
 
     public static let neverStored: [PrivacyFact] = [
-        PrivacyFact(
-            title: "Audio",
-            detail: "Your voice is held in memory while it is transcribed and then discarded. It is never "
-                + "written to disk."),
-        PrivacyFact(
-            title: "Usage data",
-            detail: "There is no account, no analytics, no crash reporting and no update check."),
+        PrivacyFact(title: "Audio", detail: "Transcribed in memory, then discarded."),
+        PrivacyFact(title: "Usage data", detail: "No account, analytics, crash reports or update checks."),
     ]
 
     public static let network: [PrivacyFact] = [
         PrivacyFact(
             title: "Model download",
-            detail: "The only network request Reecho makes: fetching the speech model files from "
-                + "huggingface.co during setup, or again if a file is missing or damaged. Nothing about you or "
-                + "your dictations is sent."),
-        PrivacyFact(
-            title: "Links you click",
-            detail: "The links on the Privacy and About pages open in your browser."),
+            detail: "The only network request. Files come from huggingface.co; no dictation data is sent.")
     ]
 }
 

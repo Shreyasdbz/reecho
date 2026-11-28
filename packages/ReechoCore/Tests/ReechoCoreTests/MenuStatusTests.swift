@@ -37,29 +37,26 @@ import Testing
         func line(_ state: DictationState, _ health: [HealthIssue] = []) -> String {
             MenuStatus.line(state: state, health: health, hotkey: hotkey)
         }
-        #expect(line(.idle) == "Ready: hold fn or ⌃⌥ to dictate, double-press to lock")
-        #expect(
-            MenuStatus.line(state: .idle, health: [], hotkey: HotkeyConfiguration(doublePressLocks: false))
-                == "Ready: hold fn or ⌃⌥ to dictate")
+        #expect(line(.idle) == "Hold fn or ⌃⌥ to dictate")
         #expect(
             MenuStatus.line(state: .idle, health: [], hotkey: HotkeyConfiguration(mode: .toggle))
-                == "Ready: press fn or ⌃⌥ to dictate")
-        #expect(line(.recording) == "Listening… Esc cancels")
+                == "Press fn or ⌃⌥ to dictate")
+        #expect(line(.recording) == "Listening…")
         #expect(
             MenuStatus.line(state: .recording, health: [], hotkey: hotkey, handsFree: true)
-                == "Listening, locked… press fn or ⌃⌥ to finish, Esc cancels")
+                == "Listening, Locked. Press fn or ⌃⌥ to finish.")
         #expect(line(.processing) == "Transcribing…")
         #expect(line(.inserting) == "Inserting…")
-        #expect(line(.failed(reason: "Odd")) == "Last dictation failed: Odd")
+        #expect(line(.failed(reason: "Odd")) == "Dictation failed. Odd")
         #expect(
             line(.failed(reason: "microphone gone"), [.microphoneMissing])
-                == "Last dictation failed: No microphone found")
+                == "Dictation failed. No microphone found")
         #expect(
             line(.idle, [.historyNotSaved(reason: "full"), .accessibilityMissing]) == "Accessibility access needed")
         #expect(
             line(.idle, [.historyNotSaved(reason: "full"), .modelPreparing(.preparing(progress: nil))])
                 == "Loading speech model…")
-        #expect(line(.idle, [.historyNotSaved(reason: "full")]).hasPrefix("Ready"))
+        #expect(line(.idle, [.historyNotSaved(reason: "full")]).hasPrefix("Hold"))
     }
 
     @Test func choosesTheSymbol() {

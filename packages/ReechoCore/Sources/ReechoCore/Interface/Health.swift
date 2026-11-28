@@ -99,22 +99,22 @@ public enum HealthIssue: Sendable, Equatable {
         case .accessibilityLimited: "Accessibility access is off"
         case .modelPreparing(let status): status.description
         case .modelUnavailable: "Speech model unavailable"
-        case .historyNotSaved: "History is not being saved"
+        case .historyNotSaved: "History isn’t being saved"
         }
     }
 
     /// One sentence saying what it means for the user.
     public var detail: String {
         switch self {
-        case .microphoneDenied: "Reecho cannot hear you until the microphone is allowed in System Settings."
-        case .microphoneNotDecided: "Reecho needs the microphone to hear what you dictate."
-        case .microphoneMissing: "Connect a microphone or choose an input device in Sound settings."
-        case .accessibilityMissing: "Without it Reecho cannot see the dictation key or type into other apps."
+        case .microphoneDenied: "Allow Reecho in Privacy & Security > Microphone."
+        case .microphoneNotDecided: "Reecho needs the microphone to dictate."
+        case .microphoneMissing: "Connect a microphone or choose an input in Sound settings."
+        case .accessibilityMissing: "Reecho needs it to detect the dictation key and type in other apps."
         case .accessibilityLimited:
-            "The dictation key works, but Escape also reaches the app in front and some apps cannot be typed into."
-        case .modelPreparing: "Dictation starts working as soon as the speech model is loaded."
+            "Some apps can’t be typed into, and Esc also reaches the front app."
+        case .modelPreparing: "Dictation is available when the speech model loads."
         case .modelUnavailable(let message): message
-        case .historyNotSaved(let reason): "Transcripts are kept for this run only: \(reason)"
+        case .historyNotSaved(let reason): "Transcripts are kept until you quit. \(reason)"
         }
     }
 

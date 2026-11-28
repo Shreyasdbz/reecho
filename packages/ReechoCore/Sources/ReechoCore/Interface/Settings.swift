@@ -49,10 +49,10 @@ public enum DictationKey: String, Sendable, CaseIterable {
     /// A line under the choice saying when to pick it.
     public var detail: String {
         switch self {
-        case .functionOrControlOption: "fn on Apple keyboards, Control+Option on any other."
-        case .function: "Apple keyboards only; other keyboards do not report fn."
-        case .controlOption: "Works on every keyboard."
-        case .optionCommand: "Works on every keyboard; avoid if an app you use needs ⌥⌘ held alone."
+        case .functionOrControlOption: "Use Control-Option on keyboards without an fn key."
+        case .function: "Requires an Apple keyboard."
+        case .controlOption: "Works on any keyboard."
+        case .optionCommand: "Works on any keyboard."
         }
     }
 

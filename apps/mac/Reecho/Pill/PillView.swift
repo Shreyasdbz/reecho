@@ -81,8 +81,8 @@ struct PillView: View {
                             model.controller.handle(.cancelRequested)
                         }
                         Image(systemName: "lock.fill")
-                            .font(.system(size: 9, weight: .semibold))
-                            .foregroundStyle(.white.opacity(0.7))
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(Color(Palette.pillContentMuted))
                             .accessibilityHidden(true)
                     }
                     Bars(
@@ -105,10 +105,11 @@ struct PillView: View {
             case .inserted:
                 Checkmark(draws: motion.drawsCheckmark)
             case .cancelled:
-                Image(systemName: "xmark").font(.token(TypeScale.pill)).foregroundStyle(
+                Image(systemName: "xmark").font(.callout.weight(.medium)).foregroundStyle(
                     Color(Palette.pillContentMuted))
             case .nothingHeard:
-                Text("Didn't catch that").textStyle(TypeScale.pill, Palette.pillContentMuted)
+                Text("Didn't catch that").font(.callout.weight(.medium)).foregroundStyle(
+                    Color(Palette.pillContentMuted))
             case .error(let alert):
                 AlertRow(alert: alert, tint: Palette.pillError, symbol: "exclamationmark.circle.fill") {
                     model.perform($0)
@@ -212,7 +213,7 @@ private struct RoundButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.token(TypeScale.caption).weight(.bold))
+                .font(.caption.weight(.bold))
                 .imageScale(.small)
                 .foregroundStyle(Color(Palette.pillContent))
                 .frame(width: PillMetrics.buttonSize, height: PillMetrics.buttonSize)
@@ -231,14 +232,14 @@ private struct AlertRow: View {
 
     var body: some View {
         HStack(spacing: Spacing.sm) {
-            Image(systemName: symbol).font(.token(TypeScale.pill)).foregroundStyle(Color(tint))
-            Text(alert.message).textStyle(TypeScale.pill, Palette.pillContent).lineLimit(1)
+            Image(systemName: symbol).font(.callout.weight(.medium)).foregroundStyle(Color(tint))
+            Text(alert.message).font(.callout.weight(.medium)).foregroundStyle(Color(Palette.pillContent)).lineLimit(1)
             if let fix = alert.fix {
                 Button {
                     perform(fix)
                 } label: {
                     Text(fix.shortTitle)
-                        .font(.token(TypeScale.caption).weight(.medium))
+                        .font(.caption.weight(.medium))
                         .foregroundStyle(Color(Palette.pillBackground).opacity(1))
                         .padding(.horizontal, Spacing.sm)
                         .padding(.vertical, Spacing.xxs + 1)

@@ -17,18 +17,6 @@ struct OnboardingView: View {
         let facts = model.onboardingFacts
         let motion = Motion(reduceMotion: reduceMotion)
         VStack(spacing: 0) {
-            HStack(spacing: Spacing.xs + Spacing.xxs) {
-                ForEach(OnboardingStep.allCases, id: \.self) { item in
-                    Capsule()
-                        .fill(Color(item <= step ? Palette.accentFill : Palette.separator))
-                        .frame(width: item == step ? Spacing.xl : Spacing.sm, height: Spacing.xs)
-                }
-            }
-            .padding(.top, Spacing.xxl)
-            .animation(Animation(motion.standard), value: step)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Step \(OnboardingStep.allCases.firstIndex(of: step).map { $0 + 1 } ?? 1) of 5")
-
             VStack(spacing: Spacing.md) {
                 if step == .welcome {
                     Image(nsImage: NSApplication.shared.applicationIconImage)
@@ -37,14 +25,14 @@ struct OnboardingView: View {
                         .accessibilityHidden(true)
                 } else {
                     Image(systemName: symbol(step))
-                        .font(.system(size: TypeScale.display.size + Spacing.sm, weight: .light))
-                        .foregroundStyle(Color(Palette.accent))
+                        .font(.system(size: Spacing.xxl, weight: .light))
+                        .foregroundStyle(.tint)
                         .frame(height: Spacing.xxxl)
                         .accessibilityHidden(true)
                 }
-                Text(step.title).textStyle(TypeScale.display)
+                Text(step.title).font(.title.weight(.semibold))
                 Text(step.explanation)
-                    .textStyle(TypeScale.body, Palette.textSecondary)
+                    .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: Self.textWidth)
@@ -56,29 +44,26 @@ struct OnboardingView: View {
             .transition(
                 motion.moves ? .opacity.combined(with: .offset(y: Spacing.sm)) : .opacity)
 
-            Rectangle().fill(Color(Palette.separator)).frame(height: 1)
-            HStack(spacing: Spacing.sm) {
+            Divider()
+            HStack {
                 if step.previous != nil {
-                    Button("Back") { model.onboardingBack() }.buttonStyle(.reechoQuiet)
+                    Button("Back") { model.onboardingBack() }
                 }
                 Spacer()
                 if step == .tryIt, !facts.dictated {
-                    Button("Skip for Now") { model.onboardingSkipTest() }.buttonStyle(.reechoSecondary)
+                    Button("Skip") { model.onboardingSkipTest() }
                 }
                 let action = model.onboarding.action(facts: facts)
                 if !(step == .tryIt && action == .wait) {
                     Button(action.title) { model.onboardingPrimaryAction() }
-                        .buttonStyle(.reechoPrimary)
                         .keyboardShortcut(.defaultAction)
                         .disabled(action == .wait)
                 }
             }
+            .controlSize(.large)
             .padding(Spacing.lg)
         }
         .frame(width: Layout.onboardingSize.width, height: Layout.onboardingSize.height)
-        .background(Color(Palette.window))
-        .ignoresSafeArea(.container, edges: .top)
-        .tint(Color(Palette.accentFill))
         .animation(Animation(motion.standard), value: step)
         .onChange(of: step, initial: true) {
             if step == .tryIt { practiceFocused = true }
@@ -115,8 +100,7 @@ struct OnboardingView: View {
                 done: satisfied,
                 text: satisfied
                     ? "Accessibility allowed"
-                    : "Switch Reecho on in System Settings › Privacy & Security › Accessibility. "
-                        + "This window notices as soon as you do.")
+                    : "Turn on Reecho in Privacy & Security > Accessibility.")
         case .model:
             switch facts.health.engine {
             case .ready:
@@ -128,7 +112,7 @@ struct OnboardingView: View {
                     } else {
                         ProgressView().progressViewStyle(.linear)
                     }
-                    Text(facts.health.engine.description).textStyle(TypeScale.callout, Palette.textSecondary)
+                    Text(facts.health.engine.description).font(.callout).foregroundStyle(.secondary)
                 }
                 .frame(width: Self.textWidth * 0.8)
             case .failed(let message):
@@ -141,21 +125,13 @@ struct OnboardingView: View {
                         facts: facts, hotkey: model.settings.hotkeyConfiguration.triggerNames,
                         mode: model.settings.hotkeyMode)
                 )
-                .textStyle(TypeScale.bodyEmphasis)
+                .font(.headline)
                 .multilineTextAlignment(.center)
                 TextEditor(text: $practiceText)
-                    .font(.token(TypeScale.body))
+                    .font(.body)
                     .focused($practiceFocused)
-                    .scrollContentBackground(.hidden)
-                    .padding(Spacing.sm)
                     .frame(width: Self.textWidth + Spacing.xl, height: Spacing.xxxl * 2 - Spacing.md)
-                    .background(
-                        Color(Palette.surface), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
-                            .strokeBorder(Color(practiceFocused ? Palette.accent : Palette.separator))
-                    )
+                    .border(.separator)
                     .accessibilityLabel("Practice field")
             }
         }
@@ -167,7 +143,8 @@ private struct StatusRow: View {
     let text: String
 
     var body: some View {
-        StatusMark(kind: done ? .good : .neutral, text: text)
+        Label(text, systemImage: done ? "checkmark.circle.fill" : "circle")
+            .foregroundStyle(done ? .primary : .secondary)
             .frame(maxWidth: Layout.onboardingSize.width - 4 * Spacing.xxxl)
     }
 }

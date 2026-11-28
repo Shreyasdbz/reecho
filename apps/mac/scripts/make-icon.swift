@@ -1,5 +1,4 @@
-#!/usr/bin/env swift  // make-icon.swift
-// Draws Reecho's app icon and menu bar glyphs from code, so the artwork is
+#!/usr/bin/env swift  // make-icon.swift  // Draws Reecho's app icon and menu bar glyphs from code, so the artwork is
 // original, reviewable and reproducible. Run from apps/mac:
 //
 //     swift scripts/make-icon.swift
@@ -260,4 +259,27 @@ for (name, draw) in glyphs {
             "properties": ["template-rendering-intent": "template", "preserves-vector-representation": true],
         ]), to: folder.appendingPathComponent("Contents.json"))
 }
+// The accent colour: the values of `Palette.accent` in ReechoCore, which a test compares with this file.
+func accent(_ hex: Int, _ appearances: [[String: String]]) -> [String: Any] {
+    let part = { (shift: Int) in String(format: "0x%02X", (hex >> shift) & 0xFF) }
+    var entry: [String: Any] = [
+        "idiom": "universal",
+        "color": [
+            "color-space": "srgb",
+            "components": ["red": part(16), "green": part(8), "blue": part(0), "alpha": "1.000"],
+        ],
+    ]
+    if !appearances.isEmpty { entry["appearances"] = appearances }
+    return entry
+}
+let dark = ["appearance": "luminosity", "value": "dark"]
+let high = ["appearance": "contrast", "value": "high"]
+write(
+    json([
+        "colors": [
+            accent(0x8A2C67, []), accent(0xC76AA6, [dark]), accent(0x6B1D4F, [high]),
+            accent(0xE3A3CB, [dark, high]),
+        ], "info": info,
+    ]), to: assets.appendingPathComponent("AccentColor.colorset/Contents.json"))
+
 print("Wrote \(images.count) icon sizes and \(glyphs.count) menu bar glyphs to \(assets.path)")

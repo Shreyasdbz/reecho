@@ -17,9 +17,6 @@ struct GeneralPage: View {
                 Toggle(
                     "Open at login",
                     isOn: Binding(get: { settings.launchesAtLogin }, set: { settings.setLaunchesAtLogin($0) }))
-                Picker("Appearance", selection: $settings.values.appearance) {
-                    ForEach(AppearanceChoice.allCases, id: \.self) { Text($0.title).tag($0) }
-                }
                 Picker("Show pill", selection: $settings.values.pillVisibility) {
                     ForEach(PillVisibility.allCases, id: \.self) { Text($0.title).tag($0) }
                 }

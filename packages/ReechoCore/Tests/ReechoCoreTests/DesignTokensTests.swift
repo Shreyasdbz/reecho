@@ -3,13 +3,12 @@
 // every appearance, Increase Contrast never lowers contrast, the scales are
 // ordered, and Reduce Motion removes movement.
 
+import Foundation
 import Testing
 
 @testable import ReechoCore
 
 @Suite struct DesignTokensTests {
-    private let backgrounds = [Palette.window, Palette.sidebar, Palette.surface, Palette.surfaceSunken]
-
     @Test func readsHexColours() {
         let colour = RGBA(hex: 0x6B1D4F, alpha: 0.5)
         #expect(abs(colour.red - 107.0 / 255) < 1e-9 && abs(colour.green - 29.0 / 255) < 1e-9)
@@ -24,23 +23,45 @@ import Testing
         #expect(black.opacity(0.5).contrast(with: white, over: white) < 21)
     }
 
-    @Test func textIsReadableOnEveryBackground() {
-        for scheme in ColorScheme.all {
-            for background in backgrounds.map({ $0.resolved(scheme) }) {
-                #expect(Palette.textPrimary.resolved(scheme).contrast(with: background) >= 7)
-                #expect(Palette.textSecondary.resolved(scheme).contrast(with: background) >= 4.5)
-                #expect(Palette.accent.resolved(scheme).contrast(with: background) >= 4.5)
-                for status in [Palette.success, Palette.warning, Palette.danger] {
-                    #expect(status.resolved(scheme).contrast(with: background) >= 4.5)
-                }
-                // Tertiary text is for placeholders and footnotes: the 3:1 of large or incidental text.
-                #expect(Palette.textTertiary.resolved(scheme).contrast(with: background) >= 3)
+    /// The system's window backgrounds the accent is drawn on as text (links, borderless buttons):
+    /// window and grouped-form rows in light, the same in dark.
+    private let lightBackgrounds = [RGBA(hex: 0xFFFFFF), RGBA(hex: 0xECECEC)]
+    private let darkBackgrounds = [RGBA(hex: 0x1E1E1E)]
+
+    @Test func theAccentReadsAsTextAndAsAFill() {
+        let white = RGBA(hex: 0xFFFFFF)
+        for contrast in [false, true] {
+            let light = Palette.accent.resolved(ColorScheme(isDark: false, increasedContrast: contrast))
+            let dark = Palette.accent.resolved(ColorScheme(isDark: true, increasedContrast: contrast))
+            for background in lightBackgrounds { #expect(light.contrast(with: background) >= 4.5) }
+            for background in darkBackgrounds { #expect(dark.contrast(with: background) >= 4.5) }
+            // White on the accent as a fill: selected rows, the default button, a switch that is on.
+            #expect(white.contrast(with: light) >= 4.5)
+        }
+        // In dark the fill is also the text colour, so it sits where the system's own dark accents do:
+        // large-text contrast for white on it, never below the system purple (3.5).
+        #expect(white.contrast(with: Palette.accent.dark) >= 3.4)
+        // A fill must stand out from the window it is on.
+        #expect(Palette.accent.dark.contrast(with: darkBackgrounds[0]) >= 3)
+    }
+
+    @Test func theAssetCatalogAccentMatchesTheToken() throws {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("apps/mac/Reecho/Assets.xcassets/AccentColor.colorset/Contents.json")
+        let json = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any]
+        let colours = try #require(json?["colors"] as? [[String: Any]])
+        #expect(colours.count == 4)
+        for entry in colours {
+            let appearances = (entry["appearances"] as? [[String: String]] ?? []).compactMap { $0["value"] }
+            let scheme = ColorScheme(
+                isDark: appearances.contains("dark"), increasedContrast: appearances.contains("high"))
+            let components = try #require((entry["color"] as? [String: Any])?["components"] as? [String: String])
+            let expected = Palette.accent.resolved(scheme)
+            for (name, value) in [("red", expected.red), ("green", expected.green), ("blue", expected.blue)] {
+                #expect(components[name] == String(format: "0x%02X", Int((value * 255).rounded())))
             }
-            #expect(
-                Palette.onAccent.resolved(scheme).contrast(with: Palette.accentFill.resolved(scheme)) >= 4.5)
-            // The selected sidebar row: accent text on the accent wash over the sidebar.
-            let wash = Palette.accentSoft.resolved(scheme).over(Palette.sidebar.resolved(scheme))
-            #expect(Palette.accent.resolved(scheme).contrast(with: wash) >= 4.5)
         }
     }
 
@@ -56,31 +77,21 @@ import Testing
         }
     }
 
-    @Test func increaseContrastNeverLowersContrast() {
+    @Test func increaseContrastNeverLowersContrast() throws {
+        let backgrounds = [false: lightBackgrounds[0], true: darkBackgrounds[0]]
         for dark in [false, true] {
-            let normal = ColorScheme(isDark: dark)
-            let high = ColorScheme(isDark: dark, increasedContrast: true)
-            let window = Palette.window
-            for token in [Palette.textPrimary, Palette.textSecondary, Palette.textTertiary, Palette.accent] {
-                #expect(
-                    token.resolved(high).contrast(with: window.resolved(high))
-                        > token.resolved(normal).contrast(with: window.resolved(normal)))
-            }
-            #expect(Palette.separator.resolved(high).alpha > Palette.separator.resolved(normal).alpha)
-            #expect(Palette.window.resolved(high) == Palette.window.resolved(normal))
+            let background = try #require(backgrounds[dark])
+            let normal = Palette.accent.resolved(ColorScheme(isDark: dark))
+            let high = Palette.accent.resolved(ColorScheme(isDark: dark, increasedContrast: true))
+            #expect(high.contrast(with: background) > normal.contrast(with: background))
         }
         #expect(ColorScheme.all.count == 4 && Set(ColorScheme.all).count == 4)
     }
 
-    @Test func theAccentIsAVioletMaroonAndNeutralsAreNeutral() {
+    @Test func theAccentIsAVioletMaroon() {
         for scheme in ColorScheme.all {
-            let accent = Palette.accentFill.resolved(scheme)
+            let accent = Palette.accent.resolved(scheme)
             #expect(accent.red > accent.blue && accent.blue > accent.green)
-            for neutral in backgrounds + [Palette.textPrimary, Palette.textSecondary, Palette.textTertiary] {
-                let colour = neutral.resolved(scheme)
-                let spread = max(colour.red, colour.green, colour.blue) - min(colour.red, colour.green, colour.blue)
-                #expect(spread < 0.04)
-            }
         }
         #expect(Set(Palette.all.map(\.name)).count == Palette.all.count)
     }
@@ -88,25 +99,15 @@ import Testing
     @Test func scalesAreOrdered() {
         #expect(Spacing.all == Spacing.all.sorted() && Set(Spacing.all).count == Spacing.all.count)
         #expect(Spacing.all.dropFirst().allSatisfy { $0.truncatingRemainder(dividingBy: 4) == 0 })
-        #expect(Radius.all == Radius.all.sorted() && Set(Radius.all).count == Radius.all.count)
-        #expect(TypeScale.all.allSatisfy { $0.style.size >= 11 })
-        #expect(TypeScale.display.size > TypeScale.title.size && TypeScale.title.size > TypeScale.body.size)
-        // Weight falls as size grows.
-        #expect(TypeScale.display.weight == .light && TypeScale.heading.weight == .semibold)
-        #expect(TypeScale.mono.monospaced && !TypeScale.body.monospaced)
-        #expect(TypeStyle(size: 12, weight: .regular).lineSpacing == 0)
-        #expect(TypeWeight.allCases.count == 4)
     }
 
-    @Test func elevationRises() {
+    @Test func onlyTheFloatingPillCastsAShadow() {
         for dark in [false, true] {
-            let shadows = Elevation.allCases.map { $0.shadow(isDark: dark) }
-            #expect(shadows[0] == Shadow(opacity: 0, radius: 0, y: 0))
-            for (lower, upper) in zip(shadows, shadows.dropFirst()) {
-                #expect(upper.opacity > lower.opacity && upper.radius > lower.radius && upper.y > lower.y)
-            }
+            #expect(Elevation.flat.shadow(isDark: dark) == Shadow(opacity: 0, radius: 0, y: 0))
+            #expect(Elevation.floating.shadow(isDark: dark).opacity > 0)
         }
-        #expect(Elevation.raised.shadow(isDark: true).opacity > Elevation.raised.shadow(isDark: false).opacity)
+        #expect(Elevation.floating.shadow(isDark: true).opacity > Elevation.floating.shadow(isDark: false).opacity)
+        #expect(Elevation.allCases.count == 2)
     }
 
     @Test func reduceMotionRemovesMovement() {

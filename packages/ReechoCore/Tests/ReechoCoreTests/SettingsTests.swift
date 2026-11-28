@@ -116,7 +116,7 @@ import Testing
                 "General", "Keys", "Dictionary", "History", "Sounds & Feedback", "Models", "Privacy", "About",
             ])
         #expect(Set(MainPage.allCases.map(\.symbolName)).count == MainPage.allCases.count)
-        #expect(MainPage.allCases.allSatisfy { !$0.subtitle.isEmpty && $0.id == $0.rawValue })
+        #expect(MainPage.allCases.allSatisfy { !$0.title.isEmpty && $0.id == $0.rawValue })
         #expect(MainPage(name: "history") == .history && MainPage(name: "junk") == .general)
         #expect(MainPage(name: nil) == .general)
     }

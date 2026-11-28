@@ -13,14 +13,13 @@ struct ReechoApp: App {
 
     var body: some Scene {
         MenuBarExtra {
-            MenuPanel(model: delegate.model)
+            MenuContent(model: delegate.model)
         } label: {
             let glyph = MenuStatus.glyph(
                 state: delegate.model.controller.state, health: delegate.model.healthIssues,
                 handsFree: delegate.model.isDictationHandsFree)
             Image(glyph.assetName).accessibilityLabel(glyph.accessibilityLabel)
         }
-        .menuBarExtraStyle(.window)
     }
 }
 

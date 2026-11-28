@@ -106,49 +106,16 @@ public struct ColorToken: Sendable, Equatable {
     }
 }
 
-/// The palette. Nearly everything is a neutral; the violet-maroon accent marks the one thing on
-/// a surface that is selected, primary or live.
+/// The colours Reecho defines itself. Windows take every neutral, text and status colour from the
+/// system (semantic colours and materials), so the palette is only the accent, which is the app's
+/// identity, and the pill, which floats over other apps and cannot follow a window's appearance.
 public enum Palette {
-    // Backgrounds, from the window up.
-    public static let window = ColorToken(light: RGBA(hex: 0xFAF9FA), dark: RGBA(hex: 0x151416))
-    public static let sidebar = ColorToken(light: RGBA(hex: 0xF2F1F2), dark: RGBA(hex: 0x1B1A1D))
-    /// Cards and grouped rows.
-    public static let surface = ColorToken(light: RGBA(hex: 0xFFFFFF), dark: RGBA(hex: 0x212023))
-    /// Hovered rows, key caps, wells inside a surface.
-    public static let surfaceSunken = ColorToken(light: RGBA(hex: 0xF1F0F1), dark: RGBA(hex: 0x2A292D))
-    public static let separator = ColorToken(
-        light: RGBA(hex: 0x1A191B, alpha: 0.09), dark: RGBA(hex: 0xF3F2F4, alpha: 0.10),
-        lightContrast: RGBA(hex: 0x1A191B, alpha: 0.42), darkContrast: RGBA(hex: 0xF3F2F4, alpha: 0.48))
-
-    // Text.
-    public static let textPrimary = ColorToken(
-        light: RGBA(hex: 0x1A191B), dark: RGBA(hex: 0xF3F2F4),
-        lightContrast: RGBA(hex: 0x000000), darkContrast: RGBA(hex: 0xFFFFFF))
-    public static let textSecondary = ColorToken(
-        light: RGBA(hex: 0x5E5C61), dark: RGBA(hex: 0xABA8AF),
-        lightContrast: RGBA(hex: 0x3A383C), darkContrast: RGBA(hex: 0xD6D4D9))
-    /// Placeholders and footnotes; not for text that must be read to use the app.
-    public static let textTertiary = ColorToken(
-        light: RGBA(hex: 0x76737A), dark: RGBA(hex: 0x8B8890),
-        lightContrast: RGBA(hex: 0x4C4A4F), darkContrast: RGBA(hex: 0xBDBAC1))
-
-    // Accent: a deep violet-maroon. `accent` is for text, glyphs and selection marks on a
-    // background; `accentFill` is a filled control with `onAccent` content.
+    /// The app's accent colour, a deep violet-maroon; the system tints selection, switches, default
+    /// buttons and links with it. The asset catalog's `AccentColor` holds the same values (a test
+    /// compares them). The choice is explained in docs/design/design-system.md.
     public static let accent = ColorToken(
-        light: RGBA(hex: 0x6B1D4F), dark: RGBA(hex: 0xD993BF),
-        lightContrast: RGBA(hex: 0x4A0F35), darkContrast: RGBA(hex: 0xEDB9D8))
-    public static let accentFill = ColorToken(
-        light: RGBA(hex: 0x6B1D4F), dark: RGBA(hex: 0x8A2C67),
-        lightContrast: RGBA(hex: 0x4A0F35), darkContrast: RGBA(hex: 0x76225A))
-    public static let onAccent = ColorToken(RGBA(hex: 0xFFFFFF))
-    /// A wash behind the selected sidebar row and accent badges.
-    public static let accentSoft = ColorToken(
-        light: RGBA(hex: 0x6B1D4F, alpha: 0.09), dark: RGBA(hex: 0xD993BF, alpha: 0.16))
-
-    // Status.
-    public static let success = ColorToken(light: RGBA(hex: 0x23704A), dark: RGBA(hex: 0x74CC9C))
-    public static let warning = ColorToken(light: RGBA(hex: 0x8A5300), dark: RGBA(hex: 0xEDB14A))
-    public static let danger = ColorToken(light: RGBA(hex: 0xA6261F), dark: RGBA(hex: 0xFF8A7F))
+        light: RGBA(hex: 0x8A2C67), dark: RGBA(hex: 0xC76AA6),
+        lightContrast: RGBA(hex: 0x6B1D4F), darkContrast: RGBA(hex: 0xE3A3CB))
 
     // The pill floats over other apps' content, so it is the same dark capsule in both appearances.
     public static let pillBackground = ColorToken(
@@ -169,13 +136,9 @@ public enum Palette {
     public static let pillError = ColorToken(RGBA(hex: 0xFF8A7F))
     public static let pillWarning = ColorToken(RGBA(hex: 0xEDB14A))
 
-    /// Every token by name, for the tests and the documentation table.
+    /// Every token by name, for the tests.
     public static let all: [(name: String, token: ColorToken)] = [
-        ("window", window), ("sidebar", sidebar), ("surface", surface), ("surfaceSunken", surfaceSunken),
-        ("separator", separator), ("textPrimary", textPrimary), ("textSecondary", textSecondary),
-        ("textTertiary", textTertiary), ("accent", accent), ("accentFill", accentFill), ("onAccent", onAccent),
-        ("accentSoft", accentSoft), ("success", success), ("warning", warning), ("danger", danger),
-        ("pillBackground", pillBackground), ("pillBackgroundResting", pillBackgroundResting),
+        ("accent", accent), ("pillBackground", pillBackground), ("pillBackgroundResting", pillBackgroundResting),
         ("pillStroke", pillStroke), ("pillStrokeResting", pillStrokeResting), ("pillContent", pillContent),
         ("pillContentMuted", pillContentMuted), ("pillControl", pillControl), ("pillLive", pillLive),
         ("pillError", pillError), ("pillWarning", pillWarning),
@@ -189,60 +152,9 @@ extension ColorToken {
     }
 }
 
-/// A font weight, named as SF names them.
-public enum TypeWeight: String, Sendable, CaseIterable {
-    case light, regular, medium, semibold
-}
-
-/// One step of the type scale. The face is always the system font (SF Pro; SF Mono when `monospaced`).
-public struct TypeStyle: Sendable, Equatable {
-    /// Points.
-    public let size: Double
-    public let weight: TypeWeight
-    /// Extra space between lines, points.
-    public let lineSpacing: Double
-    /// Letter spacing, points.
-    public let tracking: Double
-    public let monospaced: Bool
-
-    public init(
-        size: Double, weight: TypeWeight, lineSpacing: Double = 0, tracking: Double = 0, monospaced: Bool = false
-    ) {
-        self.size = size
-        self.weight = weight
-        self.lineSpacing = lineSpacing
-        self.tracking = tracking
-        self.monospaced = monospaced
-    }
-}
-
-/// The type scale. Large text is light, small text is regular or medium: weight falls as size grows.
-public enum TypeScale {
-    /// Onboarding step titles.
-    public static let display = TypeStyle(size: 26, weight: .light, tracking: -0.3)
-    /// Page titles in the main window.
-    public static let title = TypeStyle(size: 20, weight: .regular, tracking: -0.2)
-    /// Section headings and card titles.
-    public static let heading = TypeStyle(size: 13, weight: .semibold)
-    public static let body = TypeStyle(size: 13, weight: .regular, lineSpacing: 2)
-    /// Row labels, buttons, the selected sidebar row.
-    public static let bodyEmphasis = TypeStyle(size: 13, weight: .medium)
-    /// Explanations under a row or a title.
-    public static let callout = TypeStyle(size: 12, weight: .regular, lineSpacing: 2)
-    /// Timestamps, footnotes, section labels.
-    public static let caption = TypeStyle(size: 11, weight: .regular, lineSpacing: 1)
-    /// Text inside the pill.
-    public static let pill = TypeStyle(size: 12, weight: .medium)
-    /// Key caps, paths, versions.
-    public static let mono = TypeStyle(size: 12, weight: .regular, monospaced: true)
-
-    public static let all: [(name: String, style: TypeStyle)] = [
-        ("display", display), ("title", title), ("heading", heading), ("body", body), ("bodyEmphasis", bodyEmphasis),
-        ("callout", callout), ("caption", caption), ("pill", pill), ("mono", mono),
-    ]
-}
-
-/// Spacing steps in points, on a 4 pt grid (2 pt for hairline gaps).
+/// Spacing steps in points, on a 4 pt grid (2 pt for hairline gaps), for the few places the system
+/// does not lay out: inside the pill and the setup window. Forms, lists and toolbars keep the
+/// system's own spacing.
 public enum Spacing {
     public static let xxs = 2.0
     public static let xs = 4.0
@@ -256,20 +168,6 @@ public enum Spacing {
     public static let all = [xxs, xs, sm, md, lg, xl, xxl, xxxl]
 }
 
-/// Corner radii in points. Capsules (the pill, badges, pill buttons) use their own shape, not a radius.
-public enum Radius {
-    /// Key caps, small badges.
-    public static let xs = 4.0
-    /// Buttons, text fields, sidebar rows.
-    public static let sm = 6.0
-    /// Cards and grouped rows.
-    public static let md = 10.0
-    /// Panels inside a window, the app icon tile in About.
-    public static let lg = 14.0
-
-    public static let all = [xs, sm, md, lg]
-}
-
 /// A drop shadow.
 public struct Shadow: Sendable, Equatable {
     /// Opacity of black, 0...1.
@@ -280,23 +178,17 @@ public struct Shadow: Sendable, Equatable {
     public let y: Double
 }
 
-/// Elevation levels. Dark surfaces separate by lightness more than by shadow, so dark shadows are
-/// stronger but only the floating levels use them.
+/// Elevation levels. Windows, sheets and menus get their shadows from the system; only the pill,
+/// which is drawn by hand, needs one.
 public enum Elevation: Int, Sendable, CaseIterable {
-    /// Flush with its background: sidebar rows, plain rows.
+    /// Flush with what is behind it: the resting pill.
     case flat
-    /// Cards on the window background.
-    case card
-    /// Things that float inside a window: popovers, the hovered history actions.
-    case raised
-    /// Things that float over other apps: the pill.
+    /// Floating over other apps: the pill around a dictation.
     case floating
 
     public func shadow(isDark: Bool) -> Shadow {
         switch self {
         case .flat: Shadow(opacity: 0, radius: 0, y: 0)
-        case .card: Shadow(opacity: isDark ? 0.24 : 0.05, radius: 2, y: 1)
-        case .raised: Shadow(opacity: isDark ? 0.36 : 0.10, radius: 10, y: 4)
         case .floating: Shadow(opacity: isDark ? 0.44 : 0.26, radius: 14, y: 5)
         }
     }

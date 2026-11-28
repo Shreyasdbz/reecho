@@ -124,17 +124,14 @@ import Testing
 
     @Test func theTestStepSaysWhatToDoNext() {
         var facts = ready
-        #expect(OnboardingFlow.tryItPrompt(facts: facts, hotkey: "fn").contains("hold fn"))
+        #expect(OnboardingFlow.tryItPrompt(facts: facts, hotkey: "fn") == "Hold fn, speak, then release.")
         #expect(OnboardingFlow.tryItPrompt(facts: facts, hotkey: "fn", mode: .toggle).contains("press it again"))
-        facts.hotkeyPressed = true
-        #expect(OnboardingFlow.tryItPrompt(facts: facts, hotkey: "fn").hasPrefix("The key works"))
-        #expect(OnboardingFlow.tryItPrompt(facts: facts, hotkey: "fn", mode: .toggle).contains("Now press fn, say"))
         facts.health.hasMicrophone = false
-        #expect(OnboardingFlow.tryItPrompt(facts: facts, hotkey: "fn").hasPrefix("No microphone"))
+        #expect(OnboardingFlow.tryItPrompt(facts: facts, hotkey: "fn").hasPrefix("Connect a microphone"))
         #expect(OnboardingFlow.blocker(of: .tryIt, facts: facts) == .microphoneMissing)
         #expect(OnboardingFlow(progress: OnboardingProgress(step: .tryIt)).action(facts: facts) == .wait)
         facts.dictated = true
-        #expect(OnboardingFlow.tryItPrompt(facts: facts, hotkey: "fn").hasPrefix("That is all"))
+        #expect(OnboardingFlow.tryItPrompt(facts: facts, hotkey: "fn").hasPrefix("Reecho is ready"))
     }
 
     @Test func actionsHaveTitles() {
