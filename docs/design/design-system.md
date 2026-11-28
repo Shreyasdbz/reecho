@@ -213,22 +213,20 @@ cd apps/mac && swift scripts/make-icon.swift
 
 ## Website
 
-The voice trace crosses the viewport as five rounded contours of the same
-spoken phrase. Each contour follows the amplitude of a locally synthesized
-reading of the demo sentence, with a slight delay at louder syllables.
-Native scroll turns the trace around the sample, screenshots and shortcut guide.
-Holding the demo shortcut
-animates it. The renderer rests between interactions. System appearance sets
-the page colors. Reduce Motion shows a still render and a compact reading layout.
-The headline and sample use serif type, with system sans-serif for controls
-and supporting text.
+The hero shows 360 pairs of positive and negative peaks from a locally
+synthesized reading of “Can we move tomorrow’s call to ten?” A transparent
+canvas draws one waveform. Scrolling changes its position, bends the peaks
+and sends a pulse in the direction of travel. The drawing rests after the
+impulse fades. Holding the sample shortcut also sets the wave in motion.
+Reduce Motion uses a still print and immediately shows the completed examples.
 
-The visitor can hold a key to see the caret become a waveform and
-release it to insert a fixed example. The demo requests no microphone
-access. Below it, a labeled rendition of the app’s default shortcuts
-shows the controls visitors will see in Keys. Setup and local processing
-are described in direct language.
+The interactive sample inserts a fixed sentence without requesting microphone
+access. Further down, the VS Code comment introduces the shortcut, the GitHub
+review shows how to reuse the last transcript, the AI prompt demonstrates the
+hands-free lock, and the TextEdit note explains offline transcription and History.
 
-The app examples pair original sample text with screenshots from VS Code and
-TextEdit. The pull request and AI composer are labeled mockups. A composited
-Reecho status pill shows where each sample ends. The GitHub links open the Reecho source repository.
+Each staged desktop has the native Reecho menu glyph and a pill captured from
+the Mac app. On browsers with scroll timelines they move through recording,
+processing and insertion together. The editor and document are original app
+screenshots. GitHub and the AI composer are labeled mockups. The screenshots
+open at full size. The GitHub links open the Reecho source repository.

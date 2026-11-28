@@ -23,19 +23,21 @@ export function WaveCanvas() {
         /* Keep the static print if graphics initialization fails. */
       }
     }
-    function lost(event: Event) {
-      event.preventDefault();
+    function lost() {
+      generation++;
+      dispose?.();
+      dispose = undefined;
       delete surface.dataset.ready;
     }
     void sync();
-    canvas.addEventListener("webglcontextlost", lost);
-    canvas.addEventListener("webglcontextrestored", sync);
+    canvas.addEventListener("contextlost", lost);
+    canvas.addEventListener("contextrestored", sync);
     motion.addEventListener("change", sync);
     return () => {
       generation++;
       dispose?.();
-      canvas.removeEventListener("webglcontextlost", lost);
-      canvas.removeEventListener("webglcontextrestored", sync);
+      canvas.removeEventListener("contextlost", lost);
+      canvas.removeEventListener("contextrestored", sync);
       motion.removeEventListener("change", sync);
     };
   }, []);

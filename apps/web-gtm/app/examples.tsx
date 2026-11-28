@@ -1,119 +1,134 @@
-// Pairs a spoken passage with the place the user is writing.
-"use client";
-
-import { useState } from "react";
+// The app windows are part of the reading order, with original screenshots for code and notes.
 import Image from "next/image";
+import type { ReactNode } from "react";
 
-const examples = [
-  {
-    title: "Code comments",
-    app: "Visual Studio Code",
-    file: "swift-comment.webp",
-    alt: "Swift source with the comment: Start recording when the key goes down. Insert the transcript when it comes back up.",
-    color: "code",
-  },
-  {
-    title: "Pull requests",
-    app: "GitHub · illustrative mockup",
-    file: null,
-    alt: "",
-    color: "github",
-  },
-  {
-    title: "AI prompts",
-    app: "Claude or ChatGPT · illustrative mockup",
-    file: null,
-    alt: "",
-    color: "chat",
-  },
-  {
-    title: "Documents",
-    app: "TextEdit",
-    file: "listening-notes.webp",
-    alt: "Listening notes in TextEdit. The final line reads: Keep the pause at the beginning. It makes the whole take work.",
-    color: "document",
-  },
+type SceneProps = {
+  name: string;
+  app: string;
+  title: string;
+  menu: string;
+  handsFree?: boolean;
+  copy: string;
+  children: ReactNode;
+  controls?: ReactNode;
+};
+
+const phases = [
+  { state: "listening", pill: "recording", glyph: "recording", width: 222, height: 126 },
+  { state: "processing", pill: "processing", glyph: "processing", width: 222, height: 126 },
+  { state: "inserted", pill: "inserted", glyph: "idle", width: 143, height: 121 },
 ] as const;
 
-export function Examples() {
-  const [index, setIndex] = useState(0);
-  const example = examples[index];
+function NativeStatus({ menuBar, handsFree }: { menuBar?: boolean; handsFree: boolean }) {
   return (
-    <section className="examples" aria-labelledby="examples-title">
-      <div className="examples-menu">
-        <h2 id="examples-title">Where the words land.</h2>
-        <div
-          role="group"
-          aria-label="Choose a dictation example"
-          className="example-options"
-        >
-          {examples.map((item, i) => (
-            <button
-              key={item.title}
-              type="button"
-              aria-controls="example-frame"
-              aria-pressed={index === i}
-              onClick={() => setIndex(i)}
-            >
-              {item.title}
-              <span aria-hidden="true">→</span>
-            </button>
-          ))}
-        </div>
-        <div className="wave-seat" aria-hidden="true" />
+    <span className={menuBar ? "menu-glyph" : "native-pill"} aria-hidden="true">
+      {phases.map(({ state, pill, glyph, width, height }) => {
+        const locked = state === "listening" && handsFree;
+        return menuBar ? (
+          <Image key={state} className={state} src={`/interface/menu-${locked ? "locked" : glyph}.png`}
+            width={22} height={22} alt="" />
+        ) : (
+          <Image key={state} className={state} src={`/interface/${locked ? "handsFree" : pill}.webp`}
+            width={(locked ? 357 : width) / 2} height={height / 2} alt="" />
+        );
+      })}
+    </span>
+  );
+}
+
+function Scene({ name, app, menu, title, copy, children, controls, handsFree = false }: SceneProps) {
+  return (
+    <section className={`app-scene app-${name}`} aria-labelledby={`title-${name}`}>
+      <div className="scene-copy">
+        <p className="app-name">{app}</p>
+        <h2 id={`title-${name}`}>{title}</h2>
+        <p>{copy}</p>
+        {controls}
       </div>
-      <figure
-        id="example-frame"
-        className="example-frame"
-        data-example={example.color}
-      >
-        <div className="example-image">
-          {example.file ? (
-            <Image
-              src={"/examples/" + example.file}
-              alt={example.alt}
-              width={1000}
-              height={556}
-            />
-          ) : example.color === "github" ? (
-            <div className="review-example">
-              <span>Pull request description</span>
-              <h3>Restore focus after closing settings</h3>
-              <p>
-                Pressing Escape now puts the cursor back in the editor. You can
-                keep typing without reaching for the mouse.
-              </p>
-              <div>☑ &nbsp; Tested with the keyboard</div>
-            </div>
-          ) : (
-            <div
-              className="prompt-example"
-              aria-label="Illustrative AI prompt composer"
-            >
-              <div className="chat-quote">“Can you send me the notes?”</div>
-              <div className="prompt-draft">
-                <span>Draft prompt</span>
-                <p>
-                  Pull the decisions out of this thread and put them in a
-                  checklist. Keep the open questions at the end.
-                </p>
-                <i aria-hidden="true">↑</i>
-              </div>
-            </div>
-          )}
-          <div className="insertion-mark" aria-hidden="true">
-            <span className="wave">
-              <i />
-              <i />
-              <i />
-              <i />
-              <i />
-            </span>
-            Reecho · Text inserted
+      <div className="scene-stage">
+        <div className="wave-seat" aria-hidden="true" />
+        <div className="desktop">
+          <div className="desktop-menu" aria-hidden="true">
+            <strong>{menu}</strong><span>File</span><span>Edit</span><span>View</span>
+            <NativeStatus menuBar handsFree={handsFree} />
           </div>
+          <div className="app-window">{children}</div>
+          <NativeStatus handsFree={handsFree} />
         </div>
-        <figcaption aria-live="polite">{example.app}</figcaption>
-      </figure>
+      </div>
     </section>
+  );
+}
+
+function Screenshot({ file, alt }: { file: string; alt: string }) {
+  return (
+    <a className="screen-capture" href={`/examples/${file}.webp`} aria-label={`Open full-size screenshot. ${alt}`}>
+      <Image src={`/examples/${file}.webp`} alt={alt} width={file === "swift-comment" ? 1280 : 1254} height={file === "swift-comment" ? 719 : 700} />
+    </a>
+  );
+}
+
+function Shortcuts() {
+  return (
+    <details className="shortcut-guide">
+      <summary>Mac shortcuts</summary>
+      <dl className="keys-preview">
+        <div><dt>Dictate</dt><dd><kbd>fn</kbd> or <kbd>⌃</kbd><kbd>⌥</kbd></dd></div>
+        <div><dt>Paste last transcript</dt><dd><kbd>⌃</kbd><kbd>⌘</kbd><kbd>V</kbd></dd></div>
+        <div><dt>Cancel recording</dt><dd><kbd>esc</kbd></dd></div>
+      </dl>
+    </details>
+  );
+}
+
+export function CodeScene() {
+  return (
+    <Scene name="code" menu="Code" app="Visual Studio Code" title="Leave a note in the code."
+      copy="Put the cursor after the slashes and hold fn. The pill follows your voice. Release to drop the comment into the editor."
+      controls={<Shortcuts />}>
+      <div className="file-tab">Gesture.swift</div>
+      <Screenshot file="swift-comment" alt="Swift source with the dictated comment on lines five and six." />
+    </Scene>
+  );
+}
+
+export function ReviewScene() {
+  return (
+    <Scene name="review" menu="Safari" app="GitHub · mockup" title="Tell the next reviewer what changed."
+      copy="Dictate the change for your reviewer. Need the same text in an issue? Control–Command–V pastes your last transcript.">
+      <div className="review-window">
+        <div className="review-path">Pull requests <span>/</span> New pull request</div>
+        <h3>Restore focus after closing settings</h3>
+        <div className="review-tabs"><strong>Write</strong><span>Preview</span></div>
+        <p className="drafted">Pressing Escape now puts the cursor back in the editor. You can keep typing without reaching for the mouse.</p>
+        <div className="check-line">☑ &nbsp; Tested with the keyboard</div>
+      </div>
+    </Scene>
+  );
+}
+
+export function PromptScene() {
+  return (
+    <Scene name="prompt" menu="Chat" handsFree app="AI chat · mockup" title="Talk through the prompt."
+      copy="In Claude or ChatGPT, double-press fn to keep talking hands-free. The lock appears in the pill and menu bar. Press fn again to finish.">
+      <div className="prompt-window">
+        <div className="chat-thread">Meeting notes</div>
+        <p className="chat-message">I’ve attached the notes from Tuesday.</p>
+        <div className="prompt-draft">
+          <p className="drafted">Pull the decisions out of this thread and put them in a checklist. Keep the open questions at the end.</p>
+          <span aria-hidden="true">↑</span>
+        </div>
+      </div>
+    </Scene>
+  );
+}
+
+export function DocumentScene() {
+  return (
+    <Scene name="document" menu="TextEdit" app="TextEdit" title="Finish the thought offline."
+      copy="Dictate a paragraph with Wi-Fi off. Reecho discards the audio after transcription. You can find the text again in History."
+      controls={<a className="privacy-link" href="/privacy/">How Reecho handles your text ↗</a>}>
+      <Screenshot file="listening-notes" alt="Listening notes in TextEdit. The final line reads: Keep the pause at the beginning. It makes the whole take work." />
+    </Scene>
   );
 }
