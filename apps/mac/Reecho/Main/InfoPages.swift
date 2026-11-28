@@ -48,8 +48,10 @@ struct ModelsPage: View {
                 }
                 RowDivider()
                 SettingRow(title: "Location", detail: EngineHost.modelDirectory.path) {
+                    // The folder appears with the first download.
                     Button("Show in Finder") { NSWorkspace.shared.open(EngineHost.modelDirectory) }
                         .buttonStyle(.reechoSecondary)
+                        .disabled(!FileManager.default.fileExists(atPath: EngineHost.modelDirectory.path))
                 }
             }
             Card(title: "Attribution") {
