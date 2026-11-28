@@ -402,8 +402,9 @@ final class AppModel {
     /// The tap is gone, or has to go: without it the release of the hotkey would never arrive.
     private func hotkeyTapRemoved() {
         listener.stop()
-        // Do not leave a recording running.
-        controller.handle(.cancelRequested)
+        // Do not leave a recording running. A dictation that has already stopped needs no key and
+        // goes on to its text.
+        if controller.state == .recording { controller.handle(.cancelRequested) }
         if hotkeyPermission != .missing {
             log.info("hotkey permission: missing")
             hotkeyPermission = .missing
