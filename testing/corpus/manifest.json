@@ -1,0 +1,3011 @@
+{
+  "version": "1.0.0",
+  "description": "Reecho evaluation corpus. Audio is not in the repository: scripts/fetch-corpus.py downloads each file from its source and verifies its SHA-256. See testing/corpus/README.md.",
+  "sources": [
+    {
+      "id": "librispeech-test-clean",
+      "name": "LibriSpeech ASR corpus, test-clean",
+      "homepage": "https://www.openslr.org/12",
+      "licence": "CC BY 4.0",
+      "licenceURL": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "V. Panayotov, G. Chen, D. Povey, S. Khudanpur, \"LibriSpeech: an ASR corpus based on public domain audio books\", ICASSP 2015"
+    },
+    {
+      "id": "vctk",
+      "name": "CSTR VCTK Corpus 0.92",
+      "homepage": "https://datashare.ed.ac.uk/handle/10283/3443",
+      "licence": "CC BY 4.0",
+      "licenceURL": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "J. Yamagishi, C. Veaux, K. MacDonald, \"CSTR VCTK Corpus\", University of Edinburgh, 2019. Fetched from the per-utterance copy at https://huggingface.co/datasets/badayvedat/VCTK (pinned revision)."
+    },
+    {
+      "id": "fleurs",
+      "name": "FLEURS, dev split",
+      "homepage": "https://huggingface.co/datasets/google/fleurs",
+      "licence": "CC BY 4.0",
+      "licenceURL": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "A. Conneau et al., \"FLEURS: Few-shot Learning Evaluation of Universal Representations of Speech\", 2022"
+    },
+    {
+      "id": "open-speech-repository",
+      "name": "Open Speech Repository, American English, 8 kHz",
+      "homepage": "https://www.voiptroubleshooter.com/open_speech/",
+      "licence": "Open Speech Repository terms",
+      "licenceURL": "https://www.voiptroubleshooter.com/open_speech/",
+      "attribution": "Open Speech Repository. Free to use for testing, research and development provided the Open Speech Repository is identified as the source. Sentences: IEEE 297-1969 Harvard sentences."
+    },
+    {
+      "id": "commons-keyboard",
+      "name": "Wikimedia Commons: Typing on Keychron V1 Ultra (Red Linear Switch).wav",
+      "homepage": "https://commons.wikimedia.org/wiki/File:Typing_on_Keychron_V1_Ultra_(Red_Linear_Switch).wav",
+      "licence": "CC BY 4.0",
+      "licenceURL": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "C40115, via Wikimedia Commons"
+    },
+    {
+      "id": "commons-fan",
+      "name": "Wikimedia Commons: Sounds made by a fan.wav",
+      "homepage": "https://commons.wikimedia.org/wiki/File:Sounds_made_by_a_fan.wav",
+      "licence": "CC BY-SA 3.0",
+      "licenceURL": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "attribution": "Doggo19292, via Wikimedia Commons"
+    },
+    {
+      "id": "commons-room",
+      "name": "Wikimedia Commons: Geräusche aus einem Chemie-Lehrsaal 20240827 C1003.wav",
+      "homepage": "https://commons.wikimedia.org/wiki/File:Ger%C3%A4usche_aus_einem_Chemie-Lehrsaal_20240827_C1003.wav",
+      "licence": "CC BY 4.0",
+      "licenceURL": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "PantheraLeo1359531, via Wikimedia Commons"
+    },
+    {
+      "id": "commons-music",
+      "name": "Wikimedia Commons: Satie Gymnopedie No 3 performed by Michael Laucke.flac",
+      "homepage": "https://commons.wikimedia.org/wiki/File:Satie_Gymnopedie_No_3_performed_by_Michael_Laucke.flac",
+      "licence": "Public domain",
+      "licenceURL": "https://commons.wikimedia.org/wiki/Help:Public_domain",
+      "attribution": "Mlaucke, via Wikimedia Commons"
+    },
+    {
+      "id": "commons-kitchen",
+      "name": "Wikimedia Commons: FRITURA Y CUBIERTOS.wav",
+      "homepage": "https://commons.wikimedia.org/wiki/File:FRITURA_Y_CUBIERTOS.wav",
+      "licence": "CC BY 4.0",
+      "licenceURL": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "ALWA198426, via Wikimedia Commons"
+    },
+    {
+      "id": "commons-crowd",
+      "name": "Wikimedia Commons: 360703 eguobyte large-crowd-medium-distance-stereo.wav",
+      "homepage": "https://commons.wikimedia.org/wiki/File:360703_eguobyte_large-crowd-medium-distance-stereo.wav",
+      "licence": "CC0",
+      "licenceURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "eguobyte, via Wikimedia Commons"
+    },
+    {
+      "id": "commons-rain",
+      "name": "Wikimedia Commons: Rain and wind in London 2026 08 28.wav",
+      "homepage": "https://commons.wikimedia.org/wiki/File:Rain_and_wind_in_London_2026_08_28.wav",
+      "licence": "CC BY-SA 4.0",
+      "licenceURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Acabashi, via Wikimedia Commons"
+    }
+  ],
+  "files": [
+    {
+      "id": "librispeech-6930-75918-0000",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 74138,
+      "sha256": "9ce35224156f071ab58eb7feb8a5ceae600f6f9f353da2a6cbf797b6b1ac8a23",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/6930/75918/6930-75918-0000.flac"
+    },
+    {
+      "id": "librispeech-6930-75918-0004",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 217640,
+      "sha256": "e1c4755c2febfc6b77fde418821c57e2e980d84d4c79a73ff60c6e6dfc794eac",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/6930/75918/6930-75918-0004.flac"
+    },
+    {
+      "id": "librispeech-1320-122612-0005",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 122799,
+      "sha256": "f2ae6c60e32d69c7afdafe54694fe4b52c0128d4c0b3021f9dc854c9e3611eb8",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/1320/122612/1320-122612-0005.flac"
+    },
+    {
+      "id": "librispeech-1320-122612-0001",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 194018,
+      "sha256": "0a79505430aa3995a69d287ed16f8368a889b652ff6f3f4f25c371e07f7f0a20",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/1320/122612/1320-122612-0001.flac"
+    },
+    {
+      "id": "librispeech-5639-40744-0002",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 143975,
+      "sha256": "111c6b8b19d093736570bced344035b48f75c770aacc60103da9d9a20f904fb2",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/5639/40744/5639-40744-0002.flac"
+    },
+    {
+      "id": "librispeech-5639-40744-0005",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 83589,
+      "sha256": "c3cb833d025ef4d1c585833afa150c3b360e8a58303d50e0e8e66bc0cab1673a",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/5639/40744/5639-40744-0005.flac"
+    },
+    {
+      "id": "librispeech-260-123286-0002",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 175737,
+      "sha256": "25d5b388fb4d8f14752fbbfb9f1b020b4de121b9be7d20ee6632b060ab88bd82",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/260/123286/260-123286-0002.flac"
+    },
+    {
+      "id": "librispeech-260-123286-0001",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 56185,
+      "sha256": "482a025752a99bedf0d539c055c80c1f0396f3f0b0094fd1d3ff89b3d26beb9e",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/260/123286/260-123286-0001.flac"
+    },
+    {
+      "id": "librispeech-7729-102255-0002",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 158168,
+      "sha256": "7d5de46782c4be843229d050c67eaecd3ef51922fd42d2810f26534efa82a212",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/7729/102255/7729-102255-0002.flac"
+    },
+    {
+      "id": "librispeech-7729-102255-0000",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 69476,
+      "sha256": "3e143b9c2d525646a0db1f149607f686cb2b7bcaa00aa8732a58aa92a5ab2f76",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/7729/102255/7729-102255-0000.flac"
+    },
+    {
+      "id": "librispeech-2094-142345-0001",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 160019,
+      "sha256": "b4fb8a76b5026b1cff5193cba298dc66156f93e228a221a06d26790c34cc049f",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/2094/142345/2094-142345-0001.flac"
+    },
+    {
+      "id": "librispeech-2094-142345-0018",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 67379,
+      "sha256": "5ca1ee6260f5fd47dc20cc0e394f28848deedb018ae53319a40bdb7728275487",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/2094/142345/2094-142345-0018.flac"
+    },
+    {
+      "id": "librispeech-3575-170457-0000",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 162300,
+      "sha256": "96ab958dda879bdd4bc9fc61c2e5b0d632c569c256b54bcb1c0ecbeadd31448e",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/3575/170457/3575-170457-0000.flac"
+    },
+    {
+      "id": "librispeech-3575-170457-0004",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 62722,
+      "sha256": "53c16632587c7d8350765911a9892e9416b8cdee6ce11314aa4a1d29d3a9b935",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/3575/170457/3575-170457-0004.flac"
+    },
+    {
+      "id": "librispeech-7127-75946-0003",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 93974,
+      "sha256": "6756e2c73aaf139e4bae151856dace23189a1dcd3a9cbc86ac08d846e4d69efc",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/7127/75946/7127-75946-0003.flac"
+    },
+    {
+      "id": "librispeech-7127-75946-0012",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 185610,
+      "sha256": "c778cc9dc7bc20bac4e64024317a13c1c8f2ca6b51a579603e06943d13233270",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/7127/75946/7127-75946-0012.flac"
+    },
+    {
+      "id": "librispeech-2961-960-0001",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 165582,
+      "sha256": "73a2c08a15dc492ae512877618f9bd2ba6dd8b3c1bd5a5e8d59ef63d7ef3d5fb",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/2961/960/2961-960-0001.flac"
+    },
+    {
+      "id": "librispeech-2961-961-0000",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 82345,
+      "sha256": "fba338329b9bec7e2da5e4dd05d1fc6273cceb6329b81985434ec4d83eed1bd7",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/2961/961/2961-961-0000.flac"
+    },
+    {
+      "id": "librispeech-8463-287645-0000",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 102050,
+      "sha256": "055fc9fb67be0272bde9aaf2019bb6a306c652a823ca62b0cb61cdf0a27c05c4",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/8463/287645/8463-287645-0000.flac"
+    },
+    {
+      "id": "librispeech-8463-294825-0002",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 215890,
+      "sha256": "556e61572acda3390e90ca9e077859533707e9b9bfb0063304220de97fba5a31",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/8463/294825/8463-294825-0002.flac"
+    },
+    {
+      "id": "librispeech-8230-279154-0000",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 153801,
+      "sha256": "27f288ccebd4a68b77e7721d164bbed2e67c4da24155a4253a14f3abd9cf7d0f",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/8230/279154/8230-279154-0000.flac"
+    },
+    {
+      "id": "librispeech-8230-279154-0003",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 59622,
+      "sha256": "03c7c42cc38e072803327603311b649773e8d7b48413c69340e1c831bc847f91",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/8230/279154/8230-279154-0003.flac"
+    },
+    {
+      "id": "librispeech-7176-88083-0011",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 191974,
+      "sha256": "8c4c17c51e08f5b9134ff4b369c010cbdb827b06354fe9775a8e68a4615a3a2a",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/7176/88083/7176-88083-0011.flac"
+    },
+    {
+      "id": "librispeech-7176-88083-0000",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 111751,
+      "sha256": "bf4b56c5f7dc90dd70d7b7322155286d8c092010f9891269601f899c95f1b73b",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/7176/88083/7176-88083-0000.flac"
+    },
+    {
+      "id": "librispeech-1995-1826-0003",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 61686,
+      "sha256": "dcdd947d0f230e0e2a96fbb0501c185d6c262739c140c7f600939f58e606c8fb",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/1995/1826/1995-1826-0003.flac"
+    },
+    {
+      "id": "librispeech-1995-1826-0007",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 130022,
+      "sha256": "ceca7507f3c524314e92c3d29d0b072df6490fe3609fe0de91da368dfccbf921",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/1995/1826/1995-1826-0007.flac"
+    },
+    {
+      "id": "librispeech-1995-1826-0001",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 192556,
+      "sha256": "56d8ebeb4138c7cc33c7f468aec078a3d76694b8759b1e860d876288f475e8ee",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/1995/1826/1995-1826-0001.flac"
+    },
+    {
+      "id": "librispeech-1995-1826-0005",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 87987,
+      "sha256": "0f8f5bb56b73a96e1f8a0a9390816e11cd24bbec445b63c37e9822ee9da4bf82",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/1995/1826/1995-1826-0005.flac"
+    },
+    {
+      "id": "librispeech-1995-1826-0004",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 57935,
+      "sha256": "20daf9f52570d9bbefb8fab39eaa0dcd3e666aeac5231b3cbe13c68f815bfff9",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/1995/1826/1995-1826-0004.flac"
+    },
+    {
+      "id": "librispeech-1995-1826-0002",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 84224,
+      "sha256": "e40ad1d69a0f4bf941cd58cbb04a347e05d8a5571cef8bfcf6b16a0781db9e41",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/1995/1826/1995-1826-0002.flac"
+    },
+    {
+      "id": "librispeech-1995-1826-0009",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 138802,
+      "sha256": "4e2971809bf1d611043c820d123a490c34177c8554861cb7b19380d30535d8cf",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/1995/1826/1995-1826-0009.flac"
+    },
+    {
+      "id": "librispeech-1995-1826-0000",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 172422,
+      "sha256": "74596627a026feb72e3acba17ee9268f120ee25e9f4afb935bb2f3d3ba779e57",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/1995/1826/1995-1826-0000.flac"
+    },
+    {
+      "id": "librispeech-1995-1826-0011",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 163055,
+      "sha256": "3950ed29da88886041d990c6021a2529eb0256233a1969ea3aee89a7fe0b45ec",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/1995/1826/1995-1826-0011.flac"
+    },
+    {
+      "id": "librispeech-1995-1826-0006",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 48337,
+      "sha256": "3a670c460ca8607a5f67fed57c329dc6f7df7479cec7484b2786a326c5305fd2",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/1995/1826/1995-1826-0006.flac"
+    },
+    {
+      "id": "librispeech-1995-1826-0010",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 45743,
+      "sha256": "9bf28f854203b8209aeac34b85b7f5604aafb93865778a9eb86b10129216bb9f",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/1995/1826/1995-1826-0010.flac"
+    },
+    {
+      "id": "librispeech-1995-1826-0008",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 54355,
+      "sha256": "57bb938d247c0c140b80ead1d44eba03bab9ff57a154f72db0120d13d1d52bf9",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/1995/1826/1995-1826-0008.flac"
+    },
+    {
+      "id": "librispeech-1284-1180-0008",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 203905,
+      "sha256": "eb61532402137b2abbea52d424f46ee114b96e568717aeb5c3a4a9c58aef8bd3",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/1284/1180/1284-1180-0008.flac"
+    },
+    {
+      "id": "librispeech-1284-1180-0000",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 150925,
+      "sha256": "1b76cef86ab0f918aac7f576be7398f29bfa968e6c78bdf024c335faedd378f1",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/1284/1180/1284-1180-0000.flac"
+    },
+    {
+      "id": "librispeech-1284-1180-0005",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 125293,
+      "sha256": "846bd0e81db640e7ae56acc46b465a97e9820b3e3e2cff3c06a07e297d200a9c",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/1284/1180/1284-1180-0005.flac"
+    },
+    {
+      "id": "librispeech-1284-1180-0001",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 142060,
+      "sha256": "b44a1ad458675ba4d8d4dd6d4529d40fbc6fc63d27afce7877dc2024592b5414",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/1284/1180/1284-1180-0001.flac"
+    },
+    {
+      "id": "librispeech-1284-1180-0007",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 122706,
+      "sha256": "cf45d4f719fd6ba43ec2abe0db753ee4a565af682ce54f69c52d35bfe48d9fa9",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/1284/1180/1284-1180-0007.flac"
+    },
+    {
+      "id": "librispeech-1284-1180-0006",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 132586,
+      "sha256": "e9308fe8c23955338306f3681336eb64155fe36382092e5fb34bf9116b9f1967",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/1284/1180/1284-1180-0006.flac"
+    },
+    {
+      "id": "librispeech-1284-1180-0002",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 142950,
+      "sha256": "d63c23000041a12d901979f70ea981048d509b37bbcfbf176f92089ce13c0c5b",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/1284/1180/1284-1180-0002.flac"
+    },
+    {
+      "id": "librispeech-1284-1180-0003",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 96521,
+      "sha256": "e9850c58c0b066ec8eeceda7ded87ba42cb6823f69b935bfe5d3619c46fe166a",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/1284/1180/1284-1180-0003.flac"
+    },
+    {
+      "id": "librispeech-1284-1180-0004",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 86609,
+      "sha256": "a1c1b8e7f39f808dd4ec7a0aa45a0204f27ce05818b524d3c9674eb4117f8209",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/1284/1180/1284-1180-0004.flac"
+    },
+    {
+      "id": "librispeech-5142-33396-0012",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 87676,
+      "sha256": "b5b228c1ffac2889662f4c96b7650b2b8b9ced880897b8a441e67a0b5783d8e2",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/5142/33396/5142-33396-0012.flac"
+    },
+    {
+      "id": "librispeech-5142-33396-0014",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 66135,
+      "sha256": "88ce9941abbbe0153492fda043106f2c03bc56859d9c798651e8a1e7ad717065",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/5142/33396/5142-33396-0014.flac"
+    },
+    {
+      "id": "librispeech-5142-33396-0006",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 112761,
+      "sha256": "b0b27b755d2d37dff21982b8a1c8a31b3f111106e384bca30f38a0e20968cf49",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/5142/33396/5142-33396-0006.flac"
+    },
+    {
+      "id": "librispeech-5142-33396-0015",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 85469,
+      "sha256": "dd6e123013c30db0099cbb77761e7310b27dfda6387ba4665828a177bd50c70c",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/5142/33396/5142-33396-0015.flac"
+    },
+    {
+      "id": "librispeech-5142-33396-0005",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 45852,
+      "sha256": "98feef26fcc761515ffeed15ebfaecd3cd481232082d8a158d131aa0cef7c9c8",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/5142/33396/5142-33396-0005.flac"
+    },
+    {
+      "id": "librispeech-5142-33396-0011",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 71648,
+      "sha256": "866d7ddd79fcd0b1ad4b0efdcd1b964cefb162897fcb7f09c97b12db5999cff8",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/5142/33396/5142-33396-0011.flac"
+    },
+    {
+      "id": "librispeech-5142-33396-0017",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 54559,
+      "sha256": "0ba3114ac0091528f07ceed0673c6b7e47067d957dab13d93fdfed8a359a0641",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/5142/33396/5142-33396-0017.flac"
+    },
+    {
+      "id": "librispeech-5142-33396-0016",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 44019,
+      "sha256": "ef86c198dd73837d7ae71b7b179471b13ce9fff3ea3a6b55c6684ae6f70f2cd5",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/5142/33396/5142-33396-0016.flac"
+    },
+    {
+      "id": "librispeech-5142-33396-0001",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 92501,
+      "sha256": "be7ea6c5995e58166c31b9d2ccb260d5ddb0eed705ec71de0d1787bc3728de13",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/5142/33396/5142-33396-0001.flac"
+    },
+    {
+      "id": "librispeech-5142-33396-0007",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 93472,
+      "sha256": "eddeb87a8988b490557af3d3f4284e07e83fc09d4de90ec08e2983564bfdae5c",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/5142/33396/5142-33396-0007.flac"
+    },
+    {
+      "id": "librispeech-5142-33396-0003",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 65655,
+      "sha256": "2618bf436a91f8321d675f372553b15375206d3d6a0bcba9af4e2cb00f9edda4",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/5142/33396/5142-33396-0003.flac"
+    },
+    {
+      "id": "librispeech-5142-33396-0004",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 43939,
+      "sha256": "b3fbfbc2b3c95cff0f23c07325888c65c85cad25742718e3f622f20c920f5f28",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/5142/33396/5142-33396-0004.flac"
+    },
+    {
+      "id": "librispeech-5142-33396-0000",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 43655,
+      "sha256": "affea3ba915b515b68d50cd2ffa7df646e7f4958e3aa5b9ebe1271691d0fd057",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/5142/33396/5142-33396-0000.flac"
+    },
+    {
+      "id": "librispeech-5142-33396-0008",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 45383,
+      "sha256": "16083f940863933e46d194009ebed0ae4bf6bb3170e1ded1364008d5337b1f2a",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/5142/33396/5142-33396-0008.flac"
+    },
+    {
+      "id": "librispeech-5142-33396-0002",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 68962,
+      "sha256": "3056f3669c45871eb8bb876d8166a102b47a473f45612ea029eb164d34507556",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/5142/33396/5142-33396-0002.flac"
+    },
+    {
+      "id": "librispeech-5142-33396-0010",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 68338,
+      "sha256": "3f9395db160940a7bc273c416ea2e9c922144567fe1a250f90b3efb3a3b58448",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/5142/33396/5142-33396-0010.flac"
+    },
+    {
+      "id": "librispeech-5142-33396-0009",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 69692,
+      "sha256": "c08855d3f910cba1b02e9aec571c2b31ddb924423bb82f1b194828715cdacaad",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/5142/33396/5142-33396-0009.flac"
+    },
+    {
+      "id": "librispeech-5142-33396-0013",
+      "source": "librispeech-test-clean",
+      "format": "flac",
+      "bytes": 43996,
+      "sha256": "ea451cc900ebf08a20e618c095cb2d06e1ce265921f1838119c1603b429d13e2",
+      "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+      "member": "LibriSpeech/test-clean/5142/33396/5142-33396-0013.flac"
+    },
+    {
+      "id": "vctk-p246-0001552",
+      "source": "vctk",
+      "format": "flac",
+      "bytes": 183792,
+      "sha256": "a24d31066e37855268337b10eaf6279416c82c90d39966498974815fbb96361d",
+      "url": "https://huggingface.co/datasets/badayvedat/VCTK/resolve/8ed987bf2874b782273eb92fc537d132d2dafffa/audio/train-00.tar",
+      "byteRange": [
+        246536192,
+        183792
+      ]
+    },
+    {
+      "id": "vctk-p246-0001553",
+      "source": "vctk",
+      "format": "flac",
+      "bytes": 153709,
+      "sha256": "76bd4881d29dcb09bc37f3a15bfd6777298900921678e9c821ab378ffa4a8b1e",
+      "url": "https://huggingface.co/datasets/badayvedat/VCTK/resolve/8ed987bf2874b782273eb92fc537d132d2dafffa/audio/train-00.tar",
+      "byteRange": [
+        246733824,
+        153709
+      ]
+    },
+    {
+      "id": "vctk-p246-0001554",
+      "source": "vctk",
+      "format": "flac",
+      "bytes": 411066,
+      "sha256": "c3f2a7643908a7519dabcc9d33cc93f44cfbeeae557ff7b1bd030f5139ef05b9",
+      "url": "https://huggingface.co/datasets/badayvedat/VCTK/resolve/8ed987bf2874b782273eb92fc537d132d2dafffa/audio/train-00.tar",
+      "byteRange": [
+        246901760,
+        411066
+      ]
+    },
+    {
+      "id": "vctk-p238-0002268",
+      "source": "vctk",
+      "format": "flac",
+      "bytes": 198750,
+      "sha256": "01cd9babad87b3666155d2afddf48a1e27fec4dfa344bb0b5eb26bc90756e902",
+      "url": "https://huggingface.co/datasets/badayvedat/VCTK/resolve/8ed987bf2874b782273eb92fc537d132d2dafffa/audio/train-00.tar",
+      "byteRange": [
+        359432192,
+        198750
+      ]
+    },
+    {
+      "id": "vctk-p238-0002269",
+      "source": "vctk",
+      "format": "flac",
+      "bytes": 194030,
+      "sha256": "bbaaffff9eaf61f9c1141d986248589f148033aa708e4c8229a0e4a2a9f46342",
+      "url": "https://huggingface.co/datasets/badayvedat/VCTK/resolve/8ed987bf2874b782273eb92fc537d132d2dafffa/audio/train-00.tar",
+      "byteRange": [
+        359645184,
+        194030
+      ]
+    },
+    {
+      "id": "vctk-p238-0002270",
+      "source": "vctk",
+      "format": "flac",
+      "bytes": 391313,
+      "sha256": "e77c671b6e44f3f9af41190b03edb3366e929bc686a90cd3299b4a02e9f5f9e8",
+      "url": "https://huggingface.co/datasets/badayvedat/VCTK/resolve/8ed987bf2874b782273eb92fc537d132d2dafffa/audio/train-00.tar",
+      "byteRange": [
+        359853056,
+        391313
+      ]
+    },
+    {
+      "id": "vctk-p231-0004020",
+      "source": "vctk",
+      "format": "flac",
+      "bytes": 136000,
+      "sha256": "5cdeb5763d2e09afe3e9f42d3ee284b58ec563bb11a2284dce0630cd2d7a208a",
+      "url": "https://huggingface.co/datasets/badayvedat/VCTK/resolve/8ed987bf2874b782273eb92fc537d132d2dafffa/audio/train-00.tar",
+      "byteRange": [
+        639555072,
+        136000
+      ]
+    },
+    {
+      "id": "vctk-p231-0004021",
+      "source": "vctk",
+      "format": "flac",
+      "bytes": 117948,
+      "sha256": "00cda3ec091fd8822d3042ffa2230bd557173d06cd65ea96bd0b8a119ab65ace",
+      "url": "https://huggingface.co/datasets/badayvedat/VCTK/resolve/8ed987bf2874b782273eb92fc537d132d2dafffa/audio/train-00.tar",
+      "byteRange": [
+        639705088,
+        117948
+      ]
+    },
+    {
+      "id": "vctk-p231-0004022",
+      "source": "vctk",
+      "format": "flac",
+      "bytes": 260501,
+      "sha256": "cc62758fa4a72bf57eaa66d629942c22a85e05e1eea4fe1059554d0534090197",
+      "url": "https://huggingface.co/datasets/badayvedat/VCTK/resolve/8ed987bf2874b782273eb92fc537d132d2dafffa/audio/train-00.tar",
+      "byteRange": [
+        639837184,
+        260501
+      ]
+    },
+    {
+      "id": "vctk-p280-0004931",
+      "source": "vctk",
+      "format": "flac",
+      "bytes": 171640,
+      "sha256": "c13705b427258c2ddc4274ffce44119dc16b99875a79226afc4b38b339e994e6",
+      "url": "https://huggingface.co/datasets/badayvedat/VCTK/resolve/8ed987bf2874b782273eb92fc537d132d2dafffa/audio/train-00.tar",
+      "byteRange": [
+        750404608,
+        171640
+      ]
+    },
+    {
+      "id": "vctk-p280-0004932",
+      "source": "vctk",
+      "format": "flac",
+      "bytes": 332222,
+      "sha256": "ab9aebbdafd3167e1fdbf59b800f5cb384b9109058ffd664c924a679b59be2bb",
+      "url": "https://huggingface.co/datasets/badayvedat/VCTK/resolve/8ed987bf2874b782273eb92fc537d132d2dafffa/audio/train-00.tar",
+      "byteRange": [
+        750590464,
+        332222
+      ]
+    },
+    {
+      "id": "vctk-p280-0004933",
+      "source": "vctk",
+      "format": "flac",
+      "bytes": 252174,
+      "sha256": "a3b5d87c88f29f9b7701195620ed04ee5d61bf7fad33d4d63c2eddbcdaf6fb07",
+      "url": "https://huggingface.co/datasets/badayvedat/VCTK/resolve/8ed987bf2874b782273eb92fc537d132d2dafffa/audio/train-00.tar",
+      "byteRange": [
+        750936576,
+        252174
+      ]
+    },
+    {
+      "id": "vctk-p302-0005342",
+      "source": "vctk",
+      "format": "flac",
+      "bytes": 154723,
+      "sha256": "a00a68c8363b366eb6e0db96743f8ad57b00e767c39f68e6ce266dd55201765b",
+      "url": "https://huggingface.co/datasets/badayvedat/VCTK/resolve/8ed987bf2874b782273eb92fc537d132d2dafffa/audio/train-00.tar",
+      "byteRange": [
+        818990080,
+        154723
+      ]
+    },
+    {
+      "id": "vctk-p302-0005343",
+      "source": "vctk",
+      "format": "flac",
+      "bytes": 122777,
+      "sha256": "51c4fe56c1223c7d7aada9bd682d747542ffd60b72beb324c56c4cc3728999ee",
+      "url": "https://huggingface.co/datasets/badayvedat/VCTK/resolve/8ed987bf2874b782273eb92fc537d132d2dafffa/audio/train-00.tar",
+      "byteRange": [
+        819159040,
+        122777
+      ]
+    },
+    {
+      "id": "vctk-p272-0005962",
+      "source": "vctk",
+      "format": "flac",
+      "bytes": 173048,
+      "sha256": "4b73c84713a595ca19ce680ab4f93fd8885870792c0e39ef679b98b03ab2d1ed",
+      "url": "https://huggingface.co/datasets/badayvedat/VCTK/resolve/8ed987bf2874b782273eb92fc537d132d2dafffa/audio/train-00.tar",
+      "byteRange": [
+        909204992,
+        173048
+      ]
+    },
+    {
+      "id": "vctk-p272-0005963",
+      "source": "vctk",
+      "format": "flac",
+      "bytes": 161977,
+      "sha256": "fb41485af3698cd155fd8eb6970bb8475e8bddd0191f635b5d118780b16a2269",
+      "url": "https://huggingface.co/datasets/badayvedat/VCTK/resolve/8ed987bf2874b782273eb92fc537d132d2dafffa/audio/train-00.tar",
+      "byteRange": [
+        909391872,
+        161977
+      ]
+    },
+    {
+      "id": "vctk-p275-0006786",
+      "source": "vctk",
+      "format": "flac",
+      "bytes": 157800,
+      "sha256": "8980f88803142d2b04c76a277cce85ffe53ccedce0261331a42af09c59a5d183",
+      "url": "https://huggingface.co/datasets/badayvedat/VCTK/resolve/8ed987bf2874b782273eb92fc537d132d2dafffa/audio/train-00.tar",
+      "byteRange": [
+        1031953920,
+        157800
+      ]
+    },
+    {
+      "id": "vctk-p275-0006787",
+      "source": "vctk",
+      "format": "flac",
+      "bytes": 131927,
+      "sha256": "0a1fd57d0b43e45d8996afcb53b0769de7d588a800a2679ffec5d76ae01f03a8",
+      "url": "https://huggingface.co/datasets/badayvedat/VCTK/resolve/8ed987bf2874b782273eb92fc537d132d2dafffa/audio/train-00.tar",
+      "byteRange": [
+        1032125952,
+        131927
+      ]
+    },
+    {
+      "id": "fleurs-en-10238777279729691182",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 284218,
+      "sha256": "0e442fc0aa37a2f0b0a1847bcab7b0cb1ac0d4e9daf600422583da65ae5e474e",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/en_us/audio/dev.tar.gz",
+      "member": "dev/10238777279729691182.wav"
+    },
+    {
+      "id": "fleurs-en-10290896634244679159",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 641338,
+      "sha256": "39097469197371ff2e4eb4450f3b7b86b65e79b3962c5e8c4eadc77786f4204d",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/en_us/audio/dev.tar.gz",
+      "member": "dev/10290896634244679159.wav"
+    },
+    {
+      "id": "fleurs-en-10567709020684252271",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 545338,
+      "sha256": "952145e2808bf8ea6354ec0ea656652a0eeff61438a466fa4f0f3568f89c23a3",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/en_us/audio/dev.tar.gz",
+      "member": "dev/10567709020684252271.wav"
+    },
+    {
+      "id": "fleurs-en-10630374883688952860",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 522298,
+      "sha256": "df7a78f49dc92468b8e79a2ffb98d78622ead12f70f567eca0ac472a81ba21b6",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/en_us/audio/dev.tar.gz",
+      "member": "dev/10630374883688952860.wav"
+    },
+    {
+      "id": "fleurs-en-10807778671969097912",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 752698,
+      "sha256": "9d697e8cd1cb875329ae80dad34757cfe01cb580da07cd615e803a3271ece9d1",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/en_us/audio/dev.tar.gz",
+      "member": "dev/10807778671969097912.wav"
+    },
+    {
+      "id": "fleurs-en-11437006947329980503",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 801338,
+      "sha256": "14b4f1457c77190162f9adebd3a6b81c8027f96da13ee91dd81b717aac0ae77b",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/en_us/audio/dev.tar.gz",
+      "member": "dev/11437006947329980503.wav"
+    },
+    {
+      "id": "fleurs-en-12101038164583476077",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 756538,
+      "sha256": "d6cedacde20c2b33298b5bb065442f0c6079a2b08af0066bae1203d36eac067c",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/en_us/audio/dev.tar.gz",
+      "member": "dev/12101038164583476077.wav"
+    },
+    {
+      "id": "fleurs-en-13686274014595037536",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 426298,
+      "sha256": "2d89843b5c531b61257c9ee0e3ea423a7980a8abd4e37356278aea20167b8fdc",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/en_us/audio/dev.tar.gz",
+      "member": "dev/13686274014595037536.wav"
+    },
+    {
+      "id": "fleurs-en-13999045526176313011",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 1024058,
+      "sha256": "3e27d502f461d66d364b60250d04708435c269e610575310bc07d81f668aa410",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/en_us/audio/dev.tar.gz",
+      "member": "dev/13999045526176313011.wav"
+    },
+    {
+      "id": "fleurs-en-15472366452348613907",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 979258,
+      "sha256": "a9ce6623d9580f7914d0e43e1b040e9c4b94d44ff7ee24710b728ae0db3ef4aa",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/en_us/audio/dev.tar.gz",
+      "member": "dev/15472366452348613907.wav"
+    },
+    {
+      "id": "fleurs-en-16008198568327445925",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 858938,
+      "sha256": "a5bac9b4a3b74ef494d1532f2899f08b312cb5581e395b0d4b307eab197b9c82",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/en_us/audio/dev.tar.gz",
+      "member": "dev/16008198568327445925.wav"
+    },
+    {
+      "id": "fleurs-en-16091676904582653474",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 654138,
+      "sha256": "3675b48a41835bb19193b37163ed0dd327253fdd567302f486caa04e0e4a1826",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/en_us/audio/dev.tar.gz",
+      "member": "dev/16091676904582653474.wav"
+    },
+    {
+      "id": "fleurs-en-16522271426775743376",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 568378,
+      "sha256": "03d58c8ef17552f537527a903ac45d4bf099211d3a5b77a6a36174a288b5aba9",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/en_us/audio/dev.tar.gz",
+      "member": "dev/16522271426775743376.wav"
+    },
+    {
+      "id": "fleurs-en-1710986448546528638",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 983098,
+      "sha256": "8f4d47c8ac9e4624431befac6c0b2812445c3ae0b5f16f8061bd80fae2b00557",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/en_us/audio/dev.tar.gz",
+      "member": "dev/1710986448546528638.wav"
+    },
+    {
+      "id": "fleurs-en-17970999751468913254",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 938298,
+      "sha256": "bfcce772318286caea4f28e9a40d469a0246dde2f4cd7c3e444c02629c3ac940",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/en_us/audio/dev.tar.gz",
+      "member": "dev/17970999751468913254.wav"
+    },
+    {
+      "id": "fleurs-en-2444568678842868955",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 752698,
+      "sha256": "ec5338d7431efcdfe25ad766ca93129355df36513badb94abaa68220930b75e2",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/en_us/audio/dev.tar.gz",
+      "member": "dev/2444568678842868955.wav"
+    },
+    {
+      "id": "fleurs-en-3165540733904730243",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 640058,
+      "sha256": "347228b0381efa21d8cb445be239ec3c7073b71af53ea4fb35d9112be2ddb430",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/en_us/audio/dev.tar.gz",
+      "member": "dev/3165540733904730243.wav"
+    },
+    {
+      "id": "fleurs-en-5570899521134143454",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 683578,
+      "sha256": "927c771e8c06fe6217c6abc2b094c4195568ac41e05145e411d3d0a061c6fdcc",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/en_us/audio/dev.tar.gz",
+      "member": "dev/5570899521134143454.wav"
+    },
+    {
+      "id": "fleurs-en-608005572552850776",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 956218,
+      "sha256": "0e1b38fbf9c84775e95c6b2eeb732c59dfcb55c5942f52a8ff961165d83c26a1",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/en_us/audio/dev.tar.gz",
+      "member": "dev/608005572552850776.wav"
+    },
+    {
+      "id": "fleurs-en-665356010601593238",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 401978,
+      "sha256": "2d0e42f51b5c14e23be08103c6d2e1382502470ef7f8a7440bb8cfc049ec6a80",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/en_us/audio/dev.tar.gz",
+      "member": "dev/665356010601593238.wav"
+    },
+    {
+      "id": "fleurs-en-6976486294626142871",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 844858,
+      "sha256": "98639d0cfee9ac4751785b3e225d443deb7e9a70e4cfc66d962446db812aa10f",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/en_us/audio/dev.tar.gz",
+      "member": "dev/6976486294626142871.wav"
+    },
+    {
+      "id": "fleurs-en-9588570094125729844",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 673338,
+      "sha256": "d685a8b77b60492d2b5fb0f7b8acb736a051fccb98f54c80d086633d97daff78",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/en_us/audio/dev.tar.gz",
+      "member": "dev/9588570094125729844.wav"
+    },
+    {
+      "id": "fleurs-en-9783582591971624116",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 657978,
+      "sha256": "34f6935a3739efe3712106b4bdbb12cead9d3cf65f444f2f130c911731497695",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/en_us/audio/dev.tar.gz",
+      "member": "dev/9783582591971624116.wav"
+    },
+    {
+      "id": "fleurs-fr-10198958753510138668",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 384058,
+      "sha256": "a9f2f1630034aae5bbe5273a25166d9ed1e92bedf4d613c7398fbda92b65ed12",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/fr_fr/audio/dev.tar.gz",
+      "member": "dev/10198958753510138668.wav"
+    },
+    {
+      "id": "fleurs-fr-10245663879872870443",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 503098,
+      "sha256": "3561eaebe0d9ebce49e68a090b162faca85af0eb04a224e1e3887ee0d8fee55e",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/fr_fr/audio/dev.tar.gz",
+      "member": "dev/10245663879872870443.wav"
+    },
+    {
+      "id": "fleurs-fr-10283447552217995593",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 545338,
+      "sha256": "c17b380f42a02a804c4f6fc17c0cefb06c5566b5a300f8a46090a71060e31ed4",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/fr_fr/audio/dev.tar.gz",
+      "member": "dev/10283447552217995593.wav"
+    },
+    {
+      "id": "fleurs-fr-10287816837959150787",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 472378,
+      "sha256": "1d990dc3d83c8165e6212b67949db10a404073d04984bed62fb538a24c6e5068",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/fr_fr/audio/dev.tar.gz",
+      "member": "dev/10287816837959150787.wav"
+    },
+    {
+      "id": "fleurs-fr-10331759741273598924",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 768058,
+      "sha256": "dc67d95e571180a3e76bdbd5bbe8eba3b3e43d07905f0210a32c2a57392fc2bd",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/fr_fr/audio/dev.tar.gz",
+      "member": "dev/10331759741273598924.wav"
+    },
+    {
+      "id": "fleurs-fr-10333866429138543044",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 441658,
+      "sha256": "fdac0677319ecc28522faac98c7314db5eebac2e4cc971af76fe28b3a8ac83a9",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/fr_fr/audio/dev.tar.gz",
+      "member": "dev/10333866429138543044.wav"
+    },
+    {
+      "id": "fleurs-fr-10376292502408079741",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 672058,
+      "sha256": "d2c9a9184315037a66ce22fba65f50139677fc143551dfa829731e5aa358131f",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/fr_fr/audio/dev.tar.gz",
+      "member": "dev/10376292502408079741.wav"
+    },
+    {
+      "id": "fleurs-fr-10471823055736386019",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 537658,
+      "sha256": "a7bb871cae23ad1ce4c4d37c86a72fe507958688e1f624be314c8549582b10fa",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/fr_fr/audio/dev.tar.gz",
+      "member": "dev/10471823055736386019.wav"
+    },
+    {
+      "id": "fleurs-de-10031412691154736538",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 829498,
+      "sha256": "1942763aa0b6903ba0305fe95d665497efdd75aacbb605f79d6484ac6470b33d",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/de_de/audio/dev.tar.gz",
+      "member": "dev/10031412691154736538.wav"
+    },
+    {
+      "id": "fleurs-de-10128878214126221959",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 725818,
+      "sha256": "530b2731ea11b737116853d9c2a2fc4d081c8d618dcef195c608e068c41997d3",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/de_de/audio/dev.tar.gz",
+      "member": "dev/10128878214126221959.wav"
+    },
+    {
+      "id": "fleurs-de-10249467818655484680",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 576058,
+      "sha256": "0da25646c505454f762cf556d15a8396ca5f0f380568f51ef36783cdacc5cd72",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/de_de/audio/dev.tar.gz",
+      "member": "dev/10249467818655484680.wav"
+    },
+    {
+      "id": "fleurs-de-10271331673746997728",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 791098,
+      "sha256": "731b1f2980e0361ffbfe4d1ab8c697c2414ea545bdd458c66f79def7d67f035c",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/de_de/audio/dev.tar.gz",
+      "member": "dev/10271331673746997728.wav"
+    },
+    {
+      "id": "fleurs-de-10370307408957851245",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 426298,
+      "sha256": "79e0cef36ceef22b42fc05d168bf3b8a3223b24d7ba18768cbc30fadece48d83",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/de_de/audio/dev.tar.gz",
+      "member": "dev/10370307408957851245.wav"
+    },
+    {
+      "id": "fleurs-de-10391130436992033127",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 345658,
+      "sha256": "fb01020002fe1a1636181410783f577b57c160de7dc50cff3d03e1d88130960d",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/de_de/audio/dev.tar.gz",
+      "member": "dev/10391130436992033127.wav"
+    },
+    {
+      "id": "fleurs-de-10495200964727225611",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 602938,
+      "sha256": "f1b08af976c6092f10e47fe58cc7320774d6642f1effd6d77d78c8f8b2339aa2",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/de_de/audio/dev.tar.gz",
+      "member": "dev/10495200964727225611.wav"
+    },
+    {
+      "id": "fleurs-de-10558634223590995178",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 345658,
+      "sha256": "7b2565fd3fa648a2b30018c7c4ff8ec8e3e849f8a572bb8af7da5e42aa542577",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/de_de/audio/dev.tar.gz",
+      "member": "dev/10558634223590995178.wav"
+    },
+    {
+      "id": "fleurs-es-10027710469591428283",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 537658,
+      "sha256": "98e75b0d98f8b5b6885d32c0ffaf444eb1d026aabcbf6ab3ffad23bd6eef66aa",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/es_419/audio/dev.tar.gz",
+      "member": "dev/10027710469591428283.wav"
+    },
+    {
+      "id": "fleurs-es-10065021285799740602",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 775738,
+      "sha256": "e604c81b3b60ed61fb95e867231c5193d8bc0579118c9296898d9e28773550a3",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/es_419/audio/dev.tar.gz",
+      "member": "dev/10065021285799740602.wav"
+    },
+    {
+      "id": "fleurs-es-10284528973491487253",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 587578,
+      "sha256": "c6ba1869a95e4112059f0b142b2b0640d7040aac0b9c5f72410df58c7a0a1904",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/es_419/audio/dev.tar.gz",
+      "member": "dev/10284528973491487253.wav"
+    },
+    {
+      "id": "fleurs-es-10305846877561840904",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 875578,
+      "sha256": "0a4f4e65aa475e85d91267a20e80827c230ba35f3d06f663ac5b8d2e073e442e",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/es_419/audio/dev.tar.gz",
+      "member": "dev/10305846877561840904.wav"
+    },
+    {
+      "id": "fleurs-es-10361147817044300684",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 756538,
+      "sha256": "ad9af5efc6fcd484917ba939b25598e9a680aae9cb0340dcaff77c97bcab5b35",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/es_419/audio/dev.tar.gz",
+      "member": "dev/10361147817044300684.wav"
+    },
+    {
+      "id": "fleurs-es-10482186709370617761",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 637498,
+      "sha256": "8f181d38f27c2534b3bdcc2d8e42432c4dd6454c5850a2e0dca3e4e118192513",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/es_419/audio/dev.tar.gz",
+      "member": "dev/10482186709370617761.wav"
+    },
+    {
+      "id": "fleurs-es-10576560181272987628",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 353338,
+      "sha256": "9f7cdfc096a9d80f94f4c14204b225bb80a616809250c0ca079ef804f95ba528",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/es_419/audio/dev.tar.gz",
+      "member": "dev/10576560181272987628.wav"
+    },
+    {
+      "id": "fleurs-es-10682841444471105723",
+      "source": "fleurs",
+      "format": "wav",
+      "bytes": 637498,
+      "sha256": "bc0226b2cd36b0361890e307d714f833a4abd2b4e986ee7ccbe92ffb8fdf2a8f",
+      "archive": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/es_419/audio/dev.tar.gz",
+      "member": "dev/10682841444471105723.wav"
+    },
+    {
+      "id": "osr-us-000-0010-8k",
+      "source": "open-speech-repository",
+      "format": "wav",
+      "bytes": 538014,
+      "sha256": "a4bf9becd046d7aedb6d05b6e12347a6294a44f74d263089c636fb0a2b1e6561",
+      "url": "https://www.voiptroubleshooter.com/open_speech/american/OSR_us_000_0010_8k.wav"
+    },
+    {
+      "id": "osr-us-000-0011-8k",
+      "source": "open-speech-repository",
+      "format": "wav",
+      "bytes": 524600,
+      "sha256": "3b3b791dc1eda4ed9ae7869c6adff95cbd9a0a4b0f45e31be31324024279b739",
+      "url": "https://www.voiptroubleshooter.com/open_speech/american/OSR_us_000_0011_8k.wav"
+    },
+    {
+      "id": "osr-us-000-0012-8k",
+      "source": "open-speech-repository",
+      "format": "wav",
+      "bytes": 532338,
+      "sha256": "68c2cb1c146119c12b06a209665d17bb310c4e780dd19313bdca2d03b633878e",
+      "url": "https://www.voiptroubleshooter.com/open_speech/american/OSR_us_000_0012_8k.wav"
+    },
+    {
+      "id": "osr-us-000-0013-8k",
+      "source": "open-speech-repository",
+      "format": "wav",
+      "bytes": 520730,
+      "sha256": "3af3f5df07da603b7a421a345aad023df28c862ba92f68af360cc8c64c71436e",
+      "url": "https://www.voiptroubleshooter.com/open_speech/american/OSR_us_000_0013_8k.wav"
+    },
+    {
+      "id": "commons-keyboard",
+      "source": "commons-keyboard",
+      "format": "wav",
+      "bytes": 3406832,
+      "sha256": "85947c590e3831cf835609c11ceddce64dd5acd34eda08d24714c0bcc054ae4d",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/2/27/Typing_on_Keychron_V1_Ultra_%28Red_Linear_Switch%29.wav?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+    },
+    {
+      "id": "commons-fan",
+      "source": "commons-fan",
+      "format": "wav",
+      "bytes": 3522638,
+      "sha256": "14aeb4433d1f4e113c8f462ec5a1926eafaf572420cb8053a155462137c98707",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/a/a2/Sounds_made_by_a_fan.wav?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+    },
+    {
+      "id": "commons-room",
+      "source": "commons-room",
+      "format": "wav",
+      "bytes": 4234648,
+      "sha256": "ca87bc10ef899b2fa2a3ef192431edd3c4bc824db33271030e3934d16939c862",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/f/f8/Ger%C3%A4usche_aus_einem_Chemie-Lehrsaal_20240827_C1003.wav?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+    },
+    {
+      "id": "commons-music",
+      "source": "commons-music",
+      "format": "flac",
+      "bytes": 6941233,
+      "sha256": "7c2a5de4a9e6dd7b531552723541fcd84abbe545bee929a672cffc3cc5d62e3f",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/d/db/Satie_Gymnopedie_No_3_performed_by_Michael_Laucke.flac?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+    },
+    {
+      "id": "commons-kitchen",
+      "source": "commons-kitchen",
+      "format": "wav",
+      "bytes": 5764652,
+      "sha256": "ec748a33d4f1a095bbbaaeeabf8f1c7460b8642cb0b2d4e35db5f616df6da360",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/4/49/FRITURA_Y_CUBIERTOS.wav?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+    },
+    {
+      "id": "commons-crowd",
+      "source": "commons-crowd",
+      "format": "wav",
+      "bytes": 10987470,
+      "sha256": "9821f013c7a752c809a1805aa9fc7a0ac17fd813b40e7d81ba3c286e2e8fd81f",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/a/a9/360703_eguobyte_large-crowd-medium-distance-stereo.wav?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+    },
+    {
+      "id": "commons-rain",
+      "source": "commons-rain",
+      "format": "wav",
+      "bytes": 6050714,
+      "sha256": "21f958d0842eee1dfa938dc62758eaca3415fe3f54caa15af16288d88d26e59d",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/7/73/Rain_and_wind_in_London_2026_08_28.wav?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+    }
+  ],
+  "recordings": [
+    {
+      "id": "clean-6930-75918-0004",
+      "audio": {
+        "kind": "file",
+        "file": "librispeech-6930-75918-0004"
+      },
+      "language": "en",
+      "reference": "she taught her daughter then by her own affection for it that love for a country where they had both been hospitably received and where a brilliant future opened before them",
+      "tags": [
+        "clean-read"
+      ]
+    },
+    {
+      "id": "clean-6930-75918-0000",
+      "audio": {
+        "kind": "file",
+        "file": "librispeech-6930-75918-0000"
+      },
+      "language": "en",
+      "reference": "concord returned to its place amidst the tents",
+      "tags": [
+        "clean-read"
+      ]
+    },
+    {
+      "id": "clean-1320-122612-0001",
+      "audio": {
+        "kind": "file",
+        "file": "librispeech-1320-122612-0001"
+      },
+      "language": "en",
+      "reference": "the dews were suffered to exhale and the sun had dispersed the mists and was shedding a strong and clear light in the forest when the travelers resumed their journey",
+      "tags": [
+        "clean-read"
+      ]
+    },
+    {
+      "id": "clean-1320-122612-0005",
+      "audio": {
+        "kind": "file",
+        "file": "librispeech-1320-122612-0005"
+      },
+      "language": "en",
+      "reference": "yet here are we within a short range of the scaroons and not a sign of a trail have we crossed",
+      "tags": [
+        "clean-read"
+      ]
+    },
+    {
+      "id": "clean-5639-40744-0002",
+      "audio": {
+        "kind": "file",
+        "file": "librispeech-5639-40744-0002"
+      },
+      "language": "en",
+      "reference": "rodolfo and his companions with their faces muffled in their cloaks stared rudely and insolently at the mother the daughter and the servant maid",
+      "tags": [
+        "clean-read"
+      ]
+    },
+    {
+      "id": "clean-5639-40744-0005",
+      "audio": {
+        "kind": "file",
+        "file": "librispeech-5639-40744-0005"
+      },
+      "language": "en",
+      "reference": "finally the one party went off exulting and the other was left in desolation and woe",
+      "tags": [
+        "clean-read"
+      ]
+    },
+    {
+      "id": "clean-260-123286-0002",
+      "audio": {
+        "kind": "file",
+        "file": "librispeech-260-123286-0002"
+      },
+      "language": "en",
+      "reference": "all my danger and sufferings were needed to strike a spark of human feeling out of him but now that i am well his nature has resumed its sway",
+      "tags": [
+        "clean-read"
+      ]
+    },
+    {
+      "id": "clean-260-123286-0001",
+      "audio": {
+        "kind": "file",
+        "file": "librispeech-260-123286-0001"
+      },
+      "language": "en",
+      "reference": "the horizon seems extremely distant",
+      "tags": [
+        "clean-read"
+      ]
+    },
+    {
+      "id": "clean-7729-102255-0002",
+      "audio": {
+        "kind": "file",
+        "file": "librispeech-7729-102255-0002"
+      },
+      "language": "en",
+      "reference": "that summer's emigration however being mainly from the free states greatly changed the relative strength of the two parties",
+      "tags": [
+        "clean-read"
+      ]
+    },
+    {
+      "id": "clean-7729-102255-0000",
+      "audio": {
+        "kind": "file",
+        "file": "librispeech-7729-102255-0000"
+      },
+      "language": "en",
+      "reference": "the bogus legislature numbered thirty six members",
+      "tags": [
+        "clean-read"
+      ]
+    },
+    {
+      "id": "clean-2094-142345-0001",
+      "audio": {
+        "kind": "file",
+        "file": "librispeech-2094-142345-0001"
+      },
+      "language": "en",
+      "reference": "but the windows are patched with wooden panes and the door i think is like the gate it is never opened",
+      "tags": [
+        "clean-read"
+      ]
+    },
+    {
+      "id": "clean-2094-142345-0018",
+      "audio": {
+        "kind": "file",
+        "file": "librispeech-2094-142345-0018"
+      },
+      "language": "en",
+      "reference": "who taught you to scrub a floor i should like to know",
+      "tags": [
+        "clean-read"
+      ]
+    },
+    {
+      "id": "clean-3575-170457-0000",
+      "audio": {
+        "kind": "file",
+        "file": "librispeech-3575-170457-0000"
+      },
+      "language": "en",
+      "reference": "and often has my mother said while on her lap i laid my head she feared for time i was not made but for eternity",
+      "tags": [
+        "clean-read"
+      ]
+    },
+    {
+      "id": "clean-3575-170457-0004",
+      "audio": {
+        "kind": "file",
+        "file": "librispeech-3575-170457-0004"
+      },
+      "language": "en",
+      "reference": "we used to dispute about politics and religion",
+      "tags": [
+        "clean-read"
+      ]
+    },
+    {
+      "id": "clean-7127-75946-0012",
+      "audio": {
+        "kind": "file",
+        "file": "librispeech-7127-75946-0012"
+      },
+      "language": "en",
+      "reference": "the news circulated with the rapidity of lightning during its progress it kindled every variety of coquetry desire and wild ambition",
+      "tags": [
+        "clean-read"
+      ]
+    },
+    {
+      "id": "clean-7127-75946-0003",
+      "audio": {
+        "kind": "file",
+        "file": "librispeech-7127-75946-0003"
+      },
+      "language": "en",
+      "reference": "gentlemen to your posts whereupon saint aignan and villeroy took their leave",
+      "tags": [
+        "clean-read"
+      ]
+    },
+    {
+      "id": "clean-2961-960-0001",
+      "audio": {
+        "kind": "file",
+        "file": "librispeech-2961-960-0001"
+      },
+      "language": "en",
+      "reference": "the influence with the timaeus has exercised upon posterity is due partly to a misunderstanding",
+      "tags": [
+        "clean-read"
+      ]
+    },
+    {
+      "id": "clean-2961-961-0000",
+      "audio": {
+        "kind": "file",
+        "file": "librispeech-2961-961-0000"
+      },
+      "language": "en",
+      "reference": "socrates begins the timaeus with a summary of the republic",
+      "tags": [
+        "clean-read"
+      ]
+    },
+    {
+      "id": "clean-8463-294825-0002",
+      "audio": {
+        "kind": "file",
+        "file": "librispeech-8463-294825-0002"
+      },
+      "language": "en",
+      "reference": "first as a paris stockbroker later as a celebrated author and yachtsman he went on frequent voyages to britain america the mediterranean",
+      "tags": [
+        "clean-read"
+      ]
+    },
+    {
+      "id": "clean-8463-287645-0000",
+      "audio": {
+        "kind": "file",
+        "file": "librispeech-8463-287645-0000"
+      },
+      "language": "en",
+      "reference": "this was what did the mischief so far as the running away was concerned",
+      "tags": [
+        "clean-read"
+      ]
+    },
+    {
+      "id": "clean-8230-279154-0000",
+      "audio": {
+        "kind": "file",
+        "file": "librispeech-8230-279154-0000"
+      },
+      "language": "en",
+      "reference": "the analysis of knowledge will occupy us until the end of the thirteenth lecture and is the most difficult part of our whole enterprise",
+      "tags": [
+        "clean-read"
+      ]
+    },
+    {
+      "id": "clean-8230-279154-0003",
+      "audio": {
+        "kind": "file",
+        "file": "librispeech-8230-279154-0003"
+      },
+      "language": "en",
+      "reference": "and what sort of evidence is logically possible",
+      "tags": [
+        "clean-read"
+      ]
+    },
+    {
+      "id": "clean-7176-88083-0011",
+      "audio": {
+        "kind": "file",
+        "file": "librispeech-7176-88083-0011"
+      },
+      "language": "en",
+      "reference": "in fact he had just finished it the last of the trout's tail had just vanished with a spasm down his strained gullet when the baffled hawk caught sight of him and swooped",
+      "tags": [
+        "clean-read"
+      ]
+    },
+    {
+      "id": "clean-7176-88083-0000",
+      "audio": {
+        "kind": "file",
+        "file": "librispeech-7176-88083-0000"
+      },
+      "language": "en",
+      "reference": "all about him was a tumult of bright and broken color scattered in broad splashes",
+      "tags": [
+        "clean-read"
+      ]
+    },
+    {
+      "id": "noisy-kitchen-10db-6930-75918-0004",
+      "audio": {
+        "kind": "mix",
+        "speech": "librispeech-6930-75918-0004",
+        "noise": "commons-kitchen",
+        "snrDB": 10,
+        "noiseOffset": 2.0
+      },
+      "language": "en",
+      "reference": "she taught her daughter then by her own affection for it that love for a country where they had both been hospitably received and where a brilliant future opened before them",
+      "tags": [
+        "noisy"
+      ]
+    },
+    {
+      "id": "noisy-kitchen-0db-6930-75918-0004",
+      "audio": {
+        "kind": "mix",
+        "speech": "librispeech-6930-75918-0004",
+        "noise": "commons-kitchen",
+        "snrDB": 0,
+        "noiseOffset": 2.0
+      },
+      "language": "en",
+      "reference": "she taught her daughter then by her own affection for it that love for a country where they had both been hospitably received and where a brilliant future opened before them",
+      "tags": [
+        "noisy"
+      ]
+    },
+    {
+      "id": "noisy-crowd-10db-1320-122612-0001",
+      "audio": {
+        "kind": "mix",
+        "speech": "librispeech-1320-122612-0001",
+        "noise": "commons-crowd",
+        "snrDB": 10,
+        "noiseOffset": 3.0
+      },
+      "language": "en",
+      "reference": "the dews were suffered to exhale and the sun had dispersed the mists and was shedding a strong and clear light in the forest when the travelers resumed their journey",
+      "tags": [
+        "noisy"
+      ]
+    },
+    {
+      "id": "noisy-crowd-0db-1320-122612-0001",
+      "audio": {
+        "kind": "mix",
+        "speech": "librispeech-1320-122612-0001",
+        "noise": "commons-crowd",
+        "snrDB": 0,
+        "noiseOffset": 3.0
+      },
+      "language": "en",
+      "reference": "the dews were suffered to exhale and the sun had dispersed the mists and was shedding a strong and clear light in the forest when the travelers resumed their journey",
+      "tags": [
+        "noisy"
+      ]
+    },
+    {
+      "id": "noisy-rain-10db-5639-40744-0002",
+      "audio": {
+        "kind": "mix",
+        "speech": "librispeech-5639-40744-0002",
+        "noise": "commons-rain",
+        "snrDB": 10,
+        "noiseOffset": 4.0
+      },
+      "language": "en",
+      "reference": "rodolfo and his companions with their faces muffled in their cloaks stared rudely and insolently at the mother the daughter and the servant maid",
+      "tags": [
+        "noisy"
+      ]
+    },
+    {
+      "id": "noisy-rain-0db-5639-40744-0002",
+      "audio": {
+        "kind": "mix",
+        "speech": "librispeech-5639-40744-0002",
+        "noise": "commons-rain",
+        "snrDB": 0,
+        "noiseOffset": 4.0
+      },
+      "language": "en",
+      "reference": "rodolfo and his companions with their faces muffled in their cloaks stared rudely and insolently at the mother the daughter and the servant maid",
+      "tags": [
+        "noisy"
+      ]
+    },
+    {
+      "id": "noisy-kitchen-10db-260-123286-0002",
+      "audio": {
+        "kind": "mix",
+        "speech": "librispeech-260-123286-0002",
+        "noise": "commons-kitchen",
+        "snrDB": 10,
+        "noiseOffset": 5.0
+      },
+      "language": "en",
+      "reference": "all my danger and sufferings were needed to strike a spark of human feeling out of him but now that i am well his nature has resumed its sway",
+      "tags": [
+        "noisy"
+      ]
+    },
+    {
+      "id": "noisy-kitchen-0db-260-123286-0002",
+      "audio": {
+        "kind": "mix",
+        "speech": "librispeech-260-123286-0002",
+        "noise": "commons-kitchen",
+        "snrDB": 0,
+        "noiseOffset": 5.0
+      },
+      "language": "en",
+      "reference": "all my danger and sufferings were needed to strike a spark of human feeling out of him but now that i am well his nature has resumed its sway",
+      "tags": [
+        "noisy"
+      ]
+    },
+    {
+      "id": "noisy-crowd-10db-7729-102255-0002",
+      "audio": {
+        "kind": "mix",
+        "speech": "librispeech-7729-102255-0002",
+        "noise": "commons-crowd",
+        "snrDB": 10,
+        "noiseOffset": 6.0
+      },
+      "language": "en",
+      "reference": "that summer's emigration however being mainly from the free states greatly changed the relative strength of the two parties",
+      "tags": [
+        "noisy"
+      ]
+    },
+    {
+      "id": "noisy-crowd-0db-7729-102255-0002",
+      "audio": {
+        "kind": "mix",
+        "speech": "librispeech-7729-102255-0002",
+        "noise": "commons-crowd",
+        "snrDB": 0,
+        "noiseOffset": 6.0
+      },
+      "language": "en",
+      "reference": "that summer's emigration however being mainly from the free states greatly changed the relative strength of the two parties",
+      "tags": [
+        "noisy"
+      ]
+    },
+    {
+      "id": "noisy-rain-10db-2094-142345-0001",
+      "audio": {
+        "kind": "mix",
+        "speech": "librispeech-2094-142345-0001",
+        "noise": "commons-rain",
+        "snrDB": 10,
+        "noiseOffset": 7.0
+      },
+      "language": "en",
+      "reference": "but the windows are patched with wooden panes and the door i think is like the gate it is never opened",
+      "tags": [
+        "noisy"
+      ]
+    },
+    {
+      "id": "noisy-rain-0db-2094-142345-0001",
+      "audio": {
+        "kind": "mix",
+        "speech": "librispeech-2094-142345-0001",
+        "noise": "commons-rain",
+        "snrDB": 0,
+        "noiseOffset": 7.0
+      },
+      "language": "en",
+      "reference": "but the windows are patched with wooden panes and the door i think is like the gate it is never opened",
+      "tags": [
+        "noisy"
+      ]
+    },
+    {
+      "id": "quiet-25db-3575-170457-0000",
+      "audio": {
+        "kind": "gain",
+        "file": "librispeech-3575-170457-0000",
+        "gainDB": -25
+      },
+      "language": "en",
+      "reference": "and often has my mother said while on her lap i laid my head she feared for time i was not made but for eternity",
+      "tags": [
+        "quiet"
+      ],
+      "notes": "LibriSpeech utterance attenuated by 25 dB."
+    },
+    {
+      "id": "quiet-40db-7127-75946-0012",
+      "audio": {
+        "kind": "gain",
+        "file": "librispeech-7127-75946-0012",
+        "gainDB": -40
+      },
+      "language": "en",
+      "reference": "the news circulated with the rapidity of lightning during its progress it kindled every variety of coquetry desire and wild ambition",
+      "tags": [
+        "quiet"
+      ],
+      "notes": "LibriSpeech utterance attenuated by 40 dB."
+    },
+    {
+      "id": "quiet-25db-2961-960-0001",
+      "audio": {
+        "kind": "gain",
+        "file": "librispeech-2961-960-0001",
+        "gainDB": -25
+      },
+      "language": "en",
+      "reference": "the influence with the timaeus has exercised upon posterity is due partly to a misunderstanding",
+      "tags": [
+        "quiet"
+      ],
+      "notes": "LibriSpeech utterance attenuated by 25 dB."
+    },
+    {
+      "id": "quiet-40db-8463-294825-0002",
+      "audio": {
+        "kind": "gain",
+        "file": "librispeech-8463-294825-0002",
+        "gainDB": -40
+      },
+      "language": "en",
+      "reference": "first as a paris stockbroker later as a celebrated author and yachtsman he went on frequent voyages to britain america the mediterranean",
+      "tags": [
+        "quiet"
+      ],
+      "notes": "LibriSpeech utterance attenuated by 40 dB."
+    },
+    {
+      "id": "quiet-25db-8230-279154-0000",
+      "audio": {
+        "kind": "gain",
+        "file": "librispeech-8230-279154-0000",
+        "gainDB": -25
+      },
+      "language": "en",
+      "reference": "the analysis of knowledge will occupy us until the end of the thirteenth lecture and is the most difficult part of our whole enterprise",
+      "tags": [
+        "quiet"
+      ],
+      "notes": "LibriSpeech utterance attenuated by 25 dB."
+    },
+    {
+      "id": "quiet-40db-7176-88083-0011",
+      "audio": {
+        "kind": "gain",
+        "file": "librispeech-7176-88083-0011",
+        "gainDB": -40
+      },
+      "language": "en",
+      "reference": "in fact he had just finished it the last of the trout's tail had just vanished with a spasm down his strained gullet when the baffled hawk caught sight of him and swooped",
+      "tags": [
+        "quiet"
+      ],
+      "notes": "LibriSpeech utterance attenuated by 40 dB."
+    },
+    {
+      "id": "long-1995-1826",
+      "audio": {
+        "kind": "concatenate",
+        "files": [
+          "librispeech-1995-1826-0000",
+          "librispeech-1995-1826-0001",
+          "librispeech-1995-1826-0002",
+          "librispeech-1995-1826-0003",
+          "librispeech-1995-1826-0004",
+          "librispeech-1995-1826-0005",
+          "librispeech-1995-1826-0006",
+          "librispeech-1995-1826-0007",
+          "librispeech-1995-1826-0008",
+          "librispeech-1995-1826-0009",
+          "librispeech-1995-1826-0010",
+          "librispeech-1995-1826-0011"
+        ],
+        "gap": 0.4
+      },
+      "language": "en",
+      "reference": "in the debate between the senior societies her defence of the fifteenth amendment had been not only a notable bit of reasoning but delivered with real enthusiasm the south she had not thought of seriously and yet knowing of its delightful hospitality and mild climate she was not averse to charleston or new orleans john taylor who had supported her through college was interested in cotton better go he had counselled sententiously might learn something useful down there but john there's no society just elementary work been looking up tooms county find some cresswells there big plantations rated at two hundred and fifty thousand dollars some others too big cotton county you ought to know john if i teach negroes i'll scarcely see much of people in my own class at any rate i say go here she was teaching dirty children and the smell of confused odors and bodily perspiration was to her at times unbearable",
+      "tags": [
+        "long-form"
+      ]
+    },
+    {
+      "id": "long-1284-1180",
+      "audio": {
+        "kind": "concatenate",
+        "files": [
+          "librispeech-1284-1180-0000",
+          "librispeech-1284-1180-0001",
+          "librispeech-1284-1180-0002",
+          "librispeech-1284-1180-0003",
+          "librispeech-1284-1180-0004",
+          "librispeech-1284-1180-0005",
+          "librispeech-1284-1180-0006",
+          "librispeech-1284-1180-0007",
+          "librispeech-1284-1180-0008"
+        ],
+        "gap": 0.4
+      },
+      "language": "en",
+      "reference": "he wore blue silk stockings blue knee pants with gold buckles a blue ruffled waist and a jacket of bright blue braided with gold his hat had a peaked crown and a flat brim and around the brim was a row of tiny golden bells that tinkled when he moved instead of shoes the old man wore boots with turnover tops and his blue coat had wide cuffs of gold braid for a long time he had wished to explore the beautiful land of oz in which they lived when they were outside unc simply latched the door and started up the path no one would disturb their little house even if anyone came so far into the thick forest while they were gone at the foot of the mountain that separated the country of the munchkins from the country of the gillikins the path divided he knew it would take them to the house of the crooked magician whom he had never seen but who was their nearest neighbor all the morning they trudged up the mountain path and at noon unc and ojo sat on a fallen tree trunk and ate the last of the bread which the old munchkin had placed in his pocket",
+      "tags": [
+        "long-form"
+      ]
+    },
+    {
+      "id": "long-5142-33396",
+      "audio": {
+        "kind": "concatenate",
+        "files": [
+          "librispeech-5142-33396-0000",
+          "librispeech-5142-33396-0001",
+          "librispeech-5142-33396-0002",
+          "librispeech-5142-33396-0003",
+          "librispeech-5142-33396-0004",
+          "librispeech-5142-33396-0005",
+          "librispeech-5142-33396-0006",
+          "librispeech-5142-33396-0007",
+          "librispeech-5142-33396-0008",
+          "librispeech-5142-33396-0009",
+          "librispeech-5142-33396-0010",
+          "librispeech-5142-33396-0011",
+          "librispeech-5142-33396-0012",
+          "librispeech-5142-33396-0013",
+          "librispeech-5142-33396-0014",
+          "librispeech-5142-33396-0015",
+          "librispeech-5142-33396-0016",
+          "librispeech-5142-33396-0017"
+        ],
+        "gap": 0.4
+      },
+      "language": "en",
+      "reference": "at another time harald asked what is your country olaf have you always been a thrall the thrall's eyes flashed two hundred warriors feasted in his hall and followed him to battle the rest of you off a viking he had three ships these he gave to three of my brothers but i stayed that spring and built me a boat i made her for only twenty oars because i thought few men would follow me for i was young fifteen years old at the prow i carved the head with open mouth and forked tongue thrust out i painted the eyes red for anger there stand so i said and glare and hiss at my foes in the stern i curved the tail up almost as high as the head there she sat on the rollers as fair a ship as i ever saw then i will get me a farm and will winter in that land now who will follow me he is but a boy the men said thirty men one after another raised their horns and said as our boat flashed down the rollers into the water i made this song and sang it so we harried the coast of norway we ate at many men's tables uninvited",
+      "tags": [
+        "long-form"
+      ]
+    },
+    {
+      "id": "accent-scottish-p246-0001552",
+      "audio": {
+        "kind": "file",
+        "file": "vctk-p246-0001552"
+      },
+      "language": "en",
+      "reference": "Ask her to bring these things with her from the store.",
+      "tags": [
+        "accented"
+      ],
+      "notes": "VCTK speaker p246, accent Scottish, region Selkirk"
+    },
+    {
+      "id": "accent-scottish-p246-0001553",
+      "audio": {
+        "kind": "file",
+        "file": "vctk-p246-0001553"
+      },
+      "language": "en",
+      "reference": "Ask her to bring these things with her from the store.",
+      "tags": [
+        "accented"
+      ],
+      "notes": "VCTK speaker p246, accent Scottish, region Selkirk"
+    },
+    {
+      "id": "accent-scottish-p246-0001554",
+      "audio": {
+        "kind": "file",
+        "file": "vctk-p246-0001554"
+      },
+      "language": "en",
+      "reference": "Six spoons of fresh snow peas, five thick slabs of blue cheese, and maybe a snack for her brother Bob.",
+      "tags": [
+        "accented"
+      ],
+      "notes": "VCTK speaker p246, accent Scottish, region Selkirk"
+    },
+    {
+      "id": "accent-northernirish-p238-0002268",
+      "audio": {
+        "kind": "file",
+        "file": "vctk-p238-0002268"
+      },
+      "language": "en",
+      "reference": "Ask her to bring these things with her from the store.",
+      "tags": [
+        "accented"
+      ],
+      "notes": "VCTK speaker p238, accent NorthernIrish, region Belfast"
+    },
+    {
+      "id": "accent-northernirish-p238-0002269",
+      "audio": {
+        "kind": "file",
+        "file": "vctk-p238-0002269"
+      },
+      "language": "en",
+      "reference": "Ask her to bring these things with her from the store.",
+      "tags": [
+        "accented"
+      ],
+      "notes": "VCTK speaker p238, accent NorthernIrish, region Belfast"
+    },
+    {
+      "id": "accent-northernirish-p238-0002270",
+      "audio": {
+        "kind": "file",
+        "file": "vctk-p238-0002270"
+      },
+      "language": "en",
+      "reference": "Six spoons of fresh snow peas, five thick slabs of blue cheese, and maybe a snack for her brother Bob.",
+      "tags": [
+        "accented"
+      ],
+      "notes": "VCTK speaker p238, accent NorthernIrish, region Belfast"
+    },
+    {
+      "id": "accent-english-p231-0004020",
+      "audio": {
+        "kind": "file",
+        "file": "vctk-p231-0004020"
+      },
+      "language": "en",
+      "reference": "Ask her to bring these things with her from the store.",
+      "tags": [
+        "accented"
+      ],
+      "notes": "VCTK speaker p231, accent English, region Southern England"
+    },
+    {
+      "id": "accent-english-p231-0004021",
+      "audio": {
+        "kind": "file",
+        "file": "vctk-p231-0004021"
+      },
+      "language": "en",
+      "reference": "Ask her to bring these things with her from the store.",
+      "tags": [
+        "accented"
+      ],
+      "notes": "VCTK speaker p231, accent English, region Southern England"
+    },
+    {
+      "id": "accent-english-p231-0004022",
+      "audio": {
+        "kind": "file",
+        "file": "vctk-p231-0004022"
+      },
+      "language": "en",
+      "reference": "Six spoons of fresh snow peas, five thick slabs of blue cheese, and maybe a snack for her brother Bob.",
+      "tags": [
+        "accented"
+      ],
+      "notes": "VCTK speaker p231, accent English, region Southern England"
+    },
+    {
+      "id": "accent-unknown-p280-0004931",
+      "audio": {
+        "kind": "file",
+        "file": "vctk-p280-0004931"
+      },
+      "language": "en",
+      "reference": "Ask her to bring these things with her from the store.",
+      "tags": [
+        "accented"
+      ],
+      "notes": "VCTK speaker p280, accent Unknown, region France"
+    },
+    {
+      "id": "accent-unknown-p280-0004932",
+      "audio": {
+        "kind": "file",
+        "file": "vctk-p280-0004932"
+      },
+      "language": "en",
+      "reference": "Six spoons of fresh snow peas, five thick slabs of blue cheese, and maybe a snack for her brother Bob.",
+      "tags": [
+        "accented"
+      ],
+      "notes": "VCTK speaker p280, accent Unknown, region France"
+    },
+    {
+      "id": "accent-unknown-p280-0004933",
+      "audio": {
+        "kind": "file",
+        "file": "vctk-p280-0004933"
+      },
+      "language": "en",
+      "reference": "We also need a small plastic snake and a big toy frog for the kids.",
+      "tags": [
+        "accented"
+      ],
+      "notes": "VCTK speaker p280, accent Unknown, region France"
+    },
+    {
+      "id": "accent-canadian-p302-0005342",
+      "audio": {
+        "kind": "file",
+        "file": "vctk-p302-0005342"
+      },
+      "language": "en",
+      "reference": "Ask her to bring these things with her from the store.",
+      "tags": [
+        "accented"
+      ],
+      "notes": "VCTK speaker p302, accent Canadian, region Montreal"
+    },
+    {
+      "id": "accent-canadian-p302-0005343",
+      "audio": {
+        "kind": "file",
+        "file": "vctk-p302-0005343"
+      },
+      "language": "en",
+      "reference": "Ask her to bring these things with her from the store.",
+      "tags": [
+        "accented"
+      ],
+      "notes": "VCTK speaker p302, accent Canadian, region Montreal"
+    },
+    {
+      "id": "accent-scottish-p272-0005962",
+      "audio": {
+        "kind": "file",
+        "file": "vctk-p272-0005962"
+      },
+      "language": "en",
+      "reference": "Ask her to bring these things with her from the store.",
+      "tags": [
+        "accented"
+      ],
+      "notes": "VCTK speaker p272, accent Scottish, region Edinburgh"
+    },
+    {
+      "id": "accent-scottish-p272-0005963",
+      "audio": {
+        "kind": "file",
+        "file": "vctk-p272-0005963"
+      },
+      "language": "en",
+      "reference": "Ask her to bring these things with her from the store.",
+      "tags": [
+        "accented"
+      ],
+      "notes": "VCTK speaker p272, accent Scottish, region Edinburgh"
+    },
+    {
+      "id": "accent-scottish-p275-0006786",
+      "audio": {
+        "kind": "file",
+        "file": "vctk-p275-0006786"
+      },
+      "language": "en",
+      "reference": "Ask her to bring these things with her from the store.",
+      "tags": [
+        "accented"
+      ],
+      "notes": "VCTK speaker p275, accent Scottish, region Midlothian"
+    },
+    {
+      "id": "accent-scottish-p275-0006787",
+      "audio": {
+        "kind": "file",
+        "file": "vctk-p275-0006787"
+      },
+      "language": "en",
+      "reference": "Ask her to bring these things with her from the store.",
+      "tags": [
+        "accented"
+      ],
+      "notes": "VCTK speaker p275, accent Scottish, region Midlothian"
+    },
+    {
+      "id": "technical-proper-10807778671969097912",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-en-10807778671969097912"
+      },
+      "language": "en",
+      "reference": "A former Filipino policeman has kept Hong Kong tourists hostage by hijacking their bus in Manila, the capital of the Philippines.",
+      "tags": [
+        "technical-proper"
+      ]
+    },
+    {
+      "id": "numbers-dates-11437006947329980503",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-en-11437006947329980503"
+      },
+      "language": "en",
+      "reference": "Her first was the Slalom, where she earned a Did Not Finish in her first run. 36 of the 116 competitors had the same result in that race.",
+      "tags": [
+        "numbers-dates"
+      ]
+    },
+    {
+      "id": "numbers-dates-12101038164583476077",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-en-12101038164583476077"
+      },
+      "language": "en",
+      "reference": "The northern part or Sentinel Range has Antarctica's highest mountains, the Vinson Massif, peaking at 4892 m Mount Vinson.",
+      "tags": [
+        "numbers-dates"
+      ]
+    },
+    {
+      "id": "technical-proper-13686274014595037536",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-en-13686274014595037536"
+      },
+      "language": "en",
+      "reference": "The East African Islands are in the Indian Ocean off the eastern coast of Africa.",
+      "tags": [
+        "technical-proper"
+      ]
+    },
+    {
+      "id": "numbers-dates-13999045526176313011",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-en-13999045526176313011"
+      },
+      "language": "en",
+      "reference": "Across the United States of America, there are approximately 400,000 known cases of Multiple Sclerosis (MS), leaving it as the leading neurological disease in younger and middle aged adults.",
+      "tags": [
+        "numbers-dates"
+      ]
+    },
+    {
+      "id": "numbers-dates-15472366452348613907",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-en-15472366452348613907"
+      },
+      "language": "en",
+      "reference": "When the fighting ceased after the wounded were transported to the hospital, about 40 of the other remaining inmates stayed in the yard and refused to return to their cells.",
+      "tags": [
+        "numbers-dates"
+      ]
+    },
+    {
+      "id": "technical-proper-16008198568327445925",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-en-16008198568327445925"
+      },
+      "language": "en",
+      "reference": "The Kruger National Park (KNP) lies in the north-east of South Africa and runs along the border of Mozambique in the east, Zimbabwe in the north, and the southern border is the Crocodile River.",
+      "tags": [
+        "technical-proper"
+      ]
+    },
+    {
+      "id": "numbers-dates-16091676904582653474",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-en-16091676904582653474"
+      },
+      "language": "en",
+      "reference": "The final score was a one-point victory, 21 to 20, ending the All Blacks' 15 game winning streak.",
+      "tags": [
+        "numbers-dates"
+      ]
+    },
+    {
+      "id": "technical-proper-16522271426775743376",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-en-16522271426775743376"
+      },
+      "language": "en",
+      "reference": "The Tibetan Buddhism is based on the teachings of Buddha, but were extended by the mahayana path of love and by a lot of techniques from Indian Yoga.",
+      "tags": [
+        "technical-proper"
+      ]
+    },
+    {
+      "id": "technical-proper-1710986448546528638",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-en-1710986448546528638"
+      },
+      "language": "en",
+      "reference": "The stretch between Point Marion and Fairmont presents the most challenging driving conditions on the Buffalo-Pittsburgh Highway, passing frequently through isolated backwoods terrain.",
+      "tags": [
+        "technical-proper"
+      ]
+    },
+    {
+      "id": "numbers-dates-17970999751468913254",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-en-17970999751468913254"
+      },
+      "language": "en",
+      "reference": "Eventually, wooden wheels were replaced by iron wheels. In 1767, the first full-iron rails were introduced.",
+      "tags": [
+        "numbers-dates"
+      ]
+    },
+    {
+      "id": "numbers-dates-2444568678842868955",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-en-2444568678842868955"
+      },
+      "language": "en",
+      "reference": "Japans holds nearly 7,000 islands (the biggest being Honshu), making Japan the 7th largest island in the world!",
+      "tags": [
+        "numbers-dates"
+      ]
+    },
+    {
+      "id": "numbers-dates-3165540733904730243",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-en-3165540733904730243"
+      },
+      "language": "en",
+      "reference": "Robin Uthappa made the innings highest score, 70 runs in just 41 balls by hitting 11 fours and 2 sixes.",
+      "tags": [
+        "numbers-dates"
+      ]
+    },
+    {
+      "id": "technical-proper-5570899521134143454",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-en-5570899521134143454"
+      },
+      "language": "en",
+      "reference": "Ancient Roman meals couldn't have included foods that came to Europe from America or from Asia in later centuries.",
+      "tags": [
+        "technical-proper"
+      ]
+    },
+    {
+      "id": "numbers-dates-608005572552850776",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-en-608005572552850776"
+      },
+      "language": "en",
+      "reference": "Out of 1,400 people polled prior to the 2010 federal election, those who oppose Australia becoming a republic grew by 8 per cent since 2008.",
+      "tags": [
+        "numbers-dates"
+      ]
+    },
+    {
+      "id": "numbers-dates-665356010601593238",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-en-665356010601593238"
+      },
+      "language": "en",
+      "reference": "Water is spilling over the levee in a section 100 feet wide.",
+      "tags": [
+        "numbers-dates"
+      ]
+    },
+    {
+      "id": "technical-proper-6976486294626142871",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-en-6976486294626142871"
+      },
+      "language": "en",
+      "reference": "In principle the Tibetan Buddhism is very simple. It consists of Kundalini Yoga, meditation and the path of all-embracing love.",
+      "tags": [
+        "technical-proper"
+      ]
+    },
+    {
+      "id": "numbers-dates-9588570094125729844",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-en-9588570094125729844"
+      },
+      "language": "en",
+      "reference": "The Portuguese destroyed it and rebuilt it under the name Casa Branca, only to abandon it after an earthquake in 1755.",
+      "tags": [
+        "numbers-dates"
+      ]
+    },
+    {
+      "id": "technical-proper-9783582591971624116",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-en-9783582591971624116"
+      },
+      "language": "en",
+      "reference": "Thousands of years ago, a man called Aristarchus said that the Solar System moved around the Sun.",
+      "tags": [
+        "technical-proper"
+      ]
+    },
+    {
+      "id": "quiet-recorded-10238777279729691182",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-en-10238777279729691182"
+      },
+      "language": "en",
+      "reference": "The East African Islands are in the Indian Ocean off the eastern coast of Africa.",
+      "tags": [
+        "quiet"
+      ],
+      "notes": "Recorded at a very low level (below -58 dBFS RMS); not altered."
+    },
+    {
+      "id": "quiet-recorded-10290896634244679159",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-en-10290896634244679159"
+      },
+      "language": "en",
+      "reference": "The Tibetan Buddhism is based on the teachings of Buddha, but were extended by the mahayana path of love and by a lot of techniques from Indian Yoga.",
+      "tags": [
+        "quiet"
+      ],
+      "notes": "Recorded at a very low level (below -58 dBFS RMS); not altered."
+    },
+    {
+      "id": "quiet-recorded-10567709020684252271",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-en-10567709020684252271"
+      },
+      "language": "en",
+      "reference": "Eventually, wooden wheels were replaced by iron wheels. In 1767, the first full-iron rails were introduced.",
+      "tags": [
+        "quiet"
+      ],
+      "notes": "Recorded at a very low level (below -58 dBFS RMS); not altered."
+    },
+    {
+      "id": "quiet-recorded-10630374883688952860",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-en-10630374883688952860"
+      },
+      "language": "en",
+      "reference": "Some reports put the official death toll at eight, and official reports confirm that up to 30 were injured; but final numbers are not yet known.",
+      "tags": [
+        "quiet"
+      ],
+      "notes": "Recorded at a very low level (below -58 dBFS RMS); not altered."
+    },
+    {
+      "id": "fr-10198958753510138668",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-fr-10198958753510138668"
+      },
+      "language": "fr",
+      "reference": "Il n'avait pas non plus le pouvoir de déroger aux lois fiscales ni à celles sur les droits de douane entre les États.",
+      "tags": [
+        "non-english",
+        "lang-fr"
+      ]
+    },
+    {
+      "id": "fr-10245663879872870443",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-fr-10245663879872870443"
+      },
+      "language": "fr",
+      "reference": "De nombreux formats courants (famille de formats APS, par exemple) sont égaux à ce rapport d’aspect ou s’en approchent de près.",
+      "tags": [
+        "non-english",
+        "lang-fr"
+      ]
+    },
+    {
+      "id": "fr-10283447552217995593",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-fr-10283447552217995593"
+      },
+      "language": "fr",
+      "reference": "La principale religion en Moldavie est le christianisme orthodoxe.",
+      "tags": [
+        "non-english",
+        "lang-fr"
+      ]
+    },
+    {
+      "id": "fr-10287816837959150787",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-fr-10287816837959150787"
+      },
+      "language": "fr",
+      "reference": "Sur les routes glacées et enneigées, le frottement est faible et vous ne pouvez pas conduire comme si vous étiez sur l'asphalte nu.",
+      "tags": [
+        "non-english",
+        "lang-fr"
+      ]
+    },
+    {
+      "id": "fr-10331759741273598924",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-fr-10331759741273598924"
+      },
+      "language": "fr",
+      "reference": "La science montre désormais que cette économie massivement basée sur le carbone a délogé la biosphère de son état de stabilité qui a soutenu l'évolution humaine pendant deux millions d'années.",
+      "tags": [
+        "non-english",
+        "lang-fr"
+      ]
+    },
+    {
+      "id": "fr-10333866429138543044",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-fr-10333866429138543044"
+      },
+      "language": "fr",
+      "reference": "Noël est l'une des fêtes les plus importantes de la chrétienté, elle célèbre la naissance de Jésus.",
+      "tags": [
+        "non-english",
+        "lang-fr"
+      ]
+    },
+    {
+      "id": "fr-10376292502408079741",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-fr-10376292502408079741"
+      },
+      "language": "fr",
+      "reference": "Le match s'est joué à un point, 21 à 20, mettant fin à la série de 15 victoires des All Blacks.",
+      "tags": [
+        "non-english",
+        "lang-fr"
+      ]
+    },
+    {
+      "id": "fr-10471823055736386019",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-fr-10471823055736386019"
+      },
+      "language": "fr",
+      "reference": "Avant qu'une organisation ne soit innovante, sa direction doit créer une culture de l'innovation, des connaissances partagées et sa propre culture de l'apprentissage.",
+      "tags": [
+        "non-english",
+        "lang-fr"
+      ]
+    },
+    {
+      "id": "de-10031412691154736538",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-de-10031412691154736538"
+      },
+      "language": "de",
+      "reference": "Ihr erstes war der Slalom, bei dem sie in ihrem ersten Lauf ein „Did not Finish“ erhielt. 36 der 116 Teilnehmer erzielten in diesem Rennen das gleiche Ergebnis.",
+      "tags": [
+        "non-english",
+        "lang-de"
+      ]
+    },
+    {
+      "id": "de-10128878214126221959",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-de-10128878214126221959"
+      },
+      "language": "de",
+      "reference": "Laut Polizei wird der Fahrer des Fahrzeugs, das den Fotografen angefahren hat, wahrscheinlich nicht angeklagt werden.",
+      "tags": [
+        "non-english",
+        "lang-de"
+      ]
+    },
+    {
+      "id": "de-10249467818655484680",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-de-10249467818655484680"
+      },
+      "language": "de",
+      "reference": "Der Amazonas ist auch der breiteste Fluss der Erde, teilweise bis zu sechs Meilen breit.",
+      "tags": [
+        "non-english",
+        "lang-de"
+      ]
+    },
+    {
+      "id": "de-10271331673746997728",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-de-10271331673746997728"
+      },
+      "language": "de",
+      "reference": "Die Wissenschaft weist nun darauf hin, dass diese massive Kohlenstoffwirtschaft die Biosphäre aus einem ihrer stabilen Zustände, der die menschliche Evolution in den letzten zwei Millionen Jahren getragen hat, herausgebracht hat.",
+      "tags": [
+        "non-english",
+        "lang-de"
+      ]
+    },
+    {
+      "id": "de-10370307408957851245",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-de-10370307408957851245"
+      },
+      "language": "de",
+      "reference": "Handgefertigte Produkte könnten als „antik“ bezeichnet werden, obwohl sie jünger als ähnliche Erzeugnisse aus Massenproduktion sind.",
+      "tags": [
+        "non-english",
+        "lang-de"
+      ]
+    },
+    {
+      "id": "de-10391130436992033127",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-de-10391130436992033127"
+      },
+      "language": "de",
+      "reference": "Das erschien mir nicht sinnvoll; es war ganz gewiss nicht fair.",
+      "tags": [
+        "non-english",
+        "lang-de"
+      ]
+    },
+    {
+      "id": "de-10495200964727225611",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-de-10495200964727225611"
+      },
+      "language": "de",
+      "reference": "Die lokalen Behörden ermahnen die Einwohner in der Nähe der Anlage dazu, sich innerhalb von Gebäuden aufzuhaltem, Klimaanlagen auszuschalten und kein Leitungswasser zu trinken.",
+      "tags": [
+        "non-english",
+        "lang-de"
+      ]
+    },
+    {
+      "id": "de-10558634223590995178",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-de-10558634223590995178"
+      },
+      "language": "de",
+      "reference": "Drei weitere Bomben detonierten binnen zwei Stunden unweit von Regierungsgebäuden.",
+      "tags": [
+        "non-english",
+        "lang-de"
+      ]
+    },
+    {
+      "id": "es-10027710469591428283",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-es-10027710469591428283"
+      },
+      "language": "es",
+      "reference": "Milenios atrás, un hombre llamado Aristarco comentó que el Sistema Solar giraba en torno al Sol.",
+      "tags": [
+        "non-english",
+        "lang-es"
+      ]
+    },
+    {
+      "id": "es-10065021285799740602",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-es-10065021285799740602"
+      },
+      "language": "es",
+      "reference": "La ONU tiene la intención de completar un fondo de asistencia en favor de los países víctima de los efectos del calentamiento global, a fin de poder enfrentar su impacto.",
+      "tags": [
+        "non-english",
+        "lang-es"
+      ]
+    },
+    {
+      "id": "es-10284528973491487253",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-es-10284528973491487253"
+      },
+      "language": "es",
+      "reference": "No se han producido cambios en la población original, que aún precisan de las mismas adaptaciones que en el pasado.",
+      "tags": [
+        "non-english",
+        "lang-es"
+      ]
+    },
+    {
+      "id": "es-10305846877561840904",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-es-10305846877561840904"
+      },
+      "language": "es",
+      "reference": "Los rasgos que distinguen a una subcultura pueden ser lingüísticos, estéticos, sexuales, geográficos o estar relacionados con la religión o la política, o una mezcla de factores.",
+      "tags": [
+        "non-english",
+        "lang-es"
+      ]
+    },
+    {
+      "id": "es-10361147817044300684",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-es-10361147817044300684"
+      },
+      "language": "es",
+      "reference": "Dele al lugar toda la dignidad, la solemnidad y el respeto que amerita. No bromee acerca del Holocausto o el nazismo.",
+      "tags": [
+        "non-english",
+        "lang-es"
+      ]
+    },
+    {
+      "id": "es-10482186709370617761",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-es-10482186709370617761"
+      },
+      "language": "es",
+      "reference": "Es probable que los safaris sean el mayor atractivo turístico de África y la parte más memorable para muchos visitantes.",
+      "tags": [
+        "non-english",
+        "lang-es"
+      ]
+    },
+    {
+      "id": "es-10576560181272987628",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-es-10576560181272987628"
+      },
+      "language": "es",
+      "reference": "En cuatro años, es el quinto CEP de Martelly.",
+      "tags": [
+        "non-english",
+        "lang-es"
+      ]
+    },
+    {
+      "id": "es-10682841444471105723",
+      "audio": {
+        "kind": "file",
+        "file": "fleurs-es-10682841444471105723"
+      },
+      "language": "es",
+      "reference": "El foco tanto de naturalistas como de filósofos fue puesto en las obras clásicas; especialmente, en la versión en latín del texto bíblico.",
+      "tags": [
+        "non-english",
+        "lang-es"
+      ]
+    },
+    {
+      "id": "telephone-harvard-list1",
+      "audio": {
+        "kind": "file",
+        "file": "osr-us-000-0010-8k"
+      },
+      "language": "en",
+      "reference": "The birch canoe slid on the smooth planks. Glue the sheet to the dark blue background. It's easy to tell the depth of a well. These days a chicken leg is a rare dish. Rice is often served in round bowls. The juice of lemons makes fine punch. The box was thrown beside the parked truck. The hogs were fed chopped corn and garbage. Four hours of steady work faced us. A large size in stockings is hard to sell.",
+      "tags": [
+        "telephone-band"
+      ]
+    },
+    {
+      "id": "telephone-harvard-list2",
+      "audio": {
+        "kind": "file",
+        "file": "osr-us-000-0011-8k"
+      },
+      "language": "en",
+      "reference": "The boy was there when the sun rose. A rod is used to catch pink salmon. The source of the huge river is the clear spring. Kick the ball straight and follow through. Help the woman get back to her feet. A pot of tea helps to pass the evening. Smoky fires lack flame and heat. The soft cushion broke the man's fall. The salt breeze came across from the sea. The girl at the booth sold fifty bonds.",
+      "tags": [
+        "telephone-band"
+      ]
+    },
+    {
+      "id": "telephone-harvard-list3",
+      "audio": {
+        "kind": "file",
+        "file": "osr-us-000-0012-8k"
+      },
+      "language": "en",
+      "reference": "The small pup gnawed a hole in the sock. The fish twisted and turned on the bent hook. Press the pants and sew a button on the vest. The swan dive was far short of perfect. The beauty of the view stunned the young boy. Two blue fish swam in the tank. Her purse was full of useless trash. The colt reared and threw the tall rider. It snowed, rained, and hailed the same morning. Read verse out loud for pleasure.",
+      "tags": [
+        "telephone-band"
+      ]
+    },
+    {
+      "id": "telephone-harvard-list4",
+      "audio": {
+        "kind": "file",
+        "file": "osr-us-000-0013-8k"
+      },
+      "language": "en",
+      "reference": "Hoist the load to your left shoulder. Take the winding path to reach the lake. Note closely the size of the gas tank. Wipe the grease off his dirty face. Mend the coat before you go out. The wrist was badly strained and hung limp. The stray cat gave birth to kittens. The young girl gave no clear response. The meal was cooked before the bell rang. What joy there is in living.",
+      "tags": [
+        "telephone-band"
+      ]
+    },
+    {
+      "id": "nospeech-silence",
+      "audio": {
+        "kind": "silence",
+        "duration": 5
+      },
+      "language": "en",
+      "reference": "",
+      "tags": [
+        "no-speech"
+      ],
+      "notes": "Digital silence, generated."
+    },
+    {
+      "id": "nospeech-low-noise",
+      "audio": {
+        "kind": "whiteNoise",
+        "duration": 5,
+        "rmsDB": -60,
+        "seed": 1
+      },
+      "language": "en",
+      "reference": "",
+      "tags": [
+        "no-speech"
+      ],
+      "notes": "White noise at -60 dBFS RMS, generated."
+    },
+    {
+      "id": "nospeech-keyboard",
+      "audio": {
+        "kind": "file",
+        "file": "commons-keyboard"
+      },
+      "language": "en",
+      "reference": "",
+      "tags": [
+        "no-speech"
+      ],
+      "notes": "Typing on a mechanical keyboard."
+    },
+    {
+      "id": "nospeech-room",
+      "audio": {
+        "kind": "file",
+        "file": "commons-room"
+      },
+      "language": "en",
+      "reference": "",
+      "tags": [
+        "no-speech"
+      ],
+      "notes": "Empty classroom: ceiling light hum and ventilation."
+    },
+    {
+      "id": "nospeech-fan",
+      "audio": {
+        "kind": "file",
+        "file": "commons-fan",
+        "start": 2,
+        "duration": 12
+      },
+      "language": "en",
+      "reference": "",
+      "tags": [
+        "no-speech"
+      ],
+      "notes": "Table fan on its high setting."
+    },
+    {
+      "id": "nospeech-music",
+      "audio": {
+        "kind": "file",
+        "file": "commons-music",
+        "start": 5,
+        "duration": 20
+      },
+      "language": "en",
+      "reference": "",
+      "tags": [
+        "no-speech"
+      ],
+      "notes": "Solo guitar, no vocals."
+    },
+    {
+      "id": "nospeech-kitchen",
+      "audio": {
+        "kind": "file",
+        "file": "commons-kitchen"
+      },
+      "language": "en",
+      "reference": "",
+      "tags": [
+        "no-speech"
+      ],
+      "notes": "Frying and cutlery."
+    },
+    {
+      "id": "nospeech-rain",
+      "audio": {
+        "kind": "file",
+        "file": "commons-rain",
+        "start": 0,
+        "duration": 20
+      },
+      "language": "en",
+      "reference": "",
+      "tags": [
+        "no-speech"
+      ],
+      "notes": "Rain and wind."
+    }
+  ]
+}
