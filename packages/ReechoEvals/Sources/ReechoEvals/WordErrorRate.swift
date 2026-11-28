@@ -2,12 +2,17 @@
 // Word error rate: word-level edit distance between a reference and a
 // hypothesis, divided by the number of reference words.
 
+import Foundation
+
 /// Word error rate of a hypothesis against a reference transcript.
 public enum WordErrorRate {
-    /// Lowercases, removes punctuation other than apostrophes, and splits on whitespace.
+    /// Lowercases, splits on whitespace, hyphens and dashes, and removes punctuation other than
+    /// apostrophes. Typographic apostrophes count as plain ones. Nothing else is rewritten: digits
+    /// and spelled-out numbers are different words.
     public static func normalize(_ text: String) -> [String] {
         text.lowercased()
-            .split(whereSeparator: \.isWhitespace)
+            .replacingOccurrences(of: "\u{2019}", with: "'")
+            .split { $0.isWhitespace || "-\u{2010}\u{2011}\u{2012}\u{2013}\u{2014}".contains($0) }
             .map { $0.filter { $0.isLetter || $0.isNumber || $0 == "'" } }
             .filter { !$0.isEmpty }
     }

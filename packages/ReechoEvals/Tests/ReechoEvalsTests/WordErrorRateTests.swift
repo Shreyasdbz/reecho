@@ -22,3 +22,13 @@ import Testing
         #expect(WordErrorRate.normalize("Don't STOP — now!") == ["don't", "stop", "now"])
     }
 }
+
+@Suite struct WordErrorRateNormalizationTests {
+    @Test func hyphensAndDashesSeparateWords() {
+        #expect(WordErrorRate.normalize("far-field \u{2014} twenty\u{2013}one") == ["far", "field", "twenty", "one"])
+    }
+
+    @Test func typographicApostrophesMatchPlainOnes() {
+        #expect(WordErrorRate.score(reference: "l\u{2019}eau", hypothesis: "l'eau") == 0)
+    }
+}
