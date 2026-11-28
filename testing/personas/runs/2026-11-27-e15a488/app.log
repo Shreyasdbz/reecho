@@ -1,0 +1,5 @@
+2026-11-27 17:27:00.592366 [session] idle --startRequested--> recording
+2026-11-27 17:27:00.592525 [session] recording --stopRequested--> processing
+2026-11-27 17:27:00.615207 [session] processing --transcriptReady--> inserting
+2026-11-27 17:27:00.619264 [insertion] refused (accessibilityPermissionMissing) in com.apple.TextEdit, focus unknown []
+2026-11-27 17:27:00.619353 [session] inserting --failure(reason: "Not inserted: Accessibility permission is missing")--> failed(reason: "Not inserted: Accessibility permission is missing")

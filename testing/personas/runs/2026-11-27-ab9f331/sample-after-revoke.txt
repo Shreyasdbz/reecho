@@ -1,0 +1,27 @@
+
+Call graph:
+    1321 Thread_318801   DispatchQueue_1: com.apple.main-thread  (serial)
+    + 1321 start  (in dyld) + 6992  [0x18f57c4e4]
+    +   1321 __debug_main_executable_dylib_entry_point  (in Reecho.debug.dylib) + 12  [0x103bf5cd4]  ReechoApp.swift:0
+    +     1321 static ReechoApp.$main()  (in Reecho.debug.dylib) + 40  [0x103bf5668]  /<compiler-generated>:0
+    +       1321 static App.main()  (in SwiftUI) + 224  [0x1c5520778]
+    +         1321 runApp<A>(_:)  (in SwiftUI) + 104  [0x1c52548d8]
+    +           1321 specialized runApp(_:)  (in SwiftUI) + 140  [0x1c4e99af8]
+    +             1321 NSApplicationMain  (in AppKit) + 880  [0x193e057b0]
+    +               1321 -[NSApplication run]  (in AppKit) + 368  [0x193e2d13c]
+    +                 1321 -[NSApplication(NSEventRouting) nextEventMatchingMask:untilDate:inMode:dequeue:]  (in AppKit) + 72  [0x1949cf678]
+    +                   1321 -[NSApplication(NSEventRouting) _nextEventMatchingEventMask:untilDate:inMode:dequeue:]  (in AppKit) + 688  [0x1949cf96c]
+    +                     1321 _DPSNextEvent  (in AppKit) + 576  [0x193e3a084]
+    +                       1321 _DPSBlockUntilNextEventMatchingListInMode  (in AppKit) + 228  [0x1944e63d0]
+    +                         1321 _BlockUntilNextEventMatchingListInMode  (in HIToolbox) + 48  [0x19c97c14c]
+    +                           1321 ReceiveNextEventCommon  (in HIToolbox) + 488  [0x19c7f28bc]
+    +                             1321 RunCurrentEventLoopInMode  (in HIToolbox) + 320  [0x19c7ef560]
+    +                               1321 _CFRunLoopRunSpecificWithOptions  (in CoreFoundation) + 532  [0x18fad6264]
+    +                                 1321 __CFRunLoopRun  (in CoreFoundation) + 1188  [0x18fa039f4]
+    +                                   1321 __CFRunLoopServiceMachPort  (in CoreFoundation) + 160  [0x18fa05108]
+    +                                     1321 mach_msg  (in libsystem_kernel.dylib) + 24  [0x18f903fc0]
+    +                                       1321 mach_msg_overwrite  (in libsystem_kernel.dylib) + 480  [0x18f90c9c0]
+    +                                         1321 mach_msg2_internal  (in libsystem_kernel.dylib) + 76  [0x18f9165a4]
+    +                                           1321 mach_msg2_trap  (in libsystem_kernel.dylib) + 8  [0x18f903c34]
+    1321 Thread_318819: com.apple.NSEventThread
+    + 1321 thread_start  (in libsystem_pthread.dylib) + 8  [0x18f942c1c]
