@@ -56,9 +56,18 @@ event tap (`HotkeyListener`), which runs on its own thread, decides each key
 synchronously and hands events to the session controller without waiting on
 it. The defaults are `fn` and Control+Option, held (push-to-talk); Escape
 cancels while recording. An active tap needs Accessibility; with Input
-Monitoring only, the tap observes but cannot consume keys. The permission state
-(`HotkeyPermissionState`) is rechecked every two seconds and is one of the
-health checks (Interface, below).
+Monitoring only, the tap observes but cannot consume keys.
+
+A tap is installed only while the system would allow one of its kind
+(`HotkeyTapPolicy` in `ReechoCore/Hotkey`). An active tap left in place after
+Accessibility is withdrawn stops keyboard and mouse input from reaching any
+app, the system does not report the withdrawal, and the trust flag a running
+process reads goes stale. So the listener asks by trying: twice a second it
+creates a tap like its own and discards it. When that fails the tap is removed
+and a recording in progress is cancelled; when it succeeds again the tap is
+reinstalled without a relaunch. A tap the system switched off is switched back
+on only if the same check passes. The resulting state
+(`HotkeyPermissionState`) is one of the health checks (Interface, below).
 
 ### Session controller
 
@@ -100,8 +109,9 @@ The audio front (`ReechoCore/Audio`):
 
 - Capture taps the default input device and collects mono samples at the device rate. Only this part needs audio hardware; it is kept thin and everything it calls is plain Swift.
 - Resampling is a windowed-sinc low-pass to 16 kHz, so content above 8 kHz is removed rather than aliased.
-- Edge trim is an energy detector that adapts to the recording's own noise floor. It removes audio before the first and after the last speech and nothing in between, so a pause never ends a recording early. A recording with no speech leaves the stage with no samples; an engine must return no text for an empty payload.
+- Edge trim is an energy detector that works on levels relative to the recording itself, so the result does not depend on the input gain: a frame is speech when it stands clear of the recording's noise floor, and the floor is the highest of the 10th-percentile frame level, 40 dB below the loudest sustained level, and -90 dBFS. It removes audio before the first and after the last speech and nothing in between, so a pause never ends a recording early. A recording with no speech leaves the stage with no samples; an engine must return no text for an empty payload.
 - Known limits of the energy detector, visible in `packages/ReechoEvals/Reports/edge-trim.md`: speech at or below the level of the background noise is not found, and steady noise louder than about -30 dBFS is let through. A model-based VAD can replace it behind the same stage if evals on recorded speech show the need.
+- An engine states the longest recording it takes in one pass (`SpeechEngine.maximumDuration`; 15 s for Parakeet). The speech engine stage cuts a longer recording at the quietest point near the end of each span (`SpeechSegmenter`), transcribes the pieces in order and joins the text. The pieces cover the recording without overlap, so nothing is dropped or decoded twice, and a cut falls in a pause rather than at a fixed stride through a word.
 
 The rule formatter (`ReechoCore/Formatting`) is deterministic and has no model.
 It removes fillers, writes spoken numbers as digits (cardinals, ordinals,

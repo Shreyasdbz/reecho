@@ -90,10 +90,12 @@ final class AppModel {
         self.onboarding = OnboardingFlow(progress: settings.onboarding)
         let (events, continuation) = AsyncStream.makeStream(of: (events: [DictationEvent], locks: Bool).self)
         let (pastes, pasteContinuation) = AsyncStream.makeStream(of: Void.self)
+        let (removals, removalContinuation) = AsyncStream.makeStream(of: Void.self)
         let listener = HotkeyListener(
             configuration: settings.hotkeyConfiguration,
             onEvents: { continuation.yield(($0, $1)) },
-            onPasteLast: { pasteContinuation.yield() }
+            onPasteLast: { pasteContinuation.yield() },
+            onTapRemoved: { removalContinuation.yield() }
         )
         self.controller = controller
         self.listener = listener
@@ -134,8 +136,22 @@ final class AppModel {
         )
         tasks.append(
             Task { [weak self] in
+                for await _ in removals { self?.hotkeyTapRemoved() }
+            }
+        )
+        // Its own short loop: an active tap whose permission was withdrawn holds up input for every
+        // app until it is removed, and nothing reports the withdrawal, so it has to be looked for.
+        tasks.append(
+            Task { [weak self] in
                 while !Task.isCancelled {
                     self?.refreshHotkeyPermission()
+                    try? await Task.sleep(for: .milliseconds(500))
+                }
+            }
+        )
+        tasks.append(
+            Task { [weak self] in
+                while !Task.isCancelled {
                     self?.refreshMicrophone()
                     self?.pillPanel?.reposition()
                     try? await Task.sleep(for: .seconds(2))
@@ -341,20 +357,30 @@ final class AppModel {
         refreshHotkeyPermission()
     }
 
-    /// Starts or restarts the listener when the granted access changes.
+    /// Brings the event tap in line with what the system allows now: removes it the moment its
+    /// permission is gone, installs it again when the permission is back. See `HotkeyTapPolicy`.
     private func refreshHotkeyPermission() {
-        let available: HotkeyPermissionState =
-            AXIsProcessTrusted() ? .granted : CGPreflightListenEventAccess() ? .listenOnly : .missing
-        guard available != hotkeyPermission else { return }
-        let actual = available == .missing ? .missing : listener.start()
-        if actual == .missing {
-            listener.stop()
-            // Without the listener the release would never arrive; do not leave a recording running.
-            controller.handle(.cancelRequested)
+        let actual: HotkeyPermissionState
+        switch HotkeyTapPolicy.action(installed: hotkeyPermission, access: HotkeyListener.probeAccess()) {
+        case .keep: return
+        case .remove: actual = .missing
+        case .install: actual = listener.start()
         }
+        if actual == .missing { hotkeyTapRemoved() }
         if actual != hotkeyPermission {
             log.info("hotkey permission: \(String(describing: actual), privacy: .public)")
         }
         hotkeyPermission = actual
+    }
+
+    /// The tap is gone, or has to go: without it the release of the hotkey would never arrive.
+    private func hotkeyTapRemoved() {
+        listener.stop()
+        // Do not leave a recording running.
+        controller.handle(.cancelRequested)
+        if hotkeyPermission != .missing {
+            log.info("hotkey permission: missing")
+            hotkeyPermission = .missing
+        }
     }
 }
