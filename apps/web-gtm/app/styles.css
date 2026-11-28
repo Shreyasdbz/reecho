@@ -369,30 +369,24 @@ kbd {
 .native-pill { position: absolute; inset: auto 0 -.16rem; height: 3.6rem; pointer-events: none; }
 :is(.menu-glyph,.native-pill) img { grid-area: 1 / 1; object-fit: contain; }
 .native-pill img { max-height: 100%; height: auto; max-width: 45%; }
-:is(.menu-glyph,.native-pill) img:not(.inserted) { opacity: 0; }
+:where(.scene-stage) :is(.menu-glyph,.native-pill) img { opacity: 0; }
+.scene-stage[data-phase="listening"] .listening,
+.scene-stage[data-phase="processing"] .processing,
+.scene-stage[data-phase="inserted"] .inserted { opacity: 1; }
+.scene-stage:not([data-phase="inserted"]) .drafted { visibility: hidden; }
+/* These coordinates cover the dictated lines in the original editor captures. */
+.scene-stage:not([data-phase="inserted"]) .screen-capture::after { content: ""; position: absolute; pointer-events: none; }
+.app-code .screen-capture::after { inset: 31% 1% 55% 12%; background: #1f1f1f; }
+.app-document .screen-capture::after { inset: 65% 10% 28% .6%; background: white; }
+.scene-replay { display: block; position: relative; margin: .55rem 0 0 auto; padding: .28rem .65rem; border: 1px solid var(--rule); border-radius: 2rem; font-size: .78rem; color: var(--ink); background: var(--background); cursor: pointer; }
+.scene-replay:hover { border-color: var(--accent); color: var(--accent); }
+.shortcut-guide > p { margin-block-start: 1rem; color: var(--muted); }
 
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     .scene-stage { view-timeline-name: --window; }
     .desktop { animation: window-arrives linear both; animation-timeline: --window; animation-range: entry 0% cover 50%; }
-    .menu-glyph img, .native-pill img, .drafted, .screen-capture::after {
-      animation: var(--frames) steps(1,end) both;
-      animation-timeline: --window;
-      animation-range: entry 0% cover 48%;
-    }
-    .listening { --frames: listening; }
-    .processing { --frames: processing; }
-    :is(.menu-glyph,.native-pill) .inserted { --frames: inserted-state; }
-    .drafted { --frames: inserted-state; }
-    /* Mask only the dictated lines in the original capture, keeping the editor and insertion point in place. */
-    .screen-capture::after { content: ""; position: absolute; pointer-events: none; --frames: before-insertion; }
-    .app-code .screen-capture::after { inset: 31% 1% 55% 12%; background: #1f1f1f; }
-    .app-document .screen-capture::after { inset: 65% 10% 28% .6%; background: white; }
     @keyframes window-arrives { from { transform: translateY(2.6rem); } to { transform: translateY(0); } }
-    @keyframes listening { 0% { opacity: 1; } 70%,100% { opacity: 0; } }
-    @keyframes processing { 0%,92%,100% { opacity: 0; } 70% { opacity: 1; } }
-    @keyframes inserted-state { 0% { opacity: 0; } 92%,100% { opacity: 1; } }
-    @keyframes before-insertion { 0% { opacity: 1; } 92%,100% { opacity: 0; } }
   }
 }
 @media (max-width: 44rem) {
