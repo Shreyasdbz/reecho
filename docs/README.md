@@ -1,8 +1,7 @@
 # Reecho documentation
 
 `docs/` holds project-level planning: research, product scope, architecture and
-design decisions. Epic and task tracking lives on the
-[Reecho GitHub board](https://github.com/users/Shreyasdbz/projects/10), not here.
+design decisions. Open work is tracked in [GitHub issues](https://github.com/Shreyasdbz/reecho/issues).
 
 | Path | Contents |
 | --- | --- |

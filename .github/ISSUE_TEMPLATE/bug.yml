@@ -1,0 +1,27 @@
+name: Bug report
+description: Something went wrong while installing, dictating, or updating.
+body:
+  - type: markdown
+    attributes:
+      value: "This report is public. Use invented text and crop personal content from screenshots. For a possible vulnerability, [report it privately](https://github.com/Shreyasdbz/reecho/security/advisories/new)."
+  - type: input
+    id: environment
+    attributes:
+      label: Reecho and macOS versions
+      placeholder: Reecho version, macOS version, and the app you were dictating into
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Include the shortcut or menu action and a harmless sample sentence if relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened, and what did you expect?
+      description: For an insertion problem, mention whether the text appeared in Reecho History.
+    validations:
+      required: true

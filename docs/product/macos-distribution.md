@@ -48,7 +48,9 @@ is for local preflight. The archive uses the bundle ID and version settings in
   and personal transcripts out of the repository. Make the privacy policy
   accessible to downloaders.
 - Publish the same ZIP and checksum to GitHub Releases and the website.
-  Identify the source tag used to build it. Keep signing keys and
+  Identify the source tag used to build it. GitHub protects published `v*`
+  tags against updates and deletion. Publish corrections under a new version.
+  Keep signing keys and
   notarization credentials in the owner's personal account and keychain.
 
 Xcode's Custom distribution flow can select a team for an archive without

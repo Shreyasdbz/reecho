@@ -1,0 +1,17 @@
+name: Feature request
+description: Describe something you want to do with Reecho.
+body:
+  - type: textarea
+    id: workflow
+    attributes:
+      label: What are you trying to do?
+      description: Tell us about the app you use, your current workaround, and where it falls short.
+    validations:
+      required: true
+  - type: textarea
+    id: success
+    attributes:
+      label: What would a good result look like?
+      description: Use an example with invented text. Include any offline or accessibility needs.
+    validations:
+      required: true

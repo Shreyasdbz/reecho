@@ -6,6 +6,9 @@ name: CI
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -15,7 +18,9 @@ jobs:
     name: Packages (lint, tests, coverage)
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - name: Lint
         run: swift format lint --strict --recursive packages apps
       - name: ReechoCore tests and coverage floor
@@ -31,7 +36,9 @@ jobs:
     name: App build
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - name: Generate Xcode project
         run: brew install xcodegen && cd apps/mac && xcodegen
       - name: Build

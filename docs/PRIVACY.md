@@ -2,8 +2,8 @@
 
 Reecho turns speech into text on your Mac. Reecho has no accounts or analytics. This page describes local storage,
 speech model downloads, and software updates. It describes what the code does; if you find a
-difference, that is a bug: please
-[report it](https://github.com/Shreyasdbz/reecho/issues/new).
+difference, please use the
+[private security reporting channel](../SECURITY.md) for possible data exposure.
 
 ## What stays on your Mac
 

@@ -1,18 +1,40 @@
-# Reecho
+<p align="center"><img src="apps/web-gtm/public/reecho-icon.png" width="84" height="84" alt="Reecho app icon"></p>
 
-Hold a shortcut, speak, and release to put the transcript at your cursor. Reecho runs in the macOS menu bar and transcribes on your Mac.
+<h1 align="center">Reecho</h1>
 
-**[Download Reecho for Mac](https://reecho-production.up.railway.app/) · [GitHub releases and checksums](https://github.com/Shreyasdbz/reecho/releases)**
+<p align="center">Hold a key, speak, and release to put the words at your cursor.<br>On-device dictation for macOS 14 and later.</p>
 
-## First dictation
+<p align="center"><a href="https://reecho-production.up.railway.app/"><strong>Download for Mac</strong></a> &nbsp;·&nbsp; <a href="https://github.com/Shreyasdbz/reecho/releases">Releases and checksums</a> &nbsp;·&nbsp; <a href="CONTRIBUTING.md">Contribute</a></p>
 
-On macOS 14 or later, unzip the download, move Reecho to Applications, and open it. Setup walks you through microphone and Accessibility permissions and downloads the speech model. Click in a text field, hold the dictation shortcut, say a sentence, and release. The Quick Guide includes a practice field.
+<p align="center"><img src="docs/images/dictating-in-code.webp" width="640" alt="A staged VS Code desktop after dictation. The comment appears at the caret, the Reecho menu-bar glyph is at the top right, and the native pill shows a checkmark below the editor."></p>
 
-Use Keys to change the shortcut, Dictionary for names and terms, and History to recover a transcript. In General, you can check for updates manually or schedule daily or weekly checks. The model download and software updates use the network. Audio and transcription stay local. [Privacy details](docs/PRIVACY.md)
+## Your first dictation
+
+1. Unzip Reecho, move it to Applications, and open it. Setup walks you through microphone and Accessibility permissions and downloads the speech model.
+2. Click into a text field. Hold **fn** (or **Control–Option**), speak, and release. The pill shows when Reecho is listening and when the text has landed.
+3. For a longer thought, double-press the shortcut to lock recording hands-free. Press it again to finish. **Escape** cancels.
+
+Open **Quick Guide** from Reecho’s menu bar to practice. You can change the shortcut in **Keys**.
+
+<details>
+<summary>See the Quick Guide in Reecho</summary>
+
+<img src="docs/images/quick-guide.webp" width="720" alt="The Quick Guide window with a practice field, the cancel and paste-last shortcuts, and a link to Keys.">
+
+</details>
+
+| When you want to… | In Reecho |
+| --- | --- |
+| Spell a name or term your way | Add the spelling, pronunciation or replacement in **Dictionary**. |
+| Use the same words in another app | Press **Control–Command–V** to paste your last transcript. Find, copy or delete older entries in **History**. |
+| Dictate offline | Download the model once during setup. Audio is discarded after transcription. Set how long to keep text in **History**. |
+| Update the app | Open **General** to check now, schedule daily or weekly checks, or enable automatic installation. |
+
+Model downloads and software updates use the network. Audio and transcription stay on your Mac. [Privacy details](docs/PRIVACY.md)
 
 ## Build from source
 
-On macOS, install Xcode with Swift 6 support and XcodeGen. From the repository root:
+On a Mac with Xcode 26 or later and XcodeGen installed, run these commands from the repository root.
 
 ```sh
 cd apps/mac
@@ -20,14 +42,20 @@ xcodegen
 open Reecho.xcodeproj
 ```
 
-Run the Reecho scheme on My Mac. To run the repository checks, use `scripts/ci-local.sh` from the repository root. [Testing guide](testing/README.md)
+Run the **Reecho** scheme on **My Mac**. For local builds, permission troubleshooting and controls for previewing pill states, see the [Mac development guide](apps/mac/README.md).
 
-## Explore the project
+## Find your way around
 
-- [Native macOS app](apps/mac) and [Next.js website](apps/web-gtm)
-- [Core library, speech engine and evaluation tools](packages)
-- [Architecture](docs/architecture/overview.md), [feature set](docs/product/feature-set.md) and [roadmap](docs/product/roadmap.md)
-- [Contribution guide](CONTRIBUTING.md) and [issues](https://github.com/Shreyasdbz/reecho/issues)
+| Directory | What you’ll find |
+| --- | --- |
+| [apps/mac](apps/mac) | The macOS menu bar app, settings, permission prompts and insertion at the cursor |
+| [packages/ReechoCore](packages/ReechoCore) | Dictation state, pipeline stages, dictionary, formatting and insertion strategies |
+| [packages/ReechoParakeet](packages/ReechoParakeet) | The on-device speech engine and model verification |
+| [packages/ReechoEvals](packages/ReechoEvals) and [testing](testing) | Speech quality, latency, insertion and user-journey checks |
+| [apps/web-gtm](apps/web-gtm) | The Next.js homepage, scroll examples and release download |
+| [docs](docs) | Product scope, architecture, design and distribution |
+
+Start with the [contributor guide](CONTRIBUTING.md) for extension points and tests. The [roadmap](docs/product/roadmap.md) explains current priorities. [Open an issue](https://github.com/Shreyasdbz/reecho/issues/new/choose) for bugs and ideas, or [report a vulnerability privately](SECURITY.md).
 
 ## Licence and credits
 

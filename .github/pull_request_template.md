@@ -1,7 +1,12 @@
-## What and why
+## Change
 
 Closes #
 
-## How it was verified
+Describe the user-visible outcome or the maintenance problem this resolves.
 
-## Evidence
+## Verification
+
+Record the result of `scripts/ci-local.sh` on the final commit on macOS.
+The maintainer can run this before merge if you do not have a Mac.
+Include the relevant eval, insertion-matrix result, or UI capture for the
+change. Use invented dictation and redact other apps and accounts.
