@@ -39,6 +39,15 @@ struct DictionaryView: View {
                 }
             }
         }
+        .safeAreaInset(edge: .bottom) {
+            if dictionary.openError != nil {
+                Label(
+                    "Unable to save the dictionary. Changes last until Reecho quits.",
+                    systemImage: "exclamationmark.triangle"
+                )
+                .padding(8)
+            }
+        }
         .searchable(text: $dictionary.query)
         .toolbar {
             ToolbarItem {
@@ -154,7 +163,10 @@ struct DictionaryEntryEditor: View {
     private func commit() {
         var edited = entry
         edited.term = term
-        edited.aliases = aliases.split(separator: ",").map(String.init)
+        // Untouched spellings are kept as they are: an imported one may contain a comma.
+        if aliases != entry.aliases.joined(separator: ", ") {
+            edited.aliases = aliases.split(separator: ",").map(String.init)
+        }
         edited.replacement = replacement
         problem = save(edited)
         if problem == nil { dismiss() }
