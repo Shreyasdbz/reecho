@@ -5,7 +5,7 @@ test("hover pulses nearby peaks and settles back to the original waveform", asyn
   await page.setViewportSize({ width: 1280, height: 820 });
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
-  const canvas = page.locator(".hero canvas[data-ready]");
+  const canvas = page.locator(".wave-track canvas[data-ready]");
   await expect(canvas).toBeVisible();
   const point = await canvas.evaluate((el: HTMLCanvasElement) => {
     const x = Math.floor(el.width / 2);
@@ -36,25 +36,45 @@ test("hover pulses nearby peaks and settles back to the original waveform", asyn
 });
 
 for (const width of [390, 1440]) {
-  test(`waveform scrolls with the hero and keeps its shape at ${width}px`, async ({ page }) => {
+  test(`one waveform changes gently through the story at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 820 });
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto("/");
-    const canvas = page.locator(".hero canvas[data-ready]");
-    const read = () => canvas.evaluate((el: HTMLCanvasElement) => {
-      const bounds = el.getBoundingClientRect();
-      return {
-        x: bounds.x, documentY: bounds.y + scrollY, width: bounds.width,
-        height: bounds.height, picture: el.toDataURL(),
-      };
+    await expect(page.locator("main canvas")).toHaveCount(1);
+    const canvas = page.locator(".wave-track canvas[data-ready]");
+    const measure = () => canvas.evaluate((el: HTMLCanvasElement) => {
+      const { width, height } = el;
+      const rgba = el.getContext("2d")!.getImageData(0, 0, width, height).data;
+      // Sample peak clusters to ignore the transparent gaps between individual bars.
+      const bands = [];
+      for (let band = 0; band < 16; band++) {
+        let top = height, bottom = 0;
+        for (let x = Math.floor(band * width / 16); x < Math.floor((band + 1) * width / 16); x++) {
+          for (let y = 0; y < height; y++) {
+            if (rgba[(y * width + x) * 4 + 3] > 16) {
+              top = Math.min(top, y);
+              bottom = Math.max(bottom, y);
+            }
+          }
+        }
+        bands.push({ center: (top + bottom) / 2, span: bottom - top });
+      }
+      return { x: el.getBoundingClientRect().x, width, bands };
     });
-    const before = await read();
-    for (const offset of [180, 60, 0]) {
-      await page.evaluate(y => window.scrollTo({ top: y, behavior: "instant" }), offset);
-      await expect.poll(() => page.evaluate(() => scrollY)).toBe(offset);
-      const after = await read();
-      expect(after.picture === before.picture).toBe(true);
-      expect({ ...after, picture: null }).toEqual({ ...before, picture: null });
+    const start = await measure();
+    for (const name of ["code", "document"]) {
+      const scene = page.locator(`.app-${name}`);
+      await scene.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+      await expect(canvas).toBeInViewport();
+      const current = await measure();
+      expect(current.x).toBe(start.x);
+      expect(current.width).toBe(start.width);
+      const shifts = current.bands.map((b, i) => start.bands[i].center - b.center);
+      expect(Math.max(...shifts)).toBeLessThan(24);
+      expect(Math.min(...shifts)).toBeGreaterThan(1);
+      expect(current.bands.some((b, i) => b.span !== start.bands[i].span)).toBe(true);
     }
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await expect.poll(measure).toEqual(start);
   });
 }

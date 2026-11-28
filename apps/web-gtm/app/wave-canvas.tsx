@@ -42,7 +42,7 @@ export function WaveCanvas() {
     };
   }, []);
   return (
-    <div className="wave-seat" aria-hidden="true">
+    <div className="wave-track" aria-hidden="true">
       <canvas ref={ref} className="sculpture" />
     </div>
   );

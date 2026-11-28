@@ -1,3 +1,4 @@
+// Draws a single speech envelope behind the homepage story.
 import peaks from "./voice-envelope.json";
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
@@ -14,10 +15,13 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
   const context = canvas.getContext("2d");
   if (!context) return;
   const ctx = context;
-  const scene = canvas.closest(".hero, .demo-scene, .app-scene");
-  const cue = scene?.querySelector<HTMLElement>("[data-wave-position]");
+  const story = canvas.closest("main");
+  if (!story) return;
+  const cues = Array.from(story.querySelectorAll<HTMLElement>("[data-wave-position]")).map(element => ({
+    element, peak: Number(element.dataset.wavePosition) * (peaks.length - 1), started: null as number | null,
+  }));
   const theme = matchMedia("(prefers-color-scheme: dark)");
-  let cueStarted: number | null = null;
+  let scrollRange = 1;
   let visible = false;
   let frame = 0;
   let previousFrame = 0;
@@ -37,7 +41,14 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
       return;
     }
     const bounds = canvas.getBoundingClientRect();
-    pointer = { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
+    const y = event.clientY - bounds.top;
+    const target = event.target;
+    if (y < 0 || y > bounds.height || !(target instanceof Element) ||
+        target.closest("a, button, summary, .scene-copy, .specimen, .desktop")) {
+      clearPointer();
+      return;
+    }
+    pointer = { x: event.clientX - bounds.left, y };
     schedule();
   }
 
@@ -57,7 +68,13 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, width, height);
 
+    // Position comes only from reading progress. Reversing a scroll retraces the same contour.
+    const progress = clamp(scrollY / scrollRange, 0, 1);
+    const center = height / 2 - 16 * progress;
     const amplitude = height * 0.39;
+    // Let the app screens take the foreground as the headline leaves the viewport.
+    const intro = clamp(scrollY / Math.max(1, window.innerHeight), 0, 1);
+    ctx.globalAlpha = 1 - 0.55 * intro * intro * (3 - 2 * intro);
     const elapsed = clamp(now - previousFrame, 0, 40) / 1000;
     previousFrame = now;
     const step = width / peaks.length;
@@ -67,12 +84,8 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
     let settling = false;
     const radius = clamp(42 / step, 3, 12);
     const accents = [];
-    if (cue && cueStarted !== null) {
-      const bounds = canvas.getBoundingClientRect();
-      const visibleLeft = Math.max(0, -bounds.left);
-      const visibleRight = Math.min(width, window.innerWidth - bounds.left);
-      const centerX = lerp(visibleLeft, visibleRight, Number(cue.dataset.wavePosition));
-      accents.push({ peak: centerX / step, syllable: speechLevel(now - cueStarted) });
+    for (const cue of cues) {
+      if (cue.started !== null) accents.push({ peak: cue.peak, syllable: speechLevel(now - cue.started) });
     }
     if (hoveredPeak >= 0) accents.push({ peak: hoveredPeak, syllable: speechLevel(now - hoverStarted) });
     const attack = 1 - Math.exp(-elapsed / 0.055);
@@ -82,10 +95,11 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
       const u = i / (peaks.length - 1);
       const x = u * width;
       const roll = tau * u;
-      const y = height / 2 + amplitude * (0.30 * Math.sin(roll) + 0.22 * (u - 0.5));
+      const y = center + amplitude * (0.30 * Math.sin(roll) + 0.22 * (u - 0.5));
       const swell = 0.95 + 0.12 * Math.cos(roll);
-      let high = Math.max(0.9, amplitude * swell * peaks[i][1] / 100);
-      let low = Math.max(0.9, amplitude * swell * peaks[i][0] / 100);
+      const contour = 1 + 0.035 * Math.sin(roll * 1.5 + progress * tau);
+      let high = Math.max(0.9, amplitude * swell * contour * peaks[i][1] / 100);
+      let low = Math.max(0.9, amplitude * swell * contour * peaks[i][0] / 100);
       const lean = 0.13 + 0.21 * Math.cos(roll);
       if (pointer && pointer.y >= y - high - 5 && pointer.y <= y + low + 5) {
         const distance = Math.abs(pointer.x - (x + (y - pointer.y) * lean + step * 0.35));
@@ -131,7 +145,11 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
     if (accents.length > 0 || nextPeak !== -1 || settling) schedule();
   }
 
-  const resize = new ResizeObserver(schedule);
+  const resize = new ResizeObserver(() => {
+    scrollRange = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    schedule();
+  });
+  resize.observe(document.body);
   resize.observe(canvas);
   const viewport = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
@@ -147,26 +165,32 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
   }, { rootMargin: "100px 0px" });
   viewport.observe(canvas);
   function syncCue() {
-    cueStarted = cue?.dataset.listening === "true" ? cueStarted ?? performance.now() : null;
+    for (const cue of cues) {
+      cue.started = cue.element.dataset.listening === "true" ? cue.started ?? performance.now() : null;
+    }
     schedule();
   }
   const gesture = new MutationObserver(syncCue);
-  if (cue) gesture.observe(cue, { attributes: true, attributeFilter: ["data-listening"] });
+  for (const cue of cues) gesture.observe(cue.element, { attributes: true, attributeFilter: ["data-listening"] });
   syncCue();
+  function onScroll() {
+    clearPointer();
+    schedule();
+  }
   theme.addEventListener("change", schedule);
-  canvas.addEventListener("pointermove", movePointer, { passive: true });
-  canvas.addEventListener("pointerleave", clearPointer);
+  window.addEventListener("pointermove", movePointer, { passive: true });
+  document.documentElement.addEventListener("pointerleave", clearPointer);
   window.addEventListener("blur", clearPointer);
-  window.addEventListener("scroll", clearPointer, { passive: true });
+  window.addEventListener("scroll", onScroll, { passive: true });
   return () => {
     resize.disconnect();
     viewport.disconnect();
     gesture.disconnect();
     theme.removeEventListener("change", schedule);
-    canvas.removeEventListener("pointermove", movePointer);
-    canvas.removeEventListener("pointerleave", clearPointer);
+    window.removeEventListener("pointermove", movePointer);
+    document.documentElement.removeEventListener("pointerleave", clearPointer);
     window.removeEventListener("blur", clearPointer);
-    window.removeEventListener("scroll", clearPointer);
+    window.removeEventListener("scroll", onScroll);
     cancelAnimationFrame(frame);
     delete canvas.dataset.ready;
   };

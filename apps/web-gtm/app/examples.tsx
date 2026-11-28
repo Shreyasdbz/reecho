@@ -1,6 +1,5 @@
 // The app windows are part of the reading order, with original screenshots for code and notes.
 import Image from "next/image";
-import { WaveCanvas } from "./wave-canvas";
 import { ScenePlayback } from "./scene-playback";
 import type { ReactNode } from "react";
 
@@ -49,7 +48,6 @@ function Scene({ name, app, menu, title, copy, children, controls, wavePosition,
         {controls}
       </div>
       <ScenePlayback name={menu} wavePosition={wavePosition}>
-        <WaveCanvas />
         <div className="desktop">
           <div className="desktop-menu" aria-hidden="true">
             <strong>{menu}</strong><span>File</span><span>Edit</span><span>View</span>
