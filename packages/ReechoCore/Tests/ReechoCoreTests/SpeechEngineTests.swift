@@ -92,13 +92,13 @@ final class FakeSpeechEngine: SpeechEngine, @unchecked Sendable {
     }
 
     @Test func dictationGraphTranscribesAndFormatsSpeech() async throws {
-        let engine = FakeSpeechEngine(transcript: "um send the report")
+        let engine = FakeSpeechEngine(transcript: "um send the report to fourteen hundred people")
         let recording =
             Signal.silence(duration: 0.5, sampleRate: 48_000) + Signal.speech(duration: 1, sampleRate: 48_000)
             + Signal.silence(duration: 0.5, sampleRate: 48_000)
         let result = try await Pipeline(Pipeline.dictation(engine: engine))
             .run(PipelinePayload(samples: recording, sampleRate: 48_000))
-        #expect(result.payload.text == "Send the report.")
+        #expect(result.payload.text == "Send the report to 1400 people.")
         #expect(result.payload.sampleRate == 16_000)
         #expect(result.reports.map(\.outcome) == [.completed, .completed, .completed, .completed])
         // The engine saw 16 kHz audio with the silent edges removed.

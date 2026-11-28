@@ -1,10 +1,9 @@
 # Privacy
 
-Reecho turns speech into text on your Mac. It has no account, no server and no
-analytics. This page says what the app stores, what it does not, and the one
-thing it uses the network for. It describes what the code does; if you find a
-difference, that is a bug: please
-[report it](https://github.com/Shreyasdbz/reecho/issues/new).
+Reecho turns speech into text on your Mac. Reecho has no accounts or analytics. This page describes local storage,
+speech model downloads, and software updates. It describes what the code does; if you find a
+difference, please use the
+[private security reporting channel](../SECURITY.md) for possible data exposure.
 
 ## What stays on your Mac
 
@@ -21,18 +20,22 @@ written.
 
 - **Audio.** Your voice is recorded only while you dictate, held in memory
   while it is transcribed, and discarded. It is not written to disk.
-- **Usage data.** There is no telemetry, no analytics, no crash reporting and
-  no update check.
+- **Usage data.** Reecho sends no telemetry, analytics, system profile, or crash reports.
 
 ## What leaves your Mac
 
 Nothing you say or dictate.
 
-Reecho makes one kind of network request: downloading the speech model files
-from `huggingface.co` (which redirects to its file servers) during setup, and
+Reecho downloads the speech model files from `huggingface.co` (which redirects to its file servers) during setup, and
 again only if a file is missing or damaged. Each file is checked against a
 SHA-256 checksum pinned in the source code. The request carries nothing about
 you or your dictations; like any download, the server sees your IP address.
+
+Software update checks connect to the Reecho release website when you select
+Check Now or enable a schedule. The website receives standard connection
+data, such as your IP address and the updater’s HTTP user agent. Update
+requests do not carry audio, transcripts, dictionary entries, or a system
+profile. Automatic checks and installation are off by default.
 
 Links on the Privacy and About pages open in your web browser.
 

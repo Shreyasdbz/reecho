@@ -9,7 +9,8 @@ cd apps/mac && xcodegen     # generates Reecho.xcodeproj (not committed)
 open Reecho.xcodeproj
 ```
 
-Requires macOS 14 or later and Xcode 16 or later.
+Runs on macOS 14 or later. Build with Xcode 26 or later to compile the
+layered Icon Composer app icon.
 
 ## Hotkey permissions
 

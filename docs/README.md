@@ -1,8 +1,7 @@
 # Reecho documentation
 
 `docs/` holds project-level planning: research, product scope, architecture and
-design decisions. Epic and task tracking lives on the
-[Reecho GitHub board](https://github.com/users/Shreyasdbz/projects/10), not here.
+design decisions. Open work is tracked in [GitHub issues](https://github.com/Shreyasdbz/reecho/issues).
 
 | Path | Contents |
 | --- | --- |
@@ -10,6 +9,7 @@ design decisions. Epic and task tracking lives on the
 | `research/technical-findings.md` | Engineering lessons from existing dictation apps, with sources |
 | `product/feature-set.md` | Target feature set and the core-out build order |
 | `product/roadmap.md` | Current priorities, evidence for moving between tiers, and where decisions live |
+| `product/macos-distribution.md` | Developer ID signing and release packaging for the website and GitHub |
 | `architecture/overview.md` | System design, quality targets, testing strategy |
 | `architecture/decisions/` | Decision records (ADRs) |
 | `design/design-system.md` | Colour, type, spacing, elevation, motion, sound, haptics, icon; the tokens every view uses |

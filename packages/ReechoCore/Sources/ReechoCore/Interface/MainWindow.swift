@@ -5,6 +5,7 @@
 
 /// A page of the main window.
 public enum MainPage: String, Sendable, CaseIterable, Identifiable {
+    case guide
     case general
     case keys
     case dictionary
@@ -18,6 +19,7 @@ public enum MainPage: String, Sendable, CaseIterable, Identifiable {
 
     public var title: String {
         switch self {
+        case .guide: "Quick Guide"
         case .general: "General"
         case .keys: "Keys"
         case .dictionary: "Dictionary"
@@ -32,6 +34,7 @@ public enum MainPage: String, Sendable, CaseIterable, Identifiable {
     /// The SF Symbol in the sidebar.
     public var symbolName: String {
         switch self {
+        case .guide: "book"
         case .general: "gearshape"
         case .keys: "keyboard"
         case .dictionary: "character.book.closed"
@@ -45,7 +48,7 @@ public enum MainPage: String, Sendable, CaseIterable, Identifiable {
 
     /// The sidebar groups: what you use, then how it behaves, then what it is.
     public static let groups: [[MainPage]] = [
-        [.general, .keys, .dictionary, .history], [.sounds, .models], [.privacy, .about],
+        [.guide, .general, .keys, .dictionary, .history], [.sounds, .models], [.privacy, .about],
     ]
 
     /// Reads a page name (debug hook, restored selection); anything else is General.
@@ -79,13 +82,16 @@ public struct PrivacyFact: Sendable, Equatable, Identifiable {
 
     public static let neverStored: [PrivacyFact] = [
         PrivacyFact(title: "Audio", detail: "Transcribed in memory, then discarded."),
-        PrivacyFact(title: "Usage data", detail: "No account, analytics, crash reports or update checks."),
+        PrivacyFact(title: "Usage data", detail: "No account, analytics, system profile or crash reports."),
     ]
 
     public static let network: [PrivacyFact] = [
         PrivacyFact(
             title: "Model download",
-            detail: "The only network request. Files come from huggingface.co; no dictation data is sent.")
+            detail: "Files come from huggingface.co. The request carries no dictation data."),
+        PrivacyFact(
+            title: "Software updates",
+            detail: "Check Now and optional scheduled checks connect to the Reecho website. No system profile is sent."),
     ]
 }
 

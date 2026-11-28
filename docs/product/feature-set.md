@@ -16,7 +16,7 @@ tier is not started until the previous one meets its exit criteria.
 | Feature | Notes |
 | --- | --- |
 | Menu bar app | No dock icon unless the main window is open; launch at login |
-| Main window | Sidebar with General, Keys, Dictionary, History, Sounds & Feedback, Models, Privacy, About |
+| Main window | Stable sidebar and toolbar with Quick Guide, General, Keys, Dictionary, History, Sounds & Feedback, Models, Privacy, About |
 | Design system | Tokens for colour, type, spacing, motion, sound and haptics; original icon and glyphs ([design system](../design/design-system.md)) |
 | Push-to-talk and toggle hotkeys | Record a modifier-only key or key combination; `fn` and Control-Option by default |
 | Recording indicator | Floating pill with live level, matching the Wispr Flow interaction |
@@ -24,13 +24,18 @@ tier is not started until the previous one meets its exit criteria.
 | Reliable insertion | Per-app strategy chain, verified, with fallback |
 | Rule-based formatting | Punctuation, capitalization, numbers, filler removal |
 | History | Local, searchable, "paste last" with a configurable shortcut, retention setting |
-| Onboarding | Permissions (microphone, accessibility), model download, hotkey test |
+| Onboarding | Permissions (microphone, accessibility), model download, optional hotkey practice, then the main window opens to Quick Guide |
 | Sound and motion | Start, stop, error cues; pill transitions |
+| Software updates | Manual checks by default, optional daily or weekly checks and automatic installation. Signed appcast and release packages. |
 | Health surface | Permission loss with a direct link to Accessibility settings, missing model, secure input field |
 
 Exit criteria: latency, accuracy and insertion success targets met on the eval
 suite (targets set in the architecture doc), on at least two Apple Silicon
 machines.
+
+The [release website](../architecture/decisions/0008-direct-release-website.md)
+can launch ahead of the Mac download. The downloadable build follows the
+[direct release checks](macos-distribution.md).
 
 ## Tier 1: personalization
 
@@ -60,7 +65,6 @@ machines.
 | --- | --- |
 | iCloud sync | Dictionary, snippets, settings, notes; history opt-in |
 | Hosted sync and accounts | Paid, for cross-platform; includes the hosted backend and auth |
-| Marketing site | |
 | Windows | |
 | iOS | |
 

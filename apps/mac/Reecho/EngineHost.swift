@@ -1,7 +1,7 @@
 // EngineHost.swift
 // Owns the speech engine for the lifetime of the app: starts loading it at
 // launch so it is warm before the first dictation, and publishes its status
-// for the menu. Model download is the app's only network access (ADR 0003, 0004).
+// for the menu. Model downloads are documented in ADR 0003 and ADR 0004.
 
 import Foundation
 import Observation

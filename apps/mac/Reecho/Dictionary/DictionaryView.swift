@@ -16,27 +16,21 @@ struct DictionaryView: View {
     @State private var importSummary: String?
 
     var body: some View {
-        Table(dictionary.entries, selection: $selection) {
-            TableColumn("Word", value: \.term)
-            TableColumn("Sounds Like") { Text($0.aliases.joined(separator: ", ")) }
-            TableColumn("Replace With") { Text($0.replacement ?? "") }
-        }
-        .contextMenu(forSelectionType: DictionaryEntry.ID.self) { ids in
-            if ids.count == 1 { Button("Edit…") { edit(ids) } }
-            if !ids.isEmpty { Button("Delete", role: .destructive) { dictionary.delete(ids) } }
-        } primaryAction: {
-            edit($0)
-        }
-        .onDeleteCommand { dictionary.delete(selection) }
-        .overlay {
+        Group {
             if dictionary.entries.isEmpty {
                 if dictionary.query.isEmpty {
-                    ContentUnavailableView(
-                        "No Words", systemImage: MainPage.dictionary.symbolName,
-                        description: Text("Add names and terms Reecho should spell your way."))
+                    ContentUnavailableView {
+                        Label("Your Dictionary Is Empty", systemImage: MainPage.dictionary.symbolName)
+                    } description: {
+                        Text("Add a name like Saoirse or a term Reecho should spell your way.")
+                    } actions: {
+                        Button("Add Word", action: addWord)
+                    }
                 } else {
                     ContentUnavailableView.search(text: dictionary.query)
                 }
+            } else {
+                words
             }
         }
         .safeAreaInset(edge: .top, spacing: 0) {
@@ -62,11 +56,8 @@ struct DictionaryView: View {
                 }
             }
             ToolbarItem(placement: .primaryAction) {
-                Button {
-                    draft = DictionaryEntry(term: "")
-                } label: {
-                    Label("Add Word", systemImage: "plus")
-                }
+                Button("Add Word", systemImage: "plus", action: addWord)
+                    .help("Add a name or term to your dictionary")
             }
         }
         .sheet(item: $draft) { entry in
@@ -96,6 +87,25 @@ struct DictionaryView: View {
         } message: {
             Text(dictionary.failure ?? "")
         }
+    }
+
+    private var words: some View {
+        Table(dictionary.entries, selection: $selection) {
+            TableColumn("Word", value: \.term)
+            TableColumn("Sounds Like") { Text($0.aliases.joined(separator: ", ")) }
+            TableColumn("Replace With") { Text($0.replacement ?? "") }
+        }
+        .contextMenu(forSelectionType: DictionaryEntry.ID.self) { ids in
+            if ids.count == 1 { Button("Edit…") { edit(ids) } }
+            if !ids.isEmpty { Button("Delete", role: .destructive) { dictionary.delete(ids) } }
+        } primaryAction: {
+            edit($0)
+        }
+        .onDeleteCommand { dictionary.delete(selection) }
+    }
+
+    private func addWord() {
+        draft = DictionaryEntry(term: "")
     }
 
     private func edit(_ ids: Set<DictionaryEntry.ID>) {

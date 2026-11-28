@@ -1,37 +1,64 @@
-# Reecho
+<p align="center"><img src="apps/web-gtm/public/reecho-icon.png" width="84" height="84" alt="Reecho app icon"></p>
 
-Local, lightweight voice dictation for macOS. Hold a key, speak, and the text
-appears at your cursor. Nothing leaves your Mac.
+<h1 align="center">Reecho</h1>
 
-> Status: planning. No usable build yet.
+<p align="center">Hold a key, speak, and release to put the words at your cursor.<br>On-device dictation for macOS 14 and later.</p>
 
-## Goals
+<p align="center"><a href="https://reecho-production.up.railway.app/"><strong>Download for Mac</strong></a> &nbsp;·&nbsp; <a href="https://github.com/Shreyasdbz/reecho/releases">Releases and checksums</a> &nbsp;·&nbsp; <a href="CONTRIBUTING.md">Contribute</a></p>
 
-- Dictation that is fast, accurate and never loses your words.
-- Runs entirely on-device; no account, no subscription for the core.
-- Learns your vocabulary and corrections locally.
-- A model pipeline you can see and change.
-- AI note taking with a model you choose.
+<p align="center"><img src="docs/images/dictating-in-code.webp" width="640" alt="A staged VS Code desktop after dictation. The comment appears at the caret, the Reecho menu-bar glyph is at the top right, and the native pill shows a checkmark below the editor."></p>
 
-## Documentation
+## Your first dictation
 
-Start with [`docs/README.md`](docs/README.md). Work is tracked on the
-[project board](https://github.com/users/Shreyasdbz/projects/10).
+1. Unzip Reecho, move it to Applications, and open it. Setup walks you through microphone and Accessibility permissions and downloads the speech model.
+2. Click into a text field. Hold **fn** (or **Control–Option**), speak, and release. The pill shows when Reecho is listening and when the text has landed.
+3. For a longer thought, double-press the shortcut to lock recording hands-free. Press it again to finish. **Escape** cancels.
 
-## Repository layout
+Open **Quick Guide** from Reecho’s menu bar to practice. You can change the shortcut in **Keys**.
 
-| Path | Contents |
+<details>
+<summary>See the Quick Guide in Reecho</summary>
+
+<img src="docs/images/quick-guide.webp" width="720" alt="The Quick Guide window with a practice field, the cancel and paste-last shortcuts, and a link to Keys.">
+
+</details>
+
+| When you want to… | In Reecho |
 | --- | --- |
-| `apps/mac` | macOS app (Swift) |
-| `packages` | Swift packages: core logic and evals |
-| `docs` | Research, product scope, architecture, decisions |
-| `testing` | Shared fixtures, insertion matrix, persona evals |
-| `infra` | Release and signing configuration |
+| Spell a name or term your way | Add the spelling, pronunciation or replacement in **Dictionary**. |
+| Use the same words in another app | Press **Control–Command–V** to paste your last transcript. Find, copy or delete older entries in **History**. |
+| Dictate offline | Download the model once during setup. Audio is discarded after transcription. Set how long to keep text in **History**. |
+| Update the app | Open **General** to check now, schedule daily or weekly checks, or enable automatic installation. |
 
-## Contributing
+Model downloads and software updates use the network. Audio and transcription stay on your Mac. [Privacy details](docs/PRIVACY.md)
 
-See [`CONTRIBUTING.md`](CONTRIBUTING.md).
+## Build from source
 
-## Licence
+On a Mac with Xcode 26 or later and XcodeGen installed, run these commands from the repository root.
 
-[Apache-2.0](LICENSE)
+```sh
+cd apps/mac
+xcodegen
+open Reecho.xcodeproj
+```
+
+Run the **Reecho** scheme on **My Mac**. For local builds, permission troubleshooting and controls for previewing pill states, see the [Mac development guide](apps/mac/README.md).
+
+## Find your way around
+
+| Directory | What you’ll find |
+| --- | --- |
+| [apps/mac](apps/mac) | The macOS menu bar app, settings, permission prompts and insertion at the cursor |
+| [packages/ReechoCore](packages/ReechoCore) | Dictation state, pipeline stages, dictionary, formatting and insertion strategies |
+| [packages/ReechoParakeet](packages/ReechoParakeet) | The on-device speech engine and model verification |
+| [packages/ReechoEvals](packages/ReechoEvals) and [testing](testing) | Speech quality, latency, insertion and user-journey checks |
+| [apps/web-gtm](apps/web-gtm) | The Next.js homepage, scroll examples and release download |
+| [docs](docs) | Product scope, architecture, design and distribution |
+
+Start with the [contributor guide](CONTRIBUTING.md) for extension points and tests. The [roadmap](docs/product/roadmap.md) explains current priorities. [Open an issue](https://github.com/Shreyasdbz/reecho/issues/new/choose) for bugs and ideas, or [report a vulnerability privately](SECURITY.md).
+
+## Licence and credits
+
+Reecho source is licensed under [Apache-2.0](LICENSE). Reecho uses [FluidAudio](https://github.com/FluidInference/FluidAudio) for inference and [Sparkle](apps/mac/Reecho/Updates/Sparkle-LICENSE.txt) for software updates. The spelling dictionary includes its [licence](packages/ReechoCore/Sources/ReechoCore/Resources/english-words-LICENSE.txt).
+
+Reecho downloads FluidInference’s Core ML conversion of NVIDIA Parakeet TDT 0.6B v3. The model is licensed under CC BY 4.0. Model provenance, the pinned revision and download verification are recorded in [ADR 0004](docs/architecture/decisions/0004-parakeet-v3-through-fluidaudio.md). The evaluation corpus lists the source and licence for each dataset in its [manifest](testing/corpus/manifest.json).

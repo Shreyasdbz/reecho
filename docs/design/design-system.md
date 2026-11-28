@@ -172,17 +172,19 @@ started from the pill. One setting turns it off; it is on by default.
 
 ## Icon and glyphs
 
-`apps/mac/scripts/make-icon.swift` draws the app icon and the menu bar glyphs
-and writes them into `Reecho/Assets.xcassets`. Run it again after changing it:
+`apps/mac/scripts/make-icon.swift` draws the menu bar glyphs and accent catalog
+into `Reecho/Assets.xcassets`. Run it again after changing either:
 
 ```sh
 cd apps/mac && swift scripts/make-icon.swift
 ```
 
-- **App icon.** A rounded square in the accent, lit from the top, with seven
-  white bars: a voice and its fading echo on either side. All ten macOS sizes
-  (16 to 512 points at 1x and 2x) are drawn from the same vector code; at 32
-  pixels and below there are five bars, drawn stronger, so they stay distinct.
+- **App icon.** Edit `apps/mac/Reecho/AppIcon.icon` in Icon Composer. A
+  seven-bar plum waveform sits on the neutral system base, with soft color
+  near the left and right edges. The waveform uses the lighter accent in
+  dark appearance. The Mono appearance uses Icon Composer's System Light
+  fill for the waveform so it remains legible in Clear and Tinted. Xcode
+  also emits an ICNS for older macOS versions.
 - **Accent colour.** `AccentColor.colorset`, written from the same values as
   `Palette.accent`; `DesignTokensTests` fails if the two differ.
 - **Menu bar glyphs.** Template PDFs, tinted by the system: `MenuIdle` (five
@@ -194,8 +196,9 @@ cd apps/mac && swift scripts/make-icon.swift
 
 ## Surfaces
 
-- **Main window.** Sidebar (General, Keys, Dictionary, History / Sounds &
-  Feedback, Models / Privacy, About) and a page. Opening it puts Reecho in the
+- **Main window.** Sidebar (Quick Guide, General, Keys, Dictionary, History /
+  Sounds & Feedback, Models / Privacy, About) and a page. The window keeps a
+  shared toolbar with the guide action while pages add their own controls. Opening it puts Reecho in the
   Dock and the app switcher; closing it takes it out again, so day to day Reecho
   is a menu bar app (`DockPresence`). In Keys, click a shortcut to record a
   new one in a sheet. Save applies it immediately, and a conflict is shown
@@ -205,4 +208,35 @@ cd apps/mac && swift scripts/make-icon.swift
   transcript, the window, quit.
 - **Pill.** See [`pill-motion-sound.md`](pill-motion-sound.md). A locked
   recording shows a padlock between Cancel and Stop.
-- **Setup.** Five steps, one decision each, one default button.
+- **Setup.** Five steps, one decision each, one default button. Completing
+  setup or skipping its optional practice opens Quick Guide. The guide uses
+  the configured shortcut and offers a sample sentence in a working field.
+  Dictionary and History empty states offer a next action.
+
+## Website
+
+The hero shows 360 pairs of positive and negative peaks from a locally
+synthesized reading of “Can we move tomorrow’s call to ten?”
+One canvas carries the phrase behind the hero, shortcut demo and app windows.
+Each peak keeps its horizontal position. As the reader scrolls, the wave
+moves lower by up to an eighth of the viewport height, with a slight
+rise and fall between examples. Scrolling out of the hero sends a crest
+through the signal. On hover, the nearest peaks lift first, then their
+neighbors respond. The ripple fades with the headline. In the demos, the
+exposed peaks nearest the pictured pill trace that example’s spoken phrase.
+They start with the listening state, release during processing and reach
+rest as the text appears. Replay starts the phrase clock again.
+Reduce Motion uses a still print and immediately shows the completed examples.
+
+The interactive sample presses the shortcut once its controls are in view and
+inserts the demo sentence on release. Visitors can take over or replay it.
+Reduce Motion keeps this sample manual. It requests no microphone access. Further down, the VS Code comment introduces the shortcut, the GitHub
+review shows how to reuse the last transcript, the AI prompt demonstrates the
+hands-free lock, and the TextEdit note explains offline transcription and History.
+
+Each staged desktop has the native Reecho menu glyph and a pill captured from
+the Mac app. Playback starts when the pill itself is visible. The menu glyph, pill and
+text move through recording, processing and insertion together. Each example
+can be replayed. Visitors using Reduce Motion can step through it by hand. The editor and document are original app
+screenshots. GitHub and the AI composer are labeled mockups. The screenshots
+open at full size. The GitHub links open the Reecho source repository.

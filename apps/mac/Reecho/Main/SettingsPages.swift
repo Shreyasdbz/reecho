@@ -37,6 +37,9 @@ struct GeneralPage: View {
                     .disabled(!settings.onboarding.completed && model.onboarding.step < .model)
                     .onDisappear { model.microphoneCheck.cancel() }
             }
+            UpdateSettings(
+                updates: model.updates,
+                isBusy: model.isOnboardingOpen || !model.controller.state.isResting)
             Section {
                 Button("Open Setup Guide…") { model.openOnboarding() }
             }
