@@ -208,8 +208,9 @@ cd apps/mac && swift scripts/make-icon.swift
   transcript, the window, quit.
 - **Pill.** See [`pill-motion-sound.md`](pill-motion-sound.md). A locked
   recording shows a padlock between Cancel and Stop.
-- **Setup.** Five steps, one decision each, one default button. Completing
-  setup or skipping its optional practice opens Quick Guide. The guide uses
+- **Setup.** Five steps, one default button per step. The Accessibility step offers the
+  system prompt and a direct link to Settings. If access is revoked after setup, opening
+  Settings becomes the primary action. Completing setup or skipping its optional practice opens Quick Guide. The guide uses
   the configured shortcut and offers a sample sentence in a working field.
   Dictionary and History empty states offer a next action.
 
