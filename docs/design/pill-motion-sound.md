@@ -106,21 +106,26 @@ whole. Every state stays distinguishable without movement.
 
 ## Sound
 
-Four cues, each a few sine partials with a short attack and release, rendered
-at 44.1 kHz by `ToneSynthesizer` when the app starts. No audio file is shipped.
+Four cues from one family, rendered at 44.1 kHz by `ToneSynthesizer` when the
+app starts. No audio file is shipped. Every note is a sine with a little second
+and third harmonic, a 6 ms raised-cosine attack and an exponential decay to
+silence, so it starts without a click and rings out. All four are built on D
+and A, which is what makes them sound like one instrument.
 
-| Cue | Notes | Length | Peak gain |
-| --- | --- | --- | --- |
-| start | D5 then A5, rising fifth | 0.12 s | 0.16 |
-| stop | A5 then D5, the same fifth falling | 0.135 s | 0.15 |
-| error | B♭3 then A3, low falling semitone | 0.28 s | 0.18 |
-| cancel | one note gliding 520 Hz to 330 Hz | 0.11 s | 0.13 |
+| Cue | Notes | Length |
+| --- | --- | --- |
+| start | D5 then A5, a rising fifth | 0.12 s |
+| stop | A5 then D5, the same fifth falling | 0.165 s |
+| error | D4 then B♭3, low and falling | 0.29 s |
+| cancel | one note gliding D5 down to A4 | 0.12 s |
 
 Choices: start and stop are a matched pair so the ear learns them as "open" and
-"closed"; error is low and slower so it cannot be mistaken for either; cancel
-is a single soft slide, the least assertive of the four. Gains are well under
-full scale so the cues sit below system alert volume. One setting turns all of
-them off.
+"closed"; error is an octave lower and slower so it cannot be mistaken for
+either; cancel is a single soft slide, the least assertive of the four. Peaks
+stay under 0.2 of full scale (tested) so the cues sit below system alert
+volume. One setting turns all of them off and another sets their volume
+(`SoundVolume`, 70% by default). The same transitions drive the trackpad
+haptics; see [`design-system.md`](design-system.md).
 
 The start cue must not end up in the transcript. It plays as recording starts,
 and `RecorderCapture` drops the head of the recording that could contain it

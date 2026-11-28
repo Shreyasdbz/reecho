@@ -31,25 +31,23 @@ public enum OnboardingStep: String, Sendable, CaseIterable, Comparable {
     public var title: String {
         switch self {
         case .welcome: "Welcome to Reecho"
-        case .microphone: "Allow the microphone"
-        case .accessibility: "Allow Accessibility"
-        case .model: "Get the speech model"
-        case .tryIt: "Try it"
+        case .microphone: "Allow Microphone Access"
+        case .accessibility: "Allow Accessibility Access"
+        case .model: "Download the Speech Model"
+        case .tryIt: "Try It"
         }
     }
 
     public var explanation: String {
         switch self {
         case .welcome:
-            "Hold a key, speak, and your words are typed where the cursor is. "
-                + "Everything runs on this Mac: no account, and no audio or text ever leaves it."
-        case .microphone: "Reecho listens only while you hold the dictation key."
+            "Hold a key and speak. Your words are typed at the cursor. Audio and text stay on this Mac."
+        case .microphone: "Reecho listens only while you dictate."
         case .accessibility:
-            "This lets Reecho see the dictation key in any app and type the text where your cursor is."
+            "Lets Reecho detect the dictation key and type in other apps."
         case .model:
-            "The speech model runs on this Mac. It is downloaded once (about 483 MB) and checked before use. "
-                + "This is the only time Reecho uses the network."
-        case .tryIt: "One real dictation, into the box below, and setup is done."
+            "A one-time 483 MB download. Reecho doesn’t use the network after this."
+        case .tryIt: "Dictate a sentence to finish."
         }
     }
 }
@@ -204,15 +202,11 @@ public struct OnboardingFlow: Sendable, Equatable {
     /// What the last step tells the user to do now.
     /// - Parameter mode: Decides the wording: a held key is let go, a toggle key is pressed again.
     public static func tryItPrompt(facts: OnboardingFacts, hotkey: String, mode: HotkeyMode = .pushToTalk) -> String {
-        if facts.dictated { return "That is all there is to it. Reecho is in the menu bar whenever you need it." }
-        if !facts.health.hasMicrophone { return "No microphone is connected. Connect one to try a dictation." }
+        if facts.dictated { return "Reecho is ready in the menu bar." }
+        if !facts.health.hasMicrophone { return "Connect a microphone to try dictation." }
         switch mode {
-        case .pushToTalk:
-            if facts.hotkeyPressed { return "The key works. Now hold \(hotkey), say a sentence, and let go." }
-            return "Click in the box, then hold \(hotkey) and say a sentence."
-        case .toggle:
-            if facts.hotkeyPressed { return "The key works. Now press \(hotkey), say a sentence, then press it again." }
-            return "Click in the box, press \(hotkey), say a sentence, then press it again."
+        case .pushToTalk: return "Hold \(hotkey), speak, then release."
+        case .toggle: return "Press \(hotkey), speak, then press it again."
         }
     }
 }

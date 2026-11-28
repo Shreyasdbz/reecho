@@ -15,7 +15,9 @@ tier is not started until the previous one meets its exit criteria.
 
 | Feature | Notes |
 | --- | --- |
-| Menu bar app | No dock icon; launch at login |
+| Menu bar app | No dock icon unless the main window is open; launch at login |
+| Main window | Sidebar with General, Keys, Dictionary, History, Sounds & Feedback, Models, Privacy, About |
+| Design system | Tokens for colour, type, spacing, motion, sound and haptics; original icon and glyphs ([design system](../design/design-system.md)) |
 | Push-to-talk and toggle hotkeys | Configurable; `fn` with fallback for non-Apple keyboards |
 | Recording indicator | Floating pill with live level, matching the Wispr Flow interaction |
 | Local transcription | Parakeet v3 default, Whisper optional; model kept warm |

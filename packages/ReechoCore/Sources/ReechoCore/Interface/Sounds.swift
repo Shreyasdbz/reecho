@@ -52,32 +52,35 @@ public struct ToneNote: Sendable, Equatable {
     }
 }
 
-/// The notes of each cue. All are short and quiet: none passes 0.2 of full scale.
+/// The notes of each cue. All four are built on D so they belong together: start and stop are the
+/// same fifth (D5, A5) rising and falling, cancel slides from that D down to the A below, and
+/// error is the D an octave lower stepping down a major third. All are short and quiet: none
+/// passes 0.2 of full scale.
 public enum SoundDesign {
     /// The notes of a cue.
     public static func notes(for cue: SoundCue) -> [ToneNote] {
         switch cue {
         case .start:
-            // Two soft notes a fifth apart, rising: "go".
+            // D5 then A5, overlapping: "go". No longer than before, so no more speech is cut.
             [
-                ToneNote(frequency: 587.33, start: 0, duration: 0.07, gain: 0.16),
-                ToneNote(frequency: 880, start: 0.045, duration: 0.075, gain: 0.14),
+                ToneNote(frequency: 587.33, start: 0, duration: 0.07, gain: 0.13),
+                ToneNote(frequency: 880, start: 0.04, duration: 0.08, gain: 0.12),
             ]
         case .stop:
-            // The same two notes falling: "got it".
+            // The same two notes falling, the last one left to ring a little longer: "got it".
             [
-                ToneNote(frequency: 880, start: 0, duration: 0.07, gain: 0.13),
-                ToneNote(frequency: 587.33, start: 0.045, duration: 0.09, gain: 0.15),
+                ToneNote(frequency: 880, start: 0, duration: 0.07, gain: 0.11),
+                ToneNote(frequency: 587.33, start: 0.045, duration: 0.12, gain: 0.13),
             ]
         case .error:
-            // Two low notes a semitone apart: unmistakably not the stop cue, still not an alarm.
+            // D4 then B flat 3: low and slower, unmistakably not the stop cue, still not an alarm.
             [
-                ToneNote(frequency: 233.08, start: 0, duration: 0.11, gain: 0.18),
-                ToneNote(frequency: 220, start: 0.12, duration: 0.16, gain: 0.18),
+                ToneNote(frequency: 293.66, start: 0, duration: 0.12, gain: 0.15),
+                ToneNote(frequency: 233.08, start: 0.11, duration: 0.18, gain: 0.15),
             ]
         case .cancel:
-            // One note sliding down: "dropped".
-            [ToneNote(frequency: 520, endFrequency: 330, start: 0, duration: 0.11, gain: 0.13)]
+            // One note sliding from D5 down to A4: "dropped". The quietest of the four.
+            [ToneNote(frequency: 587.33, endFrequency: 440, start: 0, duration: 0.12, gain: 0.10)]
         }
     }
 
@@ -95,6 +98,11 @@ public enum SoundDesign {
 
 /// Renders notes to samples and samples to a WAV file in memory.
 public enum ToneSynthesizer {
+    /// Seconds a note takes to reach full level.
+    static let attackTime = 0.006
+    /// How fast a note dies away; higher is more percussive.
+    static let decay = 3.2
+
     /// Mono samples in -1...1.
     public static func render(_ notes: [ToneNote], sampleRate: Double = 44_100) -> [Float] {
         guard sampleRate > 0, let length = notes.map({ $0.start + $0.duration }).max(), length > 0 else { return [] }
@@ -107,12 +115,15 @@ public enum ToneSynthesizer {
                 let progress = Double(offset) / Double(count)
                 let frequency = note.frequency + (note.endFrequency - note.frequency) * progress
                 phase += 2 * Double.pi * frequency / sampleRate
-                // A 4 ms attack and a release that reaches silence exactly at the end: no clicks.
-                let attack = min(1, Double(offset) / (0.004 * sampleRate))
-                let release = (1 - progress) * (1 - progress)
-                // A little second harmonic makes the sine less like a test tone.
-                let wave = sin(phase) + 0.18 * sin(2 * phase)
-                samples[first + offset] += Float(note.gain * attack * release * wave / 1.18)
+                let seconds = Double(offset) / sampleRate
+                // A raised-cosine attack and a decay that falls like a struck bar and reaches
+                // silence exactly at the end: soft onset, no clicks.
+                let attack = seconds < attackTime ? 0.5 - 0.5 * cos(Double.pi * seconds / attackTime) : 1
+                let release = exp(-decay * progress) * (1 - progress)
+                // Small second and third harmonics, the third dying first, so the tone is rounder
+                // than a sine without becoming bright.
+                let wave = sin(phase) + 0.12 * sin(2 * phase) + 0.04 * (1 - progress) * sin(3 * phase)
+                samples[first + offset] += Float(note.gain * attack * release * wave / 1.16)
             }
         }
         return samples
@@ -137,5 +148,17 @@ public enum ToneSynthesizer {
             file += bytes(Int16((max(-1, min(1, sample)) * Float(Int16.max)).rounded()))
         }
         return Data(file)
+    }
+}
+
+/// How loud the cues play, as the setting stores it.
+public enum SoundVolume {
+    /// Used until the user moves the slider: the cues at the level they were designed for.
+    public static let standard = 0.7
+
+    /// A stored or entered value brought into 0...1; anything unreadable is the standard level.
+    public static func clamped(_ value: Double?) -> Double {
+        guard let value, value.isFinite else { return standard }
+        return min(1, max(0, value))
     }
 }
