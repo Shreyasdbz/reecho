@@ -84,7 +84,9 @@ final class AppModel {
         )
         capture.onRecording = { recording in Task { await controller.process(recording: recording) } }
         // The start sound plays as recording starts; the part of the recording it could be in is cut.
-        capture.leadIn = { SoundDesign.recordingLeadIn(soundsEnabled: settings.soundsEnabled) }
+        capture.leadIn = {
+            SoundDesign.recordingLeadIn(soundsEnabled: settings.soundsEnabled && settings.values.soundVolume > 0)
+        }
         wiring.connect(to: controller, history: history.history)
         self.insertion = wiring
         self.history = history
