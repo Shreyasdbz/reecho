@@ -12,60 +12,34 @@ struct ModelsPage: View {
 
     var body: some View {
         let status = model.healthFacts.engine
-        PageScaffold(page: .models) {
-            Card(title: "Speech model") {
-                HStack(alignment: .top, spacing: Spacing.lg) {
-                    VStack(alignment: .leading, spacing: Spacing.xs) {
-                        Text(EngineHost.modelName).textStyle(TypeScale.heading)
-                        Text("Runs entirely on this Mac with Core ML. Kept loaded so a dictation starts at once.")
-                            .textStyle(TypeScale.callout, Palette.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer(minLength: 0)
-                    Badge(text: "In use", color: Palette.accent, filled: true)
+        SettingsForm {
+            Section {
+                LabeledContent(EngineHost.modelName) {
+                    Text(status.description).foregroundStyle(isFailed(status) ? .red : .secondary)
                 }
-                .padding(Spacing.lg)
-                RowDivider()
-                VStack(alignment: .leading, spacing: Spacing.sm) {
-                    StatusMark(kind: mark(status), text: status.description)
-                    if case .preparing(let progress) = status, let progress, progress.phase == .downloading {
-                        ProgressView(value: progress.fraction)
-                    }
-                    if case .failed = status {
-                        Button(HealthFix.retryModel.title) { model.perform(.retryModel) }
-                            .buttonStyle(.reechoPrimary)
-                    }
+                if case .preparing(let progress) = status, let progress, progress.phase == .downloading {
+                    ProgressView(value: progress.fraction)
                 }
-                .padding(.horizontal, Spacing.lg)
-                .padding(.vertical, Spacing.md)
-                RowDivider()
-                SettingRow(title: "Size", detail: "Downloaded once, during setup.") {
-                    Text(EngineHost.modelSize).textStyle(TypeScale.body, Palette.textSecondary)
+                if isFailed(status) {
+                    Button(HealthFix.retryModel.title) { model.perform(.retryModel) }
                 }
-                RowDivider()
-                SettingRow(title: "Source", detail: EngineHost.modelSource) {
-                    Text("revision \(EngineHost.modelRevision)").textStyle(TypeScale.mono, Palette.textSecondary)
-                }
-                RowDivider()
-                SettingRow(title: "Location", detail: EngineHost.modelDirectory.path) {
-                    // The folder appears with the first download.
-                    Button("Show in Finder") { NSWorkspace.shared.open(EngineHost.modelDirectory) }
-                        .buttonStyle(.reechoSecondary)
-                        .disabled(!FileManager.default.fileExists(atPath: EngineHost.modelDirectory.path))
-                }
+                LabeledContent("Size", value: EngineHost.modelSize)
+                LabeledContent("Source", value: EngineHost.modelSource)
+                LabeledContent("Revision", value: EngineHost.modelRevision)
+                // The folder appears with the first download.
+                Button("Show in Finder") { NSWorkspace.shared.open(EngineHost.modelDirectory) }
+                    .disabled(!FileManager.default.fileExists(atPath: EngineHost.modelDirectory.path))
+            } footer: {
+                Text("Runs on this Mac.")
             }
-            Card(title: "Attribution") {
+            Section("Acknowledgements") {
                 AcknowledgementRows()
             }
         }
     }
 
-    private func mark(_ status: SpeechEngineStatus) -> StatusMark.Kind {
-        switch status {
-        case .ready: .good
-        case .preparing: .working
-        case .failed: .bad
-        }
+    private func isFailed(_ status: SpeechEngineStatus) -> Bool {
+        if case .failed = status { true } else { false }
     }
 }
 
@@ -73,20 +47,11 @@ struct ModelsPage: View {
 struct AcknowledgementRows: View {
     var body: some View {
         ForEach(Acknowledgement.all) { item in
-            if item != Acknowledgement.all.first { RowDivider() }
             VStack(alignment: .leading, spacing: Spacing.xs) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(item.name).textStyle(TypeScale.bodyEmphasis)
-                    Spacer()
-                    Badge(text: item.licence)
-                }
-                Text(item.credit).textStyle(TypeScale.callout, Palette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .textSelection(.enabled)
-                TextLink(title: item.link, url: item.link)
+                LabeledContent(item.name, value: item.licence)
+                Text(item.credit).font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
+                if let url = URL(string: item.link) { Link(item.link, destination: url).font(.callout) }
             }
-            .padding(.horizontal, Spacing.lg)
-            .padding(.vertical, Spacing.md)
         }
     }
 }
@@ -95,31 +60,24 @@ struct PrivacyPage: View {
     let model: AppModel
 
     var body: some View {
-        PageScaffold(page: .privacy) {
-            facts("Stored on this Mac", PrivacyFact.stored)
-            facts("Never stored", PrivacyFact.neverStored)
-            facts("What leaves this Mac", PrivacyFact.network)
-            Card(title: "Your data") {
-                SettingRow(
-                    title: "Transcript history",
-                    detail: "Kept \(model.history.retention.title.lowercased()). Change this or delete "
-                        + "transcripts on the History page."
-                ) {
-                    Button("Open History") { model.mainPage = .history }.buttonStyle(.reechoSecondary)
-                }
-                RowDivider()
-                SettingRow(title: "Privacy policy", detail: "The full text, kept with the source code.") {
-                    TextLink(title: "Read the policy", url: ProjectLinks.privacyPolicy)
-                }
+        SettingsForm {
+            facts("Stored on This Mac", PrivacyFact.stored)
+            facts("Never Stored", PrivacyFact.neverStored)
+            facts("Network", PrivacyFact.network)
+            Section {
+                Button("Manage History…") { model.mainPage = .history }
+                if let url = URL(string: ProjectLinks.privacyPolicy) { Link("Privacy Policy", destination: url) }
             }
         }
     }
 
     private func facts(_ title: String, _ facts: [PrivacyFact]) -> some View {
-        Card(title: title) {
+        Section(title) {
             ForEach(facts) { fact in
-                if fact != facts.first { RowDivider() }
-                RowText(title: fact.title, detail: fact.detail)
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    Text(fact.title)
+                    Text(fact.detail).font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
+                }
             }
         }
     }
@@ -129,40 +87,34 @@ struct AboutPage: View {
     let model: AppModel
 
     var body: some View {
-        PageScaffold(page: .about) {
-            HStack(spacing: Spacing.lg) {
-                Image(nsImage: NSApplication.shared.applicationIconImage)
-                    .resizable()
-                    .frame(width: Layout.iconSize, height: Layout.iconSize)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: Spacing.xs) {
-                    Text("Reecho").textStyle(TypeScale.display)
-                    Text("Version \(Self.version)").textStyle(TypeScale.mono, Palette.textSecondary)
-                        .textSelection(.enabled)
-                    Text("Dictation that stays on your Mac.").textStyle(TypeScale.callout, Palette.textSecondary)
-                }
-            }
-            Card(title: "Project") {
-                SettingRow(title: "Licence", detail: "Reecho is open source. Use it, read it, change it.") {
-                    TextLink(title: ProjectLinks.licenceName, url: ProjectLinks.licence)
-                }
-                RowDivider()
-                SettingRow(title: "Source code", detail: "Everything Reecho does can be read there.") {
-                    TextLink(title: "Repository", url: ProjectLinks.repository)
-                }
-                RowDivider()
-                SettingRow(title: "Something wrong, or missing?", detail: "Issues are public; no account data is sent.")
-                {
-                    HStack(spacing: Spacing.lg) {
-                        TextLink(title: "Open issues", url: ProjectLinks.issues)
-                        TextLink(title: "Report one", url: ProjectLinks.newIssue)
+        SettingsForm {
+            Section {
+                HStack(spacing: Spacing.lg) {
+                    Image(nsImage: NSApplication.shared.applicationIconImage)
+                        .resizable()
+                        .frame(width: Layout.iconSize, height: Layout.iconSize)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: Spacing.xxs) {
+                        Text("Reecho").font(.title2.weight(.semibold))
+                        Text("Version \(Self.version)").foregroundStyle(.secondary).textSelection(.enabled)
                     }
                 }
+                .padding(.vertical, Spacing.xs)
             }
-            Card(title: "Acknowledgements") {
+            Section {
+                link(ProjectLinks.licenceName, ProjectLinks.licence)
+                link("Source Code", ProjectLinks.repository)
+                link("Report an Issue", ProjectLinks.newIssue)
+            }
+            Section("Acknowledgements") {
                 AcknowledgementRows()
             }
         }
+    }
+
+    @ViewBuilder
+    private func link(_ title: String, _ address: String) -> some View {
+        if let url = URL(string: address) { Link(title, destination: url) }
     }
 
     /// "0.1.0 (1)".

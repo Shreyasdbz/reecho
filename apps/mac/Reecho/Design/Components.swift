@@ -263,6 +263,8 @@ struct TextLink: View {
 enum Layout {
     static let mainWindowSize = CGSize(width: 900, height: 620)
     static let mainWindowMinimum = CGSize(width: 780, height: 520)
+    /// Sliders and level meters in a form row.
+    static let controlWidth = 160.0
     static let sidebarWidth = 216.0
     /// Room for the window's close, minimise and zoom buttons above the sidebar.
     static let titleBarInset = Spacing.xxxl + Spacing.xs

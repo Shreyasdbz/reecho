@@ -63,15 +63,16 @@ final class WindowPresenter: NSObject, NSWindowDelegate {
         let window = NSWindow(contentViewController: NSHostingController(rootView: content))
         window.title = kind.title
         window.identifier = NSUserInterfaceItemIdentifier(kind.rawValue)
-        window.titlebarAppearsTransparent = true
-        window.titleVisibility = .hidden
-        window.backgroundColor = NSColor(Palette.window)
         switch kind {
         case .onboarding:
             window.styleMask = [.titled, .closable, .fullSizeContentView]
+            window.titlebarAppearsTransparent = true
+            window.titleVisibility = .hidden
             window.isMovableByWindowBackground = true
         case .main:
+            // The split view supplies the sidebar, the title and the toolbar.
             window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
+            window.toolbarStyle = .unified
             window.contentMinSize = Layout.mainWindowMinimum
             window.setContentSize(Layout.mainWindowSize)
         }
