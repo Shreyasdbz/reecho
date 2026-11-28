@@ -124,7 +124,9 @@ punctuation is never doubled. Filler words and number rules are per language
 (`PipelinePayload.language`, filled from the dictation language setting by
 `PipelineTranscriber`), and a language without a table gets no filler removal
 and no number rewriting, so "um" is removed in English and kept in Portuguese.
-Number rules exist for English only. The cases and the known limits are in
+English number rules include standalone spoken hundreds such as “fourteen
+hundred.” Ambiguous sequences such as “twenty ten” stay as spoken. The cases
+and the known limits are in
 `packages/ReechoEvals/Reports/formatter.md`.
 
 The `vocabulary` stage ([ADR 0007](decisions/0007-personal-dictionary-guarded-replacement.md))
