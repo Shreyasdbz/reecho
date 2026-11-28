@@ -11,11 +11,15 @@ public struct PipelinePayload: Sendable, Equatable {
     public var sampleRate: Double
     /// Text produced so far. Empty until a speech engine stage has run.
     public var text: String
+    /// The language being dictated (an identifier such as `en` or `pt-BR`), when it is known. Stages
+    /// whose rules depend on the language read it; `nil` leaves the choice to each stage.
+    public var language: String?
 
-    public init(samples: [Float] = [], sampleRate: Double = 16_000, text: String = "") {
+    public init(samples: [Float] = [], sampleRate: Double = 16_000, text: String = "", language: String? = nil) {
         self.samples = samples
         self.sampleRate = sampleRate
         self.text = text
+        self.language = language
     }
 }
 

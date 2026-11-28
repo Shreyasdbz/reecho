@@ -18,10 +18,13 @@ public struct HotkeyDecision: Sendable, Equatable {
     public var events: [DictationEvent]
     /// Whether the key event should be kept from the focused app.
     public var consume: Bool
+    /// The paste-last shortcut was pressed while no dictation is under way.
+    public var pasteLast: Bool
 
-    public init(events: [DictationEvent] = [], consume: Bool = false) {
+    public init(events: [DictationEvent] = [], consume: Bool = false, pasteLast: Bool = false) {
         self.events = events
         self.consume = consume
+        self.pasteLast = pasteLast
     }
 
     /// Let the key event through and do nothing.
@@ -93,6 +96,11 @@ public struct HotkeyInterpreter: Sendable {
         if code == configuration.cancelKeyCode, predictedState == .recording {
             consumedKeys.insert(code)
             return HotkeyDecision(events: emit([.cancelRequested]), consume: true)
+        }
+        if configuration.pasteLast == .key(code: code, modifiers: modifiers) {
+            consumedKeys.insert(code)
+            // During a dictation the shortcut is swallowed: two insertions must not overlap.
+            return HotkeyDecision(consume: true, pasteLast: predictedState.isResting && heldTrigger == nil)
         }
         if let trigger = configuration.triggers.first(where: { $0 == .key(code: code, modifiers: modifiers) }) {
             consumedKeys.insert(code)

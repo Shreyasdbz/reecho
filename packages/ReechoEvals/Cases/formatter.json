@@ -1,0 +1,422 @@
+[
+  {
+    "category": "fillers",
+    "language": "en",
+    "input": "um hello uh world",
+    "expected": "Hello world."
+  },
+  {
+    "category": "fillers",
+    "language": "en",
+    "input": "Um, so the plan is ready",
+    "expected": "So the plan is ready."
+  },
+  {
+    "category": "fillers",
+    "language": "en",
+    "input": "i agree um. next point",
+    "expected": "I agree. Next point."
+  },
+  {
+    "category": "fillers",
+    "language": "en",
+    "input": "are you ready? um.",
+    "expected": "Are you ready?"
+  },
+  {
+    "category": "fillers",
+    "language": "en",
+    "input": "hello world, um",
+    "expected": "Hello world."
+  },
+  {
+    "category": "fillers",
+    "language": "en",
+    "input": "the umbrella is here",
+    "expected": "The umbrella is here."
+  },
+  {
+    "category": "fillers",
+    "language": "en",
+    "input": "uh",
+    "expected": ""
+  },
+  {
+    "category": "fillers",
+    "language": "pt",
+    "input": "um café, por favor",
+    "expected": "Um café, por favor."
+  },
+  {
+    "category": "fillers",
+    "language": "pt-BR",
+    "input": "Tenho um problema.",
+    "expected": "Tenho um problema."
+  },
+  {
+    "category": "fillers",
+    "language": "de",
+    "input": "ähm das ist gut",
+    "expected": "Das ist gut."
+  },
+  {
+    "category": "fillers",
+    "language": "fr",
+    "input": "euh bonjour à tous",
+    "expected": "Bonjour à tous."
+  },
+  {
+    "category": "fillers",
+    "language": "es",
+    "input": "um momento",
+    "expected": "Um momento."
+  },
+  {
+    "category": "punctuation and capitalization",
+    "language": "en",
+    "input": "hello world",
+    "expected": "Hello world."
+  },
+  {
+    "category": "punctuation and capitalization",
+    "language": "en",
+    "input": "is it ready? yes",
+    "expected": "Is it ready? Yes."
+  },
+  {
+    "category": "punctuation and capitalization",
+    "language": "en",
+    "input": "i think i'm done",
+    "expected": "I think I'm done."
+  },
+  {
+    "category": "punctuation and capitalization",
+    "language": "en",
+    "input": "open report.pdf now",
+    "expected": "Open report.pdf now."
+  },
+  {
+    "category": "punctuation and capitalization",
+    "language": "en",
+    "input": "/usr/bin is on the path",
+    "expected": "/usr/bin is on the path."
+  },
+  {
+    "category": "punctuation and capitalization",
+    "language": "en",
+    "input": "done. (see the notes)",
+    "expected": "Done. (See the notes)."
+  },
+  {
+    "category": "punctuation and capitalization",
+    "language": "en",
+    "input": "is it 5 p.m. um?",
+    "expected": "Is it 5 p.m.?"
+  },
+  {
+    "category": "punctuation and capitalization",
+    "language": "en",
+    "input": "\"stop!\" \"go on.\"",
+    "expected": "\"Stop!\" \"Go on.\""
+  },
+  {
+    "category": "punctuation and capitalization",
+    "language": "en",
+    "input": "he asked \"why?\" then left",
+    "expected": "He asked \"why?\" then left."
+  },
+  {
+    "category": "punctuation and capitalization",
+    "language": "en",
+    "input": "we met dr. smith today",
+    "expected": "We met dr. smith today."
+  },
+  {
+    "category": "punctuation and capitalization",
+    "language": "de",
+    "input": "das ist gut. wirklich",
+    "expected": "Das ist gut. Wirklich."
+  },
+  {
+    "category": "engine output",
+    "language": "en",
+    "input": "Hello, world. It's 5 p.m. now.",
+    "expected": "Hello, world. It's 5 p.m. now."
+  },
+  {
+    "category": "engine output",
+    "language": "en",
+    "input": "Is the iPhone ready? Yes!",
+    "expected": "Is the iPhone ready? Yes!"
+  },
+  {
+    "category": "engine output",
+    "language": "en",
+    "input": "We grew 20% and made $5 million.",
+    "expected": "We grew 20% and made $5 million."
+  },
+  {
+    "category": "engine output",
+    "language": "en",
+    "input": "Meet me at 5:30 PM on the 21st.",
+    "expected": "Meet me at 5:30 PM on the 21st."
+  },
+  {
+    "category": "engine output",
+    "language": "en",
+    "input": "She said, \"Stop!\" \"Go on.\"",
+    "expected": "She said, \"Stop!\" \"Go on.\""
+  },
+  {
+    "category": "engine output",
+    "language": "en",
+    "input": "NASA launched at 9 a.m. (local time).",
+    "expected": "NASA launched at 9 a.m. (local time)."
+  },
+  {
+    "category": "engine output",
+    "language": "en",
+    "input": "Wait... what?",
+    "expected": "Wait... what?"
+  },
+  {
+    "category": "engine output",
+    "language": "fr",
+    "input": "Bonjour ! Ça va ?",
+    "expected": "Bonjour ! Ça va ?"
+  },
+  {
+    "category": "engine output",
+    "language": "es",
+    "input": "¿Tienes veinte euros?",
+    "expected": "¿Tienes veinte euros?"
+  },
+  {
+    "category": "engine output",
+    "language": "de",
+    "input": "Ich habe zwanzig Äpfel.",
+    "expected": "Ich habe zwanzig Äpfel."
+  },
+  {
+    "category": "numbers",
+    "language": "en",
+    "input": "i have twenty five apples",
+    "expected": "I have 25 apples."
+  },
+  {
+    "category": "numbers",
+    "language": "en",
+    "input": "one hundred and five people",
+    "expected": "105 people."
+  },
+  {
+    "category": "numbers",
+    "language": "en",
+    "input": "two thousand twenty four",
+    "expected": "2024."
+  },
+  {
+    "category": "numbers",
+    "language": "en",
+    "input": "fifty thousand people",
+    "expected": "50,000 people."
+  },
+  {
+    "category": "numbers",
+    "language": "en",
+    "input": "three million users",
+    "expected": "3 million users."
+  },
+  {
+    "category": "numbers",
+    "language": "en",
+    "input": "pi is three point one four",
+    "expected": "Pi is 3.14."
+  },
+  {
+    "category": "numbers",
+    "language": "en",
+    "input": "i have one idea and two cats",
+    "expected": "I have one idea and two cats."
+  },
+  {
+    "category": "numbers",
+    "language": "en",
+    "input": "call one two three",
+    "expected": "Call one two three."
+  },
+  {
+    "category": "numbers",
+    "language": "en",
+    "input": "ten, twenty, thirty",
+    "expected": "10, 20, 30."
+  },
+  {
+    "category": "ordinals",
+    "language": "en",
+    "input": "the twenty first of the month",
+    "expected": "The 21st of the month."
+  },
+  {
+    "category": "ordinals",
+    "language": "en",
+    "input": "the twenty-second floor",
+    "expected": "The 22nd floor."
+  },
+  {
+    "category": "ordinals",
+    "language": "en",
+    "input": "the tenth time",
+    "expected": "The 10th time."
+  },
+  {
+    "category": "ordinals",
+    "language": "en",
+    "input": "the one hundred and first run",
+    "expected": "The 101st run."
+  },
+  {
+    "category": "ordinals",
+    "language": "en",
+    "input": "the first and second",
+    "expected": "The first and second."
+  },
+  {
+    "category": "ordinals",
+    "language": "en",
+    "input": "a twenty second delay",
+    "expected": "A twenty second delay."
+  },
+  {
+    "category": "times",
+    "language": "en",
+    "input": "meet at five thirty pm",
+    "expected": "Meet at 5:30 PM."
+  },
+  {
+    "category": "times",
+    "language": "en",
+    "input": "at five oh five am",
+    "expected": "At 5:05 AM."
+  },
+  {
+    "category": "times",
+    "language": "en",
+    "input": "at ten fifteen a m",
+    "expected": "At 10:15 AM."
+  },
+  {
+    "category": "times",
+    "language": "en",
+    "input": "at 5 pm",
+    "expected": "At 5 PM."
+  },
+  {
+    "category": "times",
+    "language": "en",
+    "input": "at five p.m. sharp",
+    "expected": "At 5 p.m. sharp."
+  },
+  {
+    "category": "times",
+    "language": "en",
+    "input": "five o'clock works",
+    "expected": "5 o'clock works."
+  },
+  {
+    "category": "currency and percentages",
+    "language": "en",
+    "input": "it costs five dollars",
+    "expected": "It costs $5."
+  },
+  {
+    "category": "currency and percentages",
+    "language": "en",
+    "input": "twenty dollars and fifty cents",
+    "expected": "$20.50."
+  },
+  {
+    "category": "currency and percentages",
+    "language": "en",
+    "input": "three million dollars",
+    "expected": "$3 million."
+  },
+  {
+    "category": "currency and percentages",
+    "language": "en",
+    "input": "ten euros each",
+    "expected": "€10 each."
+  },
+  {
+    "category": "currency and percentages",
+    "language": "en",
+    "input": "it costs 3.5 dollars",
+    "expected": "It costs 3.5 dollars."
+  },
+  {
+    "category": "currency and percentages",
+    "language": "en",
+    "input": "twenty percent off",
+    "expected": "20% off."
+  },
+  {
+    "category": "currency and percentages",
+    "language": "en",
+    "input": "two point five percent",
+    "expected": "2.5%."
+  },
+  {
+    "category": "currency and percentages",
+    "language": "en",
+    "input": "5 percent",
+    "expected": "5%."
+  },
+  {
+    "category": "known limit",
+    "language": "en",
+    "input": "nineteen ninety nine was a good year",
+    "expected": "1999 was a good year."
+  },
+  {
+    "category": "known limit",
+    "language": "en",
+    "input": "in twenty twenty four",
+    "expected": "In 2024."
+  },
+  {
+    "category": "known limit",
+    "language": "en",
+    "input": "at five thirty",
+    "expected": "At 5:30."
+  },
+  {
+    "category": "known limit",
+    "language": "en",
+    "input": "a hundred times",
+    "expected": "100 times."
+  },
+  {
+    "category": "known limit",
+    "language": "en",
+    "input": "half past five",
+    "expected": "5:30."
+  },
+  {
+    "category": "known limit",
+    "language": "en",
+    "input": "fifty cents",
+    "expected": "$0.50."
+  },
+  {
+    "category": "known limit",
+    "language": "en",
+    "input": "we met dr. smith today",
+    "expected": "We met Dr. Smith today."
+  },
+  {
+    "category": "known limit",
+    "language": "pt",
+    "input": "vinte por cento",
+    "expected": "20%."
+  }
+]

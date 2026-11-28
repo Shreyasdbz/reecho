@@ -8,6 +8,7 @@ struct MenuContent: View {
     let model: AppModel
     let engineHost: EngineHost
     let microphoneCheck: MicrophoneCheck
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         Text(statusText)
@@ -40,8 +41,22 @@ struct MenuContent: View {
             Text(transcript)
         }
         Divider()
-        if model.insertion.lastTranscript.last != nil {
-            Button("Copy Last Transcript") { model.insertion.copyLastTranscript() }
+        if let transcript = model.history.history.lastTranscript {
+            Button("Paste Last Transcript") { model.pasteLast() }
+                .keyboardShortcut("v", modifiers: [.control, .command])
+            Button("Copy Last Transcript") { model.history.copy(transcript) }
+        }
+        Button("History…") {
+            openWindow(id: HistoryWindow.windowID)
+            // The app has no Dock icon; without this the window opens behind the frontmost app.
+            NSApplication.shared.activate(ignoringOtherApps: true)
+        }
+        if let error = model.history.openError ?? model.history.history.lastError {
+            Text("History is not being saved: \(error)")
+        }
+        Picker("Dictation Language", selection: Bindable(model.history).languageOverride) {
+            Text("System Language").tag(String?.none)
+            ForEach(DictationLanguage.choices, id: \.code) { Text($0.title).tag(String?.some($0.code)) }
         }
         #if DEBUG
             Menu("Debug: Insert Sample Text in 3 s") {

@@ -10,7 +10,11 @@ be backed by a row here.
 
 1. Build and start a debug build of the app and grant it Accessibility.
 2. Put the cursor in the target field.
-3. Run `testing/insertion-matrix/insert.sh <plain|unicode|multiline> [auto|accessibility|pasteboard|keyEvents] [delay-seconds]`.
+3. Run `testing/insertion-matrix/insert.sh <plain|unicode|multiline|paste-last> [auto|accessibility|pasteboard|keyEvents] [delay-seconds] [hold-seconds]`.
+   `paste-last` re-inserts the newest history entry through the chain, and
+   `hold-seconds` keeps the session in its inserting state that long before
+   anything is written, so the history entry can be read (or the app killed)
+   while the insertion is pending.
    Use the delay when the script is started from a terminal and focus has to be
    moved to the target by hand. For web fields, open `fields.html` in the
    browser; `#input`, `#area`, `#password` or `#editable` picks the field.
@@ -52,6 +56,10 @@ and the Chrome cells ran on the commit before that merge, which did not touch
 insertion code. Every cell marked ok or ok (unverified) was also checked on a
 screenshot of the target, including the emoji with skin tone and ZWJ and the
 empty line.
+
+The TextEdit row (all 12 cells) was run again on the branch that added the
+history store, which wraps the chain (record, insert, record the outcome) but
+does not change a strategy; the other rows were not run again for it.
 
 | App | Target | Accessibility | Pasteboard | Key events | Chain (`auto`) | Pasteboard after |
 | --- | --- | --- | --- | --- | --- | --- |

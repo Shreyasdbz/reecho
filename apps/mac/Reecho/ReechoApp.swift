@@ -24,6 +24,9 @@ struct ReechoApp: App {
         MenuBarExtra("Reecho", systemImage: symbolName) {
             MenuContent(model: model, engineHost: engineHost, microphoneCheck: microphoneCheck)
         }
+        Window("Reecho History", id: HistoryWindow.windowID) {
+            HistoryWindow(wiring: model.history)
+        }
     }
 
     private var symbolName: String {

@@ -9,6 +9,14 @@ public enum DictationState: Sendable, Equatable {
     case processing
     case inserting
     case failed(reason: String)
+
+    /// No dictation is under way: a new one, or a paste-last, can start.
+    public var isResting: Bool {
+        switch self {
+        case .idle, .failed: true
+        case .recording, .processing, .inserting: false
+        }
+    }
 }
 
 /// Things that can happen to a dictation.
