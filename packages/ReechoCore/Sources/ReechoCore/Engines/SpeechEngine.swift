@@ -15,6 +15,13 @@ public protocol SpeechEngine: Sendable {
     /// Transcribes mono samples at `sampleRate`. Prepares the engine first when needed.
     /// Must return an empty string for empty input.
     func transcribe(_ samples: [Float]) async throws -> String
+    /// The longest audio the engine takes in one pass, in seconds, or `nil` when it has no limit.
+    /// `SpeechEngineStage` cuts longer recordings at pauses and calls `transcribe` once per piece.
+    var maximumDuration: Double? { get }
+}
+
+extension SpeechEngine {
+    public var maximumDuration: Double? { nil }
 }
 
 /// Errors raised by `SpeechEngineStage`.
@@ -27,6 +34,11 @@ public enum SpeechEngineError: Error, Equatable {
 ///
 /// A payload without audio, which is what edge trimming leaves of a silent recording, yields empty
 /// text without calling the engine, so a silent recording can never produce words.
+///
+/// A recording longer than the engine's `maximumDuration` is cut at pauses by `SpeechSegmenter` and
+/// transcribed piece by piece, in order; the transcripts are joined with single spaces. Each piece
+/// then starts and ends in a pause like a short dictation, instead of at whatever instant a fixed
+/// window inside the engine would end on.
 public struct SpeechEngineStage: Stage {
     public static let stageID = "speech-engine"
     public let id = SpeechEngineStage.stageID
@@ -45,7 +57,17 @@ public struct SpeechEngineStage: Stage {
         guard payload.sampleRate == engine.sampleRate else {
             throw SpeechEngineError.sampleRateMismatch(expected: engine.sampleRate, actual: payload.sampleRate)
         }
-        payload.text = try await engine.transcribe(payload.samples)
+        guard let limit = engine.maximumDuration, Double(payload.samples.count) > limit * payload.sampleRate else {
+            payload.text = try await engine.transcribe(payload.samples)
+            return payload
+        }
+        var transcripts: [String] = []
+        let segmenter = SpeechSegmenter(maximumDuration: limit)
+        for range in segmenter.segments(of: payload.samples, sampleRate: payload.sampleRate) {
+            let transcript = try await engine.transcribe(Array(payload.samples[range]))
+            if !transcript.isEmpty { transcripts.append(transcript) }
+        }
+        payload.text = transcripts.joined(separator: " ")
         return payload
     }
 }

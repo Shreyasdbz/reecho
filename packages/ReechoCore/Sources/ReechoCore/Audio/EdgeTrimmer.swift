@@ -4,6 +4,14 @@
 // trailing silence and reports recordings with no speech at all. It never
 // removes anything between the first and last speech it finds, so a pause in
 // the middle of an utterance cannot cut the recording short.
+//
+// Every level that decides whether a recording contains speech is measured
+// against the recording itself (its noise floor and its loudest sustained
+// sound), not against full scale, so the same recording made with less input
+// gain gives the same answer. Speech is told from noise by how far it rises
+// above the quietest tenth of the recording, never by how loud it is.
+// One level is fixed: loud speech does not lift the floor above -55 dBFS by
+// itself, so it cannot hide a much quieter phrase of the same recording.
 
 import Foundation
 
@@ -15,25 +23,38 @@ public struct EdgeTrimmer: Sendable, Equatable {
     public var minimumSpeechDuration: Double
     /// Audio kept before the first and after the last speech frame, in seconds.
     public var padding: Double
-    /// Frames quieter than this are never speech, in dBFS.
+    /// Lower limit of the noise floor, in dBFS. It stands for the noise of the recording chain itself
+    /// (16-bit quantisation is near -98 dBFS), not for a speech level: sound that does not rise
+    /// `noiseMargin` above it is indistinguishable from an idle input.
     public var absoluteFloor: Float
+    /// The widest span between the loudest sustained sound and the noise floor, in decibels. In a
+    /// recording with a lower measured floor (a muted or gated input) the floor is taken to be this far
+    /// below the loudest sound, so breaths and room sound around the speech stay outside the kept span.
+    public var dynamicRange: Float
+    /// The highest floor that `dynamicRange` may set, in dBFS. Loud speech therefore cannot lift the
+    /// floor over a quiet phrase of the same recording; only measured noise raises the floor further.
+    public var dynamicRangeCeiling: Float
     /// How far above the recording's own noise floor a frame must be to count as speech, in decibels.
     public var noiseMargin: Float
     /// How far above the noise floor a frame must be to lie inside the kept span once speech has been found,
     /// in decibels.
     public var edgeMargin: Float
     /// Upper limit of the adaptive threshold, in dBFS. Frames at or above this level always count as speech,
-    /// so a recording that is speech from start to finish is not mistaken for noise.
+    /// so a loud recording that is speech from start to finish, with no pause to measure a floor in, is not
+    /// mistaken for noise. It only ever lowers the threshold; it is not needed to find quiet speech.
     public var thresholdCeiling: Float
 
     public init(
         frameDuration: Double = 0.02, minimumSpeechDuration: Double = 0.06, padding: Double = 0.15,
-        absoluteFloor: Float = -55, noiseMargin: Float = 10, edgeMargin: Float = 4, thresholdCeiling: Float = -30
+        absoluteFloor: Float = -90, dynamicRange: Float = 40, dynamicRangeCeiling: Float = -55,
+        noiseMargin: Float = 10, edgeMargin: Float = 4, thresholdCeiling: Float = -30
     ) {
         self.frameDuration = frameDuration
         self.minimumSpeechDuration = minimumSpeechDuration
         self.padding = padding
         self.absoluteFloor = absoluteFloor
+        self.dynamicRange = dynamicRange
+        self.dynamicRangeCeiling = dynamicRangeCeiling
         self.noiseMargin = noiseMargin
         self.edgeMargin = edgeMargin
         self.thresholdCeiling = thresholdCeiling
@@ -48,10 +69,23 @@ public struct EdgeTrimmer: Sendable, Equatable {
         }
     }
 
-    /// The recording's noise floor in dBFS: the 10th percentile frame level, or `absoluteFloor` when that is higher.
+    /// The loudest level that lasts `minimumSpeechDuration`, in dBFS: the highest level that some run of
+    /// that many consecutive frames all reach. A click shorter than that does not raise it.
+    public func sustainedPeak(ofFrameLevels levels: [Float]) -> Float {
+        let needed = framesNeeded
+        guard levels.count >= needed else { return AudioLevel.silenceDecibels }
+        return (0...levels.count - needed).reduce(AudioLevel.silenceDecibels) { peak, first in
+            max(peak, levels[first..<first + needed].reduce(Float.infinity, min))
+        }
+    }
+
+    /// The recording's noise floor in dBFS: the 10th percentile frame level, raised to `dynamicRange`
+    /// below the loudest sustained sound (at most to `dynamicRangeCeiling`) and to `absoluteFloor` when
+    /// those are higher.
     public func noiseFloor(ofFrameLevels levels: [Float]) -> Float {
         guard !levels.isEmpty else { return absoluteFloor }
-        return max(absoluteFloor, levels.sorted()[levels.count / 10])
+        let relative = min(dynamicRangeCeiling, sustainedPeak(ofFrameLevels: levels) - dynamicRange)
+        return max(absoluteFloor, relative, levels.sorted()[levels.count / 10])
     }
 
     /// The level a run of frames must reach for the recording to count as containing speech:

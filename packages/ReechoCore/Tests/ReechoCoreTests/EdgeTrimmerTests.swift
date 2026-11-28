@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 @testable import ReechoCore
@@ -66,7 +67,7 @@ import Testing
     @Test func emptyAndInvalidInputHaveNoSpeech() {
         #expect(trimmer.speechRange(in: [], sampleRate: rate) == nil)
         #expect(trimmer.speechRange(in: [0.5, 0.5], sampleRate: 0) == nil)
-        #expect(trimmer.threshold(forFrameLevels: []) == -45)
+        #expect(trimmer.threshold(forFrameLevels: []) == -80)
     }
 
     @Test func shortClickIsNotSpeech() {
@@ -101,6 +102,48 @@ import Testing
         #expect(end >= 2 && end < 2.3)
     }
 
+    /// Issue #29: the same recording made with less input gain must give the same span.
+    @Test(arguments: [Float(-25), -40, -50])
+    func speechIsFoundAtAnyRecordingLevel(gain: Float) throws {
+        let speech =
+            Signal.silence(duration: 1, sampleRate: rate) + Signal.speech(duration: 1, sampleRate: rate)
+            + Signal.silence(duration: 1, sampleRate: rate)
+        let samples = Signal.mix(speech, Signal.noise(amplitude: 0.003, duration: 3, sampleRate: rate))
+        let factor = Float(pow(10, Double(gain) / 20))
+        let expected = try #require(trimmer.speechRange(in: samples, sampleRate: rate))
+        #expect(trimmer.speechRange(in: samples.map { $0 * factor }, sampleRate: rate) == expected)
+    }
+
+    /// Speech attenuated over digital silence, as in the corpus's `quiet-40db` recordings.
+    @Test func attenuatedSpeechOverDigitalSilenceIsKept() throws {
+        let samples =
+            Signal.silence(duration: 1, sampleRate: rate)
+            + Signal.speech(amplitude: 0.003, duration: 1, sampleRate: rate)
+            + Signal.silence(duration: 1, sampleRate: rate)
+        let (start, end) = seconds(try #require(trimmer.speechRange(in: samples, sampleRate: rate)))
+        #expect(start > 0.7 && start <= 1)
+        #expect(end >= 2 && end < 2.3)
+    }
+
+    /// A phrase far quieter than the loudest speech of the same recording, but above the level that
+    /// marked the edges before the floor became relative (-51 dBFS), is still inside the kept span.
+    @Test func quietPhraseBesideLoudSpeechIsKept() throws {
+        let loud = Signal.speech(amplitude: 0.9, duration: 1, sampleRate: rate)
+        let quiet = Signal.speech(amplitude: 0.012, duration: 1, sampleRate: rate)
+        let gap = Signal.silence(duration: 0.5, sampleRate: rate)
+        let closing = gap + loud + gap + quiet + Signal.silence(duration: 1, sampleRate: rate)
+        #expect(seconds(try #require(trimmer.speechRange(in: closing, sampleRate: rate))).end > 2.9)
+        let opening = Signal.silence(duration: 1, sampleRate: rate) + quiet + gap + loud + gap
+        #expect(seconds(try #require(trimmer.speechRange(in: opening, sampleRate: rate))).start < 1.1)
+    }
+
+    @Test func signalBelowTheSilenceFloorHasNoSpeech() {
+        let samples =
+            Signal.silence(duration: 1, sampleRate: rate)
+            + Signal.speech(amplitude: 0.00003, duration: 1, sampleRate: rate)
+        #expect(trimmer.speechRange(in: samples, sampleRate: rate) == nil)
+    }
+
     @Test func worksAtOtherSampleRatesAndPaddingSettings() throws {
         let samples =
             Signal.silence(duration: 1, sampleRate: 48_000) + Signal.speech(duration: 1, sampleRate: 48_000)
@@ -112,15 +155,35 @@ import Testing
     }
 
     @Test func thresholdsFollowTheNoiseFloorWithinLimits() {
-        #expect(trimmer.threshold(forFrameLevels: [-160, -160, -20]) == -45)
-        #expect(trimmer.edgeThreshold(forFrameLevels: [-160, -160, -20]) == -51)
-        #expect(trimmer.threshold(forFrameLevels: [-50, -50, -20]) == -40)
-        #expect(trimmer.edgeThreshold(forFrameLevels: [-50, -50, -20]) == -46)
-        #expect(trimmer.threshold(forFrameLevels: [-38, -38, -20]) == -30)
+        let quiet = [Float](repeating: -160, count: 7)
+        let loud = [Float](repeating: -20, count: 3)
+        // A floor below the dynamic range is taken to be 40 dB under the loudest sustained sound.
+        #expect(trimmer.noiseFloor(ofFrameLevels: quiet + loud) == -60)
+        #expect(trimmer.threshold(forFrameLevels: quiet + loud) == -50)
+        #expect(trimmer.edgeThreshold(forFrameLevels: quiet + loud) == -56)
+        // Louder speech does not lift the floor past -55 dBFS; measured noise still does.
+        let shout = [Float](repeating: -5, count: 3)
+        #expect(trimmer.noiseFloor(ofFrameLevels: quiet + shout) == -55)
+        #expect(trimmer.edgeThreshold(forFrameLevels: quiet + shout) == -51)
+        // The same recording 40 dB down: every level moves with it.
+        let faint = [Float](repeating: -60, count: 3)
+        #expect(trimmer.threshold(forFrameLevels: quiet + faint) == -80)
+        #expect(trimmer.edgeThreshold(forFrameLevels: quiet + faint) == -86)
+        #expect(trimmer.threshold(forFrameLevels: [-50, -50, -50, -50, -20, -20, -20]) == -40)
+        #expect(trimmer.edgeThreshold(forFrameLevels: [-50, -50, -50, -50, -20, -20, -20]) == -46)
+        #expect(trimmer.threshold(forFrameLevels: [-38, -38, -38, -20, -20, -20]) == -30)
         // Noise louder than the ceiling: only what stands out from it can be speech.
         #expect(trimmer.threshold(forFrameLevels: [-20, -20, -20]) == -20)
         #expect(trimmer.edgeThreshold(forFrameLevels: [-20, -20, -20]) == -20)
-        #expect(trimmer.noiseFloor(ofFrameLevels: []) == -55)
+        // Nothing sustained: the floor is the limit of the recording chain.
+        #expect(trimmer.noiseFloor(ofFrameLevels: []) == -90)
+        #expect(trimmer.noiseFloor(ofFrameLevels: [-160, -20]) == -90)
+        #expect(trimmer.threshold(forFrameLevels: quiet) == -80)
+    }
+
+    @Test func sustainedPeakIgnoresSoundShorterThanSpeech() {
+        #expect(trimmer.sustainedPeak(ofFrameLevels: [-70, -5, -70, -30, -25, -28, -70]) == -30)
+        #expect(trimmer.sustainedPeak(ofFrameLevels: [-5, -5]) == AudioLevel.silenceDecibels)
     }
 
     @Test func softWordEndingsAreKeptOnceSpeechIsFound() throws {

@@ -29,6 +29,11 @@ public enum ParakeetEngineError: Error, Equatable {
 public actor ParakeetEngine: SpeechEngine {
     public nonisolated let id = "parakeet-tdt-v3"
     public nonisolated let sampleRate: Double = 16_000
+    /// The model takes 15 s (240 000 samples) in one pass. FluidAudio 0.15.5 decodes anything longer in
+    /// windows at a fixed stride, each from a fresh decoder state, and a window that starts or ends inside
+    /// a phrase can come back truncated or empty. `SpeechEngineStage` therefore cuts long recordings at
+    /// pauses, and no call made through the pipeline reaches that path.
+    public nonisolated let maximumDuration: Double? = 15
 
     /// Parakeet rejects input shorter than this; shorter recordings are padded with silence.
     static let minimumSampleCount = 16_000

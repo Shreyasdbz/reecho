@@ -3,6 +3,14 @@
 // and never waits on the main thread or the pipeline: each key event is
 // decided synchronously by `HotkeyInterpreter` and the resulting dictation
 // events are handed off without blocking. All decision logic is in ReechoCore.
+//
+// A tap whose permission was withdrawn must not stay installed: the window
+// server keeps routing the session's input through an active tap the process
+// may no longer hold, and keyboard and mouse input stop reaching every app
+// (issue #30). The tap reports nothing when that happens and
+// `AXIsProcessTrusted()` goes on returning `true` in the running process, so
+// `probeAccess()` asks the only way that tells the truth, by creating a tap,
+// and `HotkeyTapPolicy` decides from the answer.
 
 import CoreGraphics
 import Foundation
@@ -13,6 +21,8 @@ final class HotkeyListener: Sendable {
     private struct State {
         var interpreter: HotkeyInterpreter
         var tap: CFMachPort?
+        /// The kind of tap installed; `.missing` for none.
+        var installed = HotkeyPermissionState.missing
         /// Counts installed taps, so a thread started for a replaced tap exits.
         var generation = 0
         var runLoop: CFRunLoop?
@@ -24,6 +34,7 @@ final class HotkeyListener: Sendable {
     private let state: OSAllocatedUnfairLock<State>
     private let onEvents: @Sendable ([DictationEvent], _ locks: Bool) -> Void
     private let onPasteLast: @Sendable () -> Void
+    private let onTapRemoved: @Sendable () -> Void
 
     /// - Parameters:
     ///   - onEvents: Called on the listener thread, or on a timer queue when a short tap ran out
@@ -32,16 +43,51 @@ final class HotkeyListener: Sendable {
     ///     The owner calls ``batchApplied(sessionState:)`` after applying each batch.
     ///   - onPasteLast: Called on the listener thread when the paste-last shortcut is pressed; must
     ///     return without blocking.
+    ///   - onTapRemoved: Called on the listener thread after the listener removed its own tap because
+    ///     the system switched it off and would not allow it again; must return without blocking.
     init(
         configuration: HotkeyConfiguration,
         onEvents: @escaping @Sendable ([DictationEvent], _ locks: Bool) -> Void,
-        onPasteLast: @escaping @Sendable () -> Void
+        onPasteLast: @escaping @Sendable () -> Void,
+        onTapRemoved: @escaping @Sendable () -> Void
     ) {
         self.state = OSAllocatedUnfairLock(
             uncheckedState: State(interpreter: HotkeyInterpreter(configuration: configuration))
         )
         self.onEvents = onEvents
         self.onPasteLast = onPasteLast
+        self.onTapRemoved = onTapRemoved
+    }
+
+    /// The events the tap asks for.
+    private static let eventMask: CGEventMask = [CGEventType.keyDown, .keyUp, .flagsChanged]
+        .reduce(0) { $0 | (1 << CGEventMask($1.rawValue)) }
+
+    /// What the system would let this process do with key events right now.
+    ///
+    /// The answer comes from creating a tap like the real one (same event mask, since the system
+    /// decides per kind of event) and discarding it: creation fails from the moment the permission
+    /// is withdrawn and succeeds from the moment it is granted, while the trust flag read by a
+    /// running process was seen stale in both directions. A probe tap is switched off and
+    /// invalidated in the same call and is never added to a run loop. The listen-only probe is
+    /// tried only once the system says listening was granted, so that probing never raises a
+    /// permission dialog.
+    static func probeAccess() -> HotkeyAccess {
+        func canCreate(_ options: CGEventTapOptions) -> Bool {
+            guard
+                let probe = CGEvent.tapCreate(
+                    tap: .cgSessionEventTap, place: .tailAppendEventTap, options: options,
+                    eventsOfInterest: eventMask,
+                    callback: { _, _, event, _ in Unmanaged.passUnretained(event) }, userInfo: nil)
+            else { return false }
+            CGEvent.tapEnable(tap: probe, enable: false)
+            CFMachPortInvalidate(probe)
+            return true
+        }
+        let canConsume = canCreate(.defaultTap)
+        return HotkeyAccess(
+            canConsume: canConsume,
+            canObserve: canConsume || (CGPreflightListenEventAccess() && canCreate(.listenOnly)))
     }
 
     /// Installs the event tap and starts the listener thread.
@@ -50,8 +96,7 @@ final class HotkeyListener: Sendable {
     ///   no tap could be created (the listener is then not running).
     func start() -> HotkeyPermissionState {
         stop()
-        let mask: CGEventMask = [CGEventType.keyDown, .keyUp, .flagsChanged]
-            .reduce(0) { $0 | (1 << CGEventMask($1.rawValue)) }
+        let mask = Self.eventMask
         let userInfo = Unmanaged.passUnretained(self).toOpaque()
         var permission = HotkeyPermissionState.missing
         var created: CFMachPort?
@@ -75,6 +120,7 @@ final class HotkeyListener: Sendable {
 
         let generation = state.withLockUnchecked { state in
             state.tap = tap
+            state.installed = permission
             state.generation += 1
             publish(HotkeyDecision(events: state.interpreter.inputInterrupted(at: Self.now())), in: &state)
             return state.generation
@@ -101,6 +147,7 @@ final class HotkeyListener: Sendable {
         let (tap, runLoop) = state.withLockUnchecked { state in
             defer {
                 state.tap = nil
+                state.installed = .missing
                 state.runLoop = nil
             }
             return (state.tap, state.runLoop)
@@ -151,12 +198,23 @@ final class HotkeyListener: Sendable {
         var deadline: Double?
         switch type {
         case .tapDisabledByTimeout, .tapDisabledByUserInput:
-            // The system switched the tap off; switch it back on and assume key events were lost.
-            let tap = state.withLockUnchecked { state in
+            // The system switched the tap off; assume key events were lost. Switch it back on only if
+            // the system would still allow this tap, otherwise take it out of the event stream.
+            let (tap, installed) = state.withLockUnchecked { state in
                 publish(HotkeyDecision(events: state.interpreter.inputInterrupted(at: Self.now())), in: &state)
-                return state.tap
+                return (state.tap, state.installed)
             }
-            if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
+            switch HotkeyTapPolicy.actionWhenDisabled(installed: installed, access: Self.probeAccess()) {
+            case .keep:
+                if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
+            case .remove, .install:
+                // Only if the disabled tap is still the installed one; a newer tap is not this one's to remove.
+                let current = state.withLockUnchecked { $0.tap }
+                if let tap, let current, current === tap {
+                    stop()
+                    onTapRemoved()
+                }
+            }
             decision = HotkeyDecision()
         case .keyDown, .keyUp, .flagsChanged:
             let input = Self.input(type: type, event: event)

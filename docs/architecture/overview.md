@@ -56,9 +56,18 @@ event tap (`HotkeyListener`), which runs on its own thread, decides each key
 synchronously and hands events to the session controller without waiting on
 it. The defaults are `fn` and Control+Option, held (push-to-talk); Escape
 cancels while recording. An active tap needs Accessibility; with Input
-Monitoring only, the tap observes but cannot consume keys. The permission state
-(`HotkeyPermissionState`) is rechecked every two seconds and is one of the
-health checks (Interface, below).
+Monitoring only, the tap observes but cannot consume keys.
+
+A tap is installed only while the system would allow one of its kind
+(`HotkeyTapPolicy` in `ReechoCore/Hotkey`). An active tap left in place after
+Accessibility is withdrawn stops keyboard and mouse input from reaching any
+app, the system does not report the withdrawal, and the trust flag a running
+process reads goes stale. So the listener asks by trying: twice a second it
+creates a tap like its own and discards it. When that fails the tap is removed
+and a recording in progress is cancelled; when it succeeds again the tap is
+reinstalled without a relaunch. A tap the system switched off is switched back
+on only if the same check passes. The resulting state
+(`HotkeyPermissionState`) is one of the health checks (Interface, below).
 
 ### Session controller
 
@@ -100,8 +109,9 @@ The audio front (`ReechoCore/Audio`):
 
 - Capture taps the default input device and collects mono samples at the device rate. Only this part needs audio hardware; it is kept thin and everything it calls is plain Swift.
 - Resampling is a windowed-sinc low-pass to 16 kHz, so content above 8 kHz is removed rather than aliased.
-- Edge trim is an energy detector that adapts to the recording's own noise floor. It removes audio before the first and after the last speech and nothing in between, so a pause never ends a recording early. A recording with no speech leaves the stage with no samples; an engine must return no text for an empty payload.
+- Edge trim is an energy detector that works on levels relative to the recording itself, so the result does not depend on the input gain: a frame is speech when it stands clear of the recording's noise floor, and the floor is the highest of the 10th-percentile frame level, 40 dB below the loudest sustained level (but that term never above -55 dBFS, so loud speech cannot hide a quieter phrase), and -90 dBFS. It removes audio before the first and after the last speech and nothing in between, so a pause never ends a recording early. A recording with no speech leaves the stage with no samples; an engine must return no text for an empty payload.
 - Known limits of the energy detector, visible in `packages/ReechoEvals/Reports/edge-trim.md`: speech at or below the level of the background noise is not found, and steady noise louder than about -30 dBFS is let through. A model-based VAD can replace it behind the same stage if evals on recorded speech show the need.
+- An engine states the longest recording it takes in one pass (`SpeechEngine.maximumDuration`; 15 s for Parakeet). The speech engine stage cuts a longer recording at the quietest point near the end of each span (`SpeechSegmenter`), transcribes the pieces in order and joins the text. The pieces cover the recording without overlap, so nothing is dropped or decoded twice, and a cut falls in a pause rather than at a fixed stride through a word.
 
 The rule formatter (`ReechoCore/Formatting`) is deterministic and has no model.
 It removes fillers, writes spoken numbers as digits (cardinals, ordinals,
@@ -257,19 +267,19 @@ microphone, so the whole path runs on a Mac without one
 
 ## Quality targets for Tier 0
 
-The targets, and where the first baseline stands against them. The numbers are
+The targets, and where the current baseline stands against them. The numbers are
 from [`packages/ReechoEvals/Reports/tier0-baseline.md`](../../packages/ReechoEvals/Reports/tier0-baseline.md)
 (corpus 1.0.0, a virtual Apple M4 Pro; the report says how to reproduce it).
 They are to be repeated on hardware.
 
 | Metric | Target | Baseline | Verdict |
 | --- | --- | --- | --- |
-| End of speech to text inserted, 10 s utterance, p50 / p95 | 400 ms / 700 ms | 159 ms / 172 ms to the formatted text; the insertion leg is not measured | not measured |
-| Word error rate on our dictation set | at or below the best open-source app we measure | 13.0% against 3.3% for whisper.cpp large-v3-turbo | not met |
+| End of speech to text inserted, 10 s utterance, p50 / p95 | 400 ms / 700 ms | 157 ms / 167 ms to the formatted text; the insertion leg is not measured | not measured |
+| Word error rate on our dictation set | at or below the best open-source app we measure | 4.5% against 3.3% for whisper.cpp large-v3-turbo (13.0% in the first baseline) | not met |
 | Insertion success across the app matrix | 99.5%, with zero lost transcripts | not part of the eval suite; `testing/insertion-matrix` | not measured |
-| Idle CPU | under 1% | 0.06% of one core | met |
+| Idle CPU | under 1% | 0.25% of one core | met |
 | Idle memory, app without a model | under 40 MB | 21 MB | met |
-| Idle memory, default engine loaded | size of the model files plus at most 60 MB (530 MB for Parakeet v3; was "under 400 MB", see [ADR 0006](decisions/0006-idle-memory-target.md)) | 391 MB; 505 MB in an earlier run the same day | met |
+| Idle memory, default engine loaded | size of the model files plus at most 60 MB (530 MB for Parakeet v3; was "under 400 MB", see [ADR 0006](decisions/0006-idle-memory-target.md)) | 506 MB; 391 MB and 505 MB in the runs for the first baseline | met |
 | Empty or silent recording produces text | never | 0 of 8 recordings without speech | met |
 
 What the baseline says about each target:
@@ -278,22 +288,26 @@ What the baseline says about each target:
   speech to text inserted. The suite is file-driven and stops at the formatted
   text, so the verdict stays "not measured" until the app records the
   insertion leg. The target is read as engine warm: a cold start is reported
-  separately (633 ms p50 for a new process, of which 471 ms is engine
+  separately (624 ms p50 for a new process, of which 466 ms is engine
   preparation) and is not what a user waits for after the first dictation.
+  Long recordings are transcribed piece by piece, one after another, so the
+  time grows with the length: over all speech the warm p95 is 482 ms and the
+  longest run 1131 ms.
 - **Word error rate: not met.** "Our dictation set" is the versioned corpus in
-  `testing/corpus`. Most of the gap is two findings rather than recognition:
-  quiet speech (72.6% against 1.3%) is discarded by the edge trim stage before
-  the engine sees it, and recordings of more than a minute lose passages
-  (18.4% against 3.0%). On clean and noisy speech the two engines are within
-  half a point, and Parakeet is ahead on accented speech. The target is kept.
-  Both findings need an issue before Tier 0 is called done; lowering the edge
-  trim floor has to be weighed against the last row, where whisper.cpp, which
-  has no such gate, wrote text for all 8 recordings without speech.
+  `testing/corpus`. The first baseline stood at 13.0%, most of it from two
+  defects that issue #29 fixed: quiet speech was discarded by the edge trim
+  stage before the engine saw it (72.6%, now 2.2% against 1.3%), and
+  recordings of more than a minute lost passages (18.4%, now 3.6% against
+  3.0%). The last row did not move: no recording without speech produced
+  text, where whisper.cpp wrote text for all 8. What remains of the gap is
+  recognition and formatting: numbers and dates (12.2% against 8.0%),
+  technical terms and proper nouns (11.7% against 8.3%) and French (9.0%
+  against 3.6%). Parakeet is ahead on accented speech. The target is kept.
 - **Insertion success: not measured by the suite.** It stays with the manual
   matrix in `testing/insertion-matrix`.
-- **Idle memory: met, but not settled.** Both runs are inside the ADR 0006
+- **Idle memory: met, but not settled.** Every run is inside the ADR 0006
   target, but the footprint with the engine loaded differed by more than
-  100 MB between two runs on the same virtual machine, so the figure needs a
+  100 MB between runs on the same virtual machine, so the figure needs a
   measurement on hardware before anything is built on it.
 - **Idle CPU: met.** The suite measures CPU time as a share of one core, and
   the target is read that way.

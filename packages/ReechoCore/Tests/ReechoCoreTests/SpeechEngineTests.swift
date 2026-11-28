@@ -11,12 +11,14 @@ import Testing
 final class FakeSpeechEngine: SpeechEngine, @unchecked Sendable {
     let id = "fake"
     let sampleRate: Double
+    let maximumDuration: Double?
     private let transcript: String
     private let lock = NSLock()
     private var calls: [Int] = []
     private var prepared = 0
 
-    init(transcript: String, sampleRate: Double = 16_000) {
+    init(transcript: String, sampleRate: Double = 16_000, maximumDuration: Double? = nil) {
+        self.maximumDuration = maximumDuration
         self.transcript = transcript
         self.sampleRate = sampleRate
     }
@@ -50,6 +52,31 @@ final class FakeSpeechEngine: SpeechEngine, @unchecked Sendable {
         let result = try await SpeechEngineStage(engine: engine).process(PipelinePayload(text: "stale"))
         #expect(result.text.isEmpty)
         #expect(engine.transcribedSampleCounts.isEmpty)
+    }
+
+    @Test func longRecordingReachesTheEngineInPiecesCutAtPauses() async throws {
+        // Four 6 s phrases with 0.5 s pauses: 25.5 s for an engine that takes 10 s at a time.
+        let phrase = Signal.speech(duration: 6, sampleRate: 16_000)
+        let pause = Signal.silence(duration: 0.5, sampleRate: 16_000)
+        let samples = Array([phrase, phrase, phrase, phrase].joined(separator: pause))
+        let engine = FakeSpeechEngine(transcript: "words", maximumDuration: 10)
+        let result = try await SpeechEngineStage(engine: engine).process(
+            PipelinePayload(samples: samples, sampleRate: 16_000))
+        let pieces = engine.transcribedSampleCounts
+        #expect(pieces.count == 4)
+        #expect(pieces.allSatisfy { $0 <= 160_000 })
+        #expect(pieces.reduce(0, +) == samples.count)
+        #expect(result.text == "words words words words")
+    }
+
+    @Test func recordingWithinTheEngineLimitIsTranscribedInOnePass() async throws {
+        let samples = Signal.speech(duration: 10, sampleRate: 16_000)
+        let engine = FakeSpeechEngine(transcript: "words", maximumDuration: 10)
+        let result = try await SpeechEngineStage(engine: engine).process(
+            PipelinePayload(samples: samples, sampleRate: 16_000))
+        #expect(engine.transcribedSampleCounts == [160_000])
+        #expect(result.text == "words")
+        #expect(FakeSpeechEngine(transcript: "").maximumDuration == nil)
     }
 
     @Test func rejectsAudioAtAnotherSampleRate() async {
