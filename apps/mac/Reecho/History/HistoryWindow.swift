@@ -8,6 +8,8 @@ import SwiftUI
 
 struct HistoryWindow: View {
     static let windowID = "history"
+    /// The most rows the list shows; older ones are reached by searching.
+    static let listLimit = 500
 
     @Bindable var wiring: HistoryWiring
     @State private var query = ""
@@ -16,7 +18,7 @@ struct HistoryWindow: View {
     var body: some View {
         // Reading the revision makes the list query again after every change to the store.
         let _ = wiring.history.revision
-        let entries = wiring.history.entries(matching: query)
+        let entries = wiring.history.entries(matching: query, limit: Self.listLimit)
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 TextField("Search transcripts", text: $query)
@@ -27,7 +29,7 @@ struct HistoryWindow: View {
                 }
                 .fixedSize()
                 Button("Delete All…") { confirmingDeleteAll = true }
-                    .disabled(entries.isEmpty && query.isEmpty)
+                    .disabled(entries.isEmpty && query.isEmpty && wiring.history.lastTranscript == nil)
             }
             if let error = wiring.openError ?? wiring.history.lastError {
                 Text("History is not being saved: \(error)").foregroundStyle(.red)
@@ -48,8 +50,12 @@ struct HistoryWindow: View {
                         entry: entry, copy: { wiring.copy(entry.text) }, delete: { wiring.history.delete(entry.id) })
                 }
             }
-            Text(entries.count == 1 ? "1 transcript" : "\(entries.count) transcripts")
-                .foregroundStyle(.secondary)
+            Text(
+                entries.count == Self.listLimit
+                    ? "Showing the newest \(Self.listLimit) transcripts. Search to find older ones."
+                    : entries.count == 1 ? "1 transcript" : "\(entries.count) transcripts"
+            )
+            .foregroundStyle(.secondary)
         }
         .padding()
         .frame(minWidth: 520, minHeight: 360)
