@@ -14,6 +14,8 @@ public struct PipelinePayload: Sendable, Equatable {
     /// The language being dictated (an identifier such as `en` or `pt-BR`), when it is known. Stages
     /// whose rules depend on the language read it; `nil` leaves the choice to each stage.
     public var language: String?
+    /// What the personal dictionary changed in `text`. Set by `VocabularyStage`.
+    public var vocabularyReplacements: [VocabularyReplacement] = []
 
     public init(samples: [Float] = [], sampleRate: Double = 16_000, text: String = "", language: String? = nil) {
         self.samples = samples

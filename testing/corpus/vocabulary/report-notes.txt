@@ -1,0 +1,4 @@
+Corpus: synthesized speech, not recordings of people. 52 sentences (30 with dictionary terms: names, product names, jargon, acronyms; 22 distractors with ordinary words that sound like them) from `testing/corpus/vocabulary`, each spoken by six macOS `say` voices (Samantha en-US, Daniel en-GB, Karen en-AU, Moira en-IE, Rishi en-IN, Tessa en-ZA). Audio is not committed; `scripts/make-vocabulary-corpus.py` regenerates it.
+Some names are handed to the synthesizer in a respelling so that it pronounces them as a person would; the synthesizer's pronunciation of a rare name is still not a person's.
+The 7 sounds-like spellings in the dictionary were written from what the engine wrote for Samantha and Daniel. The other four voices are held out and reported separately.
+Distractors d21 ("tail scale") and d22 ("cube control") were added to show the known limit: two ordinary words that spell a term or a sounds-like spelling when joined are replaced.

@@ -1,7 +1,7 @@
 // HistoryWiring.swift
-// Opens the transcript history in Application Support and keeps the two
-// settings that go with it (retention and dictation language) in user
-// defaults. Wiring only; the store and its rules are in ReechoCore/Storage.
+// Opens the transcript history in Application Support and applies the two
+// settings that go with it (retention and dictation language), which are
+// stored with the rest in AppSettings. Wiring only; the store and its rules are in ReechoCore/Storage.
 
 import AppKit
 import Observation
@@ -17,25 +17,24 @@ final class HistoryWiring {
 
     /// How long transcripts are kept. Applied at once and remembered across launches.
     var retention: HistoryRetention {
-        didSet {
-            history.retention = retention
-            UserDefaults.standard.set(retention.storedValue, forKey: Self.retentionKey)
+        get { settings.values.historyRetention }
+        set {
+            settings.values.historyRetention = newValue
+            history.retention = newValue
         }
     }
 
     /// The language the formatter's language-dependent rules use; `nil` follows the system language.
     var languageOverride: String? {
-        didSet { UserDefaults.standard.set(languageOverride, forKey: DictationLanguage.key) }
+        get { settings.values.dictationLanguage }
+        set { settings.values.dictationLanguage = newValue }
     }
 
-    private static let retentionKey = "historyRetention"
+    @ObservationIgnored private let settings: AppSettings
 
-    init() {
-        let retention =
-            UserDefaults.standard.string(forKey: Self.retentionKey).flatMap(HistoryRetention.init(storedValue:))
-            ?? .standard
-        self.retention = retention
-        languageOverride = UserDefaults.standard.string(forKey: DictationLanguage.key)
+    init(settings: AppSettings) {
+        self.settings = settings
+        let retention = settings.values.historyRetention
         let log = Logger(subsystem: "app.reecho.mac", category: "history")
         do {
             let store = try SQLiteHistoryStore(url: try Self.databaseURL())
@@ -64,7 +63,7 @@ final class HistoryWiring {
 
 /// The dictation language setting, readable from the transcription task.
 enum DictationLanguage {
-    static let key = "dictationLanguage"
+    static let key = ReechoSettings.Key.dictationLanguage
 
     /// Languages offered in the menu: the ones the formatter has rules for, and Portuguese as the
     /// plain example of one it leaves alone. Any other language follows the system setting.

@@ -20,6 +20,7 @@ final class AppModel {
     let insertion: InsertionWiring
     /// The transcript history and its settings.
     let history: HistoryWiring
+    let dictionary: DictionaryWiring
     let settings: AppSettings
     let engineHost: EngineHost
     let pill = PillModel()
@@ -31,6 +32,9 @@ final class AppModel {
     /// Microphone access and presence, rechecked with the hotkey permission.
     private(set) var microphonePermission = PermissionStatus.notDetermined
     private(set) var hasMicrophone = true
+
+    /// The page the main window shows.
+    var mainPage = MainPage.general
 
     /// Setup, while its window is open.
     private(set) var onboarding: OnboardingFlow
@@ -47,6 +51,7 @@ final class AppModel {
     @ObservationIgnored let windows = WindowPresenter()
     @ObservationIgnored private let listener: HotkeyListener
     @ObservationIgnored private let sounds = SoundPlayer()
+    @ObservationIgnored private let haptics = HapticPlayer()
     @ObservationIgnored private var pillPanel: PillPanel?
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
     @ObservationIgnored private let log = Logger(subsystem: "app.reecho.mac", category: "session")
@@ -60,7 +65,8 @@ final class AppModel {
         let engine = engineHost.engine
         let settings = AppSettings()
         let wiring = InsertionWiring()
-        let history = HistoryWiring()
+        let history = HistoryWiring(settings: settings)
+        let dictionary = DictionaryWiring()
         var source: any RecordingSource = MicrophoneRecorder()
         #if DEBUG
             let recorded = FileRecordingSource.fromEnvironment()
@@ -70,7 +76,8 @@ final class AppModel {
         let capture = RecorderCapture(source: source)
         // The default graph has no duplicate stage, so building it does not fail.
         let transcriber: any DictationTranscribing =
-            (try? PipelineTranscriber(engine: engine, language: { DictationLanguage.current }))
+            (try? PipelineTranscriber(
+                engine: engine, language: { DictationLanguage.current }, vocabulary: dictionary.store))
             ?? UnavailableTranscriber()
         let controller = DictationController(
             capture: capture,
@@ -80,10 +87,13 @@ final class AppModel {
         )
         capture.onRecording = { recording in Task { await controller.process(recording: recording) } }
         // The start sound plays as recording starts; the part of the recording it could be in is cut.
-        capture.leadIn = { SoundDesign.recordingLeadIn(soundsEnabled: settings.soundsEnabled) }
+        capture.leadIn = {
+            SoundDesign.recordingLeadIn(soundsEnabled: settings.soundsEnabled && settings.values.soundVolume > 0)
+        }
         wiring.connect(to: controller, history: history.history)
         self.insertion = wiring
         self.history = history
+        self.dictionary = dictionary
         self.settings = settings
         self.engineHost = engineHost
         self.microphoneCheck = MicrophoneCheck(engine: engine)
@@ -167,6 +177,7 @@ final class AppModel {
     func start() {
         guard pillPanel == nil else { return }
         pillPanel = PillPanel(model: self)
+        settings.applyAppearance()
         if onboarding.presentsAtLaunch {
             // The model is fetched on its setup step, after the user has read what is downloaded;
             // a setup that had already reached that step carries on at once.
@@ -267,7 +278,12 @@ final class AppModel {
         let capturesAudio = controller.capturesAudio
         pill.apply(transition, mode: settings.hotkeyMode, capturesAudio: capturesAudio)
         if settings.soundsEnabled, let cue = SoundPlan.cue(for: transition, capturesAudio: capturesAudio) {
-            sounds.play(cue)
+            sounds.play(cue, volume: settings.values.soundVolume)
+        }
+        if settings.values.hapticsEnabled,
+            let pattern = HapticPlan.pattern(for: transition, capturesAudio: capturesAudio)
+        {
+            haptics.play(pattern)
         }
         if transition.to == .recording {
             pillPanel?.reposition()
@@ -282,9 +298,19 @@ final class AppModel {
         }
     }
 
-    /// Opens settings. Closing the window ends a microphone test that is still recording.
-    func openSettings() {
-        windows.show(.settings, model: self) { [weak self] in self?.microphoneCheck.cancel() }
+    /// Opens the main window on a page. Closing it ends a microphone test that is still recording.
+    func openMain(_ page: MainPage? = nil) {
+        if let page { mainPage = page }
+        windows.show(.main, model: self) { [weak self] in self?.microphoneCheck.cancel() }
+    }
+
+    /// Plays a cue and its haptic from the Sounds page, whatever the switches say, so they can be judged.
+    func preview(_ cue: SoundCue) {
+        sounds.play(cue, volume: settings.values.soundVolume)
+    }
+
+    func preview(_ pattern: HapticPattern) {
+        haptics.play(pattern)
     }
 
     // MARK: Setup

@@ -15,7 +15,9 @@ tier is not started until the previous one meets its exit criteria.
 
 | Feature | Notes |
 | --- | --- |
-| Menu bar app | No dock icon; launch at login |
+| Menu bar app | No dock icon unless the main window is open; launch at login |
+| Main window | Sidebar with General, Keys, Dictionary, History, Sounds & Feedback, Models, Privacy, About |
+| Design system | Tokens for colour, type, spacing, motion, sound and haptics; original icon and glyphs ([design system](../design/design-system.md)) |
 | Push-to-talk and toggle hotkeys | Configurable; `fn` with fallback for non-Apple keyboards |
 | Recording indicator | Floating pill with live level, matching the Wispr Flow interaction |
 | Local transcription | Parakeet v3 default, Whisper optional; model kept warm |
@@ -34,8 +36,8 @@ machines.
 
 | Feature | Notes |
 | --- | --- |
-| Personal dictionary | Terms, aliases, replacements; import and export |
-| Vocabulary biasing | Retrieval of relevant terms plus decoder biasing |
+| Personal dictionary | Terms, sounds-like spellings, replacements; import and export (ADR 0007) |
+| Vocabulary biasing | Guarded replacement after the engine, measured for recall and false flips (ADR 0007). Decoder biasing waits for an engine that supports it |
 | Correction learning | Detect edits to inserted text; suggest dictionary entries |
 | App context | Focused app and field type select a style profile; reads no screen content by default |
 | Snippets | Spoken shortcut expands to saved text |
@@ -50,6 +52,7 @@ machines.
 | AI notes | Dictate into a notes window; structure, summarize, action items; model selectable |
 | Meeting notes | Microphone plus system audio, no bot; speaker labels |
 | Bring your own model | Local server or remote endpoint, user-supplied key, clearly marked as leaving the device |
+| Local MCP server | Lets assistants such as Claude or ChatGPT request meeting transcripts and recent dictations; Reecho does the fetching across local and synced storage. Off by default, local connections only, user approves each client. Needs an ADR before it is built |
 
 ## Tier 3: sync and platforms
 

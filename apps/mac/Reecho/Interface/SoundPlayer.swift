@@ -17,8 +17,10 @@ final class SoundPlayer {
         }
     }
 
-    func play(_ cue: SoundCue) {
+    /// - Parameter volume: 0...1, the Sounds setting.
+    func play(_ cue: SoundCue, volume: Double) {
         guard let player = players[cue] else { return }
+        player.volume = Float(SoundVolume.clamped(volume))
         player.currentTime = 0
         player.play()
     }

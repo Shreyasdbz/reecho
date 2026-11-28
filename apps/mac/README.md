@@ -35,6 +35,9 @@ scripts/debug-interface.sh pill=live                    # follow the session aga
 scripts/debug-interface.sh health=microphoneMissing     # show a health state; health=live to stop
 scripts/debug-interface.sh onboarding=model             # open setup at a step; onboarding=reset
 scripts/debug-interface.sh reduceMotion=1               # pill as with Reduce Motion on
+scripts/debug-interface.sh window=main page=keys        # open the main window at a page; window=close
+scripts/debug-interface.sh appearance=dark              # light, dark or system
+scripts/debug-interface.sh history="Some text"          # add a transcript to the history
 ```
 
 To run real dictations on a Mac with no microphone, start the debug build with

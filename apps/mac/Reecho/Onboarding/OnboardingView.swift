@@ -10,40 +10,39 @@ struct OnboardingView: View {
     let model: AppModel
     @State private var practiceText = ""
     @FocusState private var practiceFocused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let step = model.onboarding.step
         let facts = model.onboardingFacts
+        let motion = Motion(reduceMotion: reduceMotion)
         VStack(spacing: 0) {
-            HStack(spacing: 6) {
-                ForEach(OnboardingStep.allCases, id: \.self) { item in
-                    Capsule()
-                        .fill(item <= step ? Color.accentColor : Color.primary.opacity(0.12))
-                        .frame(width: item == step ? 22 : 8, height: 4)
+            VStack(spacing: Spacing.md) {
+                if step == .welcome {
+                    Image(nsImage: NSApplication.shared.applicationIconImage)
+                        .resizable()
+                        .frame(width: Layout.iconSize, height: Layout.iconSize)
+                        .accessibilityHidden(true)
+                } else {
+                    Image(systemName: symbol(step))
+                        .font(.system(size: Spacing.xxl, weight: .light))
+                        .foregroundStyle(.tint)
+                        .frame(height: Spacing.xxxl)
+                        .accessibilityHidden(true)
                 }
-            }
-            .padding(.top, 28)
-            .animation(.easeOut(duration: 0.2), value: step)
-            .accessibilityLabel("Step \(OnboardingStep.allCases.firstIndex(of: step).map { $0 + 1 } ?? 1) of 5")
-
-            VStack(spacing: 14) {
-                Image(systemName: symbol(step))
-                    .font(.system(size: 34, weight: .light))
-                    .foregroundStyle(Color.accentColor)
-                    .frame(height: 44)
-                Text(step.title).font(.system(size: 24, weight: .light))
+                Text(step.title).font(.title.weight(.semibold))
                 Text(step.explanation)
-                    .font(.system(size: 13))
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: 380)
-                detail(step, facts: facts).padding(.top, 6)
+                    .frame(maxWidth: Self.textWidth)
+                detail(step, facts: facts).padding(.top, Spacing.xs)
             }
-            .padding(.horizontal, 40)
+            .padding(.horizontal, Spacing.xxxl)
             .frame(maxHeight: .infinity)
             .id(step)
-            .transition(.opacity)
+            .transition(
+                motion.moves ? .opacity.combined(with: .offset(y: Spacing.sm)) : .opacity)
 
             Divider()
             HStack {
@@ -52,7 +51,7 @@ struct OnboardingView: View {
                 }
                 Spacer()
                 if step == .tryIt, !facts.dictated {
-                    Button("Skip for Now") { model.onboardingSkipTest() }
+                    Button("Skip") { model.onboardingSkipTest() }
                 }
                 let action = model.onboarding.action(facts: facts)
                 if !(step == .tryIt && action == .wait) {
@@ -61,14 +60,18 @@ struct OnboardingView: View {
                         .disabled(action == .wait)
                 }
             }
-            .padding(16)
+            .controlSize(.large)
+            .padding(Spacing.lg)
         }
-        .frame(width: 520, height: 440)
-        .animation(.easeOut(duration: 0.18), value: step)
+        .frame(width: Layout.onboardingSize.width, height: Layout.onboardingSize.height)
+        .animation(Animation(motion.standard), value: step)
         .onChange(of: step, initial: true) {
             if step == .tryIt { practiceFocused = true }
         }
     }
+
+    /// The widest a line of explanation runs.
+    private static let textWidth = Layout.onboardingSize.width - 2 * Spacing.xxxl - Spacing.xxxl
 
     private func symbol(_ step: OnboardingStep) -> String {
         switch step {
@@ -97,42 +100,38 @@ struct OnboardingView: View {
                 done: satisfied,
                 text: satisfied
                     ? "Accessibility allowed"
-                    : "Switch Reecho on in System Settings › Privacy & Security › Accessibility. "
-                        + "This window notices as soon as you do.")
+                    : "Turn on Reecho in Privacy & Security > Accessibility.")
         case .model:
             switch facts.health.engine {
             case .ready:
                 StatusRow(done: true, text: "Speech model ready")
             case .preparing(let progress):
-                VStack(spacing: 6) {
+                VStack(spacing: Spacing.sm) {
                     if let progress, progress.phase == .downloading {
                         ProgressView(value: progress.fraction)
                     } else {
                         ProgressView().progressViewStyle(.linear)
                     }
-                    Text(facts.health.engine.description).font(.system(size: 12)).foregroundStyle(.secondary)
+                    Text(facts.health.engine.description).font(.callout).foregroundStyle(.secondary)
                 }
-                .frame(width: 320)
+                .frame(width: Self.textWidth * 0.8)
             case .failed(let message):
                 StatusRow(done: false, text: message)
             }
         case .tryIt:
-            VStack(spacing: 10) {
+            VStack(spacing: Spacing.md) {
                 Text(
                     OnboardingFlow.tryItPrompt(
                         facts: facts, hotkey: model.settings.hotkeyConfiguration.triggerNames,
                         mode: model.settings.hotkeyMode)
                 )
-                .font(.system(size: 13, weight: .medium))
+                .font(.headline)
                 .multilineTextAlignment(.center)
                 TextEditor(text: $practiceText)
-                    .font(.system(size: 14))
+                    .font(.body)
                     .focused($practiceFocused)
-                    .scrollContentBackground(.hidden)
-                    .padding(8)
-                    .frame(width: 400, height: 84)
-                    .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 8))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.primary.opacity(0.12)))
+                    .frame(width: Self.textWidth + Spacing.xl, height: Spacing.xxxl * 2 - Spacing.md)
+                    .border(.separator)
                     .accessibilityLabel("Practice field")
             }
         }
@@ -144,11 +143,8 @@ private struct StatusRow: View {
     let text: String
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Image(systemName: done ? "checkmark.circle.fill" : "circle.dashed")
-                .foregroundStyle(done ? Color.green : Color.secondary)
-            Text(text).font(.system(size: 13)).fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: 380)
+        Label(text, systemImage: done ? "checkmark.circle.fill" : "circle")
+            .foregroundStyle(done ? .primary : .secondary)
+            .frame(maxWidth: Layout.onboardingSize.width - 4 * Spacing.xxxl)
     }
 }

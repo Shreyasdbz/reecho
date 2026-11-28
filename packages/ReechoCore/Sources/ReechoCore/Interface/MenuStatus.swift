@@ -45,8 +45,8 @@ extension HotkeyMode {
     /// The name shown in settings.
     public var title: String {
         switch self {
-        case .pushToTalk: "Hold to talk"
-        case .toggle: "Press to start and stop"
+        case .pushToTalk: "Hold to Talk"
+        case .toggle: "Press to Start and Stop"
         }
     }
 }
@@ -69,7 +69,7 @@ extension PillVisibility {
     public var title: String {
         switch self {
         case .always: "Always"
-        case .whileDictating: "Only while dictating"
+        case .whileDictating: "While Dictating"
         }
     }
 }
@@ -91,11 +91,11 @@ public enum MenuStatus {
         switch state {
         case .recording:
             return handsFree
-                ? "Listening, locked… press \(hotkey.triggerNames) to finish, Esc cancels" : "Listening… Esc cancels"
+                ? "Listening, Locked. Press \(hotkey.triggerNames) to finish." : "Listening…"
         case .processing: return "Transcribing…"
         case .inserting: return "Inserting…"
         case .failed(let reason):
-            return "Last dictation failed: \(HealthReport.issue(explaining: reason, in: health)?.title ?? reason)"
+            return "Dictation failed. \(HealthReport.issue(explaining: reason, in: health)?.title ?? reason)"
         case .idle: break
         }
         if let issue = health.first(where: \.isBlocking) { return issue.title }
@@ -104,19 +104,50 @@ public enum MenuStatus {
         }) {
             return status.description
         }
-        guard hotkey.mode == .pushToTalk else { return "Ready: press \(hotkey.triggerNames) to dictate" }
-        return "Ready: hold \(hotkey.triggerNames) to dictate"
-            + (hotkey.doublePressLocks ? ", double-press to lock" : "")
+        guard hotkey.mode == .pushToTalk else { return "Press \(hotkey.triggerNames) to dictate" }
+        return "Hold \(hotkey.triggerNames) to dictate"
     }
 
-    /// The SF Symbol of the menu bar item.
+    /// The glyph of the menu bar item.
     /// - Parameter handsFree: Whether the recording under way runs with no key held; it gets a lock.
-    public static func symbolName(state: DictationState, health: [HealthIssue], handsFree: Bool = false) -> String {
+    public static func glyph(state: DictationState, health: [HealthIssue], handsFree: Bool = false) -> MenuGlyph {
         switch state {
-        case .recording: handsFree ? "lock.circle.fill" : "waveform.circle.fill"
-        case .processing, .inserting: "ellipsis.circle"
-        case .failed: "exclamationmark.triangle"
-        case .idle: health.contains(where: \.isBlocking) ? "exclamationmark.triangle" : "waveform"
+        case .recording: handsFree ? .locked : .recording
+        case .processing, .inserting: .processing
+        case .failed: .attention
+        case .idle: health.contains(where: \.isBlocking) ? .attention : .idle
+        }
+    }
+}
+
+/// The menu bar glyphs. Each is a template image in the app's asset catalog, drawn by
+/// `apps/mac/scripts/make-icon.swift`.
+public enum MenuGlyph: String, Sendable, CaseIterable {
+    case idle
+    case recording
+    case locked
+    case processing
+    case attention
+
+    /// The name of the image in the asset catalog.
+    public var assetName: String {
+        switch self {
+        case .idle: "MenuIdle"
+        case .recording: "MenuRecording"
+        case .locked: "MenuLocked"
+        case .processing: "MenuProcessing"
+        case .attention: "MenuAttention"
+        }
+    }
+
+    /// What VoiceOver says for the menu bar item.
+    public var accessibilityLabel: String {
+        switch self {
+        case .idle: "Reecho"
+        case .recording: "Reecho, listening"
+        case .locked: "Reecho, listening, locked"
+        case .processing: "Reecho, transcribing"
+        case .attention: "Reecho, needs attention"
         }
     }
 }
@@ -146,5 +177,12 @@ public struct Acknowledgement: Sendable, Equatable, Identifiable {
             credit: "By FluidInference. Runs the speech model on Core ML. Includes fastcluster (BSD 2-Clause) "
                 + "and VBx (Apache-2.0).",
             link: "https://github.com/FluidInference/FluidAudio"),
+        Acknowledgement(
+            name: "SCOWL word lists",
+            licence: "SCOWL licence (permissive)",
+            credit: "Copyright 2000-2018 by Kevin Atkinson, with word lists by Alan Beale and others. Reecho "
+                + "ships the English lists up to size 50, lower-cased and merged, to tell ordinary words from "
+                + "misheard dictionary terms.",
+            link: "https://github.com/en-wl/wordlist"),
     ]
 }
