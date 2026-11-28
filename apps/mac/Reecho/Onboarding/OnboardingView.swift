@@ -77,6 +77,7 @@ struct OnboardingView: View {
         }
         .frame(width: Layout.onboardingSize.width, height: Layout.onboardingSize.height)
         .background(Color(Palette.window))
+        .ignoresSafeArea(.container, edges: .top)
         .tint(Color(Palette.accentFill))
         .animation(Animation(motion.standard), value: step)
         .onChange(of: step, initial: true) {

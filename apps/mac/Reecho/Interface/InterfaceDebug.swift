@@ -22,6 +22,7 @@
         /// - "onboarding": an `OnboardingStep` to open setup at; "reset" forgets that setup was done.
         /// - "window": "main" (with "page": a `MainPage` name), "onboarding", or "close" to close both.
         /// - "appearance": "light", "dark" or "system".
+        /// - "history": a transcript to add to the history, as a finished dictation would.
         /// - "session": "start", "stop" or "cancel", as the hotkey would send.
         /// - "mode": "pushToTalk" or "toggle".
         static let notification = Notification.Name("app.reecho.mac.debug.interface")
@@ -58,6 +59,7 @@
                     model.showOnboarding(step: step)
                 }
             }
+            if let transcript = info["history"] { _ = model.history.history.record(transcript) }
             if let appearance = info["appearance"] {
                 model.settings.values.appearance = AppearanceChoice(storedValue: appearance)
             }
