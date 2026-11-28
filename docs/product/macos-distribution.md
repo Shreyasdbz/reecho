@@ -50,3 +50,10 @@ is for local preflight. The archive uses the bundle ID and version settings in
 - Publish the same ZIP and checksum to GitHub Releases and the website.
   Identify the source tag used to build it. Keep signing keys and
   notarization credentials in the owner's personal account and keychain.
+
+Xcode's Custom distribution flow can select a team for an archive without
+team metadata. Choose Direct Distribution, Upload, the personal team,
+and automatic signing. If that team has granted cloud-managed Developer ID
+access, Xcode can sign and notarize using the team's cloud certificate.
+Export after notarization succeeds, then run the packaging checks above.
+See [Apple's Developer ID roles](https://developer.apple.com/help/account/certificates/create-developer-id-certificates/).
