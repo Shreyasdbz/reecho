@@ -219,8 +219,9 @@ One canvas carries the phrase behind the hero, shortcut demo and app windows.
 Each peak keeps its horizontal position. As the reader scrolls, the wave
 moves lower by up to an eighth of the viewport height, with a slight
 rise and fall between examples. Scrolling out of the hero sends a crest
-through the signal. On hover, the nearest peaks lift first, then their
-neighbors respond. The ripple fades with the headline. In the demos, the
+through the signal. Hover sends a short crest in both directions from the pointer.
+The neighboring bars lift and fall in place, then settle even if the pointer
+holds still. Moving to another cluster starts a fresh ripple. In the demos, the
 exposed peaks nearest the pictured pill trace that example’s spoken phrase.
 They start with the listening state, release during processing and reach
 rest as the text appears. Replay starts the phrase clock again.
