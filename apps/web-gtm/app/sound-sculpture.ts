@@ -89,6 +89,7 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
   const poses = [
     [0.28, -0.4, 0.18],
     [0.48, 0.78, -0.78],
+    [0.36, 1.32, -0.2],
     [-0.55, 1.85, 0.64],
     [0.26, 2.65, -0.32],
   ];

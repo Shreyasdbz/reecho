@@ -227,3 +227,8 @@ release it to insert a fixed example. The demo requests no microphone
 access. Below it, a labeled rendition of the app’s default shortcuts
 shows the controls visitors will see in Keys. Setup and local processing
 are described in direct language.
+
+The app examples pair original sample text with screenshots from VS Code and
+TextEdit. The pull request and AI composer are labeled mockups. A composited
+Reecho status pill shows where each sample ends. The GitHub link identifies
+the maintainer while the repository is private.

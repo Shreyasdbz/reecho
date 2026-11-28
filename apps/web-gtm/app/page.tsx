@@ -1,5 +1,6 @@
 // Introduces Reecho, with a download link when a package has been released.
 import { WaveCanvas } from "./wave-canvas";
+import { Examples } from "./examples";
 import Image from "next/image";
 import { DictationDemo } from "./demo";
 
@@ -28,7 +29,12 @@ export default function Home() {
         </a>
         <nav aria-label="Main navigation">
           <a href="#demo">Try it</a>
-          <a href="/privacy/">Privacy</a>
+          <a
+            href="https://github.com/Shreyasdbz"
+            aria-label="Reecho maintainer on GitHub"
+          >
+            GitHub ↗
+          </a>
         </nav>
       </header>
       <main id="main" className="score">
@@ -57,6 +63,7 @@ export default function Home() {
             <div className="wave-seat" aria-hidden="true" />
             <DictationDemo />
           </div>
+          <Examples />
           <section
             className="details"
             id="how-it-works"
@@ -118,6 +125,7 @@ export default function Home() {
       </main>
       <footer className="wrap footer">
         <span>Requires macOS 14 or later</span>
+        <a href="https://github.com/Shreyasdbz">Maintainer on GitHub ↗</a>
         <a href="/privacy/">Privacy policy</a>
       </footer>
     </>
