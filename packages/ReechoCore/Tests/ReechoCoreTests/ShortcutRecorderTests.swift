@@ -15,6 +15,14 @@ import Testing
         #expect(HotkeyTrigger.modifiers([.command, .rightCommand]).displayName == "Right Command")
     }
 
+    @Test func releasingRightOptionDoesNotReplaceItWithLeftOption() {
+        var recorder = ShortcutRecorder()
+        _ = recorder.handle(.modifiersChanged(.option))
+        _ = recorder.handle(.modifiersChanged([.option, .rightOption]))
+        _ = recorder.handle(.modifiersChanged(.option))
+        #expect(recorder.handle(.modifiersChanged([])) == .captured(.modifiers([.option, .rightOption])))
+    }
+
     @Test func recordsTheLargestModifierCombination() {
         var recorder = ShortcutRecorder()
         #expect(recorder.handle(.modifiersChanged([.option, .rightOption])) == nil)

@@ -49,8 +49,12 @@ public struct ShortcutRecorder: Sendable {
                 }
                 return peak.isEmpty || usedKey ? nil : .captured(.modifiers(peak))
             }
-            if standard.rawValue.nonzeroBitCount >= peak.standardModifiers.rawValue.nonzeroBitCount {
-                peak = standard.rawValue.nonzeroBitCount == 1 ? modifiers : standard
+            let count = standard.rawValue.nonzeroBitCount
+            let candidate = count == 1 ? modifiers : standard
+            // A release can drop a side flag without changing the modifier count.
+            // Keep the more specific binding until the entire chord is released.
+            if count > peak.standardModifiers.rawValue.nonzeroBitCount || candidate.isStrictSuperset(of: peak) {
+                peak = candidate
             }
             return nil
         }

@@ -40,7 +40,7 @@ struct ShortcutRecordingSheet: View {
         .frame(width: 360)
         .onAppear {
             model.setRecordingShortcut(true)
-            monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp, .flagsChanged]) { event in
+            monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .flagsChanged]) { event in
                 guard let native = event.cgEvent else { return event }
                 let input = HotkeyListener.input(type: native.type, event: native)
                 let consume = MainActor.assumeIsolated { handle(input) }
