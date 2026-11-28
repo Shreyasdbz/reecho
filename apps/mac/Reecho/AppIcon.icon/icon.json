@@ -18,6 +18,10 @@
               "value" : {
                 "solid" : "extended-srgb:0.78039,0.41569,0.65098,1.00000"
               }
+            },
+            {
+              "appearance" : "tinted",
+              "value" : "system-light"
             }
           ],
           "image-name" : "Waveform.svg",

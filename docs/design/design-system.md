@@ -182,8 +182,9 @@ cd apps/mac && swift scripts/make-icon.swift
 - **App icon.** Edit `apps/mac/Reecho/AppIcon.icon` in Icon Composer. A
   seven-bar plum waveform sits on the neutral system base, with soft color
   near the left and right edges. The waveform uses the lighter accent in
-  dark appearance. The Mono appearance is the basis for the system's Clear
-  and Tinted options. Xcode also emits an ICNS for older macOS versions.
+  dark appearance. The Mono appearance uses Icon Composer's System Light
+  fill for the waveform so it remains legible in Clear and Tinted. Xcode
+  also emits an ICNS for older macOS versions.
 - **Accent colour.** `AccentColor.colorset`, written from the same values as
   `Palette.accent`; `DesignTokensTests` fails if the two differ.
 - **Menu bar glyphs.** Template PDFs, tinted by the system: `MenuIdle` (five
