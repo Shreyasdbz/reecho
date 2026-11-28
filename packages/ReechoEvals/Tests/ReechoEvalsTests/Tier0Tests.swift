@@ -31,9 +31,9 @@ private func run(
 private func verdicts(_ checks: [TargetCheck]) -> [TargetVerdict] { checks.map(\.verdict) }
 
 @Suite struct Tier0TargetsTests {
-    private let quiet = IdleSample(process: "app", seconds: 30, cpuPercent: 0.2, footprintMegabytes: 300)
+    private let quiet = IdleSample(process: "Reecho.app", seconds: 30, cpuPercent: 0.2, footprintMegabytes: 300)
     private let bare = IdleSample(
-        process: "app, no model", seconds: 30, cpuPercent: 0, footprintMegabytes: 21, engineLoaded: false)
+        process: "Reecho.app, no model", seconds: 30, cpuPercent: 0, footprintMegabytes: 21, engineLoaded: false)
 
     @Test func nothingBeyondTheSuiteIsCalledMet() {
         let checks = Tier0Targets.checks(run: run(), comparisons: [], idle: [])
@@ -45,21 +45,29 @@ private func verdicts(_ checks: [TargetCheck]) -> [TargetVerdict] { checks.map(\
         #expect(checks[0].measured.contains("the insertion leg is not in this number"))
     }
 
+    @Test func toolIdleSamplesDoNotSatisfyAppTargets() {
+        let tool = IdleSample(
+            process: "reecho-eval, release build, Parakeet loaded after one transcription",
+            seconds: 60, cpuPercent: 0.1, footprintMegabytes: 20)
+        let checks = Tier0Targets.checks(run: run(), comparisons: [], idle: [tool])
+        #expect(checks[3...5].map(\.verdict) == [.notMeasured, .notMeasured, .notMeasured])
+    }
+
     @Test func meetsWhatItCanMeasure() {
         let worse = run(engine: "other", hypothesis: "one two three")
         let checks = Tier0Targets.checks(
             run: run(), comparisons: [worse, run(engine: "far", hypothesis: "")], idle: [quiet, bare])
         #expect(verdicts(checks) == [.notMeasured, .met, .notMeasured, .met, .met, .met, .met])
         #expect(checks[1].measured == "0.0% against 25.0% for other")
-        #expect(checks[3].measured == "0.2% of one core over 30 s (app)")
-        #expect(checks[4].measured == "21 MB footprint (app, no model)")
-        #expect(checks[5].measured == "300 MB footprint (app)")
+        #expect(checks[3].measured == "0.2% of one core over 30 s (Reecho.app)")
+        #expect(checks[4].measured == "21 MB footprint (Reecho.app, no model)")
+        #expect(checks[5].measured == "300 MB footprint (Reecho.app)")
     }
 
     @Test func failsEachTargetItMisses() {
-        let heavy = IdleSample(process: "app", seconds: 30, cpuPercent: 1.5, footprintMegabytes: 531)
+        let heavy = IdleSample(process: "Reecho.app", seconds: 30, cpuPercent: 1.5, footprintMegabytes: 531)
         let bloated = IdleSample(
-            process: "app, no model", seconds: 30, cpuPercent: 0, footprintMegabytes: 41, engineLoaded: false)
+            process: "Reecho.app, no model", seconds: 30, cpuPercent: 0, footprintMegabytes: 41, engineLoaded: false)
         let checks = Tier0Targets.checks(
             run: run(hypothesis: "one two", silence: "Thank you.", warm: [300, 900]),
             comparisons: [run(engine: "other")],
@@ -93,14 +101,14 @@ private func verdicts(_ checks: [TargetCheck]) -> [TargetVerdict] { checks.map(\
             machine: "Test Mac", command: "scripts/run-evals.sh", notes: ["A note."], manifest: manifest, run: run(),
             comparisons: [run(engine: "other", hypothesis: "one two three", silence: "you", stages: [])],
             coldMilliseconds: [900, 1_100], prepareMilliseconds: [500],
-            idle: [IdleSample(process: "app", seconds: 30, cpuPercent: 0.25, footprintMegabytes: 310.04)])
+            idle: [IdleSample(process: "Reecho.app", seconds: 30, cpuPercent: 0.25, footprintMegabytes: 310.04)])
         let text = report.markdown
         #expect(text.hasPrefix("# Tier 0 baseline: reecho\n"))
         #expect(text.contains("Produced by the eval suite on Test Mac."))
         #expect(text.contains("Reproduce with `scripts/run-evals.sh`."))
         #expect(text.contains("A note."))
         #expect(text.contains("Version 1.0.0: 2 recordings, 0.3 minutes of audio, 4 reference words."))
-        #expect(text.contains("| Idle CPU | under 1% | 0.25% of one core over 30 s (app) | met |"))
+        #expect(text.contains("| Idle CPU | under 1% | 0.25% of one core over 30 s (Reecho.app) | met |"))
         #expect(text.contains("| Tag | reecho | other |"))
         #expect(text.contains("| all speech | 0.0% (0 / 4, 1) | 25.0% (1 / 4, 1) |"))
         #expect(text.contains("| clean-read | 0.0% (0 / 4, 1) | 25.0% (1 / 4, 1) |"))
@@ -110,7 +118,7 @@ private func verdicts(_ checks: [TargetCheck]) -> [TargetVerdict] { checks.map(\
         #expect(text.contains("| reecho | cold | 1000.0 | 1090.0 | 1100.0 | 2 |"))
         #expect(text.contains("| reecho | engine prepare | 500.0 | 500.0 | 500.0 | 1 |"))
         #expect(text.contains("| trim | speech-engine |\n| --- | --- |\n| 1.0 ms | 90.0 ms |"))
-        #expect(text.contains("| app | 30.0 | 0.25 | 310.0 |"))
+        #expect(text.contains("| Reecho.app | 30.0 | 0.25 | 310.0 |"))
         #expect(text.contains("| [Source](https://e.org) | [CC0](https://e.org/l) | 1 |"))
     }
 
@@ -124,7 +132,8 @@ private func verdicts(_ checks: [TargetCheck]) -> [TargetVerdict] { checks.map(\
     @Test func idleSampleWithoutTheFieldIsReadAsEngineLoaded() throws {
         let old = Data(#"{"process":"app","seconds":30,"cpuPercent":0.1,"footprintMegabytes":500}"#.utf8)
         #expect(try JSONDecoder().decode(IdleSample.self, from: old).engineLoaded)
-        let bare = IdleSample(process: "app", seconds: 1, cpuPercent: 0, footprintMegabytes: 20, engineLoaded: false)
+        let bare = IdleSample(
+            process: "Reecho.app", seconds: 1, cpuPercent: 0, footprintMegabytes: 20, engineLoaded: false)
         #expect(try JSONDecoder().decode(IdleSample.self, from: JSONEncoder().encode(bare)) == bare)
     }
 }
