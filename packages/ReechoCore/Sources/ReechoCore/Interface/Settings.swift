@@ -82,6 +82,18 @@ public enum PasteLastKey: String, Sendable, CaseIterable {
 
     public var title: String { trigger?.displayName ?? "Off" }
 
+    /// Whether holding this shortcut's modifiers alone is itself the dictation key. Dictation would then
+    /// start before V arrives and the shortcut could never fire.
+    public func conflicts(with dictationKey: DictationKey) -> Bool {
+        guard case .key(_, let modifiers) = trigger else { return false }
+        return dictationKey.triggers.contains(.modifiers(modifiers))
+    }
+
+    /// The shortcuts that can be offered next to a dictation key.
+    public static func choices(for dictationKey: DictationKey) -> [PasteLastKey] {
+        allCases.filter { !$0.conflicts(with: dictationKey) }
+    }
+
     public init(storedValue: String?) {
         self = storedValue.flatMap(PasteLastKey.init(rawValue:)) ?? .controlCommandV
     }
@@ -164,8 +176,15 @@ public struct ReechoSettings: Sendable, Equatable {
         storage.set(dictationLanguage, forKey: Key.dictationLanguage)
     }
 
+    /// The paste-last shortcut in force: the chosen one, or the default when the chosen one cannot fire
+    /// with the dictation key.
+    public var effectivePasteLastKey: PasteLastKey {
+        pasteLastKey.conflicts(with: dictationKey) ? .controlCommandV : pasteLastKey
+    }
+
     /// The hotkey configuration these settings describe.
     public var hotkeyConfiguration: HotkeyConfiguration {
-        HotkeyConfiguration(triggers: dictationKey.triggers, mode: hotkeyMode, pasteLast: pasteLastKey.trigger)
+        HotkeyConfiguration(
+            triggers: dictationKey.triggers, mode: hotkeyMode, pasteLast: effectivePasteLastKey.trigger)
     }
 }

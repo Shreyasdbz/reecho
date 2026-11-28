@@ -50,6 +50,7 @@ struct GeneralPage: View {
                 // The test transcribes, which would fetch the model before setup has said so.
                 MicrophoneTest(check: model.microphoneCheck)
                     .disabled(!settings.onboarding.completed && model.onboarding.step < .model)
+                    .onDisappear { model.microphoneCheck.cancel() }
             }
             Card(title: "Setup") {
                 SettingRow(title: "Setup guide", detail: "Permissions, the speech model and a practice dictation.") {
@@ -125,8 +126,10 @@ struct KeysPage: View {
                     title: "Paste last transcript",
                     detail: "Inserts the most recent dictation again, wherever the cursor is."
                 ) {
-                    Picker("Paste last transcript", selection: $settings.values.pasteLastKey) {
-                        ForEach(PasteLastKey.allCases, id: \.self) { Text($0.title).tag($0) }
+                    Picker("Paste last transcript", selection: pasteLastKey) {
+                        ForEach(PasteLastKey.choices(for: settings.values.dictationKey), id: \.self) {
+                            Text($0.title).tag($0)
+                        }
                     }
                     .labelsHidden().fixedSize()
                 }
@@ -136,6 +139,13 @@ struct KeysPage: View {
                 }
             }
         }
+    }
+
+    /// Shows the shortcut in force, so a choice the dictation key has ruled out reads as the default.
+    private var pasteLastKey: Binding<PasteLastKey> {
+        Binding(
+            get: { model.settings.values.effectivePasteLastKey },
+            set: { model.settings.values.pasteLastKey = $0 })
     }
 
     private func detail(_ mode: HotkeyMode) -> String {

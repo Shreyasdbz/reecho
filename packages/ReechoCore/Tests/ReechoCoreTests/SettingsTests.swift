@@ -135,4 +135,24 @@ import Testing
         #expect(links.allSatisfy { $0.hasPrefix(ProjectLinks.repository + "/") })
         #expect(ProjectLinks.repository.hasPrefix("https://github.com/") && !ProjectLinks.licenceName.isEmpty)
     }
+
+    @Test func pasteLastNeverSharesItsModifiersWithTheDictationKey() {
+        #expect(PasteLastKey.controlOptionV.conflicts(with: .functionOrControlOption))
+        #expect(PasteLastKey.controlOptionV.conflicts(with: .controlOption))
+        #expect(PasteLastKey.optionCommandV.conflicts(with: .optionCommand))
+        #expect(!PasteLastKey.controlOptionV.conflicts(with: .function))
+        #expect(!PasteLastKey.off.conflicts(with: .controlOption))
+        #expect(PasteLastKey.choices(for: .controlOption) == [.controlCommandV, .optionCommandV, .off])
+        for key in DictationKey.allCases {
+            #expect(!PasteLastKey.controlCommandV.conflicts(with: key))
+            for paste in PasteLastKey.allCases {
+                var settings = ReechoSettings()
+                settings.dictationKey = key
+                settings.pasteLastKey = paste
+                #expect(!settings.effectivePasteLastKey.conflicts(with: key))
+                #expect(settings.hotkeyConfiguration.pasteLast == settings.effectivePasteLastKey.trigger)
+                if !paste.conflicts(with: key) { #expect(settings.effectivePasteLastKey == paste) }
+            }
+        }
+    }
 }
