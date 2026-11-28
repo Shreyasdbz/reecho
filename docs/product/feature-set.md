@@ -32,6 +32,10 @@ Exit criteria: latency, accuracy and insertion success targets met on the eval
 suite (targets set in the architecture doc), on at least two Apple Silicon
 machines.
 
+The [release website](../architecture/decisions/0008-direct-release-website.md)
+can launch ahead of the Mac download. The downloadable build follows the
+[direct release checks](macos-distribution.md).
+
 ## Tier 1: personalization
 
 | Feature | Notes |
@@ -60,7 +64,6 @@ machines.
 | --- | --- |
 | iCloud sync | Dictionary, snippets, settings, notes; history opt-in |
 | Hosted sync and accounts | Paid, for cross-platform; includes the hosted backend and auth |
-| Marketing site | |
 | Windows | |
 | iOS | |
 
