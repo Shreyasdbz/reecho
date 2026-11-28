@@ -15,6 +15,13 @@ public protocol SpeechEngine: Sendable {
     /// Transcribes mono samples at `sampleRate`. Prepares the engine first when needed.
     /// Must return an empty string for empty input.
     func transcribe(_ samples: [Float]) async throws -> String
+    /// The longest audio the engine takes in one pass, in seconds, or `nil` when it has no limit.
+    /// `SpeechEngineStage` cuts longer recordings at pauses and calls `transcribe` once per piece.
+    var maximumDuration: Double? { get }
+}
+
+extension SpeechEngine {
+    public var maximumDuration: Double? { nil }
 }
 
 /// Errors raised by `SpeechEngineStage`.

@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 @testable import ReechoCore
@@ -99,6 +100,36 @@ import Testing
         let (start, end) = seconds(try #require(trimmer.speechRange(in: samples, sampleRate: rate)))
         #expect(start > 0.7 && start <= 1)
         #expect(end >= 2 && end < 2.3)
+    }
+
+    /// Issue #29: the same recording made with less input gain must give the same span.
+    @Test(arguments: [Float(-25), -40, -50])
+    func speechIsFoundAtAnyRecordingLevel(gain: Float) throws {
+        let speech =
+            Signal.silence(duration: 1, sampleRate: rate) + Signal.speech(duration: 1, sampleRate: rate)
+            + Signal.silence(duration: 1, sampleRate: rate)
+        let samples = Signal.mix(speech, Signal.noise(amplitude: 0.003, duration: 3, sampleRate: rate))
+        let factor = Float(pow(10, Double(gain) / 20))
+        let expected = try #require(trimmer.speechRange(in: samples, sampleRate: rate))
+        #expect(trimmer.speechRange(in: samples.map { $0 * factor }, sampleRate: rate) == expected)
+    }
+
+    /// Speech attenuated over digital silence, as in the corpus's `quiet-40db` recordings.
+    @Test func attenuatedSpeechOverDigitalSilenceIsKept() throws {
+        let samples =
+            Signal.silence(duration: 1, sampleRate: rate)
+            + Signal.speech(amplitude: 0.003, duration: 1, sampleRate: rate)
+            + Signal.silence(duration: 1, sampleRate: rate)
+        let (start, end) = seconds(try #require(trimmer.speechRange(in: samples, sampleRate: rate)))
+        #expect(start > 0.7 && start <= 1)
+        #expect(end >= 2 && end < 2.3)
+    }
+
+    @Test func signalBelowTheSilenceFloorHasNoSpeech() {
+        let samples =
+            Signal.silence(duration: 1, sampleRate: rate)
+            + Signal.speech(amplitude: 0.00003, duration: 1, sampleRate: rate)
+        #expect(trimmer.speechRange(in: samples, sampleRate: rate) == nil)
     }
 
     @Test func worksAtOtherSampleRatesAndPaddingSettings() throws {
