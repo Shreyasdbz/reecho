@@ -35,6 +35,7 @@ strategy in [`docs/architecture/overview.md`](docs/architecture/overview.md).
 
 - Conventional commit prefixes: `feat`, `fix`, `docs`, `test`, `refactor`, `chore`, `perf`.
 - A pull request links its issue, describes how it was verified and attaches evidence (test output, eval report, screen recording for UI).
+- CI is manual-only for now (no Actions budget for macOS runners). Run `scripts/ci-local.sh` on macOS on the final commit and include its result in the pull request; nothing merges without it.
 
 ## Licence
 
