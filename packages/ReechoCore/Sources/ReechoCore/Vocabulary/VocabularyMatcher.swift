@@ -68,10 +68,16 @@ public struct VocabularyMatcher: Sendable {
         let key: String
         /// The word in lowercase, as looked up in the lexicon.
         let word: String
+        /// Where the word ends when a trailing possessive is counted as part of it.
+        let possessiveEnd: String.Index
+        /// `key` with the trailing possessive, for terms that are written with one ("Trader Joe's").
+        let possessiveKey: String
     }
 
     private let entries: [DictionaryEntry]
     private let exact: [String: Int]
+    /// Most words an exact match may span: the longest saved spelling, so that none is unreachable.
+    private let exactMaximumWords: Int
     /// Patterns for the similar pass, grouped by the length of their key.
     private let byLength: [Int: [Pattern]]
     private let lexicon: (any WordLexicon)?
@@ -91,11 +97,15 @@ public struct VocabularyMatcher: Sendable {
         self.options = options
         var exact: [String: Int] = [:]
         var byLength: [Int: [Pattern]] = [:]
+        var exactMaximumWords = options.maximumWords
         // Terms first, then aliases, so a term is never shadowed by another entry's alias.
         for spellings in [entries.map { [$0.term] }, entries.map(\.aliases)] {
             for (index, group) in spellings.enumerated() {
-                for key in group.map(Self.key) where !key.isEmpty && exact[key] == nil {
+                for spelling in group where Self.isMatchable(spelling) {
+                    let key = Self.key(spelling)
+                    guard !key.isEmpty, exact[key] == nil else { continue }
                     exact[key] = index
+                    exactMaximumWords = max(exactMaximumWords, Self.tokens(of: spelling).count)
                     guard key.count >= options.minimumSimilarLength else { continue }
                     byLength[key.count, default: []].append(
                         Pattern(key: key, sound: PhoneticKey.key(key), entry: index))
@@ -103,6 +113,7 @@ public struct VocabularyMatcher: Sendable {
             }
         }
         self.exact = exact
+        self.exactMaximumWords = exactMaximumWords
         self.byLength = byLength
     }
 
@@ -117,22 +128,39 @@ public struct VocabularyMatcher: Sendable {
                 .filter { $0.isLetter || $0.isNumber })
     }
 
+    /// Whether a spelling can be found by its letters and digits alone. One that starts or ends with
+    /// a symbol ("C++", ".NET") cannot: its key is that of another word ("C", "net"), and the symbol
+    /// the engine wrote would be left beside the replacement. Such a term needs a sounds-like spelling.
+    static func isMatchable(_ spelling: String) -> Bool {
+        let trimmed = spelling.trimmingCharacters(in: .whitespaces)
+        guard let first = trimmed.first, let last = trimmed.last else { return false }
+        return (first.isLetter || first.isNumber) && (last.isLetter || last.isNumber)
+    }
+
     /// Returns the transcript with dictionary entries applied, and what was changed.
     /// Text that already is written the dictionary's way is not reported as a replacement.
     public func apply(to text: String) -> (text: String, replacements: [VocabularyReplacement]) {
         guard !isEmpty else { return (text, []) }
         let tokens = Self.tokens(of: text)
         // For each token that starts a replaced run: the index after the run and the entry.
-        var matches: [Int: (end: Int, entry: Int, kind: VocabularyReplacement.Kind)] = [:]
+        var matches: [Int: (end: Int, upper: String.Index, entry: Int, kind: VocabularyReplacement.Kind)] = [:]
         var taken = [Bool](repeating: false, count: tokens.count)
 
         var start = 0
         while start < tokens.count {
             var matched = false
-            for end in stride(from: min(tokens.count, start + options.maximumWords), to: start, by: -1)
+            for end in stride(from: min(tokens.count, start + exactMaximumWords), to: start, by: -1)
             where Self.isRun(tokens, start..<end, in: text) {
-                guard let entry = exact[tokens[start..<end].map(\.key).joined()] else { continue }
-                matches[start] = (end, entry, .exact)
+                let last = tokens[end - 1]
+                let head = tokens[start..<(end - 1)].map(\.key).joined()
+                // A term written with a possessive takes the transcript's possessive with it.
+                if last.possessiveKey != last.key, let entry = exact[head + last.possessiveKey] {
+                    matches[start] = (end, last.possessiveEnd, entry, .exact)
+                } else if let entry = exact[head + last.key] {
+                    matches[start] = (end, last.range.upperBound, entry, .exact)
+                } else {
+                    continue
+                }
                 for index in start..<end { taken[index] = true }
                 start = end
                 matched = true
@@ -147,7 +175,7 @@ public struct VocabularyMatcher: Sendable {
                 start += 1
                 continue
             }
-            matches[start] = (match.end, match.entry, .similar)
+            matches[start] = (match.end, tokens[match.end - 1].range.upperBound, match.entry, .similar)
             start = match.end
         }
 
@@ -156,7 +184,7 @@ public struct VocabularyMatcher: Sendable {
         var position = text.startIndex
         for start in matches.keys.sorted() {
             guard let match = matches[start] else { continue }
-            let range = tokens[start].range.lowerBound..<tokens[match.end - 1].range.upperBound
+            let range = tokens[start].range.lowerBound..<match.upper
             let original = String(text[range])
             let written = entries[match.entry].written
             output += text[position..<range.lowerBound] + written
@@ -210,7 +238,10 @@ public struct VocabularyMatcher: Sendable {
     }
 
     private func isOrdinary(_ token: Token) -> Bool {
-        token.key.allSatisfy(\.isNumber) || lexicon?.contains(token.word) != false
+        guard !token.key.allSatisfy(\.isNumber), let lexicon else { return true }
+        // The lexicon has "naive", not "naïve".
+        return lexicon.contains(token.word)
+            || lexicon.contains(token.word.folding(options: .diacriticInsensitive, locale: nil))
     }
 
     /// Whether the tokens in `range` are separated only by spaces or a hyphen, so that they can be
@@ -248,6 +279,8 @@ public struct VocabularyMatcher: Sendable {
                 index = next
             }
             var word = text[start..<end]
+            let possessiveEnd = end
+            let possessiveKey = key(String(word))
             if word.count > 2, word.last?.lowercased() == "s",
                 isApostrophe(word[word.index(word.endIndex, offsetBy: -2)])
             {
@@ -257,7 +290,8 @@ public struct VocabularyMatcher: Sendable {
             tokens.append(
                 Token(
                     range: start..<end, key: key(String(word)),
-                    word: word.lowercased().replacingOccurrences(of: "\u{2019}", with: "'")))
+                    word: word.lowercased().replacingOccurrences(of: "\u{2019}", with: "'"),
+                    possessiveEnd: possessiveEnd, possessiveKey: possessiveKey))
         }
         return tokens
     }

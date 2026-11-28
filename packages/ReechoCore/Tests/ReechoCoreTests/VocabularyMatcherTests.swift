@@ -72,6 +72,30 @@ private let dictionary = [
         #expect(result.replacements.isEmpty)
     }
 
+    @Test func aTermThatStartsOrEndsWithASymbolIsMatchedOnlyByItsSoundsLike() {
+        let matcher = matcher([
+            DictionaryEntry(term: "C++", aliases: ["c plus plus"]), DictionaryEntry(term: ".NET"),
+        ])
+        #expect(matcher.apply(to: "Plan C is in C++ on the net.").text == "Plan C is in C++ on the net.")
+        #expect(matcher.apply(to: "Written in C plus plus.").text == "Written in C++.")
+    }
+
+    @Test func aTermWrittenWithAPossessiveTakesTheTranscriptsPossessive() {
+        let matcher = matcher([DictionaryEntry(term: "Trader Joe\u{2019}s"), DictionaryEntry(term: "Saoirse")])
+        #expect(matcher.apply(to: "We went to trader joe's today.").text == "We went to Trader Joe\u{2019}s today.")
+        #expect(matcher.apply(to: "It is saoirse's turn.").text == "It is Saoirse's turn.")
+    }
+
+    @Test func aSpellingLongerThanTheUsualSpanStillMatches() {
+        let matcher = matcher([DictionaryEntry(term: "my work email address please", replacement: "a@b.example")])
+        #expect(matcher.apply(to: "Send it to my work email address please.").text == "Send it to a@b.example.")
+    }
+
+    @Test func anAccentedOrdinaryWordIsStillOrdinary() {
+        let matcher = VocabularyMatcher(entries: [DictionaryEntry(term: "Native")], lexicon: SetLexicon(["naive"]))
+        #expect(matcher.apply(to: "That is na\u{00EF}ve.").text == "That is na\u{00EF}ve.")
+    }
+
     @Test func wordsSeparatedByPunctuationAreNotOneTerm() {
         #expect(
             matcher(dictionary).apply(to: "Pour the fluid. Audio is next.").text == "Pour the fluid. Audio is next.")
