@@ -80,13 +80,42 @@ public enum MenuStatus {
             ? "Ready: hold \(hotkey.triggerNames) to dictate" : "Ready: press \(hotkey.triggerNames) to dictate"
     }
 
-    /// The SF Symbol of the menu bar item.
-    public static func symbolName(state: DictationState, health: [HealthIssue]) -> String {
+    /// The glyph of the menu bar item.
+    public static func glyph(state: DictationState, health: [HealthIssue]) -> MenuGlyph {
         switch state {
-        case .recording: "waveform.circle.fill"
-        case .processing, .inserting: "ellipsis.circle"
-        case .failed: "exclamationmark.triangle"
-        case .idle: health.contains(where: \.isBlocking) ? "exclamationmark.triangle" : "waveform"
+        case .recording: .recording
+        case .processing, .inserting: .processing
+        case .failed: .attention
+        case .idle: health.contains(where: \.isBlocking) ? .attention : .idle
+        }
+    }
+}
+
+/// The menu bar glyphs. Each is a template image in the app's asset catalog, drawn by
+/// `apps/mac/scripts/make-icon.swift`.
+public enum MenuGlyph: String, Sendable, CaseIterable {
+    case idle
+    case recording
+    case processing
+    case attention
+
+    /// The name of the image in the asset catalog.
+    public var assetName: String {
+        switch self {
+        case .idle: "MenuIdle"
+        case .recording: "MenuRecording"
+        case .processing: "MenuProcessing"
+        case .attention: "MenuAttention"
+        }
+    }
+
+    /// What VoiceOver says for the menu bar item.
+    public var accessibilityLabel: String {
+        switch self {
+        case .idle: "Reecho"
+        case .recording: "Reecho, listening"
+        case .processing: "Reecho, transcribing"
+        case .attention: "Reecho, needs attention"
         }
     }
 }

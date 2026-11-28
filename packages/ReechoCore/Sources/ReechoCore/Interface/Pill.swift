@@ -218,8 +218,9 @@ public struct PillMotion: Sendable, Equatable {
     public let shakesOnError: Bool
 
     public init(reduceMotion: Bool) {
-        resize = reduceMotion ? nil : MotionSpring(response: 0.34, dampingFraction: 0.78)
-        contentFade = reduceMotion ? 0.2 : 0.14
+        let motion = Motion(reduceMotion: reduceMotion)
+        if case .spring(let spring) = motion.expressive { resize = spring } else { resize = nil }
+        contentFade = reduceMotion ? Motion.settleTime(motion.expressive) : Motion.settleTime(motion.quick)
         waveformIsLively = !reduceMotion
         processingTravels = !reduceMotion
         drawsCheckmark = !reduceMotion

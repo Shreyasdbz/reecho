@@ -48,13 +48,15 @@ import Testing
     }
 
     @Test func choosesTheSymbol() {
-        #expect(MenuStatus.symbolName(state: .idle, health: []) == "waveform")
-        #expect(MenuStatus.symbolName(state: .idle, health: [.microphoneMissing]) == "exclamationmark.triangle")
-        #expect(MenuStatus.symbolName(state: .idle, health: [.historyNotSaved(reason: "full")]) == "waveform")
-        #expect(MenuStatus.symbolName(state: .recording, health: []) == "waveform.circle.fill")
-        #expect(MenuStatus.symbolName(state: .processing, health: []) == "ellipsis.circle")
-        #expect(MenuStatus.symbolName(state: .inserting, health: []) == "ellipsis.circle")
-        #expect(MenuStatus.symbolName(state: .failed(reason: "x"), health: []) == "exclamationmark.triangle")
+        #expect(MenuStatus.glyph(state: .idle, health: []) == .idle)
+        #expect(MenuStatus.glyph(state: .idle, health: [.microphoneMissing]) == .attention)
+        #expect(MenuStatus.glyph(state: .idle, health: [.historyNotSaved(reason: "full")]) == .idle)
+        #expect(MenuStatus.glyph(state: .recording, health: []) == .recording)
+        #expect(MenuStatus.glyph(state: .processing, health: []) == .processing)
+        #expect(MenuStatus.glyph(state: .inserting, health: []) == .processing)
+        #expect(MenuStatus.glyph(state: .failed(reason: "x"), health: []) == .attention)
+        #expect(Set(MenuGlyph.allCases.map(\.assetName)).count == MenuGlyph.allCases.count)
+        #expect(MenuGlyph.allCases.allSatisfy { $0.accessibilityLabel.hasPrefix("Reecho") })
     }
 
     @Test func creditsTheSpeechModel() {
