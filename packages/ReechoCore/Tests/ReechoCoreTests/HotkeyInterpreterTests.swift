@@ -212,4 +212,47 @@ import Testing
         #expect(configuration.cancelKeyCode == 53)
         #expect(HotkeyInterpreter().predictedState == .idle)
     }
+
+    // MARK: Paste last
+
+    private static let pasteKey: UInt16 = 9
+    private static let pasteModifiers: HotkeyModifiers = [.control, .command]
+
+    @Test func thePasteLastShortcutIsConsumedAndReportedOnce() {
+        var hotkey = interpreter(.pushToTalk)
+        #expect(HotkeyConfiguration().pasteLast == .key(code: Self.pasteKey, modifiers: Self.pasteModifiers))
+        let down = hotkey.handle(.keyDown(code: Self.pasteKey, modifiers: Self.pasteModifiers, isRepeat: false), at: 0)
+        #expect(down == HotkeyDecision(consume: true, pasteLast: true))
+        // Holding the key repeats; the repeats and the release are swallowed without pasting again.
+        let again = hotkey.handle(
+            .keyDown(code: Self.pasteKey, modifiers: Self.pasteModifiers, isRepeat: true), at: 0.5)
+        #expect(again == HotkeyDecision(consume: true))
+        #expect(hotkey.handle(.keyUp(code: Self.pasteKey), at: 1) == HotkeyDecision(consume: true))
+        #expect(hotkey.predictedState == .idle)
+    }
+
+    @Test func plainPasteAndOtherModifiersPassThrough() {
+        var hotkey = interpreter(.pushToTalk)
+        #expect(hotkey.handle(.keyDown(code: Self.pasteKey, modifiers: .command, isRepeat: false), at: 0) == .ignore)
+        let extra: HotkeyModifiers = [.control, .command, .shift]
+        #expect(hotkey.handle(.keyDown(code: Self.pasteKey, modifiers: extra, isRepeat: false), at: 1) == .ignore)
+    }
+
+    @Test(arguments: [DictationState.recording, .processing, .inserting])
+    func pasteLastIsSwallowedDuringADictation(state: DictationState) {
+        var hotkey = interpreter(.toggle, state: state)
+        let down = hotkey.handle(.keyDown(code: Self.pasteKey, modifiers: Self.pasteModifiers, isRepeat: false), at: 0)
+        #expect(down == HotkeyDecision(consume: true))
+        #expect(hotkey.predictedState == state)
+    }
+
+    @Test func pasteLastWorksAfterAFailedSessionAndCanBeTurnedOff() {
+        var failed = interpreter(.pushToTalk, state: .failed(reason: "x"))
+        let down = failed.handle(.keyDown(code: Self.pasteKey, modifiers: Self.pasteModifiers, isRepeat: false), at: 0)
+        #expect(down.pasteLast)
+
+        var off = HotkeyInterpreter(configuration: HotkeyConfiguration(pasteLast: nil))
+        let ignored = off.handle(.keyDown(code: Self.pasteKey, modifiers: Self.pasteModifiers, isRepeat: false), at: 0)
+        #expect(ignored == .ignore)
+    }
 }

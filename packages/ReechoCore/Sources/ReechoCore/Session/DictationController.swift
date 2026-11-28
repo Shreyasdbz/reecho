@@ -4,6 +4,7 @@
 // Audio capture, the speech engine, insertion and the history plug in through
 // protocols (`DictationAudioCapture` here, the rest in DictationSeams.swift).
 
+import Foundation
 import Observation
 
 /// The seam for audio capture (issue #6). The controller calls it as the
@@ -108,7 +109,7 @@ public final class DictationController {
     }
 
     /// Inserts a transcript while the session is processing. The transcript is recorded in the history
-    /// first, so it survives whatever happens to the insertion. An empty transcript returns to idle.
+    /// first, so it survives whatever happens to the insertion, and the outcome is recorded after it. An empty transcript returns to idle.
     /// - Parameter inserter: Replaces the controller's inserter for this transcript (used by the insertion matrix).
     public func deliver(transcript: String, using inserter: (any DictationTextInserting)? = nil) async {
         guard state == .processing else { return }
@@ -116,17 +117,43 @@ public final class DictationController {
             handle(.cancelRequested)
             return
         }
-        history.record(transcript)
+        let entry = history.record(transcript)
+        let outcome = await insert(transcript, using: inserter)
+        history.finish(entry, outcome: outcome)
+    }
+
+    /// Takes the session from processing through inserting to idle or failed.
+    private func insert(_ transcript: String, using inserter: (any DictationTextInserting)?) async -> InsertionOutcome {
         handle(.transcriptReady)
         let current = dictation
         let outcome = await (inserter ?? self.inserter).insert(transcript)
         onInsertion?(outcome)
-        guard current == dictation, state == .inserting else { return }
+        guard current == dictation, state == .inserting else { return outcome }
         if let reason = outcome.failureReason {
             handle(.failure(reason: reason))
         } else {
             handle(.insertionFinished)
         }
+        return outcome
+    }
+
+    /// Inserts a transcript that is already in the history (paste-last), as a session of its own so it
+    /// cannot overlap a dictation. Nothing new is recorded; `entry` is marked inserted when this
+    /// succeeds and keeps its earlier outcome when it does not.
+    /// - Returns: The outcome, or `nil` when a dictation is under way or the transcript is empty.
+    @discardableResult
+    public func reinsert(
+        transcript: String, entry: UUID?, using inserter: (any DictationTextInserting)? = nil
+    ) async -> InsertionOutcome? {
+        guard state.isResting, !transcript.isEmpty else { return nil }
+        handle(.reset)
+        skipsCapture = true
+        handle(.startRequested)
+        handle(.stopRequested)
+        skipsCapture = false
+        let outcome = await insert(transcript, using: inserter)
+        if outcome.isInserted { history.finish(entry, outcome: outcome) }
+        return outcome
     }
 
     /// Runs a dictation from text that already exists, without recording: the session goes through the

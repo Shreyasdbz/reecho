@@ -180,6 +180,19 @@ private final class FakeRecorder: RecordingSource {
         #expect(await inserter.texts == [text])
     }
 
+    @Test func theDictationLanguageReachesTheFormatter() async throws {
+        let speech = PipelinePayload(samples: Signal.speech(duration: 1, sampleRate: 16_000), sampleRate: 16_000)
+        let engine = FakeSpeechEngine(transcript: "tenho um gato")
+        // English rules drop "um" as a filler; in Portuguese it is the word for "a".
+        #expect(try await PipelineTranscriber(engine: engine, language: { "en" }).transcribe(speech) == "Tenho gato.")
+        let portuguese = try PipelineTranscriber(engine: engine, language: { "pt-BR" })
+        #expect(try await portuguese.transcribe(speech) == "Tenho um gato.")
+        // A language carried by the recording wins over the setting.
+        var tagged = speech
+        tagged.language = "en"
+        #expect(try await portuguese.transcribe(tagged) == "Tenho gato.")
+    }
+
     @Test func aTranscriptionErrorFailsTheSession() async {
         let inserter = FakeInserter()
         let controller = processing(transcriber: FakeTranscriber(fails: true), inserter: inserter)

@@ -1,22 +1,38 @@
 // RuleFormatter.swift
-// Deterministic clean-up of a raw transcript: filler removal, whitespace,
-// sentence capitalization and final punctuation. No model involved, so the
-// output is predictable and adds no measurable latency.
+// Deterministic clean-up of a raw transcript: filler removal, spoken numbers,
+// whitespace, sentence capitalization and final punctuation. No model
+// involved, so the output is predictable and adds no measurable latency.
+//
+// The speech engine may already punctuate and capitalize. Every rule here
+// only adds: nothing is lower-cased, no punctuation the engine wrote is
+// removed (except what was attached to a removed filler), and text that is
+// already in its written form ("5 p.m.", "20%", "$5") is left as it is.
 
 /// Options for `RuleFormatter`.
 public struct RuleFormatterOptions: Sendable, Equatable {
-    /// Standalone words removed from the transcript, compared case-insensitively.
-    public var fillers: Set<String>
+    /// The language of the transcript when the payload does not carry one (a language identifier such
+    /// as `en` or `pt-BR`). Fillers and number rules depend on it; `nil` applies only the rules that
+    /// hold for every language.
+    public var language: String?
+    /// Standalone words removed from the transcript, compared case-insensitively. `nil` uses the
+    /// fillers of the language (`FormatterLanguage.fillers(for:)`).
+    public var fillers: Set<String>?
+    /// Rewrites spoken numbers, ordinals, times, currency and percentages where the language has rules.
+    public var formatNumbers: Bool
     public var capitalizeSentences: Bool
     /// Appends a full stop when the text does not end with sentence punctuation.
     public var ensureFinalPunctuation: Bool
 
     public init(
-        fillers: Set<String> = ["um", "uh", "uhm", "erm", "hmm"],
+        language: String? = "en",
+        fillers: Set<String>? = nil,
+        formatNumbers: Bool = true,
         capitalizeSentences: Bool = true,
         ensureFinalPunctuation: Bool = true
     ) {
+        self.language = language
         self.fillers = fillers
+        self.formatNumbers = formatNumbers
         self.capitalizeSentences = capitalizeSentences
         self.ensureFinalPunctuation = ensureFinalPunctuation
     }
@@ -30,73 +46,131 @@ public struct RuleFormatter: Sendable {
         self.options = options
     }
 
-    private static let sentenceEnders: Set<Character> = [".", "!", "?"]
-    private static let trailingPunctuation: Set<Character> = [".", "!", "?", ",", ";", ":"]
-    private static let openers: Set<Character> = ["\"", "'", "(", "[", "\u{201C}", "\u{2018}"]
-    private static let closers: Set<Character> = ["\"", "'", ")", "]", "\u{201D}", "\u{2019}"]
+    static let sentenceEnders: Set<Character> = [".", "!", "?"]
+    static let trailingPunctuation: Set<Character> = [".", "!", "?", ",", ";", ":"]
+    static let openers: Set<Character> = ["\"", "'", "(", "[", "\u{201C}", "\u{2018}"]
+    static let closers: Set<Character> = ["\"", "'", ")", "]", "\u{201D}", "\u{2019}"]
+    private static let quoteOpeners: Set<Character> = ["\"", "'", "\u{201C}", "\u{2018}"]
+    private static let quoteClosers: Set<Character> = ["\"", "'", "\u{201D}", "\u{2019}"]
+    /// Words whose full stop belongs to the word, so it does not end a sentence.
+    private static let dottedWords: Set<String> = ["mr", "mrs", "ms", "dr", "prof", "vs", "etc"]
 
     /// Returns the formatted text. Empty or whitespace-only input yields an empty string.
-    public func format(_ text: String) -> String {
-        var words: [String] = []
-        for token in text.split(whereSeparator: \.isWhitespace) {
-            let bare = String(token).trimming { !$0.isLetter && !$0.isNumber }
-            guard options.fillers.contains(bare.lowercased()) else {
-                words.append(String(token))
-                continue
-            }
-            // Keep sentence-ending punctuation that was attached to a removed filler,
-            // unless the previous word already ends its sentence.
-            if let ender = token.last, Self.sentenceEnders.contains(ender), let previous = words.popLast() {
-                if let last = previous.last, Self.sentenceEnders.contains(last) {
-                    words.append(previous)
-                } else {
-                    let stripped = previous.reversed().drop { Self.trailingPunctuation.contains($0) }.reversed()
-                    words.append(String(stripped) + String(ender))
-                }
-            }
-        }
+    /// - Parameter language: The language of this transcript; `nil` uses `options.language`.
+    public func format(_ text: String, language: String? = nil) -> String {
+        let language = language ?? options.language
+        let fillers = options.fillers ?? FormatterLanguage.fillers(for: language)
+        var words = Self.removingFillers(fillers, from: text.split(whereSeparator: \.isWhitespace).map(String.init))
         guard !words.isEmpty else { return "" }
-        // A removed filler can leave a dangling comma at the very start or end.
+        // A removed filler can leave a dangling comma at the very end.
         if let last = words.last, last.last == "," { words[words.count - 1] = String(last.dropLast()) }
-
+        let isEnglish = FormatterLanguage.primarySubtag(of: language) == "en"
+        if options.formatNumbers, FormatterLanguage.hasNumberRules(for: language) {
+            words = EnglishNumbers.rewriting(words)
+        }
+        if options.capitalizeSentences {
+            words = Self.capitalizingSentences(words, capitalizesPronounI: isEnglish)
+        }
         var result = words.joined(separator: " ")
-        if options.capitalizeSentences { result = Self.capitalizingSentences(result) }
         // Closing quotes and brackets do not end a sentence; look at what precedes them.
-        if options.ensureFinalPunctuation,
-            let last = result.last(where: { !Self.closers.contains($0) }), last.isLetter || last.isNumber
+        if options.ensureFinalPunctuation, let last = result.last(where: { !Self.closers.contains($0) }),
+            last.isLetter || last.isNumber || last == "%" || last.isCurrencySymbol
         {
             result.append(".")
         }
         return result
     }
 
-    /// Capitalizes the first letter of each sentence. A sentence starts at the beginning of the
-    /// text and after sentence punctuation directly followed by whitespace, so `report.pdf`,
-    /// `3.5` and `(right?) and` are left alone. Only opening quotes and brackets may precede the
-    /// capitalized letter, so `/usr/bin` is left alone too.
-    private static func capitalizingSentences(_ text: String) -> String {
-        var output = ""
-        var atSentenceStart = true
-        var afterEnder = false
-        for character in text {
-            if atSentenceStart, character.isLetter {
-                output.append(contentsOf: String(character).uppercased())
-                atSentenceStart = false
+    /// Drops the tokens that are fillers. Sentence-ending punctuation attached to a removed filler
+    /// moves to the word before it, unless that word already ends its sentence.
+    private static func removingFillers(_ fillers: Set<String>, from tokens: [String]) -> [String] {
+        guard !fillers.isEmpty else { return tokens }
+        var words: [String] = []
+        for token in tokens {
+            let bare = token.trimming { !$0.isLetter && !$0.isNumber }
+            guard fillers.contains(bare.lowercased()) else {
+                words.append(token)
                 continue
             }
-            if character.isWhitespace {
-                if afterEnder { atSentenceStart = true }
-            } else if !(atSentenceStart && openers.contains(character)) {
-                atSentenceStart = false
+            guard let ender = token.last(where: { !closers.contains($0) }), sentenceEnders.contains(ender),
+                let previous = words.popLast()
+            else { continue }
+            if let last = previous.last, sentenceEnders.contains(last) {
+                // The full stop of "p.m." is part of the word: a question or exclamation mark still follows it.
+                words.append(isAbbreviation(previous) && ender != "." ? previous + String(ender) : previous)
+            } else {
+                let stripped = previous.reversed().drop { trailingPunctuation.contains($0) }.reversed()
+                words.append(String(stripped) + String(ender))
             }
-            afterEnder = sentenceEnders.contains(character)
-            output.append(character)
+        }
+        return words
+    }
+
+    /// Whether the token is a word written with its own full stops ("p.m.", "e.g.", "Dr.").
+    static func isAbbreviation(_ token: String) -> Bool {
+        let word = token.trimming { openers.contains($0) || closers.contains($0) }
+        guard word.last == "." else { return false }
+        let body = word.dropLast()
+        if dottedWords.contains(body.lowercased()) { return true }
+        // Initials and short parts only: "u.s.a." and "Ph.D." are words, "report.pdf." is a file name ending a sentence.
+        let parts = body.split(separator: ".", omittingEmptySubsequences: false)
+        return parts.count > 1 && parts.allSatisfy { (1...2).contains($0.count) && $0.allSatisfy(\.isLetter) }
+    }
+
+    /// How a token leaves the sentence it is in.
+    private enum Ending {
+        case none
+        /// Sentence punctuation is the last character.
+        case sentence
+        /// Sentence punctuation followed by a closing quote: a quoted sentence.
+        case quotedSentence
+    }
+
+    private static func ending(of token: String) -> Ending {
+        guard let last = token.last else { return .none }
+        if sentenceEnders.contains(last) {
+            // "wait.." trails off and "p.m." is a word; neither ends the sentence.
+            return isAbbreviation(token) || token.hasSuffix("..") ? .none : .sentence
+        }
+        guard quoteClosers.contains(last) else { return .none }
+        let inner = token.reversed().drop { closers.contains($0) }
+        return inner.first.map(sentenceEnders.contains) == true ? .quotedSentence : .none
+    }
+
+    /// Capitalizes the first letter of each sentence. A sentence starts at the beginning of the text
+    /// and after a word that ends in sentence punctuation, so `report.pdf`, `3.5` and `(right?) and`
+    /// are left alone. After a quoted sentence the next one starts only when it is quoted as well
+    /// (`"Stop!" "Go on."` but `"why?" then left`). Only opening quotes and brackets may precede the
+    /// capitalized letter, so `/usr/bin` is left alone too.
+    private static func capitalizingSentences(_ tokens: [String], capitalizesPronounI: Bool) -> [String] {
+        var output: [String] = []
+        var previous = Ending.sentence
+        for token in tokens {
+            var token = token
+            let startsQuoted = token.first.map(quoteOpeners.contains) == true
+            if previous == .sentence || (previous == .quotedSentence && startsQuoted) {
+                token = capitalizingFirstLetter(token)
+            } else if capitalizesPronounI {
+                let bare = token.trimming { !$0.isLetter && !$0.isNumber }
+                if bare == "i" || bare.hasPrefix("i'") || bare.hasPrefix("i\u{2019}") {
+                    token = capitalizingFirstLetter(token)
+                }
+            }
+            previous = ending(of: token)
+            output.append(token)
         }
         return output
     }
+
+    private static func capitalizingFirstLetter(_ token: String) -> String {
+        guard let index = token.firstIndex(where: { !openers.contains($0) }), token[index].isLetter else {
+            return token
+        }
+        return String(token[..<index]) + token[index].uppercased() + token[token.index(after: index)...]
+    }
 }
 
-extension String {
+extension StringProtocol {
     /// The string without the leading and trailing characters that satisfy `predicate`.
     func trimming(while predicate: (Character) -> Bool) -> String {
         guard let first = firstIndex(where: { !predicate($0) }),
@@ -106,7 +180,7 @@ extension String {
     }
 }
 
-/// Pipeline stage that applies `RuleFormatter` to the payload text.
+/// Pipeline stage that applies `RuleFormatter` to the payload text, in the payload's language when it has one.
 public struct RuleFormatterStage: Stage {
     public let id = "rule-formatter"
     public let formatter: RuleFormatter
@@ -117,7 +191,7 @@ public struct RuleFormatterStage: Stage {
 
     public func process(_ payload: PipelinePayload) async throws -> PipelinePayload {
         var payload = payload
-        payload.text = formatter.format(payload.text)
+        payload.text = formatter.format(payload.text, language: payload.language)
         return payload
     }
 }

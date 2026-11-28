@@ -39,6 +39,8 @@ public enum HotkeyMode: Sendable, Equatable, CaseIterable {
 public struct HotkeyConfiguration: Sendable, Equatable {
     /// Virtual key code of Escape.
     public static let escapeKeyCode: UInt16 = 53
+    /// Control+Command+V: next to the system's paste, and not a dictation trigger with a key added.
+    public static let defaultPasteLast = HotkeyTrigger.key(code: 9, modifiers: [.control, .command])
 
     /// Any of these starts and stops a dictation. Listing `fn` first and a
     /// standard-modifier trigger second covers keyboards without a `fn` key.
@@ -46,6 +48,9 @@ public struct HotkeyConfiguration: Sendable, Equatable {
     public var mode: HotkeyMode
     /// Cancels the dictation while recording.
     public var cancelKeyCode: UInt16
+    /// Inserts the most recent transcript again; `nil` switches the shortcut off. A modifier-only
+    /// trigger is not supported here: it could not be told apart from the start of a dictation.
+    public var pasteLast: HotkeyTrigger?
     /// A press this soon (seconds) after the previous release is treated as key bounce and ignored.
     public var debounceInterval: Double
     /// In push-to-talk, a hold shorter than this (seconds) is an accidental tap and cancels instead of finishing.
@@ -55,12 +60,14 @@ public struct HotkeyConfiguration: Sendable, Equatable {
         triggers: [HotkeyTrigger] = [.modifiers(.function), .modifiers([.control, .option])],
         mode: HotkeyMode = .pushToTalk,
         cancelKeyCode: UInt16 = HotkeyConfiguration.escapeKeyCode,
+        pasteLast: HotkeyTrigger? = HotkeyConfiguration.defaultPasteLast,
         debounceInterval: Double = 0.05,
         minimumHold: Double = 0.2
     ) {
         self.triggers = triggers
         self.mode = mode
         self.cancelKeyCode = cancelKeyCode
+        self.pasteLast = pasteLast
         self.debounceInterval = debounceInterval
         self.minimumHold = minimumHold
     }

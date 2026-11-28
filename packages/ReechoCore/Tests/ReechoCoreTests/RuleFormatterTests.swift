@@ -21,6 +21,8 @@ import Testing
         ("version 2 is out", "Version 2 is out."),
         ("are you ready? um.", "Are you ready?"),
         ("open report.pdf now", "Open report.pdf now."),
+        ("open report.pdf. then email it", "Open report.pdf. Then email it."),
+        ("she has a Ph.D. in physics", "She has a Ph.D. in physics."),
         ("it costs 3.5 dollars", "It costs 3.5 dollars."),
         ("\"hello there\" she said", "\"Hello there\" she said."),
         ("he asked \"why?\" then left", "He asked \"why?\" then left."),
@@ -34,6 +36,148 @@ import Testing
         #expect(formatter.format(input) == expected)
     }
 
+    /// The two findings left open by the first formatter review.
+    @Test(arguments: [
+        ("is it 5 p.m. um?", "Is it 5 p.m.?"),
+        ("see you at 5 p.m. um.", "See you at 5 p.m."),
+        ("\"stop!\" \"go on.\"", "\"Stop!\" \"Go on.\""),
+        ("he said \"wait.\" \"why?\" then left", "He said \"wait.\" \"Why?\" then left."),
+        ("we met dr. smith at 5 p.m. today", "We met dr. smith at 5 p.m. today."),
+        ("wait.. what", "Wait.. what."),
+    ])
+    func settlesReviewFindings(input: String, expected: String) {
+        #expect(formatter.format(input) == expected)
+    }
+
+    /// Text the engine already punctuated and capitalized comes back unchanged.
+    @Test(arguments: [
+        "Hello, world. It's 5 p.m. now.",
+        "Is the iPhone ready? Yes!",
+        "We grew 20% and made $5 million.",
+        "Meet me at 5:30 PM on the 21st.",
+        "She said, \"Stop!\" \"Go on.\"",
+        "NASA launched at 9 a.m. (local time).",
+        "It costs €3.50; pay by 10/12.",
+        "Wait... what?",
+    ])
+    func leavesEngineOutputAlone(text: String) {
+        #expect(formatter.format(text) == text)
+    }
+
+    @Test(arguments: [
+        ("i have twenty five apples", "I have 25 apples."),
+        ("Twenty-five people came", "25 people came."),
+        ("one hundred and five", "105."),
+        ("two thousand twenty four", "2024."),
+        ("fifty thousand people", "50,000 people."),
+        ("one million two hundred thousand and six", "1,200,006."),
+        ("three million users", "3 million users."),
+        ("two point five million users", "2.5 million users."),
+        ("pi is three point one four", "Pi is 3.14."),
+        ("zero", "Zero."),
+        ("the hundredth time", "The hundredth time."),
+        ("two hundred and", "200 and."),
+        ("i have one idea and two cats", "I have one idea and two cats."),
+        ("nineteen ninety nine", "Nineteen ninety nine."),
+        ("call one two three", "Call one two three."),
+        ("one hundred zero", "One hundred zero."),
+        ("thousand million", "Thousand million."),
+        ("five thirty", "Five thirty."),
+        ("a hundred times", "A hundred times."),
+        ("two point five point", "2.5 point."),
+        ("two point five six seventy", "Two point five six seventy."),
+        ("ten, twenty, thirty", "10, 20, 30."),
+        ("twenty. five", "20. Five."),
+        ("(twenty)", "(20)."),
+    ])
+    func writesCardinals(input: String, expected: String) {
+        #expect(formatter.format(input) == expected)
+    }
+
+    @Test(arguments: [
+        ("the twenty first of may", "The 21st of May."),
+        ("the twenty-second floor", "The 22nd floor."),
+        ("record a twenty-second clip", "Record a twenty-second clip."),
+        ("five dollars and fifty cent coins", "$5 and 50 cent coins."),
+        ("five dollars and one cent", "$5.01."),
+        ("twenty second delay", "Twenty second delay."),
+        ("the tenth time", "The 10th time."),
+        ("the twelfth and thirteenth", "The 12th and 13th."),
+        ("the one hundredth run", "The 100th run."),
+        ("the one hundred and first", "The 101st."),
+        ("two hundred twentieth", "220th."),
+        ("the thirty third", "The 33rd."),
+        ("the first and second", "The first and second."),
+        ("five third", "Five third."),
+        ("twenty tenth", "Twenty tenth."),
+    ])
+    func writesOrdinals(input: String, expected: String) {
+        let expected = expected.replacingOccurrences(of: "May", with: "may")
+        #expect(formatter.format(input) == expected)
+    }
+
+    @Test(arguments: [
+        ("twenty percent off", "20% off."),
+        ("5 percent", "5%."),
+        ("five per cent", "5%."),
+        ("two point five percent", "2.5%."),
+        ("it costs five dollars", "It costs $5."),
+        ("twenty dollars and fifty cents", "$20.50."),
+        ("five dollars and five cents", "$5.05."),
+        ("5 dollars", "$5."),
+        ("3.50 dollars", "$3.50."),
+        ("it costs 3.5 dollars", "It costs 3.5 dollars."),
+        ("three million dollars", "$3 million."),
+        ("two point five million euros", "€2.5 million."),
+        ("ten euros", "€10."),
+        ("one dollar", "$1."),
+        ("five dollars and change", "$5 and change."),
+        ("five dollars and two hundred cents", "$5 and 200 cents."),
+        ("nineteen ninety nine dollars", "Nineteen ninety nine dollars."),
+    ])
+    func writesPercentagesAndCurrency(input: String, expected: String) {
+        #expect(formatter.format(input) == expected)
+    }
+
+    @Test(arguments: [
+        ("meet at five thirty pm", "Meet at 5:30 PM."),
+        ("meet at five p m", "Meet at 5 PM."),
+        ("at five oh five am", "At 5:05 AM."),
+        ("at ten fifteen a m", "At 10:15 AM."),
+        ("at seven forty five pm", "At 7:45 PM."),
+        ("at 5 pm", "At 5 PM."),
+        ("at 5:30 pm", "At 5:30 PM."),
+        ("at five p.m. sharp", "At 5 p.m. sharp."),
+        ("at five thirty a.m.", "At 5:30 a.m."),
+        ("five o'clock", "5 o'clock."),
+        ("5 o'clock", "5 o'clock."),
+        ("thirteen pm", "13 pm."),
+        ("at 5:3 pm", "At 5:3 pm."),
+        ("at 1:2:3 pm", "At 1:2:3 pm."),
+        ("five sixty pm", "Five sixty pm."),
+        ("five p x", "Five p x."),
+    ])
+    func writesTimes(input: String, expected: String) {
+        #expect(formatter.format(input) == expected)
+    }
+
+    /// "um" is a filler in English and a word in Portuguese.
+    @Test func fillersDependOnTheLanguage() {
+        #expect(formatter.format("um café, por favor", language: "pt-BR") == "Um café, por favor.")
+        #expect(formatter.format("um coffee please", language: "en-GB") == "Coffee please.")
+        #expect(formatter.format("ähm das ist gut", language: "de") == "Das ist gut.")
+        #expect(formatter.format("euh bonjour", language: "fr_FR") == "Bonjour.")
+        #expect(RuleFormatter(options: RuleFormatterOptions(language: nil)).format("um twenty i") == "Um twenty i.")
+        #expect(FormatterLanguage.languagesWithRules == ["de", "en", "fr"])
+        #expect(FormatterLanguage.primarySubtag(of: "") == nil)
+    }
+
+    /// Number rules and the pronoun rule are English: other languages keep their words.
+    @Test func numberRulesAreEnglishOnly() {
+        #expect(formatter.format("i twenty", language: "pt") == "I twenty.")
+        #expect(RuleFormatter(options: RuleFormatterOptions(formatNumbers: false)).format("twenty") == "Twenty.")
+    }
+
     @Test func optionsCanDisableRules() {
         let plain = RuleFormatter(
             options: RuleFormatterOptions(fillers: [], capitalizeSentences: false, ensureFinalPunctuation: false))
@@ -43,5 +187,7 @@ import Testing
     @Test func stageFormatsPayloadText() async throws {
         let output = try await RuleFormatterStage().process(PipelinePayload(text: "uh hi there"))
         #expect(output.text == "Hi there.")
+        let portuguese = try await RuleFormatterStage().process(PipelinePayload(text: "um dia", language: "pt"))
+        #expect(portuguese.text == "Um dia.")
     }
 }

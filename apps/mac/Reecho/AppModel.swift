@@ -12,8 +12,10 @@ import os
 @Observable
 final class AppModel {
     let controller: DictationController
-    /// Text insertion and what it keeps (the last transcript, the debug sample items).
+    /// Text insertion and the debug sample items.
     let insertion: InsertionWiring
+    /// The transcript history and its settings.
+    let history: HistoryWiring
 
     /// Whether the system lets the app see global key events. Rechecked
     /// continuously, because the user or an OS update can revoke it.
@@ -26,21 +28,29 @@ final class AppModel {
     /// - Parameter engine: Transcribes each recording, inside `Pipeline.dictation(engine:)`.
     init(engine: any SpeechEngine) {
         let wiring = InsertionWiring()
+        let history = HistoryWiring()
         let capture = RecorderCapture(source: MicrophoneRecorder())
         // The default graph has no duplicate stage, so building it does not fail.
         let transcriber: any DictationTranscribing =
-            (try? PipelineTranscriber(engine: engine)) ?? UnavailableTranscriber()
+            (try? PipelineTranscriber(engine: engine, language: { DictationLanguage.current }))
+            ?? UnavailableTranscriber()
         let controller = DictationController(
             capture: capture,
             transcriber: transcriber,
             inserter: wiring.chain,
-            history: wiring.lastTranscript
+            history: history.history
         )
         capture.onRecording = { recording in Task { await controller.process(recording: recording) } }
-        wiring.connect(to: controller)
+        wiring.connect(to: controller, history: history.history)
         self.insertion = wiring
+        self.history = history
         let (events, continuation) = AsyncStream.makeStream(of: [DictationEvent].self)
-        let listener = HotkeyListener(configuration: HotkeyConfiguration()) { continuation.yield($0) }
+        let (pastes, pasteContinuation) = AsyncStream.makeStream(of: Void.self)
+        let listener = HotkeyListener(
+            configuration: HotkeyConfiguration(),
+            onEvents: { continuation.yield($0) },
+            onPasteLast: { pasteContinuation.yield() }
+        )
         self.controller = controller
         self.listener = listener
 
@@ -65,6 +75,11 @@ final class AppModel {
             }
         )
         tasks.append(
+            Task {
+                for await _ in pastes { await history.history.pasteLast(through: controller) }
+            }
+        )
+        tasks.append(
             Task { [weak self] in
                 while !Task.isCancelled {
                     self?.refreshHotkeyPermission()
@@ -72,6 +87,15 @@ final class AppModel {
                 }
             }
         )
+    }
+
+    /// Inserts the most recent transcript again into whatever has focus.
+    /// - Parameter delay: Time for the menu to close and focus to return to the app underneath.
+    func pasteLast(after delay: Duration = .milliseconds(300)) {
+        Task {
+            try? await Task.sleep(for: delay)
+            await history.history.pasteLast(through: controller)
+        }
     }
 
     /// Asks the system for the permissions the hotkey needs and opens the settings pane.

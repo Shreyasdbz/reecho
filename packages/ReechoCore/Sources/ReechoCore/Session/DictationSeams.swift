@@ -3,6 +3,7 @@
 // transcription pipeline, text insertion and the transcript history. Each is a
 // protocol with a stand-in, so the controller runs before they all exist.
 
+import Foundation
 import Observation
 
 /// Turns a finished recording into text. ``PipelineTranscriber`` is the implementation.
@@ -15,17 +16,24 @@ public protocol DictationTranscribing: Sendable {
 public struct PipelineTranscriber: DictationTranscribing {
     private let pipeline: Pipeline
 
-    public init(pipeline: Pipeline) {
+    private let language: @Sendable () -> String?
+
+    /// - Parameter language: Asked for each recording that does not carry a language: the language
+    ///   the user dictates in, which the formatter needs for its language-dependent rules.
+    public init(pipeline: Pipeline, language: @escaping @Sendable () -> String? = { nil }) {
         self.pipeline = pipeline
+        self.language = language
     }
 
     /// The default dictation graph around a speech engine (`Pipeline.dictation(engine:)`).
-    public init(engine: any SpeechEngine) throws {
-        self.init(pipeline: try Pipeline(Pipeline.dictation(engine: engine)))
+    public init(engine: any SpeechEngine, language: @escaping @Sendable () -> String? = { nil }) throws {
+        self.init(pipeline: try Pipeline(Pipeline.dictation(engine: engine)), language: language)
     }
 
     public func transcribe(_ recording: PipelinePayload) async throws -> String {
-        try await pipeline.run(recording).payload.text
+        var recording = recording
+        if recording.language == nil { recording.language = language() }
+        return try await pipeline.run(recording).payload.text
     }
 }
 
@@ -54,23 +62,38 @@ public struct UnavailableTextInserter: DictationTextInserting {
     }
 }
 
-/// The seam for the history store (issue #10). The controller records every transcript here before
-/// insertion is attempted, so a transcript whose insertion fails is still available.
+/// The seam for the history store. The controller records every transcript here before insertion is
+/// attempted and reports the outcome afterwards, so a transcript whose insertion fails, or is cut
+/// off by a crash, is still available. ``TranscriptHistory`` is the implementation.
 @MainActor
 public protocol TranscriptHistoryRecording: AnyObject {
-    func record(_ transcript: String)
+    /// Stores the transcript. It must be safe before this returns: insertion starts right after.
+    /// - Returns: A token for ``finish(_:outcome:)``; `nil` when the transcript could not be stored.
+    @discardableResult
+    func record(_ transcript: String) -> UUID?
+    /// Records how the insertion of a recorded transcript ended.
+    func finish(_ id: UUID?, outcome: InsertionOutcome)
 }
 
-/// Stands in for the history store: remembers only the most recent transcript, in memory.
+/// A history that remembers only the most recent transcript, in memory: for tests and previews.
 @MainActor
 @Observable
 public final class LastTranscriptStore: TranscriptHistoryRecording {
     /// The most recent transcript, whether or not it was inserted.
     public private(set) var last: String?
+    /// The outcome reported for the most recent transcript; `nil` until its insertion ends.
+    public private(set) var lastOutcome: InsertionOutcome?
 
     public init() {}
 
-    public func record(_ transcript: String) {
+    @discardableResult
+    public func record(_ transcript: String) -> UUID? {
         last = transcript
+        lastOutcome = nil
+        return nil
+    }
+
+    public func finish(_ id: UUID?, outcome: InsertionOutcome) {
+        lastOutcome = outcome
     }
 }

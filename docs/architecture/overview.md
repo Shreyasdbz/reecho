@@ -70,9 +70,17 @@ transition through four protocols: `DictationAudioCapture` (`RecorderCapture`
 around `MicrophoneRecorder`), `DictationTranscribing` (`PipelineTranscriber`,
 which runs `Pipeline.dictation(engine:)` in the `processing` state),
 `DictationTextInserting` (`InsertionChain`, in the `inserting` state) and
-`TranscriptHistoryRecording`. Until the history store exists (issue #10),
-`LastTranscriptStore` keeps the most recent transcript in memory, and the menu
-offers to copy it after a failed insertion.
+`TranscriptHistoryRecording`. The history seam is called twice per dictation:
+`record` before insertion starts, which returns once the transcript is on disk,
+and `finish` with the insertion outcome. `TranscriptHistory` (Storage, below) is
+the implementation the app uses.
+
+Paste-last re-inserts the most recent transcript. It is a session of its own
+without capture (`DictationController.reinsert`), so it goes through the same
+insertion chain and the same states as a dictation and cannot overlap one. It is
+reachable from the menu and from a global shortcut (Control+Command+V by
+default, `HotkeyConfiguration.pasteLast`), which the hotkey interpreter consumes
+and ignores while a dictation is under way.
 
 ### Pipeline
 
@@ -92,6 +100,20 @@ The audio front (`ReechoCore/Audio`):
 - Resampling is a windowed-sinc low-pass to 16 kHz, so content above 8 kHz is removed rather than aliased.
 - Edge trim is an energy detector that adapts to the recording's own noise floor. It removes audio before the first and after the last speech and nothing in between, so a pause never ends a recording early. A recording with no speech leaves the stage with no samples; an engine must return no text for an empty payload.
 - Known limits of the energy detector, visible in `packages/ReechoEvals/Reports/edge-trim.md`: speech at or below the level of the background noise is not found, and steady noise louder than about -30 dBFS is let through. A model-based VAD can replace it behind the same stage if evals on recorded speech show the need.
+
+The rule formatter (`ReechoCore/Formatting`) is deterministic and has no model.
+It removes fillers, writes spoken numbers as digits (cardinals, ordinals,
+decimals, times, currency and percentages, only where the reading is
+unambiguous), capitalizes sentence starts and adds a final full stop. It adds
+to what the engine produced and does not undo it: existing punctuation and
+capitalization are kept, digits the engine already wrote are left alone, and
+punctuation is never doubled. Filler words and number rules are per language
+(`FormatterLanguage`): the language travels with the payload
+(`PipelinePayload.language`, filled from the dictation language setting by
+`PipelineTranscriber`), and a language without a table gets no filler removal
+and no number rewriting, so "um" is removed in English and kept in Portuguese.
+Number rules exist for English only. The cases and the known limits are in
+`packages/ReechoEvals/Reports/formatter.md`.
 
 Tier 1 adds `vocabulary retrieval → biasing` around the engine and a `guarded
 replacement` stage after it. Tier 2 adds an optional LLM stage with a fallback
@@ -141,6 +163,28 @@ and a pasteboard the user changed in the meantime is never overwritten.
 Local SQLite for history and the dictionary; settings in user defaults. Storage
 sits behind a protocol so iCloud sync (Tier 3) is an added implementation, not a
 rewrite.
+
+History ([ADR 0005](decisions/0005-sqlite-history-store.md)) is one SQLite
+database in `~/Library/Application Support/Reecho/History/`, opened through the
+system SQLite library behind the `HistoryStore` protocol. It holds text only,
+never audio. `TranscriptHistory` owns the rules on top of the store:
+
+- A transcript is written with delivery `pending` and flushed to disk before
+  insertion starts. The outcome then marks it `inserted` or `failed` (with the
+  reason and the target app's bundle identifier). An entry still `pending` at
+  launch was cut off by a crash or a kill and is marked `interrupted`.
+- Search folds case, diacritics and width, and requires every word of the query.
+- Retention is a setting: keep nothing, a number of days (30 by default) or
+  forever. "Keep nothing" still writes before insertion and removes the entry
+  once it is inserted; a transcript that was not inserted stays until it is
+  pasted or the next dictation replaces it.
+- Delete one and delete all remove the text from the database files, not only
+  from the list.
+- If the database cannot be opened the app keeps working with an in-memory
+  store and says in the menu that history is not being saved.
+
+The history window (`apps/mac/Reecho/History`) lists, searches, copies and
+deletes entries and holds the retention setting.
 
 ## Quality targets for Tier 0
 

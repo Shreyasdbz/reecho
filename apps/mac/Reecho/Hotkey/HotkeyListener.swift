@@ -20,13 +20,22 @@ final class HotkeyListener: Sendable {
 
     private let state: OSAllocatedUnfairLock<State>
     private let onEvents: @Sendable ([DictationEvent]) -> Void
+    private let onPasteLast: @Sendable () -> Void
 
-    /// - Parameter onEvents: Called on the listener thread; must return without blocking.
-    init(configuration: HotkeyConfiguration, onEvents: @escaping @Sendable ([DictationEvent]) -> Void) {
+    /// - Parameters:
+    ///   - onEvents: Called on the listener thread; must return without blocking.
+    ///   - onPasteLast: Called on the listener thread when the paste-last shortcut is pressed; must
+    ///     return without blocking.
+    init(
+        configuration: HotkeyConfiguration,
+        onEvents: @escaping @Sendable ([DictationEvent]) -> Void,
+        onPasteLast: @escaping @Sendable () -> Void
+    ) {
         self.state = OSAllocatedUnfairLock(
             uncheckedState: State(interpreter: HotkeyInterpreter(configuration: configuration))
         )
         self.onEvents = onEvents
+        self.onPasteLast = onPasteLast
     }
 
     /// Installs the event tap and starts the listener thread.
@@ -126,6 +135,7 @@ final class HotkeyListener: Sendable {
             return false
         }
         if !decision.events.isEmpty { onEvents(decision.events) }
+        if decision.pasteLast { onPasteLast() }
         return decision.consume
     }
 
