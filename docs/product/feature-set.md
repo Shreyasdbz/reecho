@@ -18,15 +18,15 @@ tier is not started until the previous one meets its exit criteria.
 | Menu bar app | No dock icon unless the main window is open; launch at login |
 | Main window | Sidebar with General, Keys, Dictionary, History, Sounds & Feedback, Models, Privacy, About |
 | Design system | Tokens for colour, type, spacing, motion, sound and haptics; original icon and glyphs ([design system](../design/design-system.md)) |
-| Push-to-talk and toggle hotkeys | Configurable; `fn` with fallback for non-Apple keyboards |
+| Push-to-talk and toggle hotkeys | Record a modifier-only key or key combination; `fn` and Control-Option by default |
 | Recording indicator | Floating pill with live level, matching the Wispr Flow interaction |
 | Local transcription | Parakeet v3 default, Whisper optional; model kept warm |
 | Reliable insertion | Per-app strategy chain, verified, with fallback |
 | Rule-based formatting | Punctuation, capitalization, numbers, filler removal |
-| History | Local, searchable, "paste last", retention setting |
+| History | Local, searchable, "paste last" with a configurable shortcut, retention setting |
 | Onboarding | Permissions (microphone, accessibility), model download, hotkey test |
 | Sound and motion | Start, stop, error cues; pill transitions |
-| Health surface | Permission loss, missing model, secure input field |
+| Health surface | Permission loss with a direct link to Accessibility settings, missing model, secure input field |
 
 Exit criteria: latency, accuracy and insertion success targets met on the eval
 suite (targets set in the architecture doc), on at least two Apple Silicon

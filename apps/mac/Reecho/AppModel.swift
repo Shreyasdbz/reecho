@@ -191,6 +191,11 @@ final class AppModel {
         }
     }
 
+    /// Suspends global bindings while the Keys sheet is receiving shortcut input.
+    func setRecordingShortcut(_ recording: Bool) {
+        listener.setRecordingShortcut(recording)
+    }
+
     // MARK: Health
 
     /// What the health checks look at.
@@ -217,6 +222,8 @@ final class AppModel {
             openSystemSettings("com.apple.preference.security?Privacy_Microphone")
         case .openSoundInputSettings:
             openSystemSettings("com.apple.preference.sound?input")
+        case .openAccessibilitySettings:
+            openSystemSettings("com.apple.preference.security?Privacy_Accessibility")
         case .requestAccessibility:
             requestHotkeyPermission()
         case .retryModel:
@@ -375,7 +382,7 @@ final class AppModel {
         }
     }
 
-    /// Asks the system for the permissions the hotkey needs and opens the settings pane.
+    /// Asks the system for initial hotkey permissions during setup.
     func requestHotkeyPermission() {
         CGRequestListenEventAccess()
         let prompt = ["AXTrustedCheckOptionPrompt": true] as CFDictionary

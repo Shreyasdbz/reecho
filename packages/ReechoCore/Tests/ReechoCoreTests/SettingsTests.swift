@@ -22,8 +22,8 @@ import Testing
         settings.hotkeyMode = .toggle
         settings.doublePressLocks = false
         settings.pillVisibility = .whileDictating
-        settings.dictationKey = .controlOption
-        settings.pasteLastKey = .off
+        settings.setShortcut(.modifiers([.control, .option]), for: .dictation)
+        settings.disablePasteLastShortcut()
         settings.soundsEnabled = false
         settings.soundVolume = 0.25
         settings.hapticsEnabled = false
@@ -38,14 +38,6 @@ import Testing
         settings.dictationLanguage = nil
         settings.write(to: &storage)
         #expect(ReechoSettings(storage: storage).dictationLanguage == nil)
-        for key in DictationKey.allCases {
-            for paste in PasteLastKey.allCases {
-                settings.dictationKey = key
-                settings.pasteLastKey = paste
-                settings.write(to: &storage)
-                #expect(ReechoSettings(storage: storage) == settings)
-            }
-        }
     }
 
     @Test func unreadableValuesFallBackToDefaults() {
@@ -74,23 +66,32 @@ import Testing
         #expect(settings.historyRetention == .days(7) && settings.dictationLanguage == "fr")
     }
 
-    @Test func describesTheKeyChoices() {
-        #expect(DictationKey.functionOrControlOption.title == "fn or ⌃⌥")
-        #expect(DictationKey.function.title == "fn" && DictationKey.controlOption.title == "⌃⌥")
-        #expect(DictationKey.optionCommand.title == "⌥⌘")
-        #expect(DictationKey.allCases.allSatisfy { !$0.detail.isEmpty && !$0.triggers.isEmpty })
-        #expect(PasteLastKey.allCases.map(\.title) == ["⌃⌘V", "⌥⌘V", "⌃⌥V", "Off"])
-        #expect(PasteLastKey.controlCommandV.trigger == HotkeyConfiguration.defaultPasteLast)
-        // A paste shortcut never has the modifiers of a dictation key alone plus nothing: it always carries V.
-        #expect(PasteLastKey.allCases.compactMap(\.trigger).allSatisfy { if case .key = $0 { true } else { false } })
-        #expect(AppearanceChoice.allCases.map(\.title) == ["Match System", "Light", "Dark"])
-        var settings = ReechoSettings()
-        settings.dictationKey = .function
-        settings.hotkeyMode = .toggle
-        settings.pasteLastKey = .off
-        #expect(
-            settings.hotkeyConfiguration
-                == HotkeyConfiguration(triggers: [.modifiers(.function)], mode: .toggle, pasteLast: nil))
+    @Test func readsEveryLegacyShortcut() {
+        let legacyDictation: [(String, [HotkeyTrigger])] = [
+            ("functionOrControlOption", HotkeyConfiguration.defaultTriggers),
+            ("function", [.modifiers(.function)]),
+            ("controlOption", [.modifiers([.control, .option])]),
+            ("optionCommand", [.modifiers([.option, .command])]),
+        ]
+        let legacyPaste: [(String, HotkeyTrigger?)] = [
+            ("controlCommandV", HotkeyConfiguration.defaultPasteLast),
+            ("optionCommandV", .key(code: 9, modifiers: [.option, .command])),
+            ("controlOptionV", .key(code: 9, modifiers: [.control, .option])),
+            ("off", nil),
+        ]
+        var storage = InMemorySettingsStorage()
+        for (value, triggers) in legacyDictation {
+            storage.set(value, forKey: ReechoSettings.Key.dictationKey)
+            #expect(ReechoSettings(storage: storage).hotkeyConfiguration.triggers == triggers)
+        }
+        storage.set("function", forKey: ReechoSettings.Key.dictationKey)
+        for (value, trigger) in legacyPaste {
+            storage.set(value, forKey: ReechoSettings.Key.pasteLastKey)
+            #expect(ReechoSettings(storage: storage).pasteLastKey == trigger)
+        }
+        storage.set("controlOption", forKey: ReechoSettings.Key.dictationKey)
+        storage.set("controlOptionV", forKey: ReechoSettings.Key.pasteLastKey)
+        #expect(ReechoSettings(storage: storage).pasteLastKey == HotkeyConfiguration.defaultPasteLast)
     }
 
     @Test func choosesTheHaptic() {
@@ -138,23 +139,29 @@ import Testing
         #expect(ProjectLinks.repository.hasPrefix("https://github.com/") && !ProjectLinks.licenceName.isEmpty)
     }
 
-    @Test func pasteLastNeverSharesItsModifiersWithTheDictationKey() {
-        #expect(PasteLastKey.controlOptionV.conflicts(with: .functionOrControlOption))
-        #expect(PasteLastKey.controlOptionV.conflicts(with: .controlOption))
-        #expect(PasteLastKey.optionCommandV.conflicts(with: .optionCommand))
-        #expect(!PasteLastKey.controlOptionV.conflicts(with: .function))
-        #expect(!PasteLastKey.off.conflicts(with: .controlOption))
-        #expect(PasteLastKey.choices(for: .controlOption) == [.controlCommandV, .optionCommandV, .off])
-        for key in DictationKey.allCases {
-            #expect(!PasteLastKey.controlCommandV.conflicts(with: key))
-            for paste in PasteLastKey.allCases {
-                var settings = ReechoSettings()
-                settings.dictationKey = key
-                settings.pasteLastKey = paste
-                #expect(!settings.effectivePasteLastKey.conflicts(with: key))
-                #expect(settings.hotkeyConfiguration.pasteLast == settings.effectivePasteLastKey.trigger)
-                if !paste.conflicts(with: key) { #expect(settings.effectivePasteLastKey == paste) }
-            }
-        }
+    @Test func restoresOnlyTheShortcuts() {
+        var settings = ReechoSettings()
+        settings.hotkeyMode = .toggle
+        settings.doublePressLocks = false
+        settings.disablePasteLastShortcut()
+        let custom = HotkeyTrigger.modifiers([.option, .rightOption])
+        #expect(settings.setShortcut(custom, for: .dictation) == nil)
+        #expect(settings.setShortcut(.key(code: 1, modifiers: [.control, .command]), for: .pasteLast) == nil)
+        var storage = InMemorySettingsStorage()
+        settings.write(to: &storage)
+        #expect(ReechoSettings(storage: storage) == settings)
+        settings.restoreShortcutDefaults()
+        #expect(settings.hotkeyConfiguration.triggers == HotkeyConfiguration.defaultTriggers)
+        #expect(settings.pasteLastKey == HotkeyConfiguration.defaultPasteLast)
+        #expect(settings.hotkeyMode == .toggle && !settings.doublePressLocks)
+    }
+
+    @Test func rejectsCorruptOrConflictingSavedBindings() {
+        var storage = InMemorySettingsStorage()
+        storage.set("modifiers:999", forKey: ReechoSettings.Key.dictationKey)
+        storage.set("key:9:0", forKey: ReechoSettings.Key.pasteLastKey)
+        #expect(ReechoSettings(storage: storage) == ReechoSettings())
+        storage.set("modifiers:1", forKey: ReechoSettings.Key.dictationKey)
+        #expect(ReechoSettings(storage: storage).pasteLastKey == nil)
     }
 }

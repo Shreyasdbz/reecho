@@ -60,38 +60,41 @@ private struct MicrophoneTest: View {
 
 struct KeysPage: View {
     let model: AppModel
+    @State private var recording: ShortcutAction?
 
     var body: some View {
         @Bindable var settings = model.settings
         SettingsForm {
             Section {
-                Picker("Dictation key", selection: $settings.values.dictationKey) {
-                    ForEach(DictationKey.allCases, id: \.self) { Text($0.title).tag($0) }
-                }
+                shortcutRow(.dictation, value: settings.hotkeyConfiguration.triggerNames)
                 Picker("Mode", selection: $settings.values.hotkeyMode) {
                     ForEach(HotkeyMode.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
                 Toggle("Double-press to lock", isOn: $settings.values.doublePressLocks)
                     .disabled(settings.values.hotkeyMode != .pushToTalk)
             } footer: {
-                Text(settings.values.dictationKey.detail)
+                if settings.values.dictationKey == nil {
+                    Text("Use Control-Option on keyboards without an fn key.")
+                }
             }
             Section {
-                Picker("Paste last transcript", selection: pasteLastKey) {
-                    ForEach(PasteLastKey.choices(for: settings.values.dictationKey), id: \.self) {
-                        Text($0.title).tag($0)
-                    }
-                }
-                LabeledContent("Cancel", value: "Esc")
+                shortcutRow(.pasteLast, value: settings.values.pasteLastKey?.displayName ?? "Off")
+                LabeledContent("Cancel dictation", value: "Esc")
+                Button("Restore Defaults") { settings.values.restoreShortcutDefaults() }
+                    .disabled(!model.controller.state.isResting)
             }
         }
+        .sheet(item: $recording) { action in ShortcutRecordingSheet(model: model, action: action) }
     }
 
-    /// Shows the shortcut in force, so a choice the dictation key has ruled out reads as the default.
-    private var pasteLastKey: Binding<PasteLastKey> {
-        Binding(
-            get: { model.settings.values.effectivePasteLastKey },
-            set: { model.settings.values.pasteLastKey = $0 })
+    private func shortcutRow(_ action: ShortcutAction, value: String) -> some View {
+        LabeledContent(action.title) {
+            Button(value) { recording = action }
+                .accessibilityLabel(action.title)
+                .accessibilityValue(value)
+                .accessibilityHint("Record a new shortcut.")
+                .disabled(!model.controller.state.isResting)
+        }
     }
 }
 

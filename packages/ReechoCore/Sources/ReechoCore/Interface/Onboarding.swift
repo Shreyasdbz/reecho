@@ -158,7 +158,9 @@ public struct OnboardingFlow: Sendable, Equatable {
     /// The primary button for the step on screen.
     public func action(facts: OnboardingFacts) -> OnboardingAction {
         if Self.isSatisfied(step, facts: facts) { return step.next == nil ? .finish : .next }
-        if let fix = Self.blocker(of: step, facts: facts)?.fix, step != .tryIt { return .fix(fix) }
+        if let fix = Self.blocker(of: step, facts: facts)?.fix, step != .tryIt {
+            return .fix(fix == .openAccessibilitySettings ? .requestAccessibility : fix)
+        }
         return .wait
     }
 

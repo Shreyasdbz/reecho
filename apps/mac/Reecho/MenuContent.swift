@@ -22,6 +22,7 @@ struct MenuContent: View {
             } else {
                 Divider()
                 Text(issue.title)
+                if issue.fix == .openAccessibilitySettings { Text(issue.detail) }
                 if let fix = issue.fix {
                     Button(fix.title) { model.perform(fix) }
                 }

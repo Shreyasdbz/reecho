@@ -197,7 +197,9 @@ cd apps/mac && swift scripts/make-icon.swift
 - **Main window.** Sidebar (General, Keys, Dictionary, History / Sounds &
   Feedback, Models / Privacy, About) and a page. Opening it puts Reecho in the
   Dock and the app switcher; closing it takes it out again, so day to day Reecho
-  is a menu bar app (`DockPresence`). The Dictionary page is
+  is a menu bar app (`DockPresence`). In Keys, click a shortcut to record a
+  new one in a sheet. Save applies it immediately, and a conflict is shown
+  next to the candidate. Restore Defaults resets both shortcuts. The Dictionary page is
   `Dictionary/DictionaryView.swift`.
 - **Menu.** Status, anything that needs attention with its fix, the last
   transcript, the window, quit.

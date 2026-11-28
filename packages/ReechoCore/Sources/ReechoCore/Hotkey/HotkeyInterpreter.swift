@@ -93,7 +93,7 @@ public struct HotkeyInterpreter: Sendable {
         var decision =
             switch input {
             case .keyDown(let code, let modifiers, let isRepeat):
-                keyDown(code: code, modifiers: modifiers, isRepeat: isRepeat, at: time)
+                keyDown(code: code, modifiers: modifiers.standardModifiers, isRepeat: isRepeat, at: time)
             case .keyUp(let code):
                 keyUp(code: code, at: time)
             case .modifiersChanged(let modifiers):
@@ -153,7 +153,10 @@ public struct HotkeyInterpreter: Sendable {
         }
         // Another key while a modifier-only trigger is held means the modifiers
         // were part of an ordinary shortcut, not a dictation.
-        if case .modifiers = heldTrigger, pressStartedRecording, predictedState == .recording {
+        if predictedState == .recording,
+            pressStartedRecording && heldTrigger?.isModifierOnly == true
+                || pendingDeadline != nil && pendingTrigger?.isModifierOnly == true
+        {
             pressStartedRecording = false
             return HotkeyDecision(events: emit([.cancelRequested]))
         }
@@ -178,7 +181,9 @@ public struct HotkeyInterpreter: Sendable {
         for trigger in configuration.triggers {
             // A press is the moment the exact set becomes held, not the moment
             // an extra modifier is let go.
-            if case .modifiers(let required) = trigger, new == required, !old.isSuperset(of: required) {
+            if case .modifiers(let required) = trigger, new.standardModifiers == required.standardModifiers,
+                new.isSuperset(of: required), !old.isSuperset(of: required)
+            {
                 return press(trigger, at: time)
             }
         }
