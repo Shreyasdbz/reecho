@@ -22,8 +22,11 @@ struct PillView: View {
                     .frame(width: size.width, height: size.height)
                     .background(background(phase))
                     .clipShape(Capsule())
-                    .overlay(Capsule().strokeBorder(.white.opacity(phase == .resting ? 0.28 : 0.16), lineWidth: 1))
-                    .shadow(color: .black.opacity(phase == .resting ? 0 : 0.28), radius: 6, y: 2)
+                    .overlay(
+                        Capsule().strokeBorder(
+                            Color(phase == .resting ? Palette.pillStrokeResting : Palette.pillStroke))
+                    )
+                    .elevation(phase == .resting ? .flat : .floating)
                     .contentShape(Capsule())
                     .onHover { model.pill.isHovered = $0 }
                     .onTapGesture { model.pillClicked() }
@@ -35,12 +38,12 @@ struct PillView: View {
                     .accessibilityLabel("Reecho: \(accessibilityText(phase))")
             }
         }
-        .padding(.bottom, 14)
+        .padding(.bottom, PillPanel.margin)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onChange(of: model.pill.errors) {
             guard motion.shakesOnError else { return }
             shake = 0
-            withAnimation(.linear(duration: 0.32)) { shake = 1 }
+            withAnimation(.linear(duration: PillMetrics.shakeDuration)) { shake = 1 }
         }
     }
 
@@ -56,7 +59,7 @@ struct PillView: View {
     }
 
     private func background(_ phase: PillPhase) -> Color {
-        .black.opacity(phase == .resting && !model.pill.isHovered ? 0.55 : 0.88)
+        Color(phase == .resting && !model.pill.isHovered ? Palette.pillBackgroundResting : Palette.pillBackground)
     }
 
     @ViewBuilder
@@ -66,13 +69,13 @@ struct PillView: View {
             case .resting:
                 if model.pill.isHovered {
                     Bars(heights: [Float](repeating: Waveform.minimumHeight, count: Waveform.barCount))
-                        .foregroundStyle(.white.opacity(0.7))
-                        .padding(.horizontal, 12)
+                        .foregroundStyle(Color(Palette.pillContentMuted))
+                        .padding(.horizontal, Spacing.md)
                 }
             case .recording(let handsFree):
-                HStack(spacing: 8) {
+                HStack(spacing: Spacing.sm) {
                     if handsFree {
-                        RoundButton(symbol: "xmark", tint: .white.opacity(0.18), label: "Cancel") {
+                        RoundButton(symbol: "xmark", tint: Palette.pillControl, label: "Cancel") {
                             model.controller.handle(.cancelRequested)
                         }
                     }
@@ -80,35 +83,34 @@ struct PillView: View {
                         heights: Waveform.heights(
                             level: model.pill.level, tick: model.pill.tick, lively: motion.waveformIsLively)
                     )
-                    .foregroundStyle(.white)
-                    .animation(.linear(duration: 0.09), value: model.pill.tick)
+                    .foregroundStyle(Color(Palette.pillContent))
+                    .animation(.linear(duration: PillMetrics.waveformStep), value: model.pill.tick)
                     if handsFree {
-                        RoundButton(symbol: "stop.fill", tint: Color(red: 0.92, green: 0.26, blue: 0.24), label: "Stop")
-                        {
+                        RoundButton(symbol: "stop.fill", tint: Palette.pillLive, label: "Stop") {
                             model.controller.handle(.stopRequested)
                         }
                     }
                 }
-                .padding(.horizontal, handsFree ? 5 : 14)
+                .padding(.horizontal, handsFree ? Spacing.xs : Spacing.md)
             case .processing:
                 ProcessingBars(travels: motion.processingTravels)
-                    .foregroundStyle(.white.opacity(0.62))
-                    .padding(.horizontal, 14)
+                    .foregroundStyle(Color(Palette.pillContentMuted))
+                    .padding(.horizontal, Spacing.md)
             case .inserted:
                 Checkmark(draws: motion.drawsCheckmark)
             case .cancelled:
-                Image(systemName: "xmark").font(.system(size: 11, weight: .semibold)).foregroundStyle(
-                    .white.opacity(0.6))
+                Image(systemName: "xmark").font(.token(TypeScale.pill)).foregroundStyle(
+                    Color(Palette.pillContentMuted))
             case .nothingHeard:
-                Text("Didn't catch that").font(.system(size: 12)).foregroundStyle(.white.opacity(0.8))
+                Text("Didn't catch that").textStyle(TypeScale.pill, Palette.pillContentMuted)
             case .error(let alert):
-                AlertRow(
-                    alert: alert, tint: Color(red: 1, green: 0.42, blue: 0.36), symbol: "exclamationmark.circle.fill"
-                ) { model.perform($0) }
+                AlertRow(alert: alert, tint: Palette.pillError, symbol: "exclamationmark.circle.fill") {
+                    model.perform($0)
+                }
             case .attention(let alert):
-                AlertRow(
-                    alert: alert, tint: Color(red: 1, green: 0.78, blue: 0.26), symbol: "exclamationmark.triangle.fill"
-                ) { model.perform($0) }
+                AlertRow(alert: alert, tint: Palette.pillWarning, symbol: "exclamationmark.triangle.fill") {
+                    model.perform($0)
+                }
             }
         }
         .id(phase.name)
@@ -128,15 +130,31 @@ struct PillView: View {
     }
 }
 
+/// Sizes and timings that belong to the pill's own drawing (docs/design/pill-motion-sound.md).
+/// Its outer sizes and its spring are in ReechoCore (`PillSize`, `PillMotion`).
+enum PillMetrics {
+    static let barWidth = 3.0
+    static let barGap = 2.5
+    static let buttonSize = 20.0
+    /// One step of the live waveform, seconds.
+    static let waveformStep = 0.09
+    static let checkmarkDraw = 0.22
+    static let shakeDuration = 0.32
+    /// Points the pill moves sideways at the widest swing of the error shake.
+    static let shakeTravel = 5.0
+}
+
 /// A row of rounded bars; each height is a fraction of the row's height.
 private struct Bars: View {
     let heights: [Float]
 
     var body: some View {
         GeometryReader { area in
-            HStack(spacing: 2.5) {
+            HStack(spacing: PillMetrics.barGap) {
                 ForEach(heights.indices, id: \.self) { index in
-                    Capsule().frame(width: 3, height: max(3, area.size.height * 0.62 * CGFloat(heights[index])))
+                    Capsule().frame(
+                        width: PillMetrics.barWidth,
+                        height: max(PillMetrics.barWidth, area.size.height * 0.62 * CGFloat(heights[index])))
                 }
             }
             .frame(width: area.size.width, height: area.size.height)
@@ -171,27 +189,28 @@ private struct Checkmark: View {
             path.addLine(to: CGPoint(x: 13, y: 1.5))
         }
         .trim(from: 0, to: draws ? progress : 1)
-        .stroke(.white, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+        .stroke(Color(Palette.pillContent), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
         .frame(width: 14, height: 12)
         .onAppear {
-            withAnimation(.easeOut(duration: 0.22)) { progress = 1 }
+            withAnimation(.easeOut(duration: PillMetrics.checkmarkDraw)) { progress = 1 }
         }
     }
 }
 
 private struct RoundButton: View {
     let symbol: String
-    let tint: Color
+    let tint: ColorToken
     let label: String
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 9, weight: .bold))
-                .foregroundStyle(.white)
-                .frame(width: 20, height: 20)
-                .background(tint, in: Circle())
+                .font(.token(TypeScale.caption).weight(.bold))
+                .imageScale(.small)
+                .foregroundStyle(Color(Palette.pillContent))
+                .frame(width: PillMetrics.buttonSize, height: PillMetrics.buttonSize)
+                .background(Color(tint), in: Circle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
@@ -200,30 +219,30 @@ private struct RoundButton: View {
 
 private struct AlertRow: View {
     let alert: PillAlert
-    let tint: Color
+    let tint: ColorToken
     let symbol: String
     let perform: (HealthFix) -> Void
 
     var body: some View {
-        HStack(spacing: 7) {
-            Image(systemName: symbol).font(.system(size: 12)).foregroundStyle(tint)
-            Text(alert.message).font(.system(size: 12)).foregroundStyle(.white).lineLimit(1)
+        HStack(spacing: Spacing.sm) {
+            Image(systemName: symbol).font(.token(TypeScale.pill)).foregroundStyle(Color(tint))
+            Text(alert.message).textStyle(TypeScale.pill, Palette.pillContent).lineLimit(1)
             if let fix = alert.fix {
                 Button {
                     perform(fix)
                 } label: {
                     Text(fix.shortTitle)
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(.black)
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 3)
-                        .background(.white, in: Capsule())
+                        .font(.token(TypeScale.caption).weight(.medium))
+                        .foregroundStyle(Color(Palette.pillBackground).opacity(1))
+                        .padding(.horizontal, Spacing.sm)
+                        .padding(.vertical, Spacing.xxs + 1)
+                        .background(Color(Palette.pillContent), in: Capsule())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(fix.title)
             }
         }
-        .padding(.horizontal, 10)
+        .padding(.horizontal, Spacing.md - Spacing.xxs)
     }
 }
 
@@ -236,7 +255,7 @@ private struct Shake: GeometryEffect {
     }
 
     func effectValue(size: CGSize) -> ProjectionTransform {
-        let offset = 5 * sin(travel * .pi * 3) * (1 - travel)
+        let offset = PillMetrics.shakeTravel * sin(travel * .pi * 3) * (1 - travel)
         return ProjectionTransform(CGAffineTransform(translationX: offset, y: 0))
     }
 }

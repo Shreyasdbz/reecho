@@ -10,65 +10,82 @@ struct OnboardingView: View {
     let model: AppModel
     @State private var practiceText = ""
     @FocusState private var practiceFocused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let step = model.onboarding.step
         let facts = model.onboardingFacts
+        let motion = Motion(reduceMotion: reduceMotion)
         VStack(spacing: 0) {
-            HStack(spacing: 6) {
+            HStack(spacing: Spacing.xs + Spacing.xxs) {
                 ForEach(OnboardingStep.allCases, id: \.self) { item in
                     Capsule()
-                        .fill(item <= step ? Color.accentColor : Color.primary.opacity(0.12))
-                        .frame(width: item == step ? 22 : 8, height: 4)
+                        .fill(Color(item <= step ? Palette.accentFill : Palette.separator))
+                        .frame(width: item == step ? Spacing.xl : Spacing.sm, height: Spacing.xs)
                 }
             }
-            .padding(.top, 28)
-            .animation(.easeOut(duration: 0.2), value: step)
+            .padding(.top, Spacing.xxl)
+            .animation(Animation(motion.standard), value: step)
+            .accessibilityElement(children: .ignore)
             .accessibilityLabel("Step \(OnboardingStep.allCases.firstIndex(of: step).map { $0 + 1 } ?? 1) of 5")
 
-            VStack(spacing: 14) {
-                Image(systemName: symbol(step))
-                    .font(.system(size: 34, weight: .light))
-                    .foregroundStyle(Color.accentColor)
-                    .frame(height: 44)
-                Text(step.title).font(.system(size: 24, weight: .light))
+            VStack(spacing: Spacing.md) {
+                if step == .welcome {
+                    Image(nsImage: NSApplication.shared.applicationIconImage)
+                        .resizable()
+                        .frame(width: Layout.iconSize, height: Layout.iconSize)
+                        .accessibilityHidden(true)
+                } else {
+                    Image(systemName: symbol(step))
+                        .font(.system(size: TypeScale.display.size + Spacing.sm, weight: .light))
+                        .foregroundStyle(Color(Palette.accent))
+                        .frame(height: Spacing.xxxl)
+                        .accessibilityHidden(true)
+                }
+                Text(step.title).textStyle(TypeScale.display)
                 Text(step.explanation)
-                    .font(.system(size: 13))
-                    .foregroundStyle(.secondary)
+                    .textStyle(TypeScale.body, Palette.textSecondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: 380)
-                detail(step, facts: facts).padding(.top, 6)
+                    .frame(maxWidth: Self.textWidth)
+                detail(step, facts: facts).padding(.top, Spacing.xs)
             }
-            .padding(.horizontal, 40)
+            .padding(.horizontal, Spacing.xxxl)
             .frame(maxHeight: .infinity)
             .id(step)
-            .transition(.opacity)
+            .transition(
+                motion.moves ? .opacity.combined(with: .offset(y: Spacing.sm)) : .opacity)
 
-            Divider()
-            HStack {
+            Rectangle().fill(Color(Palette.separator)).frame(height: 1)
+            HStack(spacing: Spacing.sm) {
                 if step.previous != nil {
-                    Button("Back") { model.onboardingBack() }
+                    Button("Back") { model.onboardingBack() }.buttonStyle(.reechoQuiet)
                 }
                 Spacer()
                 if step == .tryIt, !facts.dictated {
-                    Button("Skip for Now") { model.onboardingSkipTest() }
+                    Button("Skip for Now") { model.onboardingSkipTest() }.buttonStyle(.reechoSecondary)
                 }
                 let action = model.onboarding.action(facts: facts)
                 if !(step == .tryIt && action == .wait) {
                     Button(action.title) { model.onboardingPrimaryAction() }
+                        .buttonStyle(.reechoPrimary)
                         .keyboardShortcut(.defaultAction)
                         .disabled(action == .wait)
                 }
             }
-            .padding(16)
+            .padding(Spacing.lg)
         }
-        .frame(width: 520, height: 440)
-        .animation(.easeOut(duration: 0.18), value: step)
+        .frame(width: Layout.onboardingSize.width, height: Layout.onboardingSize.height)
+        .background(Color(Palette.window))
+        .tint(Color(Palette.accentFill))
+        .animation(Animation(motion.standard), value: step)
         .onChange(of: step, initial: true) {
             if step == .tryIt { practiceFocused = true }
         }
     }
+
+    /// The widest a line of explanation runs.
+    private static let textWidth = Layout.onboardingSize.width - 2 * Spacing.xxxl - Spacing.xxxl
 
     private func symbol(_ step: OnboardingStep) -> String {
         switch step {
@@ -104,35 +121,40 @@ struct OnboardingView: View {
             case .ready:
                 StatusRow(done: true, text: "Speech model ready")
             case .preparing(let progress):
-                VStack(spacing: 6) {
+                VStack(spacing: Spacing.sm) {
                     if let progress, progress.phase == .downloading {
                         ProgressView(value: progress.fraction)
                     } else {
                         ProgressView().progressViewStyle(.linear)
                     }
-                    Text(facts.health.engine.description).font(.system(size: 12)).foregroundStyle(.secondary)
+                    Text(facts.health.engine.description).textStyle(TypeScale.callout, Palette.textSecondary)
                 }
-                .frame(width: 320)
+                .frame(width: Self.textWidth * 0.8)
             case .failed(let message):
                 StatusRow(done: false, text: message)
             }
         case .tryIt:
-            VStack(spacing: 10) {
+            VStack(spacing: Spacing.md) {
                 Text(
                     OnboardingFlow.tryItPrompt(
                         facts: facts, hotkey: model.settings.hotkeyConfiguration.triggerNames,
                         mode: model.settings.hotkeyMode)
                 )
-                .font(.system(size: 13, weight: .medium))
+                .textStyle(TypeScale.bodyEmphasis)
                 .multilineTextAlignment(.center)
                 TextEditor(text: $practiceText)
-                    .font(.system(size: 14))
+                    .font(.token(TypeScale.body))
                     .focused($practiceFocused)
                     .scrollContentBackground(.hidden)
-                    .padding(8)
-                    .frame(width: 400, height: 84)
-                    .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 8))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.primary.opacity(0.12)))
+                    .padding(Spacing.sm)
+                    .frame(width: Self.textWidth + Spacing.xl, height: Spacing.xxxl * 2 - Spacing.md)
+                    .background(
+                        Color(Palette.surface), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+                            .strokeBorder(Color(practiceFocused ? Palette.accent : Palette.separator))
+                    )
                     .accessibilityLabel("Practice field")
             }
         }
@@ -144,11 +166,7 @@ private struct StatusRow: View {
     let text: String
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Image(systemName: done ? "checkmark.circle.fill" : "circle.dashed")
-                .foregroundStyle(done ? Color.green : Color.secondary)
-            Text(text).font(.system(size: 13)).fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: 380)
+        StatusMark(kind: done ? .good : .neutral, text: text)
+            .frame(maxWidth: Layout.onboardingSize.width - 4 * Spacing.xxxl)
     }
 }

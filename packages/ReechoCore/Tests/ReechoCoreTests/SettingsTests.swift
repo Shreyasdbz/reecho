@@ -131,5 +131,8 @@ import Testing
         #expect(facts.allSatisfy { !$0.detail.isEmpty })
         #expect(PrivacyFact.network.contains { $0.detail.contains("huggingface.co") })
         #expect(PrivacyFact.neverStored.contains { $0.title == "Audio" })
+        let links = [ProjectLinks.issues, ProjectLinks.newIssue, ProjectLinks.privacyPolicy, ProjectLinks.licence]
+        #expect(links.allSatisfy { $0.hasPrefix(ProjectLinks.repository + "/") })
+        #expect(ProjectLinks.repository.hasPrefix("https://github.com/") && !ProjectLinks.licenceName.isEmpty)
     }
 }

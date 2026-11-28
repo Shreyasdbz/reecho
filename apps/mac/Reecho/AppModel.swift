@@ -32,6 +32,9 @@ final class AppModel {
     private(set) var microphonePermission = PermissionStatus.notDetermined
     private(set) var hasMicrophone = true
 
+    /// The page the main window shows.
+    var mainPage = MainPage.general
+
     /// Setup, while its window is open.
     private(set) var onboarding: OnboardingFlow
     private(set) var isOnboardingOpen = false
@@ -47,6 +50,7 @@ final class AppModel {
     @ObservationIgnored let windows = WindowPresenter()
     @ObservationIgnored private let listener: HotkeyListener
     @ObservationIgnored private let sounds = SoundPlayer()
+    @ObservationIgnored private let haptics = HapticPlayer()
     @ObservationIgnored private var pillPanel: PillPanel?
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
     @ObservationIgnored private let log = Logger(subsystem: "app.reecho.mac", category: "session")
@@ -60,7 +64,7 @@ final class AppModel {
         let engine = engineHost.engine
         let settings = AppSettings()
         let wiring = InsertionWiring()
-        let history = HistoryWiring()
+        let history = HistoryWiring(settings: settings)
         var source: any RecordingSource = MicrophoneRecorder()
         #if DEBUG
             let recorded = FileRecordingSource.fromEnvironment()
@@ -97,7 +101,7 @@ final class AppModel {
         )
         self.controller = controller
         self.listener = listener
-        settings.onHotkeyModeChange = { listener.update(configuration: HotkeyConfiguration(mode: $0)) }
+        settings.onHotkeyChange = { listener.update(configuration: $0) }
 
         let pill = self.pill
         capture.onLevel = { level in Task { @MainActor in pill.show(level) } }
@@ -149,6 +153,7 @@ final class AppModel {
     func start() {
         guard pillPanel == nil else { return }
         pillPanel = PillPanel(model: self)
+        settings.applyAppearance()
         if onboarding.presentsAtLaunch {
             // The model is fetched on its setup step, after the user has read what is downloaded;
             // a setup that had already reached that step carries on at once.
@@ -246,7 +251,12 @@ final class AppModel {
         let capturesAudio = controller.capturesAudio
         pill.apply(transition, mode: settings.hotkeyMode, capturesAudio: capturesAudio)
         if settings.soundsEnabled, let cue = SoundPlan.cue(for: transition, capturesAudio: capturesAudio) {
-            sounds.play(cue)
+            sounds.play(cue, volume: settings.values.soundVolume)
+        }
+        if settings.values.hapticsEnabled,
+            let pattern = HapticPlan.pattern(for: transition, capturesAudio: capturesAudio)
+        {
+            haptics.play(pattern)
         }
         if transition.to == .recording {
             pillPanel?.reposition()
@@ -261,9 +271,19 @@ final class AppModel {
         }
     }
 
-    /// Opens settings. Closing the window ends a microphone test that is still recording.
-    func openSettings() {
-        windows.show(.settings, model: self) { [weak self] in self?.microphoneCheck.cancel() }
+    /// Opens the main window on a page. Closing it ends a microphone test that is still recording.
+    func openMain(_ page: MainPage? = nil) {
+        if let page { mainPage = page }
+        windows.show(.main, model: self) { [weak self] in self?.microphoneCheck.cancel() }
+    }
+
+    /// Plays a cue and its haptic from the Sounds page, whatever the switches say, so they can be judged.
+    func preview(_ cue: SoundCue) {
+        sounds.play(cue, volume: settings.values.soundVolume)
+    }
+
+    func preview(_ pattern: HapticPattern) {
+        haptics.play(pattern)
     }
 
     // MARK: Setup

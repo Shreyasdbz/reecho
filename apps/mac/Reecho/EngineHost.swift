@@ -3,6 +3,7 @@
 // launch so it is warm before the first dictation, and publishes its status
 // for the menu. Model download is the app's only network access (ADR 0003, 0004).
 
+import Foundation
 import Observation
 import ReechoCore
 import ReechoParakeet
@@ -13,6 +14,17 @@ final class EngineHost {
     private(set) var status: SpeechEngineStatus = .preparing(progress: nil)
     @ObservationIgnored private var engineStorage: ParakeetEngine?
     @ObservationIgnored private var isLoading = false
+
+    // What the Models page shows about the model.
+    static let modelName = "Parakeet TDT 0.6B v3 (Core ML)"
+    static let modelSource = "\(ParakeetModel.host)/\(ParakeetModel.repository)"
+    static var modelRevision: String { String(ParakeetModel.revision.prefix(8)) }
+    static var modelDirectory: URL { ModelStore.defaultDirectory }
+    /// The size of the files the manifest lists.
+    static var modelSize: String {
+        ByteCountFormatter.string(
+            fromByteCount: ParakeetModel.manifest.files.reduce(0) { $0 + $1.byteCount }, countStyle: .file)
+    }
 
     /// The engine, shared by everything that transcribes. It is seen only through the protocol.
     var engine: any SpeechEngine { parakeet }

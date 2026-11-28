@@ -121,3 +121,14 @@ public struct PrivacyFact: Sendable, Equatable, Identifiable {
             detail: "The links on the Privacy and About pages open in your browser."),
     ]
 }
+
+/// The project's pages on the web, linked from Privacy and About. Opening one is the user's
+/// browser's request, not the app's.
+public enum ProjectLinks {
+    public static let repository = "https://github.com/Shreyasdbz/reecho"
+    public static let issues = "\(repository)/issues"
+    public static let newIssue = "\(repository)/issues/new"
+    public static let privacyPolicy = "\(repository)/blob/main/docs/PRIVACY.md"
+    public static let licence = "\(repository)/blob/main/LICENSE"
+    public static let licenceName = "Apache License 2.0"
+}
