@@ -212,6 +212,12 @@
   {
     "category": "numbers",
     "language": "en",
+    "input": "about fourteen hundred people attended",
+    "expected": "About 1400 people attended."
+  },
+  {
+    "category": "numbers",
+    "language": "en",
     "input": "one hundred and five people",
     "expected": "105 people."
   },

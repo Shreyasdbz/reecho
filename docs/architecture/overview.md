@@ -124,7 +124,9 @@ punctuation is never doubled. Filler words and number rules are per language
 (`PipelinePayload.language`, filled from the dictation language setting by
 `PipelineTranscriber`), and a language without a table gets no filler removal
 and no number rewriting, so "um" is removed in English and kept in Portuguese.
-Number rules exist for English only. The cases and the known limits are in
+English number rules include standalone spoken hundreds such as “fourteen
+hundred.” Ambiguous sequences such as “twenty ten” stay as spoken. The cases
+and the known limits are in
 `packages/ReechoEvals/Reports/formatter.md`.
 
 The `vocabulary` stage ([ADR 0007](decisions/0007-personal-dictionary-guarded-replacement.md))
@@ -267,50 +269,27 @@ microphone, so the whole path runs on a Mac without one
 
 ## Quality targets for Tier 0
 
-The targets, and where the current baseline stands against them. The numbers are
-from [`packages/ReechoEvals/Reports/tier0-baseline.md`](../../packages/ReechoEvals/Reports/tier0-baseline.md)
-(corpus 1.0.0, a virtual Apple M4 Pro; the report says how to reproduce it).
-They are to be repeated on hardware.
+The [baseline report](../../packages/ReechoEvals/Reports/tier0-baseline.md)
+records measurements and verdicts. The
+[release evaluation protocol](../../testing/tier0-release.md) defines how to
+collect the remaining live evidence on two Apple Silicon Macs.
 
-| Metric | Target | Baseline | Verdict |
-| --- | --- | --- | --- |
-| End of speech to text inserted, 10 s utterance, p50 / p95 | 400 ms / 700 ms | 157 ms / 167 ms to the formatted text; the insertion leg is not measured | not measured |
-| Word error rate on our dictation set | at or below the best open-source app we measure | 4.5% against 3.3% for whisper.cpp large-v3-turbo (13.0% in the first baseline) | not met |
-| Insertion success across the app matrix | 99.5%, with zero lost transcripts | not part of the eval suite; `testing/insertion-matrix` | not measured |
-| Idle CPU | under 1% | 0.25% of one core | met |
-| Idle memory, app without a model | under 40 MB | 21 MB | met |
-| Idle memory, default engine loaded | size of the model files plus at most 60 MB (530 MB for Parakeet v3; was "under 400 MB", see [ADR 0006](decisions/0006-idle-memory-target.md)) | 506 MB; 391 MB and 505 MB in the runs for the first baseline | met |
-| Empty or silent recording produces text | never | 0 of 8 recordings without speech | met |
+| Metric | Target | Evidence |
+| --- | --- | --- |
+| End of speech to text inserted, 10 s utterance, p50 / p95 | 400 ms / 700 ms | Warm app run with text observed in the target. The file-driven pipeline timing stops at formatted text. |
+| Word error rate on our dictation set | At or below the best open-source app we measure | Same versioned corpus and machine, with the matched comparison in the report. |
+| Insertion success across the app matrix | 99.5%, with zero lost transcripts | [Live insertion matrix](../../testing/insertion-matrix/README.md). |
+| Idle CPU | Under 1% of one core | Reecho.app with the engine loaded. |
+| Idle memory, app without a model | Under 40 MB | Reecho.app before it loads a model. |
+| Idle memory, default engine loaded | Model files plus at most 60 MB (530 MB for Parakeet v3, per [ADR 0006](decisions/0006-idle-memory-target.md)) | Reecho.app with the engine loaded. |
+| Empty or silent recording produces text | Never | Corpus recordings without speech. |
 
-What the baseline says about each target:
-
-- **Latency: not measurable by the suite as written.** The target is end of
-  speech to text inserted. The suite is file-driven and stops at the formatted
-  text, so the verdict stays "not measured" until the app records the
-  insertion leg. The target is read as engine warm: a cold start is reported
-  separately (624 ms p50 for a new process, of which 466 ms is engine
-  preparation) and is not what a user waits for after the first dictation.
-  Long recordings are transcribed piece by piece, one after another, so the
-  time grows with the length: over all speech the warm p95 is 482 ms and the
-  longest run 1131 ms.
-- **Word error rate: not met.** "Our dictation set" is the versioned corpus in
-  `testing/corpus`. The first baseline stood at 13.0%, most of it from two
-  defects that issue #29 fixed: quiet speech was discarded by the edge trim
-  stage before the engine saw it (72.6%, now 2.2% against 1.3%), and
-  recordings of more than a minute lost passages (18.4%, now 3.6% against
-  3.0%). The last row did not move: no recording without speech produced
-  text, where whisper.cpp wrote text for all 8. What remains of the gap is
-  recognition and formatting: numbers and dates (12.2% against 8.0%),
-  technical terms and proper nouns (11.7% against 8.3%) and French (9.0%
-  against 3.6%). Parakeet is ahead on accented speech. The target is kept.
-- **Insertion success: not measured by the suite.** It stays with the manual
-  matrix in `testing/insertion-matrix`.
-- **Idle memory: met, but not settled.** Every run is inside the ADR 0006
-  target, but the footprint with the engine loaded differed by more than
-  100 MB between runs on the same virtual machine, so the figure needs a
-  measurement on hardware before anything is built on it.
-- **Idle CPU: met.** The suite measures CPU time as a share of one core, and
-  the target is read that way.
+Cold start and pipeline stage timing are diagnostic. A long recording is
+transcribed one piece at a time. Read its timings separately from the warm
+10-second trials. The first baseline exposed quiet speech discarded by edge
+trim and missing passages from long recordings. Those defects were addressed
+in [#29](https://github.com/Shreyasdbz/reecho/issues/29). Use the current
+report’s per-tag breakdown to prioritize the remaining accuracy work.
 
 ## Testing strategy
 

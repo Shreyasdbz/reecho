@@ -272,7 +272,8 @@ enum EnglishNumbers {
             }
             let scaleIndex = remaining.firstIndex { scales[$0] != nil }
             let groupWords = Array(remaining[..<(scaleIndex ?? remaining.endIndex)])
-            guard let value = group(groupWords) else { return nil }
+            let isStandaloneGroup = remaining.startIndex == run.startIndex && scaleIndex == nil
+            guard let value = group(groupWords, allowsTeenHundreds: isStandaloneGroup) else { return nil }
             guard let scaleIndex, let scale = scales[remaining[scaleIndex]] else {
                 // "zero" is a number only on its own.
                 guard value > 0 || run.count == 1 else { return nil }
@@ -286,11 +287,12 @@ enum EnglishNumbers {
         return total
     }
 
-    /// The value of the words of one group below a thousand ("three hundred and twelve"), or `nil`.
-    private static func group(_ words: [String]) -> Int? {
+    /// Reads one group, allowing "fourteen hundred" only when there is no surrounding scale.
+    private static func group(_ words: [String], allowsTeenHundreds: Bool = false) -> Int? {
         var words = words[...]
         var value = 0
-        if words.count >= 2, let hundreds = units[words[words.startIndex]], hundreds > 0,
+        if words.count >= 2, let first = words.first,
+            let hundreds = units[first] ?? (allowsTeenHundreds ? teens[first] : nil), hundreds > 0,
             words[words.startIndex + 1] == "hundred"
         {
             value = hundreds * 100

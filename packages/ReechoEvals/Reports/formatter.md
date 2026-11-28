@@ -8,8 +8,8 @@ Regenerate with `REECHO_WRITE_REPORTS=1 swift test` in `packages/ReechoEvals`.
 
 | Metric | Value |
 | --- | --- |
-| Cases | 73 |
-| Scored cases formatted as expected | 65 of 65 |
+| Cases | 74 |
+| Scored cases formatted as expected | 66 of 66 |
 | Known limits (not scored) | 8 |
 
 | Category | Passed |
@@ -17,7 +17,7 @@ Regenerate with `REECHO_WRITE_REPORTS=1 swift test` in `packages/ReechoEvals`.
 | fillers | 12 of 12 |
 | punctuation and capitalization | 12 of 12 |
 | engine output | 10 of 10 |
-| numbers | 9 of 9 |
+| numbers | 10 of 10 |
 | ordinals | 7 of 7 |
 | times | 6 of 6 |
 | currency and percentages | 9 of 9 |
@@ -60,6 +60,7 @@ Regenerate with `REECHO_WRITE_REPORTS=1 swift test` in `packages/ReechoEvals`.
 | engine output | es | `¿Tienes veinte euros?` | `¿Tienes veinte euros?` | `¿Tienes veinte euros?` | pass |
 | engine output | de | `Ich habe zwanzig Äpfel.` | `Ich habe zwanzig Äpfel.` | `Ich habe zwanzig Äpfel.` | pass |
 | numbers | en | `i have twenty five apples` | `I have 25 apples.` | `I have 25 apples.` | pass |
+| numbers | en | `about fourteen hundred people attended` | `About 1400 people attended.` | `About 1400 people attended.` | pass |
 | numbers | en | `one hundred and five people` | `105 people.` | `105 people.` | pass |
 | numbers | en | `two thousand twenty four` | `2024.` | `2024.` | pass |
 | numbers | en | `fifty thousand people` | `50,000 people.` | `50,000 people.` | pass |
