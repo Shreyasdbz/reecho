@@ -74,7 +74,11 @@ public final class TranscriptHistory: TranscriptHistoryRecording {
 
     /// Entries whose text contains every word of `query`, newest first. An empty query lists everything.
     public func entries(matching query: String = "", limit: Int = 500) -> [HistoryEntry] {
-        read { try store.entries(matching: query, limit: limit) } ?? []
+        let entries = read { try store.entries(matching: query, limit: limit) } ?? []
+        // An entry past its retention is not shown, even before the next write removes it.
+        guard case .days(let days) = retention else { return entries }
+        let cutoff = now().addingTimeInterval(-Double(days) * 86_400)
+        return entries.filter { $0.createdAt >= cutoff }
     }
 
     public func delete(_ id: UUID) {
@@ -107,7 +111,12 @@ public final class TranscriptHistory: TranscriptHistoryRecording {
     public func pasteLast(through controller: DictationController) async -> InsertionOutcome? {
         let entry = last == nil ? newestStored() : nil
         guard let text = last ?? entry?.text else { return nil }
-        return await controller.reinsert(transcript: text, entry: last == nil ? entry?.id : lastID)
+        if let entry {
+            // Keeping nothing removes the entry once it is inserted; the text stays pasteable for this run.
+            last = entry.text
+            lastID = entry.id
+        }
+        return await controller.reinsert(transcript: text, entry: lastID)
     }
 
     private func newestStored() -> HistoryEntry? {

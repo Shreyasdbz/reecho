@@ -129,6 +129,24 @@ private let inserted = InsertionOutcome.Status.inserted(by: .accessibility, veri
         #expect(history.entries().map(\.delivery) == [.inserted])
     }
 
+    @Test func aRecoveredTranscriptCanBePastedAgainWhenNothingIsKept() async {
+        history().record("cut off by a kill")
+        let history = history(.nothing)
+        let controller = controller(history, inserter: ScriptedInserter([inserted, inserted]))
+        #expect(await history.pasteLast(through: controller)?.isInserted == true)
+        #expect(history.entries().isEmpty)
+        #expect(await history.pasteLast(through: controller)?.isInserted == true)
+        history.deleteAll()
+        #expect(await history.pasteLast(through: controller) == nil)
+    }
+
+    @Test func anEntryPastItsRetentionIsNotListedEvenBeforeItIsRemoved() {
+        let history = history(.days(7))
+        history.record("old")
+        clock.advance(days: 8)
+        #expect(history.entries().isEmpty)
+    }
+
     @Test func pasteLastDoesNothingDuringADictation() async {
         let history = history()
         history.record("earlier")
