@@ -82,26 +82,41 @@ public struct RuleFormatter: Sendable {
     }
 
     /// Drops the tokens that are fillers. Sentence-ending punctuation attached to a removed filler
-    /// moves to the word before it, unless that word already ends its sentence.
+    /// moves to the word before it, unless that word already ends its sentence. A quote or bracket
+    /// attached to one side of a removed filler moves to the neighbouring word, so its partner
+    /// elsewhere in the text stays matched; a filler quoted or bracketed on its own goes entirely.
     private static func removingFillers(_ fillers: Set<String>, from tokens: [String]) -> [String] {
         guard !fillers.isEmpty else { return tokens }
         var words: [String] = []
+        var pendingOpeners = ""
         for token in tokens {
             let bare = token.trimming { !$0.isLetter && !$0.isNumber }
             guard fillers.contains(bare.lowercased()) else {
-                words.append(token)
+                words.append(pendingOpeners + token)
+                pendingOpeners = ""
                 continue
             }
-            guard let ender = token.last(where: { !closers.contains($0) }), sentenceEnders.contains(ender),
-                let previous = words.popLast()
-            else { continue }
-            if let last = previous.last, sentenceEnders.contains(last) {
-                // The full stop of "p.m." is part of the word: a question or exclamation mark still follows it.
-                words.append(isAbbreviation(previous) && ender != "." ? previous + String(ender) : previous)
+            let leading = String(token.prefix(while: openers.contains))
+            var trailing = String(token.reversed().prefix(while: closers.contains).reversed())
+            if !leading.isEmpty, !trailing.isEmpty {
+                trailing = ""
             } else {
-                let stripped = previous.reversed().drop { trailingPunctuation.contains($0) }.reversed()
-                words.append(String(stripped) + String(ender))
+                pendingOpeners += leading
             }
+            guard let previous = words.popLast() else { continue }
+            var kept = previous
+            if let ender = token.last(where: { !closers.contains($0) }), sentenceEnders.contains(ender) {
+                if ending(of: previous) == .quotedSentence {
+                    // "go home." already ends the sentence inside its quote.
+                } else if let last = previous.last, sentenceEnders.contains(last) {
+                    // The full stop of "p.m." is part of the word: a question or exclamation mark still follows it.
+                    if isAbbreviation(previous), ender != "." { kept += String(ender) }
+                } else {
+                    kept =
+                        String(previous.reversed().drop { trailingPunctuation.contains($0) }.reversed()) + String(ender)
+                }
+            }
+            words.append(kept + trailing)
         }
         return words
     }

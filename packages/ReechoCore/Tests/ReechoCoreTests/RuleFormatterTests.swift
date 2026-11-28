@@ -190,4 +190,17 @@ import Testing
         let portuguese = try await RuleFormatterStage().process(PipelinePayload(text: "um dia", language: "pt"))
         #expect(portuguese.text == "Um dia.")
     }
+
+    @Test func fillerRemovalKeepsQuotesAndBracketsMatched() {
+        let formatter = RuleFormatter()
+        #expect(formatter.format("he said \"uh, wait\" then left") == "He said \"wait\" then left.")
+        #expect(formatter.format("he said \"wait um\" then left") == "He said \"wait\" then left.")
+        #expect(formatter.format("(um) we should go") == "We should go.")
+        #expect(formatter.format("he said \"um\" twice") == "He said twice.")
+        #expect(formatter.format("um\" hello") == "Hello.")
+    }
+
+    @Test func fillerAfterQuotedSentenceAddsNoSecondPeriod() {
+        #expect(RuleFormatter().format("she said \"go home.\" um.") == "She said \"go home.\"")
+    }
 }
