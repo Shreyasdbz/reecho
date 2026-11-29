@@ -91,3 +91,5 @@ The private signing key is stored in the owner's login Keychain under the
 Sparkle account `app.reecho.mac.updates`. Keep key backups in owner-controlled
 secret storage. The website and Railway do not need a private signing key.
 [Signing Sparkle updates](https://sparkle-project.org/documentation/)
+
+Beta features are labeled inside the app and ship in the regular signed feed. Use the same download on the website and GitHub Releases.
