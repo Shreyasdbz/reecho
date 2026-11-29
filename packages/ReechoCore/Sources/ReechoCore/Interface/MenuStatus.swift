@@ -148,6 +148,15 @@ public enum MenuStatus {
         }
     }
 
+    /// The one blocker the menu can help resolve, not routine progress or nonblocking notices.
+    public static func recoveryIssue(state: DictationState, health: [HealthIssue]) -> HealthIssue? {
+        guard state.isResting else { return nil }
+        if let issue = headlineIssue(state: state, health: health), issue.isBlocking, issue.fix != nil {
+            return issue
+        }
+        return health.first { $0.isBlocking && $0.fix != nil }
+    }
+
     /// A short, single-line excerpt. The menu's actions still operate on the full transcript.
     public static func recentPreview(_ transcript: String) -> String? {
         let limit = 40

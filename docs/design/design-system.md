@@ -205,16 +205,13 @@ cd apps/mac && swift scripts/make-icon.swift
   new one in a sheet. Save applies it immediately, and a conflict is shown
   next to the candidate. Restore Defaults resets both shortcuts. The Dictionary page is
   `Dictionary/DictionaryView.swift`.
-- **Menu.** A native menu leads with current activity or the most important
-  blocker; show that issue once and keep its recovery action with it. Start
-  Memo records using the Studio preference. Start Meeting opens the same
-  setup as Studio so people can choose audio sources and see the recording
-  notice. While recording, the two starts give way to Stop and Save. Recent
-  Dictation shows a short, one-line excerpt next to Copy and Paste. The
-  excerpt opens History only if its entry is still listed there; otherwise
-  it is plain text. Copy and Paste use the full transcript. Open Reecho,
-  Settings, and Quit complete the menu; History, Quick Guide and Software
-  Updates remain in the app.
+- **Menu.** Start Memo records using the Studio preference, and Start
+  Meeting opens Studio's setup with audio choices and the recording notice.
+  While recording, both give way to Stop and Save Recording. If dictation
+  needs attention, one recovery action leads the menu and the two starts
+  move into a single Record submenu. Open Reecho and Quit Reecho complete
+  the menu. History, Settings, Quick Guide and Software Updates live in
+  the app; debug sample insertion is script-only.
 - **Settings.** General groups startup, dictation and microphone controls.
   Choose Find a Setting (Command-F in General) to search names and common
   terms such as “hotkey” or “pill”. When no setting matches every word,

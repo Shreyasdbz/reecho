@@ -112,6 +112,18 @@ import Testing
             MenuStatus.recentPreview(String(repeating: emoji, count: 41)) == String(repeating: emoji, count: 39) + "…")
     }
 
+    @Test func offersOneActionableMenuBlockerWithoutRoutineStatus() {
+        let loading = HealthIssue.modelPreparing(.preparing(progress: nil))
+        let blockers: [HealthIssue] = [.microphoneMissing, .accessibilityMissing, loading]
+        #expect(MenuStatus.recoveryIssue(state: .idle, health: blockers) == .microphoneMissing)
+        #expect(
+            MenuStatus.recoveryIssue(state: .failed(reason: "Missing Accessibility"), health: blockers)
+                == .accessibilityMissing)
+        #expect(MenuStatus.recoveryIssue(state: .failed(reason: "Other"), health: blockers) == .microphoneMissing)
+        #expect(MenuStatus.recoveryIssue(state: .idle, health: [loading, .historyNotSaved(reason: "full")]) == nil)
+        #expect(MenuStatus.recoveryIssue(state: .recording, health: blockers) == nil)
+    }
+
     @Test func creditsTheSpeechModel() {
         let model = Acknowledgement.all[0]
         #expect(model.licence == "CC BY 4.0")

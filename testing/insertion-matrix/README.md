@@ -28,9 +28,8 @@ The script puts a sentinel on the pasteboard, asks the app (through a local
 distributed notification that only debug builds listen to) to run a dictation
 session that inserts the sample, and prints the outcome the app logged and
 whether the pasteboard holds the sentinel again. `auto` is the chain a real
-dictation uses; a named strategy runs that strategy alone. The same samples are
-in the app's menu under "Debug: Insert Sample Text in 3 s". Check the target by eye
-as well: the outcome is what the app believes.
+dictation uses; a named strategy runs that strategy alone. Check the target by
+eye as well: the outcome is what the app believes.
 
 Samples:
 
