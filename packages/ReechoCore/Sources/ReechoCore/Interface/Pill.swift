@@ -251,7 +251,7 @@ public struct PillMotion: Sendable, Equatable {
     public let resize: MotionSpring?
     /// Seconds for content of the old phase to fade into the new one.
     public let contentFade: Double
-    /// Whether the waveform bars move against each other, or only follow the level together.
+    /// Whether the waveform follows input or holds its reference silhouette.
     public let waveformIsLively: Bool
     /// Whether the processing bars travel as a wave, or hold still.
     public let processingTravels: Bool
@@ -270,7 +270,14 @@ public struct PillMotion: Sendable, Equatable {
         shakesOnError = !reduceMotion
     }
 
-    /// Three fixed dots with a highlight moving across them every second. Reduce Motion keeps each dot solid.
+    /// The live microphone level or a static, recognizable listening arch.
+    public func waveformHeights(level: Float, tick: Int) -> [Float] {
+        waveformIsLively
+            ? Waveform.heights(level: level, tick: tick)
+            : Waveform.heights(level: 0.48, tick: 0, lively: false)
+    }
+
+    /// A highlight travels across three processing segments. Reduce Motion keeps each segment solid.
     public static func processingOpacities(at seconds: Double, travels: Bool) -> [Double] {
         guard travels else { return [1, 1, 1] }
         let cycle = seconds.truncatingRemainder(dividingBy: 1)

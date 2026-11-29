@@ -25,23 +25,27 @@ struct PillView: View {
                     .clipShape(Capsule())
                     .overlay(
                         Capsule().strokeBorder(
-                            Color(phase == .resting ? Palette.pillStrokeResting : Palette.pillStroke))
+                            outline(phase))
                     )
                     .elevation(phase == .resting ? .flat : .floating)
                     .contentShape(Capsule())
                     .onHover { model.pill.isHovered = $0 }
                     .onTapGesture { model.pillClicked() }
-                    .modifier(Shake(travel: shake))
+                    .modifier(Shake(travel: motion.shakesOnError ? shake : 0))
                     .animation(resize(motion), value: size)
                     .animation(.easeOut(duration: motion.contentFade), value: phase.name)
-                    .transition(.opacity)
+                    .transition(
+                        motion.resize == nil
+                            ? .opacity
+                            : .scale(scale: 0.65, anchor: .bottom).combined(with: .opacity)
+                    )
                     .accessibilityElement(children: .contain)
                     .accessibilityLabel("Reecho: \(accessibilityText(phase))")
             }
         }
         .padding(.bottom, PillPanel.margin)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .animation(.easeOut(duration: motion.contentFade), value: visible)
+        .animation(resize(motion) ?? .easeOut(duration: motion.contentFade), value: visible)
         .onChange(of: model.pill.errors) {
             guard motion.shakesOnError else { return }
             shake = 0
@@ -64,15 +68,25 @@ struct PillView: View {
         Color(phase == .resting && !model.pill.isHovered ? Palette.pillBackgroundResting : Palette.pillBackground)
     }
 
+    private func outline(_ phase: PillPhase) -> Color {
+        switch phase {
+        case .error: Color(Palette.pillError).opacity(0.65)
+        case .resting: Color(Palette.pillStrokeResting)
+        default: Color(Palette.pillStroke)
+        }
+    }
+
     @ViewBuilder
     private func content(_ phase: PillPhase, motion: PillMotion) -> some View {
         ZStack {
             switch phase {
             case .resting:
                 if model.pill.isHovered {
-                    Bars(heights: [Float](repeating: Waveform.minimumHeight, count: Waveform.barCount))
-                        .foregroundStyle(Color(Palette.pillContentMuted))
-                        .padding(.horizontal, Spacing.md)
+                    Bars(
+                        heights: [Float](repeating: Waveform.minimumHeight, count: Waveform.barCount),
+                        tint: Palette.pillContentMuted
+                    )
+                    .padding(.horizontal, Spacing.md)
                 }
             case .recording(let handsFree):
                 HStack(spacing: Spacing.sm) {
@@ -86,11 +100,12 @@ struct PillView: View {
                             .accessibilityHidden(true)
                     }
                     Bars(
-                        heights: Waveform.heights(
-                            level: model.pill.level, tick: model.pill.tick, lively: motion.waveformIsLively)
+                        heights: motion.waveformHeights(level: model.pill.level, tick: model.pill.tick),
+                        tint: Palette.pillContent, accent: Palette.pillLive
                     )
-                    .foregroundStyle(Color(Palette.pillContent))
-                    .animation(.linear(duration: PillMetrics.waveformStep), value: model.pill.tick)
+                    .animation(
+                        motion.waveformIsLively ? .easeOut(duration: PillMetrics.waveformStep) : nil,
+                        value: model.pill.tick)
                     if handsFree {
                         RoundButton(symbol: "stop.fill", tint: Palette.pillLive, label: "Stop") {
                             model.controller.handle(.stopRequested)
@@ -99,14 +114,16 @@ struct PillView: View {
                 }
                 .padding(.horizontal, handsFree ? Spacing.xs : Spacing.md)
             case .processing:
-                ProcessingDots(travels: motion.processingTravels)
-                    .foregroundStyle(Color(Palette.pillContent))
+                ProcessingPulse(travels: motion.processingTravels)
                     .accessibilityHidden(true)
             case .inserted:
-                Checkmark(draws: motion.drawsCheckmark)
+                Checkmark(motion: motion)
             case .cancelled:
-                Image(systemName: "xmark").font(.callout.weight(.medium)).foregroundStyle(
-                    Color(Palette.pillContentMuted))
+                Image(systemName: "xmark")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Color(Palette.pillContentMuted))
+                    .frame(width: PillMetrics.buttonSize, height: PillMetrics.buttonSize)
+                    .background(Color(Palette.pillControl), in: Circle())
             case .nothingHeard:
                 Text("Didn't catch that").font(.callout.weight(.medium)).foregroundStyle(
                     Color(Palette.pillContentMuted))
@@ -145,7 +162,6 @@ enum PillMetrics {
     static let buttonSize = 20.0
     /// One step of the live waveform, seconds.
     static let waveformStep = 0.09
-    static let checkmarkDraw = 0.22
     static let shakeDuration = 0.32
     /// Points the pill moves sideways at the widest swing of the error shake.
     static let shakeTravel = 5.0
@@ -154,14 +170,18 @@ enum PillMetrics {
 /// A row of rounded bars; each height is a fraction of the row's height.
 private struct Bars: View {
     let heights: [Float]
+    let tint: ColorToken
+    var accent: ColorToken?
 
     var body: some View {
         GeometryReader { area in
             HStack(spacing: PillMetrics.barGap) {
                 ForEach(heights.indices, id: \.self) { index in
-                    Capsule().frame(
-                        width: PillMetrics.barWidth,
-                        height: max(PillMetrics.barWidth, area.size.height * 0.62 * CGFloat(heights[index])))
+                    Capsule()
+                        .fill(Color(abs(index - heights.count / 2) <= 1 ? accent ?? tint : tint))
+                        .frame(
+                            width: PillMetrics.barWidth,
+                            height: max(PillMetrics.barWidth, area.size.height * 0.68 * CGFloat(heights[index])))
                 }
             }
             .frame(width: area.size.width, height: area.size.height)
@@ -169,30 +189,37 @@ private struct Bars: View {
     }
 }
 
-private struct ProcessingDots: View {
+private struct ProcessingPulse: View {
     let travels: Bool
 
     var body: some View {
         if travels {
-            TimelineView(.animation(minimumInterval: 1.0 / 30)) { timeline in
-                dots(PillMotion.processingOpacities(at: timeline.date.timeIntervalSinceReferenceDate, travels: true))
+            TimelineView(.animation(minimumInterval: 1.0 / 20)) { timeline in
+                segments(
+                    PillMotion.processingOpacities(at: timeline.date.timeIntervalSinceReferenceDate, travels: true))
             }
         } else {
-            dots(PillMotion.processingOpacities(at: 0, travels: false))
+            segments(PillMotion.processingOpacities(at: 0, travels: false))
         }
     }
 
-    private func dots(_ opacities: [Double]) -> some View {
-        HStack(spacing: Spacing.sm) {
+    private func segments(_ opacities: [Double]) -> some View {
+        HStack(spacing: Spacing.xs) {
             ForEach(opacities.indices, id: \.self) { index in
-                Circle().frame(width: 5, height: 5).opacity(opacities[index])
+                Capsule()
+                    .fill(Color(index == 1 ? Palette.pillLive : Palette.pillContentMuted))
+                    .frame(width: index == 1 ? Spacing.lg : Spacing.sm, height: Spacing.xs)
+                    .opacity(opacities[index])
             }
         }
+        .padding(.horizontal, Spacing.sm)
+        .frame(height: Spacing.lg)
+        .background(Color(Palette.pillControl), in: Capsule())
     }
 }
 
 private struct Checkmark: View {
-    let draws: Bool
+    let motion: PillMotion
     @State private var progress = 0.0
 
     var body: some View {
@@ -201,11 +228,17 @@ private struct Checkmark: View {
             path.addLine(to: CGPoint(x: 5, y: 10.5))
             path.addLine(to: CGPoint(x: 13, y: 1.5))
         }
-        .trim(from: 0, to: draws ? progress : 1)
+        .trim(from: 0, to: motion.drawsCheckmark ? min(progress, 1) : 1)
         .stroke(Color(Palette.pillContent), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
         .frame(width: 14, height: 12)
+        .frame(width: PillMetrics.buttonSize, height: PillMetrics.buttonSize)
+        .background(Color(Palette.pillLive), in: Circle())
+        .scaleEffect(motion.drawsCheckmark ? 0.65 + 0.35 * progress : 1)
         .onAppear {
-            withAnimation(.easeOut(duration: PillMetrics.checkmarkDraw)) { progress = 1 }
+            guard let spring = motion.resize else { return }
+            withAnimation(.spring(response: spring.response, dampingFraction: spring.dampingFraction)) {
+                progress = 1
+            }
         }
     }
 }
