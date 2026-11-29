@@ -25,8 +25,9 @@ struct MeetingSetupSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Record a meeting").font(.title2)
-            Text("Studio beta").font(.caption).foregroundStyle(.secondary)
+            Label("Studio Beta", systemImage: "person.2")
+                .font(.callout).foregroundStyle(Color.accentColor)
+            Text("Record a meeting").font(.title.weight(.regular)).accessibilityAddTraits(.isHeader)
             TextField("Meeting title (optional)", text: $title)
             HStack {
                 if connected {
@@ -98,7 +99,7 @@ struct MeetingSetupSheet: View {
                 }.keyboardShortcut(.defaultAction)
                     .disabled(!canRecord || studio.isBusy || studio.libraryFolder != folder || title.count > 200)
             }
-        }.padding(20).frame(width: 400)
+        }.padding(Spacing.xl).frame(width: 430)
             .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged)) { _ in generation += 1 }
             .onChange(of: scenePhase) { if scenePhase == .active { generation += 1 } }
             .onChange(of: connected) { generation += 1 }

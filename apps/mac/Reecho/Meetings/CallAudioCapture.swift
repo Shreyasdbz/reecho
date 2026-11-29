@@ -12,6 +12,7 @@ final class CallAudioCapture: NSObject, SCStreamDelegate, SCStreamOutput,
     private let microphone = StudioMicrophone()
     private let notify: @MainActor @Sendable (String) -> Void
     private let live: StudioLiveTranscription?
+    private let meter: StudioInputMeter
     private var stream: SCStream?
     private var appObserver: NSObjectProtocol?
     // All audio state below belongs to queue.
@@ -26,11 +27,15 @@ final class CallAudioCapture: NSObject, SCStreamDelegate, SCStreamOutput,
     private var heardMicrophone = false
     private var heardApplication = false
 
-    init(at url: URL, live: StudioLiveTranscription?, onStop: @escaping @MainActor @Sendable (String) -> Void) throws {
+    init(
+        at url: URL, live: StudioLiveTranscription?, meter: StudioInputMeter,
+        onStop: @escaping @MainActor @Sendable (String) -> Void
+    ) throws {
         let file = try StudioAudioFile(at: url)
         format = file.format
         self.file = file
         self.live = live
+        self.meter = meter
         notify = onStop
     }
 
@@ -173,6 +178,9 @@ final class CallAudioCapture: NSObject, SCStreamDelegate, SCStreamOutput,
     private func write(_ samples: [Float]) throws {
         guard let file else { return }
         try file.write(samples)
-        if !stopping { live?.append(samples) }
+        if !stopping {
+            meter.consume(samples)
+            live?.append(samples)
+        }
     }
 }

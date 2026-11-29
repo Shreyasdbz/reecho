@@ -1,6 +1,8 @@
 # Meetings in Studio (beta)
 
-In Studio, choose **Record Memo** for a thought or **Record Meeting** for a conversation. Both use the same library. With your speech model ready, the **Live Transcript · Provisional** shows new passages while you record. This preview runs on your Mac and may miss or mishear words; it is not saved or shared. **Stop & Save** keeps the audio, then replaces the preview with a final transcript made from the full recording. An untitled recording takes its date and time as its name. Open the recording’s actions to rename or delete it.
+In Studio, choose **Record Memo** (Shift–Command–N) for a thought or **Record Meeting** (Option–Command–N) for a conversation. Both use the same library. The recording header shows elapsed time and the captured audio level. With your speech model ready, the **Live Transcript** preview shows new passages while you record. This preview runs on your Mac and may miss or mishear words; it is not saved or shared. **Stop & Save** (Command–Return) keeps the audio, then replaces the preview with a final transcript made from the full recording.
+
+Search recordings with **Command–F**. Search checks titles and the start of downloaded transcripts and notes, and does not download files. An untitled recording takes its date and time as its name. Open the recording’s actions to rename or delete it. Choose **Share Transcript** or **Notes & Speakers → Share Saved Notes** to send a copy through the macOS share menu. Neither action gives an assistant access to the recording.
 
 ## Record a conversation
 

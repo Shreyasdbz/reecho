@@ -2,6 +2,7 @@
 
 #if os(macOS)
     import AVFoundation
+    import Darwin
     import Foundation
     import Testing
 
@@ -212,6 +213,42 @@
             try reopened.delete(entry)
             #expect(try reopened.catalog().entries.isEmpty)
             #expect(throws: (any Error).self) { try reopened.saveTranscript("Late completion", for: memo.id) }
+        }
+
+        @Test func searchesTitlesAndDownloadedTranscriptAndNoteExcerpts() throws {
+            let env = try MemoFixture(tmp)
+            let memo = VoiceMemo(meetingTitle: "Design Review")
+            _ = try env.record(memo)
+            try env.store.publish(memo)
+            try env.store.saveTranscript("Open the prototype and take a look.", for: memo.id)
+            try env.store.saveMeetingNotes(
+                "Next step: send the café menu.\nTry it on Thursday.", replacing: "", for: memo.id)
+
+            let entry = try #require(env.store.catalog().entries.first)
+            #expect(entry.matchesSearch("review  PROTOTYPE Cafe"))
+            #expect(entry.matchesSearch("Thursday"))
+            #expect(entry.matchesSearch("  "))
+            #expect(!entry.matchesSearch("review budget"))
+        }
+
+        @Test func catalogPreviewRequiresResidentFileContents() throws {
+            #expect(MemoStore.canPreview(ubiquitous: false, status: nil))
+            #expect(MemoStore.canPreview(ubiquitous: true, status: .current))
+            #expect(!MemoStore.canPreview(ubiquitous: true, status: nil))
+            #expect(!MemoStore.canPreview(ubiquitous: true, status: .notDownloaded))
+            #expect(!MemoStore.canPreview(ubiquitous: true, status: .downloaded))
+            #expect(MemoStore.hasLocalContents(flags: 0))
+            #expect(!MemoStore.hasLocalContents(flags: UInt32(SF_DATALESS)))
+
+            let env = try MemoFixture(tmp)
+            let memo = VoiceMemo(meetingTitle: "Design Review")
+            _ = try env.record(memo)
+            try env.store.publish(memo)
+            let outsideNotes = tmp.directory.appendingPathComponent("outside-notes.txt")
+            try Data("Do not index this".utf8).write(to: outsideNotes)
+            try FileManager.default.createSymbolicLink(
+                at: env.folder(memo).appendingPathComponent("notes.txt"), withDestinationURL: outsideNotes)
+            #expect(try env.store.catalog().entries.first?.notesPreview == nil)
         }
 
         @Test func retryAfterInterruptedPublishFinishesIdenticalCopyAndRetainsConflictingOriginal() throws {

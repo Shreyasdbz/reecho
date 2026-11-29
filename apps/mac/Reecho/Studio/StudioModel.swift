@@ -30,12 +30,14 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
     }
     private(set) var entries: [MemoEntry] = []
     private(set) var selection: MemoEntry?
+    private(set) var lastPublishedRecordingID: UUID?
     private(set) var speakerLabels: [String?] = []
     private(set) var passages: [MemoPassage]?
     private(set) var transcript: String?
-    private(set) var liveText = ""
+    private(set) var livePassages: [String] = []
     private(set) var liveTitle: String?
     private(set) var liveUnavailable = false
+    private(set) var liveMeter: StudioInputMeter?
     private(set) var readingText = false
     private(set) var playing = false
     private(set) var loadingAudio = false
@@ -89,7 +91,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
 
     func refresh() { reload(prefer: selection?.id) }
 
-    private func reload(prefer id: UUID?, retaining message: String? = nil) {
+    private func reload(prefer id: UUID?, retaining message: String? = nil, revealPublishedRecording: Bool = false) {
         guard !isBusy else { return }
         viewRevision += 1
         let revision = viewRevision
@@ -108,6 +110,9 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
                     notice = message ?? catalog.warnings.first
                     let next = entries.first { $0.id == id } ?? entries.first
                     select(next, preservePlayback: selection?.id == next?.id)
+                    if revealPublishedRecording, let next, next.id == id, !next.isDraft {
+                        lastPublishedRecordingID = next.id
+                    }
                 } catch {
                     guard revision == viewRevision else { return }
                     clearLibrary()
@@ -188,6 +193,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
                 guard phase == .preparing else { return }
                 let memo: VoiceMemo
                 let preview = canPreview() ? StudioLiveTranscription() : nil
+                let meter = StudioInputMeter()
                 if callAudio, #available(macOS 15, *) {
                     let picker = CallAppPicker()
                     do {
@@ -197,7 +203,8 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
                         memo = VoiceMemo(meetingTitle: meetingTitle, speakers: speakers)
                         let url = try await Task.detached { try store.begin(memo) }.value
                         do {
-                            let call = try CallAudioCapture(at: url, live: preview) { [weak self] warning in
+                            let call = try CallAudioCapture(at: url, live: preview, meter: meter) {
+                                [weak self] warning in
                                 guard self?.active?.memo.id == memo.id else { return }
                                 self?.stop(warning: warning)
                             }
@@ -217,7 +224,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
                 } else {
                     memo = VoiceMemo(meetingTitle: meetingTitle, speakers: speakers)
                     let url = try await Task.detached { try store.begin(memo) }.value
-                    let capture = MemoCapture(at: url, live: preview) { [weak self] warning in
+                    let capture = MemoCapture(at: url, live: preview, meter: meter) { [weak self] warning in
                         guard self?.active?.memo.id == memo.id else { return }
                         self?.stop(warning: warning)
                     }
@@ -230,6 +237,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
                     self.capture = capture
                 }
                 active = (memo, store)
+                liveMeter = meter
                 phase = .recording(Date())
                 startLivePreview(preview, memo: memo)
             } catch {
@@ -242,7 +250,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
     }
 
     private func startLivePreview(_ input: StudioLiveTranscription?, memo: VoiceMemo) {
-        liveText = ""
+        livePassages = []
         liveTitle = memo.customTitle ?? (memo.meetingOrigin == nil ? "Voice Memo" : "Meeting")
         liveUnavailable = input == nil
         liveID = memo.id
@@ -263,8 +271,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
 
     private func appendLive(_ text: String, for id: UUID) {
         guard liveID == id, isRecording else { return }
-        if !liveText.isEmpty { liveText += "\n\n" }
-        liveText += text
+        livePassages.append(text)
     }
 
     private func failLivePreview(for id: UUID) {
@@ -274,6 +281,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
 
     private func endLivePreview() -> Task<Void, Never>? {
         liveID = nil
+        liveMeter = nil
         liveInput?.finish()
         liveInput = nil
         liveTask?.cancel()
@@ -347,6 +355,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
         transcriptionTask = Task {
             var result: String?
             var levelWarning: String?
+            var published = false
             do {
                 if needsPublishing {
                     levelWarning = try await Task.detached {
@@ -359,6 +368,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
                         try store.publish(memo)
                         return warning
                     }.value
+                    published = true
                 }
                 phase = .transcribing
                 // The selected engine can have a noninterruptible decode in flight.
@@ -387,10 +397,12 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
             }
             transcriptionTask = nil
             liveTitle = nil
-            liveText = ""
+            livePassages = []
             phase = .idle
             let messages = [warning, levelWarning, result].compactMap { $0 }
-            reload(prefer: memo.id, retaining: messages.isEmpty ? nil : messages.joined(separator: " "))
+            reload(
+                prefer: memo.id, retaining: messages.isEmpty ? nil : messages.joined(separator: " "),
+                revealPublishedRecording: published)
         }
     }
 

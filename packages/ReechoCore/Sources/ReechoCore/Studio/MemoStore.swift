@@ -2,6 +2,7 @@
 
 #if os(macOS)
     import AVFoundation
+    import Darwin
     import Foundation
 
     public enum MeetingOrigin: String, Codable, Sendable { case recorded, detected, selected }
@@ -44,12 +45,23 @@
         public let memo: VoiceMemo
         public let isDraft: Bool
         public let preview: String?
+        public let notesPreview: String?
         public var id: UUID { memo.id }
 
-        public init(memo: VoiceMemo, isDraft: Bool, preview: String? = nil) {
+        public init(memo: VoiceMemo, isDraft: Bool, preview: String? = nil, notesPreview: String? = nil) {
             self.memo = memo
             self.isDraft = isDraft
             self.preview = preview
+            self.notesPreview = notesPreview
+        }
+
+        /// Matches all query words against the title and downloaded excerpts, without opening the recording.
+        public func matchesSearch(_ query: String) -> Bool {
+            query.split(whereSeparator: \.isWhitespace).allSatisfy { word in
+                [memo.displayTitle, preview, notesPreview].compactMap { $0 }.contains {
+                    $0.range(of: word, options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive]) != nil
+                }
+            }
         }
     }
 
@@ -178,8 +190,15 @@
                         if publishedMeetingsOnly && !memo.sharedWithAuthorizedAssistants { continue }
                         // Prefer the draft on a publish conflict so its original audio remains actionable.
                         if isDraft { catalog.entries.removeAll { $0.id == id } }
-                        let preview = isDraft || publishedMeetingsOnly ? nil : localPreview(in: directory)
-                        catalog.entries.append(MemoEntry(memo: memo, isDraft: isDraft, preview: preview))
+                        let includePreviews = !isDraft && !publishedMeetingsOnly
+                        let preview =
+                            includePreviews
+                            ? localPreview(at: directory.appendingPathComponent("transcript.txt"), limit: 64) : nil
+                        let notesPreview =
+                            includePreviews
+                            ? localPreview(at: directory.appendingPathComponent("notes.txt"), limit: 256) : nil
+                        catalog.entries.append(
+                            MemoEntry(memo: memo, isDraft: isDraft, preview: preview, notesPreview: notesPreview))
                     } catch {
                         catalog.warnings.append(error.localizedDescription)
                     }
@@ -433,25 +452,44 @@
             try LibraryFileAccess.write(at: url, options: .forDeleting) { try FileManager.default.removeItem(at: $0) }
         }
 
-        /// Read only the opening text of resident transcripts. Browsing must never hydrate large remote memos.
-        private func localPreview(in directory: URL) -> String? {
-            let url = directory.appendingPathComponent("transcript.txt")
-            guard FileManager.default.fileExists(atPath: url.path),
-                let info = try? url.resourceValues(forKeys: [
-                    .ubiquitousItemDownloadingStatusKey, .isRegularFileKey, .isSymbolicLinkKey,
-                ]),
-                info.isRegularFile == true, info.isSymbolicLink != true,
-                info.ubiquitousItemDownloadingStatus == nil || info.ubiquitousItemDownloadingStatus == .current
-            else { return nil }
-            return try? LibraryFileAccess.read(at: url) { url in
-                let handle = try FileHandle(forReadingFrom: url)
-                defer { try? handle.close() }
-                let data = try handle.read(upToCount: 256) ?? Data()
-                let excerpt = String(decoding: data, as: UTF8.self).prefix(64).split(whereSeparator: { $0.isWhitespace }
-                )
-                .joined(separator: " ")
-                return excerpt.isEmpty ? nil : excerpt
+        /// Read only the opening text of resident documents without hydrating remote files.
+        private func localPreview(at url: URL, limit: Int) -> String? {
+            let policy = IOPOL_TYPE_VFS_MATERIALIZE_DATALESS_FILES
+            let scope = IOPOL_SCOPE_THREAD
+            let previous = getiopolicy_np(policy, scope)
+            guard previous >= 0, setiopolicy_np(policy, scope, IOPOL_MATERIALIZE_DATALESS_FILES_OFF) == 0 else {
+                return nil
             }
+            defer { _ = setiopolicy_np(policy, scope, previous) }
+            guard
+                let info = try? url.resourceValues(forKeys: [.isUbiquitousItemKey, .ubiquitousItemDownloadingStatusKey]
+                ),
+                Self.canPreview(ubiquitous: info.isUbiquitousItem == true, status: info.ubiquitousItemDownloadingStatus)
+            else { return nil }
+
+            // Read the atomically replaced file directly; coordinated reads can request a download.
+            let descriptor = url.withUnsafeFileSystemRepresentation { path in
+                path.map { Darwin.open($0, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC) } ?? -1
+            }
+            guard descriptor >= 0 else { return nil }
+            let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
+            defer { try? handle.close() }
+            var file = stat()
+            guard fstat(descriptor, &file) == 0, file.st_mode & S_IFMT == S_IFREG,
+                Self.hasLocalContents(flags: file.st_flags),
+                let data = try? handle.read(upToCount: limit * 4)
+            else { return nil }
+            let excerpt = String(decoding: data, as: UTF8.self).prefix(limit)
+                .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+            return excerpt.isEmpty ? nil : excerpt
+        }
+
+        static func canPreview(ubiquitous: Bool, status: URLUbiquitousItemDownloadingStatus?) -> Bool {
+            status == .current || (!ubiquitous && status == nil)
+        }
+
+        static func hasLocalContents(flags: UInt32) -> Bool {
+            flags & UInt32(SF_DATALESS) == 0
         }
 
         private func verifyLibrary() throws {

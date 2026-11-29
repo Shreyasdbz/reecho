@@ -8,6 +8,7 @@ final class MemoCapture: @unchecked Sendable {
     private let queue = DispatchQueue(label: "app.reecho.studio.microphone")
     private let notify: @MainActor @Sendable (String) -> Void
     private let live: StudioLiveTranscription?
+    private let meter: StudioInputMeter
     private let url: URL
     // Writer and level state are confined to queue.
     private var file: StudioAudioFile?
@@ -18,10 +19,12 @@ final class MemoCapture: @unchecked Sendable {
     #endif
 
     init(
-        at url: URL, live: StudioLiveTranscription?, onUnexpectedFinish: @escaping @MainActor @Sendable (String) -> Void
+        at url: URL, live: StudioLiveTranscription?, meter: StudioInputMeter,
+        onUnexpectedFinish: @escaping @MainActor @Sendable (String) -> Void
     ) {
         self.url = url
         self.live = live
+        self.meter = meter
         notify = onUnexpectedFinish
     }
 
@@ -36,7 +39,8 @@ final class MemoCapture: @unchecked Sendable {
         #if DEBUG
             if let fixture = Self.fixture {
                 try MeetingAudioImport.copy(from: fixture, to: url)
-                if let live { replay = Task.detached { await Self.replayDraft(at: self.url, into: live) } }
+                replay = Task.detached { [url, live, meter] in await Self.replayDraft(at: url, into: live, meter: meter)
+                }
                 return
             }
         #endif
@@ -68,6 +72,7 @@ final class MemoCapture: @unchecked Sendable {
         guard let file, !interrupted else { return }
         do {
             try file.write(samples)
+            meter.consume(samples)
             if let live { live.append(level.microphoneSamples(samples)) }
         } catch {
             interrupt(error.localizedDescription)
@@ -85,7 +90,9 @@ final class MemoCapture: @unchecked Sendable {
             ProcessInfo.processInfo.environment["REECHO_DEBUG_AUDIO"].map { URL(fileURLWithPath: $0) }
         }
 
-        private static func replayDraft(at url: URL, into live: StudioLiveTranscription) async {
+        private static func replayDraft(at url: URL, into live: StudioLiveTranscription?, meter: StudioInputMeter) async
+        {
+            defer { meter.reset() }
             do {
                 let file = try AVAudioFile(forReading: url)
                 let rate = file.processingFormat.sampleRate
@@ -98,10 +105,12 @@ final class MemoCapture: @unchecked Sendable {
                     try file.read(into: buffer)
                     guard buffer.frameLength > 0 else { return }
                     try await clock.sleep(until: start + .seconds(Double(file.framePosition) / rate))
-                    live.append(level.microphoneSamples(PCMBuffer.monoSamples(buffer)))
+                    let samples = PCMBuffer.monoSamples(buffer)
+                    meter.consume(samples)
+                    if let live { live.append(level.microphoneSamples(samples)) }
                 }
                 try await Task.sleep(for: .milliseconds(500))
-                live.append(Array(repeating: 0, count: Int(rate / 2)))
+                live?.append(Array(repeating: 0, count: Int(rate / 2)))
             } catch {}
         }
     #endif
