@@ -34,7 +34,7 @@ When a value changes in code, change it here.
 | --- | --- |
 | Main window | `NavigationSplitView`: source-list sidebar, unified toolbar, page title in the title bar |
 | Settings pages | `Form` with `.formStyle(.grouped)`: `Toggle`, `Picker`, `Slider`, `LabeledContent`, section footers |
-| Onboarding | Standard window and controls, with a numbered step indicator, SF Symbols and a one-time accent check after practice |
+| Onboarding | Standard window and controls, with a numbered step indicator, plain accent outline symbols and a one-time outline check after practice |
 | Dictionary | `Table`, `.searchable`, toolbar items, context menu, a grouped `Form` in a sheet, the system's open and save panels |
 | History | Inset `List`, `.searchable`, toolbar items, context menu, `confirmationDialog` |
 | Empty states | `ContentUnavailableView` |
