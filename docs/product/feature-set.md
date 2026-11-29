@@ -23,7 +23,7 @@ in this source tree.
 | Main window | Stable sidebar with Library, Settings and Help, last-page restoration, ⌘K to jump to a page and ⌘1–3 for Studio, History and Dictionary |
 | Design system | Tokens for colour, type, spacing, motion, sound and haptics; original icon and glyphs ([design system](../design/design-system.md)) |
 | Push-to-talk and toggle hotkeys | Record a modifier-only key or key combination; `fn` and Control-Option by default |
-| Recording indicator | Floating pill with live level and a distinct processing pulse. Reduce Motion holds the processing dots still. |
+| Recording indicator | Floating pill with live level and a distinct processing pulse. Reduce Motion holds the processing dots still. Draggable anywhere on screen with per-display position memory and shake-to-reset to bottom centre. |
 | Local transcription | Parakeet v3 default, Whisper optional; model kept warm |
 | Voice memo Studio | Input meter and elapsed time during explicit microphone capture; live on-device previews and a final transcript from the saved audio. Search the local, iCloud Drive or chosen library by title or downloaded excerpts, then play or share a transcript |
 | Speech profiles | Fast, Balanced and Accurate with explicit model installation; Balanced preserves the original engine |
@@ -62,6 +62,7 @@ The [release website](../architecture/decisions/0008-direct-release-website.md),
 | AI notes | Dictate into a notes window; structure, summarize, action items; model selectable |
 | Video memos and captions | Studio milestone [#83](https://github.com/Shreyasdbz/reecho/issues/83). Select screen and/or camera, export timed captions as a file or render them into video |
 | Studio meetings (beta) | Choose Memo or Meeting in one library. Optional local calendar title, microphone, selected call app audio (macOS 15+) or file import, live transcript previews during recording, editable and shareable notes, timed playback and per-recording speaker estimates that users can recheck, name or clear. New memos can opt in to automatic classification. [Beta guide](studio-meetings.md) |
+| Meeting overlay (opt-in) | General settings toggle, off by default. Extends the floating pill to stay visible across Spaces and full-screen apps during Studio meetings with elapsed time, live input level, glanceable last transcript line, and Pause, Stop, and Open Note controls. [Interaction spec](../design/meeting-overlay.md) |
 | Grounded Studio meeting analysis (proposed) | Keep capture and transcript timing deterministic, improve anonymous on-device speaker attribution, and use an optional small local model to select exact, playable transcript excerpts. The original recording, transcript and notes stay intact. [ADR 0013](../architecture/decisions/0013-grounded-local-meeting-analysis.md) |
 | Bring your own model | Local server or remote endpoint, user-supplied key, clearly marked as leaving the device |
 | Local MCP server | Beta read-only stdio tools to search shared meetings and fetch their transcripts, named speakers and attributed passages. Each desktop client has a revocable, library-specific grant. [ADR 0012](../architecture/decisions/0012-local-meetings-beta.md) |
