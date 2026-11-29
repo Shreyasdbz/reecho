@@ -53,7 +53,8 @@
 
     /// Records from the default input device.
     public final class MicrophoneRecorder: @unchecked Sendable {
-        private let engine = AVAudioEngine()
+        // Opening the audio engine can prompt for microphone access. Construct it under the recording lock.
+        private lazy var engine = AVAudioEngine()
         private let lock = NSLock()
         private var capture: CaptureBuffer?
 

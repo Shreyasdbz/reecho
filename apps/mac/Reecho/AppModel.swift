@@ -286,7 +286,7 @@ final class AppModel {
             case .notDetermined: .notDetermined
             default: .denied
             }
-        let present = MicrophoneRecorder.hasInputDevice
+        let present = permission == .granted && MicrophoneRecorder.hasInputDevice
         if permission != microphonePermission { microphonePermission = permission }
         if present != hasMicrophone { hasMicrophone = present }
     }
