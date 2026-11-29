@@ -12,7 +12,7 @@ struct MenuContent: View {
     var body: some View {
         let issues = model.healthIssues
         if model.studio.isRecording {
-            Button("Stop and Save Voice Memo") { model.studio.stop() }
+            Button("Stop and Save Recording") { model.studio.stop() }
         } else if model.studio.isBusy {
             Text(studioActivity)
         } else {
@@ -63,9 +63,11 @@ struct MenuContent: View {
 
     private var studioActivity: String {
         switch model.studio.phase {
+        case .importing: "Importing meeting audio…"
         case .preparing: "Opening microphone…"
         case .saving: "Saving recording…"
-        case .transcribing: "Transcribing memo…"
+        case .transcribing: "Transcribing recording…"
+        case .detecting: "Finding speakers…"
         case .cancelling: "Stopping transcription…"
         case .deleting: "Deleting memo…"
         case .idle, .recording: "Voice Memos"

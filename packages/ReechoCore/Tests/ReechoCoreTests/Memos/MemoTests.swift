@@ -38,6 +38,113 @@
     @Suite struct MemoTests {
         private let tmp = TemporaryDatabase()
 
+        @Test func meetingAccessExcludesMemosAndDraftsAndUsesStableIDsAcrossRenameAndDeletion() throws {
+            let env = try MemoFixture(tmp)
+            let ordinary = VoiceMemo()
+            let meeting = VoiceMemo(meetingTitle: "Design review")
+            let draft = VoiceMemo(meetingTitle: "Interrupted")
+            #expect(try env.store.publishedMeetings().isEmpty)
+            for memo in [ordinary, meeting, draft] { _ = try env.record(memo) }
+            for memo in [ordinary, meeting] {
+                try env.store.publish(memo)
+                try env.store.saveTranscript("Words", for: memo.id)
+            }
+            #expect(try env.store.publishedMeetings().map(\.id) == [meeting.id])
+            #expect(try env.store.meetingTranscript(meeting.id) == "Words")
+            #expect(throws: MemoError.invalidMemo) { try env.store.meetingTranscript(ordinary.id) }
+            #expect(throws: (any Error).self) { try env.store.meetingTranscript(draft.id) }
+            #expect(try env.store.meetingNotes(meeting.id).isEmpty)
+            try env.store.saveMeetingNotes("Private decision", replacing: "", for: meeting.id)
+            #expect(throws: MemoError.notesChanged) {
+                try env.store.saveMeetingNotes("Stale", replacing: "", for: meeting.id)
+            }
+            #expect(try env.store.meetingNotes(meeting.id) == "Private decision")
+            #expect(try env.store.meetingTranscript(meeting.id) == "Words")
+            #expect(throws: MemoError.longTitle) {
+                try env.store.rename(meeting, to: String(repeating: "a", count: 201))
+            }
+            try env.store.rename(meeting, to: "  Planning  ")
+            #expect(try env.store.publishedMeetings().first?.displayTitle == "Planning")
+            #expect(throws: MemoError.titleChanged) { try env.store.rename(meeting, to: "Stale") }
+            let named = try #require(env.store.publishedMeetings().first)
+            try env.store.rename(named, to: "")
+            #expect(
+                try env.store.publishedMeetings().first?.displayTitle
+                    == meeting.createdAt.formatted(date: .abbreviated, time: .shortened))
+            #expect(ordinary.displayTitle == ordinary.createdAt.formatted(date: .abbreviated, time: .shortened))
+            try env.store.rename(ordinary, to: "Field notes")
+            #expect(
+                try env.store.catalog().entries.first(where: { $0.id == ordinary.id })?.memo.displayTitle
+                    == "Field notes")
+            try env.store.delete(MemoEntry(memo: meeting, isDraft: false))
+            #expect(try env.store.publishedMeetings().isEmpty)
+            #expect(throws: (any Error).self) { try env.store.meetingNotes(meeting.id) }
+        }
+
+        @Test func timedPassagesSurviveReloadAndSpeakerEstimatesRequireOneDominantVoice() async throws {
+            let env = try MemoFixture(tmp)
+            let memo = VoiceMemo(meetingTitle: "Session")
+            _ = try env.record(memo)
+            try env.store.publish(memo)
+            let pipeline = MemoTranscription(transcriber: MemoTestTranscriber(), windowSeconds: 0.05)
+            let cues = try await pipeline.passages(entry: MemoEntry(memo: memo, isDraft: false), store: env.store)
+            #expect(cues.count > 1)
+            for cue in cues {
+                #expect(cue.contains(cue.start))
+                #expect(!cue.contains(cue.end))
+                #expect(cue.end > cue.start && cue.end <= 3450.0 / 16000)
+            }
+            #expect(try env.store.passages(memo.id) == nil)
+            try env.store.savePassages(cues, for: memo.id)
+            try env.store.savePassages([], for: memo.id)
+            #expect(try env.store.passages(memo.id) == cues)
+            #expect(try env.store.speakerTurns(memo.id) == nil)
+            let turns = [MeetingTurn(speaker: 1, start: 0, end: 3), MeetingTurn(speaker: 2, start: 2, end: 5)]
+            try env.store.saveSpeakerTurns(turns, for: memo.id)
+            #expect(try env.store.speakerTurns(memo.id) == turns)
+            let plain = VoiceMemo()
+            _ = try env.record(plain)
+            try env.store.publish(plain)
+            try env.store.saveSpeakerTurns([turns[0]], for: plain.id)
+            #expect(try env.store.catalog().entries.first { $0.id == plain.id }?.memo.meetingOrigin == nil)
+            try env.store.saveSpeakerTurns(turns, for: plain.id)
+            #expect(try env.store.catalog().entries.first { $0.id == plain.id }?.memo.meetingOrigin == .detected)
+            #expect(try !env.store.publishedMeetings().contains { $0.id == plain.id })
+            #expect(throws: MemoError.invalidMemo) { try env.store.meetingTranscript(plain.id) }
+            try env.store.setAssistantSharing(true, for: plain.id)
+            #expect(try env.store.publishedMeetings().contains { $0.id == plain.id })
+            try env.store.setAssistantSharing(false, for: plain.id)
+            #expect(try !env.store.publishedMeetings().contains { $0.id == plain.id })
+            try env.store.classifyAsMeeting(false, for: plain.id)
+            try env.store.saveSpeakerTurns(turns, for: plain.id)
+            #expect(try env.store.catalog().entries.first { $0.id == plain.id }?.memo.meetingOrigin == nil)
+            #expect(throws: MemoError.invalidMemo) { try env.store.setAssistantSharing(true, for: plain.id) }
+            try env.store.classifyAsMeeting(true, for: plain.id)
+            #expect(try env.store.catalog().entries.first { $0.id == plain.id }?.memo.meetingOrigin == .selected)
+            #expect(try !env.store.publishedMeetings().contains { $0.id == plain.id })
+            let phrases = [(0.0, 2.0), (2, 3), (3, 5), (6, 7)].map { MemoPassage(start: $0.0, end: $0.1, text: "test") }
+            #expect(MeetingTurn.labels(for: phrases, turns: turns) == [1, nil, 2, nil])
+        }
+
+        @Test func importCopiesAnAudioFileAndRejectsUnreadableInput() throws {
+            let env = try MemoFixture(tmp)
+            let original = try env.record(VoiceMemo())
+            let imported = VoiceMemo(meetingTitle: "Call")
+            let destination = try env.store.begin(imported)
+            let bytes = try Data(contentsOf: original)
+            try MeetingAudioImport.copy(from: original, to: destination)
+            try env.store.publish(imported)
+            let entry = try #require(env.store.publishedMeetings().first)
+            #expect(
+                try env.store.readAudio(MemoEntry(memo: entry, isDraft: false)) {
+                    try AVAudioFile(forReading: $0).length
+                } == 3450)
+            #expect(try Data(contentsOf: original) == bytes)
+            #expect(throws: MemoError.invalidAudio) {
+                try MeetingAudioImport.copy(from: tmp.directory, to: destination)
+            }
+        }
+
         @Test func browsingReadsDurationWithoutOpeningRecordingAndAcceptsOlderManifests() throws {
             let env = try MemoFixture(tmp)
             let memo = VoiceMemo()

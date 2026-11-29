@@ -44,6 +44,8 @@ another Mac to see its downloaded memos. Dictionary sync is opt-in for each libr
 and Accurate speech profiles, with the model and download size shown before
 you apply a change.
 
+The [Studio meetings beta](docs/product/studio-meetings.md) adds a meeting recording option, local speaker estimates and highlighted playback to the same library.
+
 <img src="docs/images/voice-memo-studio.webp" width="720" alt="A saved Studio voice memo, with its recording, transcript, playback and copy controls.">
 
 ## Build from source

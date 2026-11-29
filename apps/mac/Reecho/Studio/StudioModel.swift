@@ -4,14 +4,15 @@
 import AppKit
 import Observation
 import ReechoCore
+import ReechoParakeet
 
 @MainActor
 @Observable
 final class StudioModel: NSObject, AVAudioPlayerDelegate {
     enum Phase: Equatable {
-        case idle, preparing
+        case idle, preparing, importing
         case recording(Date)
-        case saving, transcribing, cancelling, deleting
+        case saving, transcribing, detecting, cancelling, deleting
     }
 
     private(set) var phase = Phase.idle {
@@ -28,6 +29,8 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
     }
     private(set) var entries: [MemoEntry] = []
     private(set) var selection: MemoEntry?
+    private(set) var speakerLabels: [Int?] = []
+    private(set) var passages: [MemoPassage]?
     private(set) var transcript: String?
     private(set) var readingText = false
     private(set) var playing = false
@@ -54,6 +57,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
     @ObservationIgnored private var playbackRevision = 0
     @ObservationIgnored private var textRevision = 0
     private var currentLibrary: LibraryFolder?
+    var libraryFolder: LibraryFolder? { currentLibrary }
     var libraryAvailable: Bool { currentLibrary != nil }
 
     init(transcriber: any DictationTranscribing, library: @escaping @MainActor () throws -> LibraryFolder) {
@@ -61,7 +65,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
         pipeline = MemoTranscription(transcriber: transcriber)
     }
 
-    private func store() throws -> MemoStore {
+    func store() throws -> MemoStore {
         let folder = try library()
         return MemoStore(
             library: folder.root, identity: folder.id,
@@ -105,6 +109,8 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
         stopPlayback()
         entries = []
         selection = nil
+        speakerLabels = []
+        passages = nil
         transcript = nil
         textRevision += 1
         readingText = false
@@ -121,6 +127,8 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
             let seconds = entry?.memo.duration ?? 0
             duration = seconds.isFinite && (0...Double(UInt32.max)).contains(seconds) ? seconds : 0
         }
+        speakerLabels = []
+        passages = nil
         transcript = nil
         readingText = false
         guard let entry, !entry.isDraft else { return }
@@ -132,6 +140,16 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
                     let text = try await Task.detached { try store.transcript(entry.id) }.value
                     guard textRevision == revision else { return }
                     transcript = text
+                    let cues = try await Task.detached { try store.passages(entry.id) }.value
+                    guard textRevision == revision else { return }
+                    passages = cues
+                    if entry.memo.meetingOrigin != nil, let cues {
+                        let labels = try await Task.detached {
+                            try store.speakerTurns(entry.id).map { MeetingTurn.labels(for: cues, turns: $0) } ?? []
+                        }.value
+                        guard textRevision == revision else { return }
+                        speakerLabels = labels
+                    }
                 } catch {
                     guard textRevision == revision else { return }
                     notice = error.localizedDescription
@@ -141,7 +159,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
         } catch { notice = error.localizedDescription }
     }
 
-    func start() {
+    func start(meetingTitle: String? = nil, speakers: Bool = false) {
         guard !isBusy else { return }
         stopPlayback()
         notice = nil
@@ -151,7 +169,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
                 let store = try store()
                 guard await MemoCapture.requestAccess() else { throw MicrophoneError.permissionDenied }
                 guard phase == .preparing else { return }
-                let memo = VoiceMemo()
+                let memo = VoiceMemo(meetingTitle: meetingTitle, speakers: speakers)
                 let url = try await Task.detached { try store.begin(memo) }.value
                 let capture = MemoCapture { [weak self] warning in self?.stop(warning: warning) }
                 do {
@@ -166,6 +184,30 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
             } catch {
                 phase = .idle
                 notice = (error as? MicrophoneError)?.message ?? error.localizedDescription
+            }
+        }
+    }
+
+    func importMeeting(from source: URL, title: String, speakers: Bool) {
+        guard !isBusy else { return }
+        stopPlayback()
+        notice = nil
+        phase = .importing
+        Task {
+            do {
+                let store = try store()
+                let memo = VoiceMemo(meetingTitle: title, speakers: speakers)
+                try await Task.detached {
+                    let destination = try store.begin(memo)
+                    do { try MeetingAudioImport.copy(from: source, to: destination) } catch {
+                        try? store.discardUnstarted(memo)
+                        throw error
+                    }
+                }.value
+                transcribe(memo: memo, needsPublishing: true, store: store, warning: nil)
+            } catch {
+                phase = .idle
+                notice = "Could not import this recording. " + error.localizedDescription
             }
         }
     }
@@ -203,11 +245,22 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
             do {
                 if needsPublishing { try await Task.detached { try store.publish(memo) }.value }
                 phase = .transcribing
-                if try await Task.detached(operation: { try store.transcript(memo.id) }).value == nil {
+                if try await Task.detached(operation: { try store.passages(memo.id) }).value == nil {
                     let entry = MemoEntry(memo: memo, isDraft: false)
-                    let text = try await pipeline.run(entry: entry, store: store)
-                    try await Task.detached { try store.saveTranscript(text, for: memo.id) }.value
+                    let cues = try await pipeline.passages(entry: entry, store: store)
+                    try await Task.detached {
+                        try store.saveTranscript(cues.map(\.text).joined(separator: " "), for: memo.id)
+                        try store.savePassages(cues, for: memo.id)
+                    }.value
                 }
+                if memo.speakerAnalysisRequested == true {
+                    try Task.checkCancellation()
+                    phase = .detecting
+                    _ = try await MeetingSpeakerModel.analyze(
+                        entry: MemoEntry(memo: memo, isDraft: false), store: store)
+                }
+            } catch is CancellationError where phase == .detecting || phase == .cancelling {
+                result = "Recording saved. You can resume from its transcript or speaker options."
             } catch is CancellationError {
                 result = "Audio saved. You can transcribe this recording later."
             } catch {
@@ -220,7 +273,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
     }
 
     func cancelTranscription() {
-        guard phase == .transcribing else { return }
+        guard phase == .transcribing || phase == .detecting else { return }
         phase = .cancelling
         transcriptionTask?.cancel()
     }
@@ -288,6 +341,22 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
             stopPlayback()
             if !flag { notice = MemoError.invalidAudio.localizedDescription }
         }
+    }
+
+    func rename(_ memo: VoiceMemo, to title: String) {
+        editRecording(memo.id) { try $0.rename(memo, to: title) }
+    }
+
+    func editRecording(_ id: UUID, change: @escaping @Sendable (MemoStore) throws -> Void) {
+        do {
+            let store = try store()
+            Task {
+                do {
+                    try await Task.detached { try change(store) }.value
+                    reload(prefer: id)
+                } catch { notice = error.localizedDescription }
+            }
+        } catch { notice = error.localizedDescription }
     }
 
     func delete(_ entry: MemoEntry) {

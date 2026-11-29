@@ -88,7 +88,10 @@ export default function Home() {
               <h2 id="studio-heading">Save a voice memo.</h2>
               <p>Choose Record Memo and talk. When you save, Studio keeps your audio
                 alongside the transcript. Play back a phrase or copy the words into a draft.</p>
-              <a className="studio-story" href="/blog/voice-memos-on-mac/">Inside Studio →</a>
+              <div className="studio-links">
+                <a href="/blog/voice-memos-on-mac/">Inside Studio →</a>
+                <a href="/blog/meetings-in-studio-beta/">Try the meetings beta →</a>
+              </div>
             </div>
             <a className="screen-capture studio-capture" href="/blog/studio-0.3.0.webp"
               aria-label="View the Studio screenshot at full size">

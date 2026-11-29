@@ -58,9 +58,9 @@ can launch ahead of the Mac download. The downloadable build follows the
 | Command mode | Speak an instruction to rewrite the selected text |
 | AI notes | Dictate into a notes window; structure, summarize, action items; model selectable |
 | Video memos and captions | Studio milestone [#83](https://github.com/Shreyasdbz/reecho/issues/83). Select screen and/or camera, export timed captions as a file or render them into video |
-| Meeting notes | Microphone plus system audio, no bot; speaker labels |
+| Studio meetings (beta) | Choose Memo or Meeting in one library. Optional local calendar title, microphone or audio import, notes, timed playback and anonymous speaker estimates. New memos can opt in to automatic classification. [Beta guide](studio-meetings.md) |
 | Bring your own model | Local server or remote endpoint, user-supplied key, clearly marked as leaving the device |
-| Local MCP server | Lets assistants such as Claude or ChatGPT request meeting transcripts and recent dictations; Reecho does the fetching across local and synced storage. Off by default, local connections only, user approves each client. Needs an ADR before it is built |
+| Local MCP server | Beta read-only stdio tools for authorized meeting transcripts. Each desktop client has a revocable, library-specific grant. [ADR 0012](../architecture/decisions/0012-local-meetings-beta.md) |
 
 ## Tier 3: sync and platforms
 
