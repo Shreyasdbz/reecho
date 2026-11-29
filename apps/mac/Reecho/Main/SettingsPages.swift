@@ -8,34 +8,47 @@ import SwiftUI
 
 struct GeneralPage: View {
     let model: AppModel
+    @Environment(SettingsSearchNavigation.self) private var search
+    @State private var findingSetting = false
+    @State private var settingToOpen: SettingsSearch.Result?
 
     var body: some View {
         @Bindable var settings = model.settings
         @Bindable var history = model.history
-        SettingsForm {
+        SettingsForm(page: .general) {
+            Section {
+                Button("Find a Setting…", systemImage: "magnifyingglass") { findingSetting = true }
+                    .keyboardShortcut("f")
+            }
             Section {
                 Toggle(
                     "Open at login",
-                    isOn: Binding(get: { settings.launchesAtLogin }, set: { settings.setLaunchesAtLogin($0) }))
-                Picker("Recording indicator", selection: $settings.values.pillVisibility) {
-                    ForEach(PillVisibility.allCases, id: \.self) { Text($0.title).tag($0) }
-                }
+                    isOn: Binding(get: { settings.launchesAtLogin }, set: { settings.setLaunchesAtLogin($0) })
+                )
+                .settingAnchor(.openAtLogin)
+            } header: {
+                Text("Startup")
             } footer: {
                 if let error = settings.launchAtLoginError { Text(error) }
             }
             Section {
+                Picker("Recording indicator", selection: $settings.values.pillVisibility) {
+                    ForEach(PillVisibility.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+                .settingAnchor(.recordingIndicator)
                 Toggle("Stream dictation text", isOn: $settings.values.streamDictation)
                     .accessibilityLabel("Stream dictation text")
-            } footer: {
-                Text("Show text in short bursts in supported editors.")
-            }
-            Section {
+                    .settingAnchor(.streamDictation)
                 Picker("Formatting language", selection: $history.languageOverride) {
                     Text("System Language").tag(String?.none)
                     ForEach(DictationLanguage.choices, id: \.code) { Text($0.title).tag(String?.some($0.code)) }
                 }
+                .settingAnchor(.formattingLanguage)
+            } header: {
+                Text("Dictation")
             } footer: {
-                Text("This controls how Reecho writes numbers and punctuation.")
+                Text("Streaming shows text in short bursts in supported editors.")
+                Text("Formatting language sets how Reecho writes numbers and punctuation.")
             }
             Section("Microphone") {
                 // The test transcribes, which would fetch the model before setup has said so.
@@ -45,11 +58,26 @@ struct GeneralPage: View {
                             || (!settings.onboarding.completed && model.onboarding.step < .model)
                     )
                     .onDisappear { model.microphoneCheck.cancel() }
+                    .settingAnchor(.testMicrophone)
             }
             UpdateSettings(
                 updates: model.updates,
-                isBusy: model.isOnboardingOpen || model.isAudioBusy)
+                isBusy: model.isOnboardingOpen || model.isAudioBusy
+            )
+            .settingAnchor(.softwareUpdates)
         }
+        .sheet(
+            isPresented: $findingSetting,
+            onDismiss: {
+                guard let result = settingToOpen else { return }
+                settingToOpen = nil
+                search.reveal(result)
+                if model.mainPage != result.page { model.mainPage = result.page }
+            },
+            content: {
+                FindSettingView { settingToOpen = $0 }
+            }
+        )
     }
 }
 
@@ -74,26 +102,34 @@ struct KeysPage: View {
 
     var body: some View {
         @Bindable var settings = model.settings
-        SettingsForm {
+        SettingsForm(page: .keys) {
             Section {
                 shortcutRow(.dictation, value: settings.dictationKeyLabel)
-                Picker("Mode", selection: $settings.values.hotkeyMode) {
+                    .settingAnchor(.dictationKey)
+                Picker("Dictation mode", selection: $settings.values.hotkeyMode) {
                     ForEach(HotkeyMode.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
+                .settingAnchor(.dictationMode)
                 Toggle("Double-press to lock", isOn: $settings.values.doublePressLocks)
                     .disabled(settings.values.hotkeyMode != .pushToTalk)
+                    .settingAnchor(.doublePress)
+            } header: {
+                Text("Dictation")
             } footer: {
                 if settings.values.dictationKey == nil {
                     Text("Use Control-Option on keyboards without an fn key.")
                 }
             }
-            Section {
+            Section("Other Shortcuts") {
                 shortcutRow(
                     .pasteLast, value: settings.values.pasteLastKey?.displayName(keyLabels: settings.keyLabels) ?? "Off"
                 )
+                .settingAnchor(.pasteLast)
                 LabeledContent("Cancel dictation", value: "Esc")
+                    .settingAnchor(.cancelDictation)
                 Button("Restore Defaults") { settings.values.restoreShortcutDefaults() }
                     .disabled(!model.controller.state.isResting)
+                    .settingAnchor(.restoreShortcuts)
             }
         }
         .sheet(item: $recording) { action in ShortcutRecordingSheet(model: model, action: action) }
@@ -115,9 +151,10 @@ struct SoundsPage: View {
 
     var body: some View {
         @Bindable var settings = model.settings
-        SettingsForm {
-            Section {
+        SettingsForm(page: .sounds) {
+            Section("Sounds") {
                 Toggle("Play sounds", isOn: $settings.values.soundsEnabled)
+                    .settingAnchor(.playSounds)
                 Slider(value: $settings.values.soundVolume, in: 0...1) {
                     Text("Volume")
                 } minimumValueLabel: {
@@ -126,19 +163,25 @@ struct SoundsPage: View {
                     Image(systemName: "speaker.wave.3.fill").accessibilityLabel("Loud")
                 }
                 .disabled(!settings.values.soundsEnabled)
-                LabeledContent("Preview") {
+                .settingAnchor(.volume)
+                LabeledContent("Preview Sounds") {
                     ForEach(SoundCue.allCases, id: \.self) { cue in
                         Button(title(cue)) { model.preview(cue) }
                     }
                 }
+                .settingAnchor(.previewSounds)
             }
             Section {
                 Toggle("Haptic feedback", isOn: $settings.values.hapticsEnabled)
-                LabeledContent("Preview") {
+                    .settingAnchor(.hapticFeedback)
+                LabeledContent("Preview Haptics") {
                     Button("Start") { model.preview(HapticPattern.levelChange) }
                     Button("Inserted") { model.preview(HapticPattern.alignment) }
                     Button("Error") { model.preview(HapticPattern.generic) }
                 }
+                .settingAnchor(.previewHaptics)
+            } header: {
+                Text("Trackpad")
             } footer: {
                 Text("Requires a Force Touch trackpad.")
             }

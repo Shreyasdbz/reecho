@@ -1,0 +1,135 @@
+// SettingsSearch.swift
+// The local index of named settings and the words people might use to find them.
+
+import Foundation
+
+/// Searches setting names and aliases and returns their existing settings pages.
+public enum SettingsSearch {
+    /// Stable identifiers shared by the index and the corresponding form rows.
+    public enum Anchor: Sendable {
+        case openAtLogin, recordingIndicator, streamDictation, formattingLanguage, testMicrophone, softwareUpdates
+        case checkForUpdates, installUpdatesAutomatically, checkNow
+        case dictationKey, dictationMode, doublePress, pasteLast, cancelDictation, restoreShortcuts
+        case activeProfile, compareProfiles, modelDetails
+        case modelName, modelSize, modelSource, modelRevision, showModelsInFinder
+        case memoLibrary, syncDictionary
+        case playSounds, volume, previewSounds, hapticFeedback, previewHaptics
+        case storedData, neverStored, network, manageHistory, privacyPolicy
+
+        public var containingDisclosures: [Anchor] {
+            switch self {
+            case .modelName, .modelSize, .modelSource, .modelRevision, .showModelsInFinder: [.modelDetails]
+            default: []
+            }
+        }
+    }
+
+    /// The displayed setting name and the pane that contains it.
+    public struct Result: Identifiable, Equatable, Sendable {
+        public let id: Anchor
+        public let title: String
+        public let page: MainPage
+    }
+
+    /// Prefers entries containing every query word, then falls back to the closest matches.
+    public static func matches(_ query: String) -> [Result] {
+        let terms = words(query)
+        guard !terms.isEmpty else { return [] }
+        let meaningful = Set(terms).subtracting(joiningWords)
+        let scored = entries.enumerated().map { index, entry in
+            let labels = words(entry.result.title)
+            let allWords = labels + words(entry.result.page.title + " " + entry.aliases)
+            let fullMatch = terms.allSatisfy { term in allWords.contains { $0.hasPrefix(term) } }
+            let fullLabelScore = terms.count { term in labels.contains { $0.hasPrefix(term) } }
+            let partialScore = meaningful.count { term in allWords.contains { $0.hasPrefix(term) } }
+            let partialLabelScore = meaningful.count { term in labels.contains { $0.hasPrefix(term) } }
+            return (
+                result: entry.result, index: index, fullMatch: fullMatch, fullLabelScore: fullLabelScore,
+                partialScore: partialScore, partialLabelScore: partialLabelScore
+            )
+        }
+        let full = scored.filter(\.fullMatch)
+        if !full.isEmpty {
+            return full.sorted { ($0.fullLabelScore, -$0.index) > ($1.fullLabelScore, -$1.index) }.map(\.result)
+        }
+        return scored.filter { $0.partialScore > 0 }
+            .sorted {
+                ($0.partialScore, $0.partialLabelScore, -$0.index) > ($1.partialScore, $1.partialLabelScore, -$1.index)
+            }
+            .map(\.result)
+    }
+
+    private static let joiningWords: Set<Substring> = [
+        "a", "an", "and", "at", "for", "in", "of", "on", "or", "the", "this", "to", "with",
+    ]
+
+    private static func words(_ text: String) -> [Substring] {
+        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+            .split { !$0.isLetter && !$0.isNumber }
+    }
+
+    private static let entries: [(result: Result, aliases: String)] = [
+        (Result(id: .openAtLogin, title: "Open at login", page: .general), "launch startup start boot"),
+        (
+            Result(id: .recordingIndicator, title: "Recording indicator", page: .general),
+            "pill waveform visibility hide show"
+        ),
+        (
+            Result(id: .streamDictation, title: "Stream dictation text", page: .general),
+            "live insertion typing interim partial"
+        ),
+        (Result(id: .formattingLanguage, title: "Formatting language", page: .general), "locale punctuation numbers"),
+        (Result(id: .testMicrophone, title: "Test Microphone", page: .general), "mic audio input level"),
+        (Result(id: .softwareUpdates, title: "Software Updates", page: .general), "version"),
+        (Result(id: .checkForUpdates, title: "Check for updates", page: .general), "schedule manual frequency"),
+        (
+            Result(id: .installUpdatesAutomatically, title: "Install updates automatically", page: .general),
+            "automatic updates"
+        ),
+        (Result(id: .checkNow, title: "Check Now…", page: .general), "software updates manual immediately"),
+        (
+            Result(id: .dictationKey, title: ShortcutAction.dictation.title, page: .keys),
+            "shortcut hotkey keyboard fn control option"
+        ),
+        (Result(id: .dictationMode, title: "Dictation mode", page: .keys), "push to talk toggle hold press"),
+        (Result(id: .doublePress, title: "Double-press to lock", page: .keys), "hands free double tap"),
+        (Result(id: .pasteLast, title: ShortcutAction.pasteLast.title, page: .keys), "shortcut clipboard hotkey"),
+        (Result(id: .cancelDictation, title: "Cancel dictation", page: .keys), "escape esc shortcut"),
+        (Result(id: .restoreShortcuts, title: "Restore Defaults", page: .keys), "reset shortcuts hotkeys keybindings"),
+        (Result(id: .activeProfile, title: "Active profile", page: .models), "current speech model"),
+        (
+            Result(id: .compareProfiles, title: "Compare profiles", page: .models),
+            "switch balanced accurate dictation download model"
+        ),
+        (Result(id: .modelDetails, title: "Model details", page: .models), "information"),
+        (Result(id: .modelName, title: "Model", page: .models), "name model details"),
+        (Result(id: .modelSize, title: "Model size", page: .models), "disk space model details"),
+        (Result(id: .modelSource, title: "Source", page: .models), "repository model details"),
+        (Result(id: .modelRevision, title: "Revision", page: .models), "version model details"),
+        (Result(id: .showModelsInFinder, title: "Show Models in Finder", page: .models), "folder files model details"),
+        (
+            Result(id: .memoLibrary, title: "Memo library", page: .storage),
+            "studio location on my mac choose folder icloud drive files show library in finder"
+        ),
+        (
+            Result(id: .syncDictionary, title: "Sync dictionary with this library", page: .storage),
+            "shared words icloud"
+        ),
+        (Result(id: .playSounds, title: "Play sounds", page: .sounds), "chime cue mute"),
+        (Result(id: .volume, title: "Volume", page: .sounds), "loudness quiet sound"),
+        (Result(id: .previewSounds, title: "Preview Sounds", page: .sounds), "start stop error cancel cues"),
+        (
+            Result(id: .hapticFeedback, title: "Haptic feedback", page: .sounds),
+            "vibration trackpad force touch"
+        ),
+        (
+            Result(id: .previewHaptics, title: "Preview Haptics", page: .sounds),
+            "vibration trackpad start inserted error"
+        ),
+        (Result(id: .storedData, title: "Stored Data", page: .privacy), "local recordings transcripts retention"),
+        (Result(id: .neverStored, title: "Never Stored", page: .privacy), "dictation audio usage data"),
+        (Result(id: .network, title: "Network", page: .privacy), "offline internet connections"),
+        (Result(id: .manageHistory, title: "Manage History…", page: .privacy), "delete transcripts retention"),
+        (Result(id: .privacyPolicy, title: "Privacy Policy", page: .privacy), ""),
+    ]
+}

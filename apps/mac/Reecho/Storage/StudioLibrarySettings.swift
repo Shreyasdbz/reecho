@@ -20,6 +20,7 @@ struct StudioLibrarySettings: View {
                 .accessibilityLabel("Memo library location")
                 .accessibilityValue(location.locationLabel)
             }
+            .settingAnchor(.memoLibrary)
             if let root = location.root {
                 Button("Show Library in Finder") { NSWorkspace.shared.open(root) }
                     .help(root.path(percentEncoded: false))

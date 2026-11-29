@@ -10,6 +10,7 @@ struct MainWindowView: View {
     @Bindable var model: AppModel
     @State private var columns: NavigationSplitViewVisibility = .all
     @State private var showsCommandBar = false
+    @State private var settingsSearch = SettingsSearchNavigation()
 
     var body: some View {
         NavigationSplitView(columnVisibility: $columns) {
@@ -55,6 +56,7 @@ struct MainWindowView: View {
         } detail: {
             VStack(spacing: 0) {
                 page(model.mainPage)
+                    .environment(settingsSearch)
             }
             .navigationTitle(model.mainPage.title)
             .toolbar {
@@ -108,7 +110,7 @@ struct MainWindowView: View {
                 }
         case .general: GeneralPage(model: model)
         case .storage:
-            SettingsForm {
+            SettingsForm(page: .storage) {
                 StudioLibrarySettings(location: model.libraryLocation, busy: model.isAudioBusy)
                 LibraryDictionarySettings(dictionary: model.dictionary)
             }
@@ -120,14 +122,5 @@ struct MainWindowView: View {
         case .privacy: PrivacyPage(model: model)
         case .about: AboutPage(model: model)
         }
-    }
-}
-
-/// A page of settings: the system's grouped form.
-struct SettingsForm<Content: View>: View {
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        Form { content }.formStyle(.grouped)
     }
 }

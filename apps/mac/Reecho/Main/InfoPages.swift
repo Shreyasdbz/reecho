@@ -17,14 +17,16 @@ struct ModelsPage: View {
         let selected = preview ?? models.preparing ?? models.active
         let size = EngineHost.size(of: selected)
         let status = model.healthFacts.engine
-        SettingsForm {
+        SettingsForm(page: .models) {
             Section {
                 LabeledContent("Active profile", value: models.active.title)
+                    .settingAnchor(.activeProfile)
                 Picker("Compare profiles", selection: Binding(get: { selected }, set: { preview = $0 })) {
                     ForEach(SpeechProfile.allCases, id: \.self) { profile in Text(profile.title).tag(profile) }
                 }
                 .pickerStyle(.segmented)
                 .disabled(models.preparing != nil)
+                .settingAnchor(.compareProfiles)
                 Text(selected.detail)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -66,17 +68,22 @@ struct ModelsPage: View {
                     }
                 }
             } header: {
-                Text("Dictation and voice memos")
+                Text("Speech Profiles")
             }
 
             Section {
-                DisclosureGroup("Model details") {
+                SettingsDisclosure(title: "Model details", anchor: .modelDetails) {
                     LabeledContent("Model", value: selected.modelName)
+                        .settingAnchor(.modelName)
                     LabeledContent("Model size", value: size)
+                        .settingAnchor(.modelSize)
                     LabeledContent("Source", value: selected.repository)
+                        .settingAnchor(.modelSource)
                     LabeledContent("Revision", value: String(selected.revision.prefix(8)))
+                        .settingAnchor(.modelRevision)
                     Button("Show Models in Finder") { NSWorkspace.shared.open(EngineHost.modelDirectory) }
                         .disabled(!FileManager.default.fileExists(atPath: EngineHost.modelDirectory.path))
+                        .settingAnchor(.showModelsInFinder)
                 }
             }
         }
@@ -106,14 +113,19 @@ struct PrivacyPage: View {
     let model: AppModel
 
     var body: some View {
-        SettingsForm {
+        SettingsForm(page: .privacy) {
             facts("Stored Data", PrivacyFact.stored)
+                .settingAnchor(.storedData)
             facts("Never Stored", PrivacyFact.neverStored)
+                .settingAnchor(.neverStored)
             facts("Network", PrivacyFact.network)
-            Section {
+                .settingAnchor(.network)
+            Section("Data Controls") {
                 Button("Manage History…") { model.mainPage = .history }
+                    .settingAnchor(.manageHistory)
                 if let url = URL(string: ProjectLinks.privacyPolicy) {
                     Link("Privacy Policy", destination: url).foregroundStyle(.tint)
+                        .settingAnchor(.privacyPolicy)
                 }
             }
         }
