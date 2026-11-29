@@ -14,6 +14,9 @@ struct MeetingDetailsSheet: View {
     @State private var tab = "Notes"
     @State private var busy = false
     @State private var message: String?
+    @State private var renaming: MeetingTurn?
+    @State private var speakerName = ""
+    @State private var confirmRecheck = false
     @State private var discard = false
     @State private var task: Task<Void, Never>?
 
@@ -28,14 +31,29 @@ struct MeetingDetailsSheet: View {
                 TextEditor(text: $notes).font(.body).border(.separator)
                     .accessibilityLabel("Private meeting notes").disabled(store == nil || busy)
                 Text("Saved with this recording. Notes are private to your library.").font(.caption)
+            } else if busy {
+                ProgressView("Checking the recording…")
+                Spacer()
             } else if let turns {
                 if turns.isEmpty { Text("No distinct speaker turns found.").foregroundStyle(.secondary) }
+                if !turns.isEmpty {
+                    Menu("Rename Speaker…") {
+                        let numbers = Set(turns.map(\.speaker)).sorted()
+                        let names = MeetingTurn.speakerNames(in: turns)
+                        ForEach(numbers, id: \.self) { number in
+                            Button(names[number].map { "Speaker \(number) · \($0)" } ?? "Speaker \(number)") {
+                                speakerName = names[number] ?? ""
+                                renaming = turns.first { $0.speaker == number }
+                            }
+                        }
+                    }.fixedSize()
+                }
                 List(Array(turns.enumerated()), id: \.offset) { _, turn in
                     Button {
                         studio.seek(to: turn.start)
                         close()
                     } label: {
-                        LabeledContent("Speaker \(turn.speaker)") {
+                        LabeledContent(turn.displayName) {
                             Text(Duration.seconds(turn.start).formatted(.time(pattern: .minuteSecond)))
                         }
                     }.disabled(notes != original)
@@ -44,21 +62,29 @@ struct MeetingDetailsSheet: View {
                 Text(
                     "Reecho marks a memo as a meeting when it detects two voices. Speaker numbers apply to this recording. Similar voices and people talking over each other can be hard to separate."
                 )
-                if busy {
-                    ProgressView("Preparing models and checking the recording…")
-                } else {
-                    Button("Find Speaker Turns…") { analyze() }.disabled(store == nil)
-                    Text(
-                        "Downloads \(ByteCountFormatter.string(fromByteCount: MeetingSpeakerModel.manifest.totalByteCount, countStyle: .file)) of speaker models on first use."
-                    ).font(.caption)
-                }
                 Spacer()
+            }
+            if tab == "Speakers" && !busy {
+                Text(
+                    "Uses \(ByteCountFormatter.string(fromByteCount: MeetingSpeakerModel.manifest.totalByteCount, countStyle: .file)) of on-device models. Downloads them on first use."
+                )
+                .font(.caption).foregroundStyle(.secondary)
             }
             if let message { Text(message).textSelection(.enabled).font(.callout) }
             HStack {
                 Button("Close") { close() }.keyboardShortcut(.cancelAction).disabled(busy && tab == "Notes")
                 Spacer()
-                if tab == "Notes" {
+                if tab == "Speakers" && !busy {
+                    Button(turns == nil ? "Find Speaker Turns…" : "Recheck Speakers…") {
+                        if MeetingTurn.speakerNames(in: turns ?? []).isEmpty {
+                            analyze()
+                        } else {
+                            confirmRecheck = true
+                        }
+                    }
+                    .disabled(store == nil)
+                    .help("Checks this recording on your Mac. Downloads speaker models on first use.")
+                } else if tab == "Notes" {
                     Button("Save Notes") { save() }.keyboardShortcut(.defaultAction)
                         .disabled(original == notes || busy || store == nil)
                 }
@@ -74,6 +100,26 @@ struct MeetingDetailsSheet: View {
                     self.store = store
                     turns = try await Task.detached { try store.speakerTurns(entry.id) }.value
                 } catch { message = error.localizedDescription }
+            }
+            .alert(
+                "Rename Speaker \(renaming?.speaker ?? 0)",
+                isPresented: Binding(
+                    get: { renaming != nil }, set: { if !$0 { renaming = nil } }
+                ), presenting: renaming
+            ) { speaker in
+                TextField("Name", text: $speakerName)
+                Button("Cancel", role: .cancel) {}
+                Button("Save") { rename(speaker.speaker) }
+            } message: { _ in
+                Text("This name applies to this recording. Leave it blank to use the speaker number.")
+            }
+            .confirmationDialog("Recheck speaker turns?", isPresented: $confirmRecheck) {
+                Button("Recheck Speakers") { analyze() }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text(
+                    "Names stay with speakers whose turns match exactly. If a speaker’s turns change, you can name them again."
+                )
             }
             .onDisappear { task?.cancel() }
             .confirmationDialog("Discard unsaved notes?", isPresented: $discard) {
@@ -98,6 +144,23 @@ struct MeetingDetailsSheet: View {
         }
     }
 
+    private func rename(_ number: Int) {
+        guard let store, let snapshot = turns else { return }
+        let name = speakerName
+        let id = entry.id
+        busy = true
+        message = nil
+        Task {
+            defer { busy = false }
+            do {
+                turns = try await Task.detached {
+                    try store.renameSpeaker(number, to: name, in: id, replacing: snapshot)
+                }.value
+                studio.refresh()
+            } catch { message = error.localizedDescription }
+        }
+    }
+
     private func analyze() {
         guard let store else { return }
         busy = true
@@ -106,7 +169,7 @@ struct MeetingDetailsSheet: View {
         task = Task {
             defer { busy = false }
             do {
-                turns = try await MeetingSpeakerModel.analyze(entry: entry, store: store)
+                turns = try await MeetingSpeakerModel.analyze(entry: entry, store: store, replacing: turns)
                 studio.refresh()
             } catch is CancellationError {} catch { message = error.localizedDescription }
         }

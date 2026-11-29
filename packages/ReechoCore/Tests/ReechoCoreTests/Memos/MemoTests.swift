@@ -81,6 +81,36 @@
             #expect(throws: (any Error).self) { try env.store.meetingNotes(meeting.id) }
         }
 
+        @Test func speakerNamesFollowTheRecordingAndSurviveOnlyUnambiguousRechecks() throws {
+            let env = try MemoFixture(tmp)
+            let memo = VoiceMemo(meetingTitle: "Session")
+            _ = try env.record(memo)
+            try env.store.publish(memo)
+            let one = MeetingTurn(speaker: 1, start: 0, end: 2)
+            let two = MeetingTurn(speaker: 2, start: 2, end: 4)
+            let original = try env.store.saveSpeakerTurns([one, two], for: memo.id)
+            let named = try env.store.renameSpeaker(1, to: "  Léa  ", in: memo.id, replacing: original)
+            #expect(try env.store.speakerTurns(memo.id) == named)
+            #expect(named.map(\.displayName) == ["Léa", "Speaker 2"])
+            #expect(throws: MemoError.invalidSpeakerName) {
+                try env.store.renameSpeaker(1, to: "two\nlines", in: memo.id, replacing: named)
+            }
+            #expect(throws: MemoError.speakersChanged) {
+                try env.store.renameSpeaker(1, to: "Stale", in: memo.id, replacing: original)
+            }
+            #expect(throws: MemoError.speakersChanged) {
+                try env.store.saveSpeakerTurns([one], for: memo.id, replacing: original)
+            }
+            let swapped = [MeetingTurn(speaker: 2, start: 0, end: 2), MeetingTurn(speaker: 1, start: 2, end: 4)]
+            let updated = try env.store.saveSpeakerTurns(swapped, for: memo.id, replacing: named)
+            #expect(updated.map(\.displayName) == ["Léa", "Speaker 1"])
+            let reset = try env.store.renameSpeaker(2, to: " ", in: memo.id, replacing: updated)
+            #expect(reset == swapped)
+            let restored = try env.store.renameSpeaker(2, to: "Léa", in: memo.id, replacing: reset)
+            let merged = [MeetingTurn(speaker: 1, start: 0, end: 4)]
+            #expect(try env.store.saveSpeakerTurns(merged, for: memo.id, replacing: restored) == merged)
+        }
+
         @Test func timedPassagesSurviveReloadAndSpeakerEstimatesRequireOneDominantVoice() async throws {
             let env = try MemoFixture(tmp)
             let memo = VoiceMemo(meetingTitle: "Session")

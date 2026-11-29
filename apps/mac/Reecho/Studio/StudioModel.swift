@@ -30,7 +30,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
     }
     private(set) var entries: [MemoEntry] = []
     private(set) var selection: MemoEntry?
-    private(set) var speakerLabels: [Int?] = []
+    private(set) var speakerLabels: [String?] = []
     private(set) var passages: [MemoPassage]?
     private(set) var transcript: String?
     private(set) var readingText = false
@@ -147,7 +147,9 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
                     passages = cues
                     if entry.memo.meetingOrigin != nil, let cues {
                         let labels = try await Task.detached {
-                            try store.speakerTurns(entry.id).map { MeetingTurn.labels(for: cues, turns: $0) } ?? []
+                            try store.speakerTurns(entry.id).map { turns in
+                                MeetingTurn.passageNames(for: cues, turns: turns)
+                            } ?? []
                         }.value
                         guard textRevision == revision else { return }
                         speakerLabels = labels

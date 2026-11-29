@@ -5,18 +5,18 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
         <sparkle:bundleIdentifier>app.reecho.mac</sparkle:bundleIdentifier>
         <title>Reecho</title>
         <item>
-            <title>0.4.2</title>
-            <pubDate>Sat, 28 Nov 2026 23:56:46 -0500</pubDate>
+            <title>0.4.3</title>
+            <pubDate>Sun, 29 Nov 2026 08:42:12 -0500</pubDate>
             <link>https://reecho-production.up.railway.app/</link>
-            <sparkle:version>9</sparkle:version>
-            <sparkle:shortVersionString>0.4.2</sparkle:shortVersionString>
+            <sparkle:version>10</sparkle:version>
+            <sparkle:shortVersionString>0.4.3</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <description sparkle:format="plain-text"><![CDATA[Fixes call recordings that could omit your voice when your microphone and the app playing the call used different devices. Update before your next Studio call recording.
+            <description sparkle:format="plain-text"><![CDATA[Name speakers in Studio and shared transcripts. To update an older recording, open Notes & Speakers and choose Recheck Speakers.
 ]]></description>
-            <enclosure url="https://reecho-production.up.railway.app/downloads/Reecho-0.4.2-macOS.zip" length="14609685" type="application/octet-stream" sparkle:edSignature="FPK10j+Sd5pnsmO8QSHu4frkXATOx9woLjtS+o+ZHG+LiA8RCS+zbV/XZxISUIQNX9ywSy3DW/RVREARZTf6Cg=="></enclosure>
+            <enclosure url="https://reecho-production.up.railway.app/downloads/Reecho-0.4.3-macOS.zip" length="14693939" type="application/octet-stream" sparkle:edSignature="+oNDeqgO5JfDiHb/Uay/YND6iTbF5uzDtvOr3YqP7tyPJbmBlQ3jfcbLeGE1lnB/wb4sFRD/Oj7/xZGctzAZDw=="></enclosure>
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: booPKUIgce+I/sDDu9HY8Uo51BN3tAG6EozEucGTvWCNENY3S8E4fnTlhgAngL2tBg7245/ALEcsZinSmelQAw==
-length: 1426
+edSignature: irSIE4gdV2Co1wuoBjZ2LJlkhiCQy+32BTQN8CDonww/482WbgDxIAxr1jWp4pYD1EGGnMKBKKXIfqqNOJRhBQ==
+length: 1386
 -->

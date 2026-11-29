@@ -12,9 +12,11 @@ Choose **Use Calendar** to pick a title from upcoming events on this Mac. You ca
 
 ## Find a speaker or a passage
 
-**Find speakers after transcription** estimates who spoke when. Its first use downloads two small models. The analysis runs on your Mac. Numbers identify voices within one recording. Select a turn under **Notes & Speakers → Speaker estimates** to seek to it. Play or scrub to follow the highlighted passage. For older recordings choose **Generate Playback Timings** to keep the original transcript and add timed passages.
+**Find speakers after transcription** estimates who spoke when. The first check with 0.4.3 downloads about 22 MB of speaker models. The analysis runs on your Mac. Numbers identify voices within one recording. Select a turn under **Notes & Speakers → Speaker estimates** to seek to it. Play or scrub to follow the highlighted passage. For older recordings choose **Generate Playback Timings** to keep the original transcript and add timed passages.
 
-You can check an existing memo under **Notes & Speakers** or turn on **Library Options → Detect Speakers in New Memos**. Two detected voices can turn a memo into a meeting. It keeps its title, recording, notes and transcript. Choose **Mark as Voice Memo** to correct a mistaken estimate. Reecho remembers that choice.
+Under **Speaker estimates → Rename Speaker…**, choose a number and enter a name. All turns for that speaker and confidently attributed transcript passages show the name. Clear the field to restore the number. Names apply only to this recording. When you share it with an assistant, it can read those names too.
+
+To update an existing estimate, choose **Notes & Speakers → Speaker estimates → Recheck Speakers**. The previous estimate stays available until the new pass finishes. A name carries over when exactly the same turns still identify one speaker. Studio asks before rechecking named speakers. You can check an existing memo under **Notes & Speakers** or turn on **Library Options → Detect Speakers in New Memos**. Two detected voices can turn a memo into a meeting. It keeps its title, recording, notes and transcript. Choose **Mark as Voice Memo** to correct a mistaken estimate. Reecho remembers that choice.
 
 ## Give an assistant access
 

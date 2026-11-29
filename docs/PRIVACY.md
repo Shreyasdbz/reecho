@@ -54,9 +54,9 @@ Links on the Privacy and About pages open in your web browser.
 
 ## Studio meetings beta
 
-A meeting uses the same Studio folder as a memo. Its audio, transcript, notes and optional speaker numbers and timestamps follow the storage location you selected. Speaker detection downloads verified model files on first use and runs locally. Reecho saves no voiceprints. Calendar access is optional. Selecting an event copies its title.
+A meeting uses the same Studio folder as a memo. Its audio, transcript, notes and optional speaker numbers, names you enter and timestamps follow the storage location you selected. Speaker detection downloads verified model files on first use and runs locally. Reecho saves no voiceprints. Calendar access is optional. Selecting an event copies its title.
 
-Assistant access starts off. Grant a client access in Studio to let it list meeting titles and read shared transcripts. A memo classified as a meeting stays excluded until you share it. The client may send returned text to its provider. Revoke access in Studio to stop future reads. [Meeting sharing controls](product/studio-meetings.md)
+Assistant access starts off. Grant a client access in Studio to let it list meeting titles and read shared transcripts and the speaker names you add. A memo classified as a meeting stays excluded until you share it. The client may send returned text to its provider. Revoke access in Studio to stop future reads. [Meeting sharing controls](product/studio-meetings.md)
 
 ## Permissions
 

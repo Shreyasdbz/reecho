@@ -24,8 +24,8 @@ export default function Privacy() {
         <p>The demo uses a fixed sentence. The site has no accounts, signup forms, microphone access, or analytics scripts. The hosting service processes ordinary web requests to deliver the page.</p>
         <h2>Studio meetings beta</h2>
         <p>For a headphone call, select the app playing it in the macOS sharing picker. Studio saves that app’s audio and your microphone. If you select a browser, sound from its other tabs can be included.</p>
-        <p>Calendar access is optional. Choosing an event copies its title. Speaker detection runs on your Mac. The selected library keeps any notes, speaker numbers and timestamps with the recording.</p>
-        <p>In Studio, you can authorize a desktop assistant to read shared meeting transcripts. Its provider may receive that text. Memos automatically marked as meetings require a separate sharing choice on the recording. You can revoke a client’s access in Studio.</p>
+        <p>Calendar access is optional. Choosing an event copies its title. Speaker detection runs on your Mac. The selected library keeps any notes, speaker numbers, names you enter and timestamps with the recording.</p>
+        <p>In Studio, you can authorize a desktop assistant to read shared meeting transcripts and their speaker names. Its provider may receive that text. Memos automatically marked as meetings require a separate sharing choice on the recording. You can revoke a client’s access in Studio.</p>
       </main>
     </>
   );

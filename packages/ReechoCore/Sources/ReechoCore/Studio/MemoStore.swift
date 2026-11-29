@@ -325,17 +325,56 @@
             }
         }
 
-        public func saveSpeakerTurns(_ turns: [MeetingTurn], for id: UUID) throws {
-            let directory = try publishedDirectory(id)
-            try LibraryFileAccess.write(at: directory.appendingPathComponent("speaker-turns.json")) { url in
-                if FileManager.default.fileExists(atPath: url.path) { try requireRegularFile(url) }
-                try JSONEncoder().encode(turns).write(to: url, options: .atomic)
+        /// Compare the snapshot the editor opened before replacing any turns or speaker names.
+        private func editTurns(
+            for id: UUID, _ edit: ([MeetingTurn]) throws -> [MeetingTurn]
+        ) throws -> [MeetingTurn] {
+            let url = try publishedDirectory(id).appendingPathComponent("speaker-turns.json")
+            return try LibraryFileAccess.write(at: url) { file in
+                var previous: [MeetingTurn] = []
+                if FileManager.default.fileExists(atPath: file.path) {
+                    try requireRegularFile(file)
+                    previous = try JSONDecoder().decode([MeetingTurn].self, from: Data(contentsOf: file))
+                } else if FileManager.default.fileExists(
+                    atPath: file.deletingLastPathComponent().appendingPathComponent(".speaker-turns.json.icloud").path
+                ) {
+                    throw LibraryFolderError.waitingForDownload
+                }
+                let updated = try edit(previous)
+                try JSONEncoder().encode(updated).write(to: file, options: .atomic)
+                return updated
+            }
+        }
+
+        public func renameSpeaker(
+            _ number: Int, to input: String, in id: UUID, replacing snapshot: [MeetingTurn]
+        ) throws -> [MeetingTurn] {
+            let name = input.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard name.count <= 100, name.rangeOfCharacter(from: .controlCharacters.union(.newlines)) == nil
+            else { throw MemoError.invalidSpeakerName }
+            return try editTurns(for: id) { current in
+                let original = snapshot.filter { $0.speaker == number }
+                guard !original.isEmpty, current.filter({ $0.speaker == number }) == original
+                else { throw MemoError.speakersChanged }
+                return current.map { $0.speaker == number ? $0.named(name.isEmpty ? nil : name) : $0 }
+            }
+        }
+
+        @discardableResult
+        public func saveSpeakerTurns(
+            _ turns: [MeetingTurn], for id: UUID, replacing snapshot: [MeetingTurn]? = nil
+        ) throws -> [MeetingTurn] {
+            let saved = try editTurns(for: id) { previous in
+                guard previous == snapshot || (snapshot == nil && MeetingTurn.speakerNames(in: previous).isEmpty)
+                else { throw MemoError.speakersChanged }
+                return MeetingTurn.carryingNames(from: previous, to: turns)
             }
             if MeetingTurn.hasMultipleSpeakers(turns) {
                 try updateMetadata(id) {
                     if $0.meetingOrigin == nil && $0.classificationLocked != true { $0.meetingOrigin = .detected }
                 }
             }
+            return saved
         }
 
         /// Notes are edited independently of recognition. Compare the original text before replacing a synced edit.
@@ -461,8 +500,12 @@
     public enum MemoError: LocalizedError {
         case conflict, invalidMemo, invalidAudio, cannotRecord, notesChanged, titleChanged, longTitle
 
+        case speakersChanged, invalidSpeakerName
+
         public var errorDescription: String? {
             switch self {
+            case .speakersChanged: "Speaker details changed. Reopen Notes & Speakers to see the latest labels."
+            case .invalidSpeakerName: "Use a single line of up to 100 characters for a speaker’s name."
             case .titleChanged: "This recording was renamed in the library. Reopen it before renaming it again."
             case .longTitle: "Use a title of 200 characters or fewer."
             case .notesChanged: "These notes changed in the library. Copy your edits before reopening the notes."
