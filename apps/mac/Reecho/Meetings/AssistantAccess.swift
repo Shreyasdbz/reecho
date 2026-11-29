@@ -1,59 +1,6 @@
-// Per-client capabilities for one explicitly selected library, checked again on every transcript request.
-import CryptoKit
-import Foundation
+// Configure library-scoped assistant access and show the signed local plugin helper.
 import ReechoCore
 import SwiftUI
-
-enum MeetingClient: String, CaseIterable, Identifiable {
-    case claude = "Claude Desktop"
-    case chatGPT = "ChatGPT Desktop"
-    var id: Self { self }
-}
-
-struct MeetingGrant: Codable {
-    let libraryID: UUID
-    let bookmark: Data
-    let digest: Data
-
-    private static func file(_ client: MeetingClient) -> URL {
-        var root = URL.applicationSupportDirectory.appending(path: "Reecho")
-        #if DEBUG
-            if let path = ProcessInfo.processInfo.environment["REECHO_DEBUG_MCP_ROOT"] { root = URL(filePath: path) }
-        #endif
-        return root.appending(path: "Assistant Access/\(client.rawValue).json")
-    }
-
-    static func read(_ client: MeetingClient) throws -> Self {
-        try JSONDecoder().decode(Self.self, from: Data(contentsOf: file(client)))
-    }
-
-    static func issue(_ client: MeetingClient, folder: LibraryFolder) throws -> String {
-        let token = UUID().uuidString + UUID().uuidString
-        let grant = Self(
-            libraryID: folder.id, bookmark: try folder.root.bookmarkData(),
-            digest: Data(SHA256.hash(data: Data(token.utf8))))
-        let url = file(client)
-        try FileManager.default.createDirectory(
-            at: url.deletingLastPathComponent(), withIntermediateDirectories: true,
-            attributes: [.posixPermissions: 0o700])
-        try JSONEncoder().encode(grant).write(to: url, options: .atomic)
-        return token
-    }
-
-    static func revoke(_ client: MeetingClient) throws { try FileManager.default.removeItem(at: file(client)) }
-
-    func store(token: String) throws -> MemoStore {
-        guard !token.isEmpty, Data(SHA256.hash(data: Data(token.utf8))) == digest else {
-            throw CocoaError(.fileReadNoPermission)
-        }
-        var stale = false
-        let root = try URL(
-            resolvingBookmarkData: bookmark, options: [.withoutUI, .withoutMounting],
-            relativeTo: nil, bookmarkDataIsStale: &stale)
-        guard try LibraryFolderStore.identifier(at: root) == libraryID else { throw LibraryFolderError.changedLibrary }
-        return MemoStore(library: root, identity: libraryID, drafts: root)
-    }
-}
 
 struct AssistantAccessSheet: View {
     let folder: LibraryFolder
@@ -87,17 +34,27 @@ struct AssistantAccessSheet: View {
                         "command": command.path, "args": ["--meetings-mcp"],
                         "env": ["REECHO_MCP_CLIENT": client.rawValue, "REECHO_MCP_TOKEN": token],
                     ]
-                    if client == .chatGPT { server["type"] = "stdio" }
+                    if client == .chatGPT {
+                        server["type"] = "stdio"
+                        server["command"] = "./reecho-meetings"
+                    }
+                    var configuration: [String: Any] = ["mcpServers": ["reecho": server]]
+                    if client == .chatGPT {
+                        configuration["$schema"] = "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json"
+                    }
                     let data = try JSONSerialization.data(
-                        withJSONObject: ["mcpServers": ["reecho": server]], options: [.prettyPrinted, .sortedKeys])
+                        withJSONObject: configuration, options: [.prettyPrinted, .sortedKeys])
                     NSPasteboard.general.prepareForNewContents(with: .currentHostOnly)
                     NSPasteboard.general.setString(String(decoding: data, as: UTF8.self), forType: .string)
                     reload()
                     message =
                         client == .claude
                         ? "Paste the configuration into Claude Desktop’s MCP settings and restart Claude."
-                        : "Use this as mcp.json in your private ChatGPT Desktop plugin. The configuration contains your access key."
+                        : "Save this as mcp.json in your private plugin folder. Copy the reecho-meetings helper into the same folder."
                 } catch { message = error.localizedDescription }
+            }
+            if client == .chatGPT, let helper = Bundle.main.url(forAuxiliaryExecutable: "reecho-meetings") {
+                Button("Show Plugin Helper in Finder") { NSWorkspace.shared.activateFileViewerSelecting([helper]) }
             }
             if let message { Text(message).font(.callout).foregroundStyle(.secondary).textSelection(.enabled) }
             HStack {

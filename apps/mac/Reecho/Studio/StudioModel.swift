@@ -5,12 +5,13 @@ import AppKit
 import Observation
 import ReechoCore
 import ReechoParakeet
+@preconcurrency import ScreenCaptureKit
 
 @MainActor
 @Observable
 final class StudioModel: NSObject, AVAudioPlayerDelegate {
     enum Phase: Equatable {
-        case idle, preparing, importing
+        case idle, preparing, choosingApp, importing
         case recording(Date)
         case saving, transcribing, detecting, cancelling, deleting
     }
@@ -50,6 +51,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
     @ObservationIgnored private let library: @MainActor () throws -> LibraryFolder
     @ObservationIgnored private let pipeline: MemoTranscription
     @ObservationIgnored private var capture: MemoCapture?
+    @ObservationIgnored private var finishCall: (() -> String?)?
     @ObservationIgnored private var active: (memo: VoiceMemo, store: MemoStore)?
     @ObservationIgnored private var player: AVAudioPlayer?
     @ObservationIgnored private var transcriptionTask: Task<Void, Never>?
@@ -159,7 +161,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
         } catch { notice = error.localizedDescription }
     }
 
-    func start(meetingTitle: String? = nil, speakers: Bool = false) {
+    func start(meetingTitle: String? = nil, speakers: Bool = false, callAudio: Bool = false) {
         guard !isBusy else { return }
         stopPlayback()
         notice = nil
@@ -169,21 +171,52 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
                 let store = try store()
                 guard await MemoCapture.requestAccess() else { throw MicrophoneError.permissionDenied }
                 guard phase == .preparing else { return }
-                let memo = VoiceMemo(meetingTitle: meetingTitle, speakers: speakers)
-                let url = try await Task.detached { try store.begin(memo) }.value
-                let capture = MemoCapture { [weak self] warning in self?.stop(warning: warning) }
-                do {
-                    try capture.start(at: url)
-                } catch {
-                    try? await Task.detached { try store.discardUnstarted(memo) }.value
-                    throw error
+                let memo: VoiceMemo
+                if callAudio, #available(macOS 15, *) {
+                    let picker = CallAppPicker()
+                    do {
+                        phase = .choosingApp
+                        let filter = try await picker.choose()
+                        phase = .preparing
+                        memo = VoiceMemo(meetingTitle: meetingTitle, speakers: speakers)
+                        let url = try await Task.detached { try store.begin(memo) }.value
+                        do {
+                            let call = try CallAudioCapture(at: url) { [weak self] warning in
+                                guard self?.active?.memo.id == memo.id else { return }
+                                self?.stop(warning: warning)
+                            }
+                            try await call.start(filter: filter)
+                            finishCall = {
+                                picker.close()
+                                return call.stop()
+                            }
+                        } catch {
+                            try? store.discardUnstarted(memo)
+                            throw error
+                        }
+                    } catch {
+                        picker.close()
+                        throw error
+                    }
+                } else {
+                    memo = VoiceMemo(meetingTitle: meetingTitle, speakers: speakers)
+                    let url = try await Task.detached { try store.begin(memo) }.value
+                    let capture = MemoCapture { [weak self] warning in self?.stop(warning: warning) }
+                    do {
+                        try capture.start(at: url)
+                    } catch {
+                        try? await Task.detached { try store.discardUnstarted(memo) }.value
+                        throw error
+                    }
+                    self.capture = capture
                 }
-                self.capture = capture
                 active = (memo, store)
-                phase = .recording(memo.createdAt)
+                phase = .recording(Date())
             } catch {
                 phase = .idle
-                notice = (error as? MicrophoneError)?.message ?? error.localizedDescription
+                notice =
+                    error is CancellationError
+                    ? nil : (error as? MicrophoneError)?.message ?? error.localizedDescription
             }
         }
     }
@@ -218,12 +251,16 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
         guard isRecording, let active else { return }
         capture?.stop()
         capture = nil
+        let callWarning = finishCall?()
+        finishCall = nil
         self.active = nil
-        transcribe(memo: active.memo, needsPublishing: true, store: active.store, warning: warning)
+        transcribe(memo: active.memo, needsPublishing: true, store: active.store, warning: warning ?? callWarning)
     }
 
     /// Flush the recorder synchronously. On relaunch the draft can be played or finished in Studio.
     func finishForTermination() {
+        _ = finishCall?()
+        finishCall = nil
         capture?.stop()
         capture = nil
         stopPlayback()
@@ -241,7 +278,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
         notice = nil
         phase = needsPublishing ? .saving : .transcribing
         transcriptionTask = Task {
-            var result = warning
+            var result: String?
             do {
                 if needsPublishing { try await Task.detached { try store.publish(memo) }.value }
                 phase = .transcribing
@@ -268,7 +305,8 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
             }
             transcriptionTask = nil
             phase = .idle
-            reload(prefer: memo.id, retaining: result)
+            let messages = [warning, result].compactMap { $0 }
+            reload(prefer: memo.id, retaining: messages.isEmpty ? nil : messages.joined(separator: " "))
         }
     }
 

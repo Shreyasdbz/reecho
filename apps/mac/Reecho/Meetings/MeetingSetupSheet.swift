@@ -20,6 +20,7 @@ struct MeetingSetupSheet: View {
     @State private var title = ""
     @State private var source: URL?
     @State private var speakers = true
+    @State private var callAudio = false
     @State private var message: String?
 
     var body: some View {
@@ -67,6 +68,9 @@ struct MeetingSetupSheet: View {
                 }
             }
             Divider()
+            if #available(macOS 15, *), source == nil {
+                Toggle("Include audio from a call app", isOn: $callAudio)
+            }
             Toggle("Find speakers after transcription", isOn: $speakers)
             Text(
                 "Speaker estimates run on your Mac. The first use downloads \(ByteCountFormatter.string(fromByteCount: MeetingSpeakerModel.manifest.totalByteCount, countStyle: .file)) of models."
@@ -74,18 +78,21 @@ struct MeetingSetupSheet: View {
             .font(.callout).foregroundStyle(.secondary)
             Text(
                 source.map { "Import \($0.lastPathComponent) into \(location). The original file stays in place." }
-                    ?? "Let everyone know before recording. The microphone picks up people in the room. For calls using headphones, import the call recording. Audio and text will be saved in \(location)."
+                    ?? (callAudio
+                        ? "Let everyone know before recording. Choose the app playing the call. Studio records its sound and your microphone, including when you wear headphones. Audio and text are saved in \(location)."
+                        : "Let everyone know before recording. The microphone picks up people in the room. Audio and text are saved in \(location).")
             )
             .font(.callout).foregroundStyle(.secondary)
             HStack {
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button(source == nil ? "Start Recording" : "Import & Transcribe") {
+                Button(source == nil ? (callAudio ? "Choose App & Record…" : "Start Recording") : "Import & Transcribe")
+                {
                     let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
                     if let source {
                         studio.importMeeting(from: source, title: name, speakers: speakers)
                     } else {
-                        studio.start(meetingTitle: name, speakers: speakers)
+                        studio.start(meetingTitle: name, speakers: speakers, callAudio: callAudio)
                     }
                     dismiss()
                 }.keyboardShortcut(.defaultAction)

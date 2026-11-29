@@ -5,18 +5,18 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
         <sparkle:bundleIdentifier>app.reecho.mac</sparkle:bundleIdentifier>
         <title>Reecho</title>
         <item>
-            <title>0.4.0</title>
-            <pubDate>Sat, 28 Nov 2026 23:06:35 -0500</pubDate>
+            <title>0.4.1</title>
+            <pubDate>Sat, 28 Nov 2026 23:30:09 -0500</pubDate>
             <link>https://reecho-production.up.railway.app/</link>
-            <sparkle:version>6</sparkle:version>
-            <sparkle:shortVersionString>0.4.0</sparkle:shortVersionString>
+            <sparkle:version>7</sparkle:version>
+            <sparkle:shortVersionString>0.4.1</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <description sparkle:format="plain-text"><![CDATA[Studio now lets you record a meeting, follow the transcript during playback, and add private notes. Meetings and speaker estimates are beta features.
+            <description sparkle:format="plain-text"><![CDATA[Record a call with headphones in Studio on macOS 15 or later. Choose the call app to save its sound with your microphone. A standalone helper lets private ChatGPT Desktop plugins read the meeting transcripts you share.
 ]]></description>
-            <enclosure url="https://reecho-production.up.railway.app/downloads/Reecho-0.4.0-macOS.zip" length="13636271" type="application/octet-stream" sparkle:edSignature="OiAgv/pgsEHaqQppnMs/uNJQeM/zXnzj1cc7PxrbUNhol9hW3r6Htx79Ve1bF4tyTgBeOJ+D1Ynt1Vxpke13Cg=="></enclosure>
+            <enclosure url="https://reecho-production.up.railway.app/downloads/Reecho-0.4.1-macOS.zip" length="14606106" type="application/octet-stream" sparkle:edSignature="vOojQHNHbL2MLFVezRReNjnXvINkaB9y8RL1cJB6emAJdWNaUTT9j6obE/2FMxOg0fjH18acvveTiR7qjUZHBA=="></enclosure>
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: bnZY5sfmq+q8D/r3uBHxrbLesSQUYuWX+m86lRB/2jKlJWLGZgp5ou3D2WaY5iwY4JV6CQw6GkuYYDySBrgADg==
-length: 1406
+edSignature: uXbWwHVrgmycb70v8rN5sXYx3cdn55rQTedAWpUzqoCAkrMTLj+AtdW8FlW5cGLeKgDAUxwLX3D9fmwZzAFTCg==
+length: 1475
 -->

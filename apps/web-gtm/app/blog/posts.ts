@@ -11,6 +11,19 @@ export interface Post {
 
 export const posts: Post[] = [
   {
+    slug: "record-a-headphone-call",
+    title: "Record both sides of a headphone call",
+    date: "2026-11-28",
+    summary: "Studio can now record your microphone and the app playing the call. Headphones can stay plugged in.",
+    paragraphs: [
+      "Let everyone on the call know you’re recording. In Studio, choose Record Meeting and turn on Include audio from a call app. Select the call app in the macOS picker. If your call is in a browser, pause any other tabs playing audio.",
+      "Choose Stop & Save when you’re done. Play back either side of the conversation from the same recording. You can use this on macOS 15 or later. On macOS 14, import a saved call recording or record people in the room.",
+      "To read a transcript from Claude Desktop or a private ChatGPT Desktop plugin, open Library Options and choose Assistant Access. Each client has its own key. Revoke it there when you’re done.",
+    ],
+    release: "0.4.1",
+    image: { src: "/blog/record-a-headphone-call.webp", alt: "Studio’s Record a meeting sheet with Include audio from a call app selected and the Choose App & Record button.", width: 1533, height: 1094 },
+  },
+  {
     slug: "meetings-in-studio-beta",
     title: "When a voice memo becomes a meeting",
     date: "2026-11-28",

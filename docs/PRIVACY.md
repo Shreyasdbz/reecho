@@ -62,6 +62,7 @@ Assistant access starts off. Grant a client access in Studio to let it list meet
 
 - **Calendar** (optional in the beta): choose an upcoming event to title your meeting. Reecho reads events and never changes them.
 
+- **Call app audio** (optional, macOS 15 or later): choose an app in the system sharing picker. Studio combines its sound with the selected microphone. All audible tabs in a selected browser can be included. Reecho saves audio only.
 - **Microphone**: to hear a dictation, voice memo or microphone test that you start.
 - **Accessibility**: to notice the dictation key in any app and to type or
   paste the text where your cursor is. When the text is pasted, Reecho puts it

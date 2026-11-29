@@ -4,7 +4,9 @@ In Studio, choose **Record Memo** for a thought or **Record Meeting** for a conv
 
 ## Record a conversation
 
-Let everyone know before you record. The microphone hears people in the room. For a call taken through headphones, use **Record Meeting → Import Audio** with a recording of the call. Studio copies the audio into the selected library and leaves the source file in place.
+Let everyone know before you record. The microphone hears people in the room. For a headphone call on macOS 15 or later, turn on **Include audio from a call app**, then choose **Choose App & Record…**. In the macOS picker select the app playing the call. Studio saves its audio together with your selected microphone. A browser can play sound from several tabs, so pause other tabs in that browser first.
+
+On macOS 14, or if you already have a call recording, choose **Import Audio**. Studio copies the audio into the selected library and leaves the source file in place.
 
 Choose **Use Calendar** to pick a title from upcoming events on this Mac. You can skip Calendar or disconnect it in the event menu. Only the title you choose is copied into the recording.
 
@@ -21,7 +23,7 @@ In **Library Options → Assistant Access**, pick a desktop client and choose **
 Recordings started with **Record Meeting** are included once you authorize a client. A meeting detected from a memo, or marked by hand, requires **Include in Assistant Access** in its recording menu. Turn that option off to exclude one recording. **Revoke Access** stops future reads by that client. Replacing the key invalidates its previous configuration.
 
 - **Claude Desktop**. Merge the copied server entry into the existing `mcpServers` object in Claude Desktop’s developer configuration. Restart Claude. [Claude local MCP setup](https://modelcontextprotocol.io/docs/develop/connect-local-servers)
-- **ChatGPT Desktop**. Create a private local plugin using the [desktop plugin instructions](https://developers.openai.com/plugins/build/plugins). Use the copied configuration as the plugin’s root `mcp.json`. Register the plugin in your personal marketplace, restart the desktop app and enable it in a local thread. The manifest and marketplace example below contain no credentials.
+- **ChatGPT Desktop**. Create a private local plugin using the [desktop plugin instructions](https://developers.openai.com/plugins/build/plugins). In Assistant Access choose **Show Plugin Helper in Finder**. Copy the signed `reecho-meetings` executable into the plugin folder and save the copied configuration beside it as `mcp.json`. Refresh the helper when Reecho updates. Register the plugin in your personal marketplace, restart the desktop app and enable it in a local thread. The manifest and marketplace example below contain no credentials.
 
 Example root `plugin.json`:
 
@@ -34,15 +36,38 @@ Example root `plugin.json`:
 }
 ```
 
-If you install this folder at `~/.codex/plugins/reecho-meetings`, add the following entry to the `plugins` array in `~/.agents/plugins/marketplace.json`:
+For a private marketplace used only by this account, create the following layout in a local folder you own. Keep its permissions at `0700` and `mcp.json` at `0600`.
+
+```text
+Reecho Plugins/
+  .agents/plugins/marketplace.json
+  plugins/reecho-meetings/
+    plugin.json
+    mcp.json
+    reecho-meetings
+```
+
+Save this as the marketplace manifest.
 
 ```json
 {
-  "name": "reecho-meetings",
-  "source": { "source": "local", "path": "./.codex/plugins/reecho-meetings" },
-  "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
-  "category": "Productivity"
+  "name": "reecho-local",
+  "interface": { "displayName": "Reecho" },
+  "plugins": [{
+    "name": "reecho-meetings",
+    "source": { "source": "local", "path": "./plugins/reecho-meetings" },
+    "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+    "category": "Productivity"
+  }]
 }
 ```
 
-Try asking your assistant, “Which meetings have I shared from Studio?” It can search titles and fetch one transcript at a time. Desktop client walkthroughs, real conversation evaluation and live call capture are tracked in [the beta exit checks](https://github.com/Shreyasdbz/reecho/issues/94).
+From that marketplace directory, register and install it with the client bundled in ChatGPT Desktop. Then open a fresh local chat and select the plugin. A plugin installed before replacing a key or helper needs to be reinstalled to refresh its local copy.
+
+```sh
+client="/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex"
+"$client" plugin marketplace add "$PWD"
+"$client" plugin add reecho-meetings@reecho-local
+```
+
+Try asking your assistant, “Which meetings have I shared from Studio?” It can search titles and fetch one transcript at a time. See the [tested desktop client versions and capture checks](../../testing/meetings/README.md).
