@@ -214,6 +214,12 @@ cd apps/mac && swift scripts/make-icon.swift
   the configured shortcut and offers a sample sentence in a working field.
   Dictionary and History empty states offer a next action.
 
+Studio pairs each recording with its selectable transcript. A single prominent
+button starts recording and changes to Stop & Save. A menu-bar recording
+indicator and stop action remain available away from the Studio window.
+General shows the active library location. Models shows the selected profile’s
+language coverage and download size before the user applies it.
+
 ## Website
 
 The hero shows 360 pairs of positive and negative peaks from a locally

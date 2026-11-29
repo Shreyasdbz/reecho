@@ -5,6 +5,7 @@
 //
 // Subcommands:
 //   run     --manifest M --audio DIR --out run.json [--passes 4]   corpus through the dictation pipeline
+//           [--profile fast|balanced|accurate] [--models DIR]     shared app model configuration, optional storage root
 //   cold    --manifest M --audio DIR --recording ID                one recording in this new process, as JSON
 //   idle    [--pid P --process NAME [--engine-loaded false]] [--settle 10] [--seconds 30]  idle CPU and memory
 //   export  --manifest M --audio DIR --out DIR                     every recording as 16 kHz mono WAV
@@ -116,7 +117,12 @@ func makeEngine() -> ParakeetEngine {
 func runCorpus(_ options: Options) async throws {
     let items = try corpus(options)
     let manifest = try CorpusManifest.load(contentsOf: try options.url("manifest"))
-    let engine = makeEngine()
+    let name = options.optional("profile") ?? "balanced"
+    guard let profile = SpeechProfile(rawValue: name) else { throw UsageError(description: "Unknown profile: \(name)") }
+    let store = ModelStore(
+        directory: options.optional("models").map { URL(fileURLWithPath: $0) } ?? ModelStore.defaultDirectory,
+        transport: URLSessionModelTransport(redirectDomains: ParakeetModel.redirectDomains))
+    let engine = profile.makeEngine(store: store)
     try await engine.prepare()
     log("engine ready; running \(items.count) recordings")
     let run = try await CorpusEval.run(

@@ -58,10 +58,16 @@ if [ "$skip_app" -eq 0 ]; then
     xcodebuild build -quiet -project apps/mac/Reecho.xcodeproj -scheme Reecho -configuration Release \
         -destination 'platform=macOS' -derivedDataPath "$work/app-build" CODE_SIGNING_ALLOWED=NO
     binary="$work/app-build/Build/Products/Release/Reecho.app/Contents/MacOS/Reecho"
+    # Isolate history, dictionary, memo files and preferences from any installed Reecho.
+    # Reuse only the already verified public weights. The sampler and cleanup address our PID.
+    app_home=$(mktemp -d "${TMPDIR:-/tmp}/reecho-idle.XXXXXX")
+    trap 'rm -rf "$app_home"' EXIT
+    mkdir -p "$app_home/Library/Application Support/Reecho"
+    ln -s "$HOME/Library/Application Support/Reecho/Models" "$app_home/Library/Application Support/Reecho/Models"
     # The launch arguments set the stored setup progress for this launch only: with setup done
     # the app loads the engine at launch, at its first step it has not loaded a model.
     sample_app() {
-        "$binary" -onboarding "$1" > "$work/app.log" 2>&1 &
+        CFFIXED_USER_HOME="$app_home" "$binary" -speechProfile balanced -onboarding "$1" > "$work/app.log" 2>&1 &
         app=$!
         "$tool" idle --pid "$app" --process "$2" --engine-loaded "$3" --settle "$4" \
             --seconds "${IDLE_SECONDS:-60}" >> "$work/idle.jsonl" || { kill "$app"; exit 1; }
@@ -79,6 +85,6 @@ machine="$machine macOS $(sw_vers -productVersion) ($(sw_vers -buildVersion)), $
 # shellcheck disable=SC2086
 "$tool" report --manifest "$manifest" --run "$work/run.json" --cold "$work/cold.jsonl" --idle "$work/idle.jsonl" \
     --machine "$machine" --command "$invocation" $compare --out "$out" \
-    --note "Reecho commit $(git rev-parse --short HEAD), release build of \`reecho-eval\`, ${PASSES:-4} passes over the corpus; the first pass gives the text." \
+    --note "Reecho source $(git describe --always --dirty --exclude='*'), release build of \`reecho-eval\`, ${PASSES:-4} passes over the corpus; the first pass gives the text." \
     --note "Pipeline as shipped: resample, edge trim, speech engine, rule formatter. Recordings are files; no microphone and no text insertion are involved."
 echo "report written to $out"

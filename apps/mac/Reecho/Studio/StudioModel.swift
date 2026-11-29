@@ -1,0 +1,281 @@
+// Owns Studio's microphone, library selection and current playback; the app retains it across navigation.
+
+@preconcurrency import AVFoundation
+import AppKit
+import Observation
+import ReechoCore
+
+@MainActor
+@Observable
+final class StudioModel: NSObject, AVAudioPlayerDelegate {
+    enum Phase: Equatable {
+        case idle, preparing
+        case recording(Date)
+        case saving, transcribing, cancelling, deleting
+    }
+
+    private(set) var phase = Phase.idle {
+        didSet {
+            guard (oldValue == .idle) != (phase == .idle) else { return }
+            if isBusy {
+                viewRevision += 1
+                textRevision += 1
+                loadingLibrary = false
+                readingText = false
+            }
+            onBusyChange?()
+        }
+    }
+    private(set) var entries: [MemoEntry] = []
+    private(set) var selection: MemoEntry?
+    private(set) var transcript: String?
+    private(set) var readingText = false
+    private(set) var playing = false
+    private(set) var loadingAudio = false
+    private(set) var loadingLibrary = false
+    var notice: String?
+    var isBusy: Bool { phase != .idle }
+    var isRecording: Bool {
+        if case .recording = phase { return true }
+        return false
+    }
+
+    @ObservationIgnored var onBusyChange: (() -> Void)?
+    @ObservationIgnored private let library: @MainActor () throws -> LibraryFolder
+    @ObservationIgnored private let pipeline: MemoTranscription
+    @ObservationIgnored private var capture: MemoCapture?
+    @ObservationIgnored private var active: (memo: VoiceMemo, store: MemoStore)?
+    @ObservationIgnored private var player: AVAudioPlayer?
+    @ObservationIgnored private var transcriptionTask: Task<Void, Never>?
+    @ObservationIgnored private var viewRevision = 0
+    @ObservationIgnored private var playbackRevision = 0
+    @ObservationIgnored private var textRevision = 0
+    @ObservationIgnored private var currentLibrary: LibraryFolder?
+
+    init(transcriber: any DictationTranscribing, library: @escaping @MainActor () throws -> LibraryFolder) {
+        self.library = library
+        pipeline = MemoTranscription(transcriber: transcriber)
+    }
+
+    private func store() throws -> MemoStore {
+        let folder = try library()
+        return MemoStore(
+            library: folder.root, identity: folder.id,
+            drafts: URL.applicationSupportDirectory.appendingPathComponent("Reecho/Studio Drafts", isDirectory: true))
+    }
+
+    func refresh() { reload(prefer: selection?.id) }
+
+    private func reload(prefer id: UUID?, retaining message: String? = nil) {
+        guard !isBusy else { return }
+        viewRevision += 1
+        let revision = viewRevision
+        do {
+            let folder = try library()
+            if folder != currentLibrary { clearLibrary() }
+            currentLibrary = folder
+            let store = try store()
+            loadingLibrary = true
+            Task {
+                do {
+                    let catalog = try await Task.detached { try store.catalog() }.value
+                    guard revision == viewRevision else { return }
+                    entries = catalog.entries
+                    loadingLibrary = false
+                    notice = message ?? catalog.warnings.first
+                    let next = entries.first { $0.id == id } ?? entries.first
+                    select(next, preservePlayback: selection?.id == next?.id)
+                } catch {
+                    guard revision == viewRevision else { return }
+                    clearLibrary()
+                    notice = [message, error.localizedDescription].compactMap { $0 }.joined(separator: " ")
+                }
+            }
+        } catch {
+            clearLibrary()
+            notice = [message, error.localizedDescription].compactMap { $0 }.joined(separator: " ")
+        }
+    }
+
+    private func clearLibrary() {
+        stopPlayback()
+        entries = []
+        selection = nil
+        transcript = nil
+        textRevision += 1
+        readingText = false
+        loadingLibrary = false
+        currentLibrary = nil
+    }
+
+    func select(_ entry: MemoEntry?, preservePlayback: Bool = false) {
+        if !preservePlayback { stopPlayback() }
+        textRevision += 1
+        let revision = textRevision
+        selection = entry
+        transcript = nil
+        readingText = false
+        guard let entry, !entry.isDraft else { return }
+        do {
+            let store = try store()
+            readingText = true
+            Task {
+                do {
+                    let text = try await Task.detached { try store.transcript(entry.id) }.value
+                    guard textRevision == revision else { return }
+                    transcript = text
+                } catch {
+                    guard textRevision == revision else { return }
+                    notice = error.localizedDescription
+                }
+                readingText = false
+            }
+        } catch { notice = error.localizedDescription }
+    }
+
+    func start() {
+        guard !isBusy else { return }
+        stopPlayback()
+        notice = nil
+        phase = .preparing
+        Task { [self] in
+            do {
+                let store = try store()
+                guard await MemoCapture.requestAccess() else { throw MicrophoneError.permissionDenied }
+                guard phase == .preparing else { return }
+                let memo = VoiceMemo()
+                let url = try await Task.detached { try store.begin(memo) }.value
+                let capture = MemoCapture { [weak self] warning in self?.stop(warning: warning) }
+                do {
+                    try capture.start(at: url)
+                } catch {
+                    try? await Task.detached { try store.discardUnstarted(memo) }.value
+                    throw error
+                }
+                self.capture = capture
+                active = (memo, store)
+                phase = .recording(memo.createdAt)
+            } catch {
+                phase = .idle
+                notice = (error as? MicrophoneError)?.message ?? error.localizedDescription
+            }
+        }
+    }
+
+    func stop() { stop(warning: nil) }
+
+    private func stop(warning: String?) {
+        guard isRecording, let active else { return }
+        capture?.stop()
+        capture = nil
+        self.active = nil
+        transcribe(memo: active.memo, needsPublishing: true, store: active.store, warning: warning)
+    }
+
+    /// Flush the recorder synchronously. On relaunch the draft can be played or finished in Studio.
+    func finishForTermination() {
+        capture?.stop()
+        capture = nil
+        stopPlayback()
+    }
+
+    func retry() {
+        guard !isBusy, let entry = selection else { return }
+        do {
+            transcribe(memo: entry.memo, needsPublishing: entry.isDraft, store: try store(), warning: nil)
+        } catch { notice = error.localizedDescription }
+    }
+
+    private func transcribe(memo: VoiceMemo, needsPublishing: Bool, store: MemoStore, warning: String?) {
+        stopPlayback()
+        notice = nil
+        phase = needsPublishing ? .saving : .transcribing
+        transcriptionTask = Task {
+            var result = warning
+            do {
+                if needsPublishing { try await Task.detached { try store.publish(memo) }.value }
+                phase = .transcribing
+                if try await Task.detached(operation: { try store.transcript(memo.id) }).value == nil {
+                    let entry = MemoEntry(memo: memo, isDraft: false)
+                    let text = try await pipeline.run(entry: entry, store: store)
+                    try await Task.detached { try store.saveTranscript(text, for: memo.id) }.value
+                }
+            } catch is CancellationError {
+                result = "Audio saved. You can transcribe this recording later."
+            } catch {
+                result = "Your recording was kept. " + error.localizedDescription
+            }
+            transcriptionTask = nil
+            phase = .idle
+            reload(prefer: memo.id, retaining: result)
+        }
+    }
+
+    func cancelTranscription() {
+        guard phase == .transcribing else { return }
+        phase = .cancelling
+        transcriptionTask?.cancel()
+    }
+
+    func togglePlayback() {
+        if playing || loadingAudio {
+            stopPlayback()
+            return
+        }
+        guard !isBusy, let selection else { return }
+        playbackRevision += 1
+        let revision = playbackRevision
+        loadingAudio = true
+        Task {
+            do {
+                let store = try store()
+                let player = try await Task.detached {
+                    try store.readAudio(selection) { try AVAudioPlayer(contentsOf: $0) }
+                }.value
+                guard playbackRevision == revision else { return }
+                self.player = player
+                player.delegate = self
+                guard player.play() else { throw MemoError.invalidAudio }
+                playing = true
+            } catch {
+                guard playbackRevision == revision else { return }
+                stopPlayback()
+                notice = error.localizedDescription
+            }
+            loadingAudio = false
+        }
+    }
+
+    func stopPlayback() {
+        playbackRevision += 1
+        player?.delegate = nil
+        player?.stop()
+        player = nil
+        playing = false
+        loadingAudio = false
+    }
+
+    nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        let id = ObjectIdentifier(player)
+        Task { @MainActor [weak self] in
+            guard let self, self.player.map(ObjectIdentifier.init) == id else { return }
+            stopPlayback()
+            if !flag { notice = MemoError.invalidAudio.localizedDescription }
+        }
+    }
+
+    func delete(_ entry: MemoEntry) {
+        guard !isBusy else { return }
+        stopPlayback()
+        phase = .deleting
+        Task {
+            var message: String?
+            do {
+                let store = try store()
+                try await Task.detached { try store.delete(entry) }.value
+            } catch { message = error.localizedDescription }
+            phase = .idle
+            reload(prefer: selection?.id, retaining: message)
+        }
+    }
+}

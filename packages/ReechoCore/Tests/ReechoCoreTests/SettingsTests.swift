@@ -114,7 +114,8 @@ import Testing
         #expect(MainPage.groups.flatMap { $0 } == MainPage.allCases)
         #expect(
             MainPage.allCases.map(\.title) == [
-                "Quick Guide", "General", "Keys", "Dictionary", "History", "Sounds & Feedback", "Models", "Privacy",
+                "Quick Guide", "Studio", "General", "Keys", "Dictionary", "History", "Sounds & Feedback", "Models",
+                "Privacy",
                 "About",
             ])
         #expect(Set(MainPage.allCases.map(\.symbolName)).count == MainPage.allCases.count)
@@ -135,7 +136,9 @@ import Testing
         #expect(facts.allSatisfy { !$0.detail.isEmpty })
         #expect(PrivacyFact.network.contains { $0.detail.contains("huggingface.co") })
         #expect(PrivacyFact.network.contains { $0.title == "Software updates" && $0.detail.contains("optional") })
-        #expect(PrivacyFact.neverStored.contains { $0.title == "Audio" })
+        #expect(PrivacyFact.neverStored.contains { $0.title == "Dictation audio" })
+        #expect(PrivacyFact.stored.contains { $0.title == "Voice memos" })
+        #expect(PrivacyFact.network.contains { $0.title == "Library sync" })
         let links = [ProjectLinks.issues, ProjectLinks.newIssue, ProjectLinks.privacyPolicy, ProjectLinks.licence]
         #expect(links.allSatisfy { $0.hasPrefix(ProjectLinks.repository + "/") })
         #expect(ProjectLinks.repository.hasPrefix("https://github.com/") && !ProjectLinks.licenceName.isEmpty)

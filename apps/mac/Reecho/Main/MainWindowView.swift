@@ -49,6 +49,12 @@ struct MainWindowView: View {
     private func page(_ page: MainPage) -> some View {
         switch page {
         case .guide: QuickGuidePage(model: model)
+        case .studio:
+            StudioPage(studio: model.studio, canRecord: model.canStartMemo)
+                .onChange(of: model.libraryLocation.root) { _, _ in model.studio.refresh() }
+                .onChange(of: model.libraryLocation.revision) { _, _ in
+                    if !model.studio.playing && !model.studio.isBusy { model.studio.refresh() }
+                }
         case .general: GeneralPage(model: model)
         case .keys: KeysPage(model: model)
         case .dictionary: DictionaryPage(dictionary: model.dictionary)

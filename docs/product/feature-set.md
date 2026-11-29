@@ -5,7 +5,7 @@ tier is not started until the previous one meets its exit criteria.
 
 ## Principles
 
-1. Local by default. No audio or text leaves the device unless the user adds a remote model themselves.
+1. Local by default. No audio or text leaves the device unless the user selects a synced library or a remote model.
 2. Never lose the user's words. Every dictation is recoverable.
 3. Lightweight. Idle cost is measured and has a budget.
 4. Measured quality. Every pipeline stage has an eval; a stage that does not improve its metric is off by default.
@@ -16,11 +16,13 @@ tier is not started until the previous one meets its exit criteria.
 | Feature | Notes |
 | --- | --- |
 | Menu bar app | No dock icon unless the main window is open; launch at login |
-| Main window | Stable sidebar and toolbar with Quick Guide, General, Keys, Dictionary, History, Sounds & Feedback, Models, Privacy, About |
+| Main window | Stable sidebar and toolbar with Quick Guide, Studio, General, Keys, Dictionary, History, Sounds & Feedback, Models, Privacy, About |
 | Design system | Tokens for colour, type, spacing, motion, sound and haptics; original icon and glyphs ([design system](../design/design-system.md)) |
 | Push-to-talk and toggle hotkeys | Record a modifier-only key or key combination; `fn` and Control-Option by default |
 | Recording indicator | Floating pill with live level, matching the Wispr Flow interaction |
 | Local transcription | Parakeet v3 default, Whisper optional; model kept warm |
+| Voice memo Studio | Explicit microphone recordings, persistent audio, replay and on-device transcripts; local, iCloud Drive or chosen folder |
+| Speech profiles | Fast, Balanced and Accurate with explicit model installation; Balanced preserves the original engine |
 | Reliable insertion | Per-app strategy chain, verified, with fallback |
 | Rule-based formatting | Punctuation, capitalization, numbers, filler removal |
 | History | Local, searchable, "paste last" with a configurable shortcut, retention setting |
@@ -41,7 +43,7 @@ can launch ahead of the Mac download. The downloadable build follows the
 
 | Feature | Notes |
 | --- | --- |
-| Personal dictionary | Terms, sounds-like spellings, replacements; import and export (ADR 0007) |
+| Personal dictionary | Terms, sounds-like spellings, replacements, import and export (ADR 0007), and optional per-library sync (ADR 0010) |
 | Vocabulary biasing | Guarded replacement after the engine, measured for recall and false flips (ADR 0007). Decoder biasing waits for an engine that supports it |
 | Correction learning | Detect edits to inserted text; suggest dictionary entries |
 | App context | Focused app and field type select a style profile; reads no screen content by default |
@@ -55,6 +57,7 @@ can launch ahead of the Mac download. The downloadable build follows the
 | LLM cleanup and styles | Optional local LLM; guarded with fallback to raw text |
 | Command mode | Speak an instruction to rewrite the selected text |
 | AI notes | Dictate into a notes window; structure, summarize, action items; model selectable |
+| Video memos and captions | Studio milestone [#83](https://github.com/Shreyasdbz/reecho/issues/83). Select screen and/or camera, export timed captions as a file or render them into video |
 | Meeting notes | Microphone plus system audio, no bot; speaker labels |
 | Bring your own model | Local server or remote endpoint, user-supplied key, clearly marked as leaving the device |
 | Local MCP server | Lets assistants such as Claude or ChatGPT request meeting transcripts and recent dictations; Reecho does the fetching across local and synced storage. Off by default, local connections only, user approves each client. Needs an ADR before it is built |
@@ -63,7 +66,7 @@ can launch ahead of the Mac download. The downloadable build follows the
 
 | Feature | Notes |
 | --- | --- |
-| iCloud sync | Dictionary, snippets, settings, notes; history opt-in |
+| Broader iCloud sync | Future opt-ins for snippets, settings, notes and history. Studio memos and dictionary entries use the user-selected library described in ADR 0010. |
 | Hosted sync and accounts | Paid, for cross-platform; includes the hosted backend and auth |
 | Windows | |
 | iOS | |

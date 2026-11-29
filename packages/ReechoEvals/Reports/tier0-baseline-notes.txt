@@ -1,3 +1,3 @@
-Same corpus 1.0.0 and Apple M5 Pro as the preceding hardware run. Every audio file was checksum-verified before inference.
-Whisper comparison is accuracy-only. It used one pass, auto language detection, and the same corpus on this Mac.
-Compared with the preceding M5 Pro run, one hypothesis changed across the corpus. In numbers-dates-608005572552850776, “fourteen hundred people” became “1400 people” and “twenty ten” stayed as spoken.
+Balanced is the default profile. This run uses the same verified Parakeet v3 weights and Neural Engine configuration as the earlier baseline.
+The external whisper.cpp comparison used one accuracy-only pass over this corpus. The selectable Accurate profile also runs Reecho’s preprocessing and a local speech detector. See speech-profiles.md for its separate measurements.
+The idle samples used a temporary application home with the verified Parakeet weights and an empty memo library, dictionary and history.

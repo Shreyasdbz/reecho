@@ -50,4 +50,11 @@ say -o /tmp/speech.aiff "Reecho types what I say."
 open -n --env REECHO_DEBUG_AUDIO=/tmp/speech.aiff path/to/Reecho.app
 ```
 
-Neither hook exists in a release build.
+The same audio fixture works in Studio. Open it with
+`scripts/debug-interface.sh window=main page=studio`, choose **Record Memo**,
+then **Stop & Save**. Studio saves the fixture as a memo, runs the selected
+speech profile and provides normal playback. Use a disposable library when
+testing deletion or sync. The [persona run](../../testing/personas/runs/2026-11-28-studio/README.md)
+describes the recovery and provider checks.
+
+These debug hooks are compiled out of release builds.

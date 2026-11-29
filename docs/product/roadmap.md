@@ -21,6 +21,13 @@ precedence over adding ways to generate or sync text.
    on each change. Close Tier 0 only after the published targets hold on both
    machines.
 
+The current Studio work adds [voice memos](https://github.com/Shreyasdbz/reecho/issues/80),
+[user-selected libraries](https://github.com/Shreyasdbz/reecho/issues/81) and
+[local model selection](https://github.com/Shreyasdbz/reecho/issues/82) to
+the recording and transcription core. Ordinary dictation keeps its existing
+privacy and persistence behavior. [Video memos and timed captions](https://github.com/Shreyasdbz/reecho/issues/83)
+follow a separate capture and export evaluation.
+
 Release builds of the macOS app are distributed directly through the website
 and GitHub. The [macOS release guide](macos-distribution.md) covers signing,
 notarization, and clean-install checks.

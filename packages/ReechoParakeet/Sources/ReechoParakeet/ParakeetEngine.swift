@@ -27,7 +27,8 @@ public enum ParakeetEngineError: Error, Equatable {
 
 /// Parakeet TDT v3 (25 European languages) running on Core ML.
 public actor ParakeetEngine: SpeechEngine {
-    public nonisolated let id = "parakeet-tdt-v3"
+    public nonisolated let id: String
+    private let useGPUEncoder: Bool
     public nonisolated let sampleRate: Double = 16_000
     /// The model takes 15 s (240 000 samples) in one pass. FluidAudio 0.15.5 decodes anything longer in
     /// windows at a fixed stride, each from a fresh decoder state, and a window that starts or ends inside
@@ -49,14 +50,17 @@ public actor ParakeetEngine: SpeechEngine {
     /// - Parameters:
     ///   - store: Where the model is kept. Defaults to Application Support with HTTPS download.
     ///   - manifest: The files to install and load.
+    ///   - useGPUEncoder: Requests the GPU for the encoder; model weights stay identical.
     ///   - onProgress: Called while the model is verified or downloaded.
     public init(
         store: ModelStore = ModelStore(
             directory: ModelStore.defaultDirectory,
             transport: URLSessionModelTransport(redirectDomains: ParakeetModel.redirectDomains)),
-        manifest: ModelManifest = ParakeetModel.manifest,
+        manifest: ModelManifest = ParakeetModel.manifest, useGPUEncoder: Bool = false,
         onProgress: @escaping @Sendable (ModelInstallProgress) -> Void = { _ in }
     ) {
+        self.id = useGPUEncoder ? "parakeet-tdt-v3-gpu" : "parakeet-tdt-v3"
+        self.useGPUEncoder = useGPUEncoder
         self.store = store
         self.manifest = manifest
         self.onProgress = onProgress
@@ -92,8 +96,8 @@ public actor ParakeetEngine: SpeechEngine {
     private func loadedManager() async throws -> AsrManager {
         if let manager { return manager }
         if let loading { return try await loading.value }
-        let task = Task { [store, manifest, onProgress] in
-            try await Self.load(manifest, from: store, onProgress: onProgress)
+        let task = Task { [store, manifest, useGPUEncoder, onProgress] in
+            try await Self.load(manifest, from: store, useGPUEncoder: useGPUEncoder, onProgress: onProgress)
         }
         loading = Task { try await task.value.manager }
         defer { loading = nil }
@@ -104,14 +108,14 @@ public actor ParakeetEngine: SpeechEngine {
     }
 
     private static func load(
-        _ manifest: ModelManifest, from store: ModelStore,
+        _ manifest: ModelManifest, from store: ModelStore, useGPUEncoder: Bool,
         onProgress: @escaping @Sendable (ModelInstallProgress) -> Void
     ) async throws -> (manager: AsrManager, timings: ParakeetLoadTimings) {
         let clock = ContinuousClock()
         let start = clock.now
         let directory = try await store.install(manifest, onProgress: onProgress)
         let installed = clock.now
-        let manager = AsrManager(models: try models(in: directory))
+        let manager = AsrManager(models: try models(in: directory, useGPUEncoder: useGPUEncoder))
         let loaded = clock.now
         _ = try await transcribe([Float](repeating: 0, count: minimumSampleCount), with: manager)
         let timings = ParakeetLoadTimings(
@@ -122,7 +126,7 @@ public actor ParakeetEngine: SpeechEngine {
 
     /// Loads the Core ML models and the vocabulary straight from `directory`. FluidAudio's own
     /// loaders are not used because they download what they do not find.
-    private static func models(in directory: URL) throws -> AsrModels {
+    private static func models(in directory: URL, useGPUEncoder: Bool) throws -> AsrModels {
         func model(_ name: String, _ units: MLComputeUnits) throws -> MLModel {
             let configuration = MLModelConfiguration()
             configuration.computeUnits = units
@@ -136,19 +140,21 @@ public actor ParakeetEngine: SpeechEngine {
             guard let id = Int(key) else { throw ParakeetEngineError.invalidVocabulary }
             vocabulary[id] = token
         }
-        // The preprocessor runs on the CPU and the rest on the Neural Engine, never the GPU.
+        // Both profiles run the preprocessor on CPU; only Fast requests GPU execution for the encoder.
         let configuration = MLModelConfiguration()
         configuration.computeUnits = .cpuAndNeuralEngine
         return AsrModels(
-            encoder: try model("Encoder", .cpuAndNeuralEngine), preprocessor: try model("Preprocessor", .cpuOnly),
+            encoder: try model("Encoder", useGPUEncoder ? .cpuAndGPU : .cpuAndNeuralEngine),
+            preprocessor: try model("Preprocessor", .cpuOnly),
             decoder: try model("Decoder", .cpuAndNeuralEngine),
-            joint: try model("JointDecisionv3", .cpuAndNeuralEngine), configuration: configuration,
+            joint: try model("JointDecisionv3", .cpuAndNeuralEngine),
+            configuration: configuration,
             vocabulary: vocabulary, version: .v3)
     }
 
     private static func transcribe(_ samples: [Float], with manager: AsrManager) async throws -> String {
         // A fresh decoder state per recording: dictations are independent utterances.
-        var state = TdtDecoderState.make()
+        var state = try TdtDecoderState()
         return try await manager.transcribe(samples, decoderState: &state).text
     }
 }

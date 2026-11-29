@@ -11,10 +11,16 @@ struct MenuContent: View {
 
     var body: some View {
         let issues = model.healthIssues
-        Text(
-            MenuStatus.line(
-                state: model.controller.state, health: issues, hotkey: model.settings.hotkeyConfiguration,
-                handsFree: model.isDictationHandsFree, keyLabels: model.settings.keyLabels))
+        if model.studio.isRecording {
+            Button("Stop and Save Voice Memo") { model.studio.stop() }
+        } else if model.studio.isBusy {
+            Text("Studio is working…")
+        } else {
+            Text(
+                MenuStatus.line(
+                    state: model.controller.state, health: issues, hotkey: model.settings.hotkeyConfiguration,
+                    handsFree: model.isDictationHandsFree, keyLabels: model.settings.keyLabels))
+        }
         ForEach(issues.indices, id: \.self) { index in
             let issue = issues[index]
             if case .modelPreparing = issue {
@@ -37,8 +43,9 @@ struct MenuContent: View {
         Button("Open Reecho") { model.openMain() }
             .keyboardShortcut("o")
         Button("Check for Updates…") { model.updates.checkNow() }
-            .disabled(!model.updates.canCheck || model.isOnboardingOpen || !model.controller.state.isResting)
+            .disabled(!model.updates.canCheck || model.isOnboardingOpen || model.isAudioBusy)
         Button("Quick Guide") { model.openMain(.guide) }
+        Button("Studio") { model.openMain(.studio) }
         Button("History") { model.openMain(.history) }
         Button("Settings…") { model.openMain(.general) }
             .keyboardShortcut(",")

@@ -34,14 +34,20 @@ struct GeneralPage: View {
             Section("Microphone") {
                 // The test transcribes, which would fetch the model before setup has said so.
                 MicrophoneTest(check: model.microphoneCheck)
-                    .disabled(!settings.onboarding.completed && model.onboarding.step < .model)
+                    .disabled(
+                        model.studio.isBusy || !model.controller.state.isResting
+                            || (!settings.onboarding.completed && model.onboarding.step < .model)
+                    )
                     .onDisappear { model.microphoneCheck.cancel() }
             }
+            StudioLibrarySettings(location: model.libraryLocation, busy: model.isAudioBusy)
+            LibraryDictionarySettings(dictionary: model.dictionary)
             UpdateSettings(
                 updates: model.updates,
-                isBusy: model.isOnboardingOpen || !model.controller.state.isResting)
+                isBusy: model.isOnboardingOpen || model.isAudioBusy)
             Section {
                 Button("Open Setup Guide…") { model.openOnboarding() }
+                    .disabled(model.isAudioBusy)
             }
         }
     }
@@ -55,6 +61,7 @@ private struct MicrophoneTest: View {
             ProgressView(value: check.isRecording ? Double(check.level) : 0)
                 .frame(width: Layout.controlWidth)
             Button(check.isRecording ? "Stop" : "Test") { check.toggle() }
+                .disabled(check.isBusy && !check.isRecording)
         }
         if let message = check.message { Text(message).foregroundStyle(.secondary) }
         if let transcript = check.transcript { Text(transcript).textSelection(.enabled) }

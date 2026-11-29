@@ -4,12 +4,12 @@ Produced by the eval suite on Apple M5 Pro, 18 cores, 48 GB, macOS 27.2.1 (26B13
 
 Reproduce with `scripts/run-evals.sh --compare testing/corpus/work/whisper-cpp-large-v3-turbo.json --notes packages/ReechoEvals/Reports/tier0-baseline-notes.txt`.
 
-Reecho commit dedc1e0, release build of `reecho-eval`, 4 passes over the corpus; the first pass gives the text.
+Reecho source 4dae9c0-dirty, release build of `reecho-eval`, 4 passes over the corpus; the first pass gives the text.
 Pipeline as shipped: resample, edge trim, speech engine, rule formatter. Recordings are files; no microphone and no text insertion are involved.
-Same corpus 1.0.0 and Apple M5 Pro as the preceding hardware run. Every audio file was checksum-verified before inference.
-Whisper comparison is accuracy-only. It used one pass, auto language detection, and the same corpus on this Mac.
-Compared with the preceding M5 Pro run, one hypothesis changed across the corpus. In numbers-dates-608005572552850776, “fourteen hundred people” became “1400 people” and “twenty ten” stayed as spoken.
-Engine prepare, median of 10 new processes: install (verify files) 212.5 ms, load Core ML models 125.9 ms, warm-up inference 54.8 ms.
+Balanced is the default profile. This run uses the same verified Parakeet v3 weights and Neural Engine configuration as the earlier baseline.
+The external whisper.cpp comparison used one accuracy-only pass over this corpus. The selectable Accurate profile also runs Reecho’s preprocessing and a local speech detector. See speech-profiles.md for its separate measurements.
+The idle samples used a temporary application home with the verified Parakeet weights and an empty memo library, dictionary and history.
+Engine prepare, median of 10 new processes: install (verify files) 216.2 ms, load Core ML models 110.0 ms, warm-up inference 53.1 ms.
 
 ## Corpus
 
@@ -19,12 +19,12 @@ Version 1.0.0: 122 recordings, 22.3 minutes of audio, 2993 reference words.
 
 | Metric | Target | Measured | Verdict |
 | --- | --- | --- | --- |
-| End of speech to text inserted, 10 s utterance, p50 / p95 | 400 ms / 700 ms | 75 ms / 100 ms from the end of the recording to the formatted text, engine warm (168 runs); the insertion leg is not in this number | not measured |
+| End of speech to text inserted, 10 s utterance, p50 / p95 | 400 ms / 700 ms | 69 ms / 96 ms from the end of the recording to the formatted text, engine warm (168 runs); the insertion leg is not in this number | not measured |
 | Word error rate on our dictation set | at or below the best open-source app we measure | 4.4% against 3.3% for whisper.cpp 1.9.6 large-v3-turbo | not met |
 | Insertion success across the app matrix | 99.5%, with zero lost transcripts | not part of this suite; see testing/insertion-matrix | not measured |
 | Idle CPU | under 1% | 0.07% of one core over 63 s (Reecho.app, release build, engine loaded at launch, no dictation yet) | met |
-| Idle memory, app without a model | under 40 MB | 28 MB footprint (Reecho.app, release build, setup at its first step, no model loaded) | met |
-| Idle memory, default engine loaded | size of the model files plus at most 60 MB (530 MB for Parakeet v3) | 137 MB footprint (Reecho.app, release build, engine loaded at launch, no dictation yet) | met |
+| Idle memory, app without a model | under 40 MB | 30 MB footprint (Reecho.app, release build, setup at its first step, no model loaded) | met |
+| Idle memory, default engine loaded | size of the model files plus at most 60 MB (530 MB for Parakeet v3) | 312 MB footprint (Reecho.app, release build, engine loaded at launch, no dictation yet) | met |
 | Empty or silent recording produces text | never | 0 of 8 recordings without speech produced text | met |
 
 ## Word error rate
@@ -67,12 +67,12 @@ the first. Cold: a new process per recording, model on disk, engine not loaded.
 
 | Engine | Condition | p50 | p95 | max | runs |
 | --- | --- | --- | --- | --- | --- |
-| parakeet-tdt-v3 | warm, 8 to 12 s recordings | 74.6 | 100.0 | 240.3 | 168 |
-| parakeet-tdt-v3 | warm, all speech | 73.6 | 232.1 | 908.8 | 342 |
+| parakeet-tdt-v3 | warm, 8 to 12 s recordings | 69.2 | 96.1 | 128.7 | 168 |
+| parakeet-tdt-v3 | warm, all speech | 68.0 | 216.0 | 587.0 | 342 |
 | whisper.cpp 1.9.6 large-v3-turbo | warm, 8 to 12 s recordings | n/a | n/a | n/a | 0 |
 | whisper.cpp 1.9.6 large-v3-turbo | warm, all speech | n/a | n/a | n/a | 0 |
-| parakeet-tdt-v3 | cold | 468.3 | 576.9 | 604.8 | 10 |
-| parakeet-tdt-v3 | engine prepare | 393.6 | 475.4 | 524.1 | 10 |
+| parakeet-tdt-v3 | cold | 449.6 | 532.8 | 568.7 | 10 |
+| parakeet-tdt-v3 | engine prepare | 378.1 | 451.5 | 483.2 | 10 |
 
 ## Per stage
 
@@ -80,15 +80,15 @@ Median over the recordings with speech of each stage's warm time.
 
 | resample | edge-trim | speech-engine | rule-formatter |
 | --- | --- | --- | --- |
-| 0.0 ms | 0.1 ms | 72.3 ms | 0.0 ms |
+| 0.0 ms | 0.1 ms | 66.5 ms | 0.0 ms |
 
 ## Idle
 
 | Process | Observed (s) | CPU (% of one core) | Footprint (MB) |
 | --- | --- | --- | --- |
-| Reecho.app, release build, engine loaded at launch, no dictation yet | 63.9 | 0.07 | 137.0 |
-| Reecho.app, release build, setup at its first step, no model loaded | 63.8 | 0.35 | 27.7 |
-| reecho-eval, release build, Parakeet loaded after one transcription | 63.9 | 0.0 | 291.5 |
+| Reecho.app, release build, engine loaded at launch, no dictation yet | 63.7 | 0.07 | 311.6 |
+| Reecho.app, release build, setup at its first step, no model loaded | 64.0 | 0.07 | 29.6 |
+| reecho-eval, release build, Parakeet loaded after one transcription | 63.7 | 0.0 | 21.6 |
 
 ## Sources and licences
 

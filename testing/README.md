@@ -82,8 +82,7 @@ scripts/compare-whisper-cpp.py --model large-v3-turbo   # add --passes 1 where i
 scripts/run-evals.sh --compare testing/corpus/work/whisper-cpp-large-v3-turbo.json
 ```
 
-whisper.cpp is an external tool here. It is not a dependency of the app or of
-any package, and nothing from it is committed. The script exports the corpus
+This comparison uses the standalone whisper.cpp CLI. The Accurate profile uses the separately pinned library shipped with Reecho. The script exports the corpus
 with `reecho-eval export`, so both engines get identical samples, and the
 transcripts are scored by the same code.
 
@@ -108,3 +107,18 @@ Edit `corpus/manifest.json`, raise its `version`, run
 `scripts/fetch-corpus.py` and then the full run, and commit the new report
 with the manifest. See [`corpus/README.md`](corpus/README.md) for the format
 and the licence rules.
+
+## Speech profiles and Studio
+
+Run `scripts/eval-speech-profiles.sh` on a quiet Mac to compare Fast, Balanced
+and Accurate on the same versioned recordings. It uses the app’s engine factory,
+three passes and the same formatter for each profile. The first run downloads
+the verified model files. The report is written to
+`testing/corpus/work/speech-profiles.md`.
+
+Run `swift test --package-path packages/ReechoCore --filter Memo` for memo
+publication, recovery, transcription and deletion. The
+[Studio persona run](personas/runs/2026-11-28-studio/README.md) covers the
+Mac interface. Library tests run offline by default. For the opt-in upload and
+download test against a real iCloud Drive account, follow
+[ADR 0010](../docs/architecture/decisions/0010-studio-library-folders.md).

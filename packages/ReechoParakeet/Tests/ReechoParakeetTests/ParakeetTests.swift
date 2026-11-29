@@ -121,3 +121,47 @@ struct ParakeetRealModelTests {
         #expect(await Self.engine.isReady)
     }
 }
+
+@Suite struct SpeechProfileModelTests {
+    @Test func musicalSymbolsAloneAreNotDictatedWords() {
+        #expect(WhisperEngine.transcript([" ¶", "¶ "]) == "")
+        #expect(WhisperEngine.transcript([" 2026! "]) == "2026!")
+        #expect(WhisperEngine.transcript([" 你好", "世界。"]) == "你好世界。")
+    }
+
+    @Test func accurateCannotLoadAnUnpinnedCompanionEncoder() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try FileManager.default.createDirectory(
+            at: directory.appendingPathComponent("ggml-large-v3-turbo-encoder.mlmodelc"),
+            withIntermediateDirectories: true)
+        #expect(throws: WhisperError.unverifiedEncoder) {
+            try WhisperContext(file: directory.appendingPathComponent("ggml-large-v3-turbo.bin"))
+        }
+    }
+
+    @Test func everyProfileUsesPinnedWeightsAndTheExpectedEngineConfiguration() async throws {
+        let store = offlineStore()
+        defer { try? FileManager.default.removeItem(at: store.directory) }
+        var ids: Set<String> = []
+        for profile in SpeechProfile.allCases {
+            let manifest = profile.manifest
+            let engine = profile.makeEngine(store: store)
+            #expect(!profile.detail.isEmpty)
+            #expect(!profile.modelName.isEmpty)
+            #expect(ids.insert(engine.id).inserted)
+            #expect(manifest.totalByteCount > 0)
+            #expect(
+                manifest.files.allSatisfy {
+                    $0.url.scheme == "https" && $0.url.host == "huggingface.co" && $0.sha256.count == 64
+                        && ($0.url.path.contains("/resolve/\(profile.revision)/")
+                            || $0.url.path.contains("/whisper-vad/resolve/9ffd54a1e1ee413ddf265af9913beaf518d1639b/"))
+                })
+            #expect(try await engine.transcribe([]) == "")
+            await #expect(throws: ModelStoreError.self) { try await engine.prepare() }
+        }
+        #expect(SpeechProfile.accurate.manifest.totalByteCount == 1_625_440_373)
+        #expect(SpeechProfile.fast.manifest == SpeechProfile.balanced.manifest)
+        #expect(SpeechProfile.balanced.manifest == ParakeetModel.manifest)
+    }
+}

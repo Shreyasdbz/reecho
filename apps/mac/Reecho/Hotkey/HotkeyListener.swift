@@ -30,7 +30,7 @@ final class HotkeyListener: Sendable {
         /// Batches handed to `onEvents` that the owner has not applied yet. While there are any,
         /// the session's state is older than the interpreter's prediction and must not replace it.
         var unapplied = 0
-        var isRecordingShortcut = false
+        var bindingsSuspended = false
     }
 
     private let state: OSAllocatedUnfairLock<State>
@@ -191,11 +191,12 @@ final class HotkeyListener: Sendable {
         state.withLockUnchecked { $0.interpreter.configuration = configuration }
     }
 
-    /// Lets the settings window receive its input without triggering a global action.
-    func setRecordingShortcut(_ recording: Bool) {
+    /// Yields global bindings during shortcut recording and other audio sessions.
+    func suspendBindings(_ suspended: Bool) {
         state.withLockUnchecked { state in
-            state.isRecordingShortcut = recording
-            if recording {
+            guard state.bindingsSuspended != suspended else { return }
+            state.bindingsSuspended = suspended
+            if suspended {
                 publish(HotkeyDecision(events: state.interpreter.inputInterrupted(at: Self.now())), in: &state)
             }
         }
@@ -231,7 +232,7 @@ final class HotkeyListener: Sendable {
         case .keyDown, .keyUp, .flagsChanged:
             let input = Self.input(type: type, event: event)
             (decision, deadline) = state.withLockUnchecked { state in
-                guard !state.isRecordingShortcut else { return (.ignore, nil) }
+                guard !state.bindingsSuspended else { return (.ignore, nil) }
                 let before = state.interpreter.pendingDeadline
                 let decision = state.interpreter.handle(input, at: time)
                 let after = state.interpreter.pendingDeadline
