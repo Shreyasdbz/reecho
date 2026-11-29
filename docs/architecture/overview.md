@@ -202,15 +202,19 @@ pasteboard is put back once the target has read the staged text or the insert
 is verified; when neither is observed the transcript is left on the pasteboard,
 and a pasteboard the user changed in the meantime is never overwritten.
 
-**Stream dictation text** in General is off by default. The measured TextEdit
-profile can split eligible single-line text into three word-boundary edits
-through Accessibility. The first goes in immediately and the two intervals
-share a 90 ms scheduling budget. The app pins the editor and checks its text,
-selection, focus and security before each write. It verifies the exact
-result after each edit. An interrupted stream leaves the full transcript
-recoverable as the last transcript and stops the chain to avoid duplicating
-partially inserted text. Pasteboard and synthetic key strategies use their
-usual delivery. Secure targets are always refused.
+**Stream dictation text** in General is off by default. TextEdit and Stickies
+have measured profiles for native `AXTextArea` editors that group
+successive Accessibility writes into one Undo. Eligible text, including text
+with line feeds, is split into three word-boundary edits with no changes to
+its whitespace. The first edit goes in immediately and the last is scheduled
+90 ms later. The burst loop and its Accessibility calls share a 180 ms
+deadline. The app pins the editor and checks its text, selection, focus and
+security before each write, then verifies the result. If the editor refuses
+the first write without changing, the usual chain can still insert once. On
+an ambiguous outcome or a partially written stream, the chain stops instead
+of repeating text; the full transcript remains recoverable in History.
+Browsers, terminals and other unmeasured editors use their usual delivery.
+Secure targets are always refused.
 
 ### Storage
 

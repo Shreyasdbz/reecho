@@ -19,7 +19,7 @@ export default function DictationGuide() {
         </ol>
         <h2>Write a sentence with your voice</h2>
         <p>Click in a note. Hold <kbd>fn</kbd>, say “Meet me at the library at ten,” then release. The pill pulses while Reecho transcribes and stays still with Reduce Motion. Your words appear at the cursor. On a keyboard without fn, hold Control and Option together.</p>
-        <p>To insert text in short bursts, turn on <strong>Stream dictation text</strong> in General. It’s off by default and works for single-line dictation in supported TextEdit documents. Other apps use their usual insertion behavior.</p>
+        <p>To insert text in short bursts, turn on <strong>Stream dictation text</strong> in General. It’s off by default and works for eligible single- or multi-line dictation in supported TextEdit documents and Stickies notes. One Undo reverses the whole insertion. Other apps use their usual insertion behavior, and Reecho never inserts into password fields.</p>
         <h2>Record hands-free</h2>
         <p>In Hold to Talk mode, enable double-press to lock in Keys. Press the dictation shortcut twice, speak, then press it again to finish. Escape cancels a recording.</p>
         <h2>Recover a sentence or fix a spelling</h2>

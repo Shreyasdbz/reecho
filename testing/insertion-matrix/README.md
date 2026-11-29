@@ -54,6 +54,56 @@ after" is whether the sentinel was back on the pasteboard after the run.
 
 ## Results
 
+### Streaming off vs. on (2026-11-29)
+
+macOS 26.6.2 (25G83), Apple silicon, Debug build, `auto` strategy. Both runs
+used the same debug dictation path and invented samples, including the
+four-line sample with an empty line and emoji. “Verified” means Reecho read
+the insertion back through Accessibility; “visual” means the test fixture
+showed the expected text but Reecho could not read it back. Undo refers to
+one Command–Z restoring the original content.
+
+| Target and sample | Stream off | Stream on | Correct text | One Undo (off/on) |
+| --- | --- | --- | --- | --- |
+| TextEdit rich text, caret, plain and multiline | One-shot AX | Streamed AX | Verified, both | Yes / yes |
+| TextEdit rich text, existing selection, multiline | One-shot AX | Streamed AX | Verified, both; surrounding text kept | Yes / yes |
+| Stickies note body, multiline | One-shot AX | Streamed AX | Verified, both | Yes / yes |
+| Notes note body, plain and multiline | One-shot AX | One-shot AX | Verified, both | No / no for this fixture: the setup text was also undone |
+| SwiftUI `TextEditor` probe, multiline | One-shot AX | One-shot AX | Verified, both | Yes / yes |
+| Safari `<input>`, plain | One-shot paste | One-shot paste | Verified, both | Yes / yes |
+| Safari `<textarea>`, multiline | One-shot paste | One-shot paste | Verified, both | Yes / yes |
+| Safari `contenteditable`, multiline | One-shot paste | One-shot paste | Verified, both | Yes / yes |
+| Safari password field | Refused (`secureField`) | Refused (`secureField`) | Empty, both | N/A |
+| Chrome `<input>`, plain | One-shot paste | One-shot paste | Visual, both | Yes / yes (visual) |
+| Chrome `<textarea>`, multiline | One-shot paste | One-shot paste | Visual, both | Yes / yes (visual) |
+| Chrome `contenteditable`, multiline | One-shot paste | One-shot paste | Visual, both | Yes / yes (visual) |
+| Chrome password field | Refused (`secureInputActive`) | Refused (`secureInputActive`) | Empty, both | N/A |
+| Electron 45.5 probe, `contenteditable`, multiline | One-shot paste | One-shot paste | Visual, both | Yes / yes (visual) |
+| Terminal, `cat` reading stdin, plain | One-shot paste | One-shot paste | Verified, both | No / no |
+
+Only TextEdit and Stickies were promoted: successive AX edits were verified
+and a single Undo restored the original content, including a separate
+streaming-on selection replacement in Stickies. During a TextEdit stream,
+switching to a second document after the first edit stopped subsequent
+writes, left the second document unchanged, and kept the full text in
+History. Notes grouped insertion with earlier editing on this fixture, and
+the SwiftUI probe's
+one-shot result does not establish safe burst grouping for other SwiftUI apps.
+Mail was not run; it requires account setup on this Mac.
+
+In Safari's `contenteditable` fixture, successive paste and synthetic Unicode
+key events produced non-breaking spaces at chunk boundaries where the input
+had ordinary spaces. One Undo after chunked paste also left the first two
+chunks in place. Neither path met both exact per-chunk verification and
+one-step Undo.
+
+Chrome and Electron did not expose a focused field or its value to Reecho in
+this run. The web fixture only supplies evidence for this test, not a way to
+verify arbitrary browser targets. One-shot paste remains the browser
+fallback; a one-shot Undo does not establish a shared Undo group for chunks.
+
+### Full strategy matrix (2026-11-27)
+
 Run on 2026-11-27, macOS 26.6.2 (25G83), Apple silicon, debug build of this
 branch. TextEdit, Notes, Terminal and the Safari text field `auto` cells ran on
 the build that includes the merge of the speech engine; the other Safari cells

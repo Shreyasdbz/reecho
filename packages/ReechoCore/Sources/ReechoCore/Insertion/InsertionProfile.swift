@@ -78,6 +78,8 @@ extension InsertionProfiles {
             strategies: InsertionProfile.standard.strategies, returnInsertsLineBreak: true, streamsAccessibility: true),
         "com.apple.Notes": InsertionProfile(
             strategies: InsertionProfile.standard.strategies, returnInsertsLineBreak: true),
+        "com.apple.Stickies": InsertionProfile(
+            strategies: InsertionProfile.standard.strategies, streamsAccessibility: true),
         "com.apple.Terminal": .pasteFirst,
         "com.apple.Safari": .pasteFirst,
         "com.google.Chrome": .pasteFirst,

@@ -18,7 +18,7 @@ export const posts: Post[] = [
     paragraphs: [
       "Start a voice memo or meeting in Studio. If your speech model is ready, a provisional transcript appears in passages while you record. Choose Stop & Save to keep the audio. Studio transcribes the full recording on your Mac and saves that result, not the preview.",
       "Studio adjusts the level of new microphone recordings. On calls, it also adjusts the selected app’s audio separately before mixing the two. Existing recordings and imported audio are unchanged.",
-      "The dictation pill now pulses while it processes your words, and stays still with Reduce Motion. Want the text to appear in short bursts in TextEdit? Turn on Stream dictation text in General. It’s off by default and only applies to eligible single-line dictation.",
+      "The dictation pill now pulses while it processes your words, and stays still with Reduce Motion. Turn on Stream dictation text in General to insert eligible single- or multi-line dictation in short bursts in supported TextEdit documents and Stickies notes. One Undo removes the whole insertion. The setting is off by default, and other apps keep their usual insertion behavior.",
     ],
     release: "0.5.0",
   },

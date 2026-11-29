@@ -77,10 +77,13 @@ test("the 0.5.0 update and guide explain where the new features work", async ({p
   await page.getByRole("link", {name: "Read along while you record in Studio"}).click();
   await expect(page).toHaveURL(/\/blog\/read-along-in-studio\/$/);
   await expect(page.getByRole("link", {name: "Reecho 0.5.0 on GitHub"})).toHaveAttribute("href", /releases\/tag\/v0\.5\.0$/);
+  await expect(page.getByText(/short bursts in supported TextEdit documents and Stickies notes/)).toBeVisible();
   await page.goto("/guide/");
-  await expect(page.getByText(/works for single-line dictation in supported TextEdit documents/)).toBeVisible();
+  await expect(page.getByText(/works for eligible single- or multi-line dictation in supported TextEdit documents and Stickies notes/)).toBeVisible();
   await expect(page.getByText(/a provisional transcript appears in passages/)).toBeVisible();
   await expect(page.getByText(/adjusts call audio separately before mixing/)).toBeVisible();
+  await page.goto("/");
+  await expect(page.getByText(/short bursts in supported TextEdit documents and Stickies notes/)).toBeVisible();
 });
 
 test("the meetings guide links to the regular Studio release", async ({page, request}) => {

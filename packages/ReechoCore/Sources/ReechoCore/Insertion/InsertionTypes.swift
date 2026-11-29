@@ -107,6 +107,8 @@ public protocol InsertionTargetInspecting: Sendable {
 public enum StrategyResult: Sendable, Equatable {
     /// The text went in. `verified` is true when the target's own text showed it.
     case inserted(verified: Bool)
+    /// The text went in as bursts, each verified in the target.
+    case streamed
     /// The text did not go in; the chain moves on to the next strategy.
     case failed(reason: String)
     /// Text might already be in the field, or the target moved. Stop without trying another strategy.
@@ -267,6 +269,8 @@ public struct InsertionOutcome: Sendable, Equatable {
                 "\(attempt.kind.rawValue): \(attempt.skipped ? "skipped, " : "")\(reason)"
             case .inserted(let verified):
                 failedOnly ? nil : "\(attempt.kind.rawValue): inserted, \(verified ? "verified" : "not verified")"
+            case .streamed:
+                failedOnly ? nil : "\(attempt.kind.rawValue): streamed, verified"
             }
         }
     }
