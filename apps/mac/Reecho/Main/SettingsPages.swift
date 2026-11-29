@@ -25,6 +25,7 @@ struct GeneralPage: View {
             }
             Section {
                 Toggle("Stream dictation text", isOn: $settings.values.streamDictation)
+                    .accessibilityLabel("Stream dictation text")
             } footer: {
                 Text("Show text in short bursts in supported editors.")
             }

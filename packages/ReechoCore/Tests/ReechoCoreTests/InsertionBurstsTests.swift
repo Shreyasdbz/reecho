@@ -79,7 +79,8 @@ private actor BurstWriter: FocusedElementWriting {
             streamingEnabled: { true }, sleep: noSleep
         )
         let outcome = await chain.insert(text)
-        #expect(outcome.status == .failed && outcome.failureReason?.contains("streamed insertion stopped") == true)
+        #expect(outcome.status == .failed)
+        #expect(outcome.failureReason == "Insertion interrupted. Use Paste Last Transcript.")
         #expect(await writer.bursts.count == 1)
         #expect(await writer.wholeWrites.isEmpty)
         #expect(await paste.inserted.isEmpty)

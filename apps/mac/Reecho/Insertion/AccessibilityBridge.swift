@@ -72,6 +72,10 @@ actor AccessibilityBridge: InsertionTargetInspecting, FocusedElementWriting {
         guard let app = NSWorkspace.shared.frontmostApplication, app.bundleIdentifier == bundleIdentifier,
             let element = focusedElement(), isCurrentStreamTarget(element, pid: app.processIdentifier)
         else { return { _, _, _ in .interrupted } }
+        var elementPID: pid_t = 0
+        guard AXUIElementGetPid(element, &elementPID) == .success, elementPID == app.processIdentifier else {
+            return { _, _, _ in .interrupted }
+        }
         guard string(kAXRoleAttribute, of: element) == kAXTextAreaRole, hasSettableSelection(element) else {
             return nil
         }

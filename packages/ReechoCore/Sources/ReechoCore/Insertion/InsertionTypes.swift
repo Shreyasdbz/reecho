@@ -240,6 +240,9 @@ public struct InsertionOutcome: Sendable, Equatable {
         case .refused(.frontmostAppChanged):
             return "Not inserted: another app came to the front"
         case .failed:
+            if case .interrupted = attempts.last?.result {
+                return "Insertion interrupted. Use Paste Last Transcript."
+            }
             return "Not inserted (" + attemptDescriptions(failedOnly: true).joined(separator: "; ") + ")"
         }
     }
