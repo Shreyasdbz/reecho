@@ -1,7 +1,8 @@
 // Describes the data handled by the Mac app and the marketing site.
-import type { Metadata } from "next";
+import { pageMetadata } from "../site";
 
-export const metadata: Metadata = { title: "Privacy" };
+export const metadata = pageMetadata("/privacy/", "Reecho privacy policy",
+  "Learn how Reecho handles microphone audio, transcript history, model downloads, update checks, and website requests.");
 
 export default function Privacy() {
   return (

@@ -1,0 +1,33 @@
+// Crawlable instructions for the public Mac release.
+import { pageMetadata, repository } from "../site";
+
+export const metadata = pageMetadata("/guide/", "How to dictate offline on Mac with Reecho",
+  "Set up Reecho, grant microphone and Accessibility access, dictate into another app, and recover a transcript from History.");
+
+export default function DictationGuide() {
+  return (
+    <>
+      <header className="wrap policy-nav"><a className="text-link" href="/">← Reecho</a></header>
+      <main className="wrap policy guide">
+        <h1>Dictate on your Mac</h1>
+        <p>Try your first sentence in Notes. Once it lands there, the same shortcut works in an email draft, a code comment or a chat prompt.</p>
+        <h2>Set up offline dictation</h2>
+        <ol>
+          <li><a href="/">Download Reecho for Mac</a>, unzip it, and drag Reecho into Applications. Open the app to start setup. Reecho requires macOS 14 or later.</li>
+          <li>Allow Microphone so Reecho can hear you. In System Settings → Privacy &amp; Security → Accessibility, enable Reecho so it can handle the shortcut and insert text.</li>
+          <li>Download the speech model in setup. Once it is ready, dictation works offline. Try the practice field or move straight to Notes.</li>
+        </ol>
+        <h2>Write a sentence with your voice</h2>
+        <p>Click in a note. Hold <kbd>fn</kbd>, say “Meet me at the library at ten,” then release. The listening pill changes while Reecho transcribes. Your words appear at the cursor. On a keyboard without fn, hold Control and Option together.</p>
+        <h2>Record hands-free</h2>
+        <p>In Hold to Talk mode, enable double-press to lock in Keys. Press the dictation shortcut twice, speak, then press it again to finish. Escape cancels a recording.</p>
+        <h2>Recover a sentence or fix a spelling</h2>
+        <p>If you switched apps and the text missed its destination, click the intended field and press Control–Command–V to paste the last transcript. Open History from the menu bar to find an older sentence.</p>
+        <p>For names that keep coming out wrong, open Dictionary, add the spelling you want, then add the form Reecho heard under Sounds Like. Try the sentence again in Notes.</p>
+        <h2>Where your words go</h2>
+        <p>Reecho processes ordinary dictation on your Mac and discards its audio. Set how long to keep text in History, or delete an individual entry there.</p>
+      </main>
+      <footer className="wrap footer"><a href="/">Reecho for Mac</a><a href="/privacy/">Privacy policy</a><a href={repository}>Source on GitHub ↗</a></footer>
+    </>
+  );
+}
