@@ -6,6 +6,9 @@ floating overlay for both dictation and Studio meetings. Shipped behind a
 Settings toggle (**Meeting overlay**, off by default) while the interaction is
 validated.
 
+The [first meeting release](#first-meeting-release) stages this design behind
+the existing shared pill without changing Studio capture or ordinary dictation.
+
 ## Reference research
 
 Two desktop products set the bar for unobtrusive macOS voice overlays: Granola
@@ -264,4 +267,38 @@ but scoped strictly to an active overlay drag:
   - Pausing stops writing samples to the draft file and stops feeding live
     transcription immediately — no hidden capture while paused.
   - All audio, live preview text, and position preferences stay strictly on the
-    device. Zero network calls.
+  device. Zero network calls.
+
+## First meeting release
+
+This rollout is a subset of the unified overlay above. Start with explicit
+meeting recordings only: not ordinary memos, imports, preparing capture, or
+recordings later converted into meetings. **Meeting Overlay** defaults to off
+in General and is independent of **Recording indicator**. Changing either
+setting never starts or stops capture.
+
+Show **Recording**, elapsed time, and **Waiting for speech**, **Live transcript**,
+or **Preview unavailable**. Do not put titles or transcript excerpts in the
+compact pill; it may be visible while presenting. **Open Meeting** returns to
+the active capture; **Stop & Save** uses Studio's existing stop path. Freeze the
+timer and show **Saving…** while publishing audio, then hide the pill. If
+publication fails, offer **Open Studio** for the recovery details. Leave pause,
+moving the dictation pill, and any transcript excerpt for subsequent work.
+
+1. **State and visibility:** add read-only status keyed to the active capture,
+   persist the default-off setting, render in the existing non-key panel, and
+   wire Open and Stop. Keep this internal until the third change. Check explicit
+   meetings, memos, imports, failed starts, and the independent dictation setting.
+2. **Placement:** drag from a labeled handle, keep the grab offset, clamp the
+   visible pill, and save the selected display and its normalized location on
+   release. Keep the selected display stable; if disconnected, use a temporary
+   fallback without replacing the saved location. Prototype three reversals
+   within 600 ms with a 28-point stroke. Arm once, snap home on release, and
+   cancel on Escape without changing saved placement. Offer reset in General
+   and the overlay menu, with an immediate reset under Reduce Motion.
+3. **Live status and release:** show only the preview state, make elapsed time
+   readable on demand without announcing each tick, and index the General
+   setting. Check a recorded meeting and saved audio, toggle mid-meeting,
+   preview failure, and save recovery. Check light/dark, Reduce Motion,
+   VoiceOver and keyboard, mouse and trackpad, displays and Spaces (including
+   full screen), window closure, Dock changes, disconnect, and wake.
