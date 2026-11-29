@@ -42,6 +42,7 @@ final class AppModel {
     var mainPage = MainPage.restored(from: UserDefaults.standard.string(forKey: "mainWindow.destination")) {
         didSet { UserDefaults.standard.set(mainPage.rawValue, forKey: "mainWindow.destination") }
     }
+    var showsMeetingSetup = false
 
     /// Setup, while its window is open.
     private(set) var onboarding: OnboardingFlow
@@ -230,6 +231,10 @@ final class AppModel {
         controller.state.isResting && !microphoneCheck.isBusy && !isOnboardingOpen && !isRecordingShortcut
     }
 
+    var canStartStudioFromMenu: Bool {
+        canStartMemo && !studio.isBusy && libraryLocation.folder != nil && !libraryLocation.opening
+    }
+
     private func audioActivityChanged() {
         listener.suspendBindings(isRecordingShortcut || hasSeparateAudioSession)
         updates.resumeWhenReady()
@@ -360,6 +365,18 @@ final class AppModel {
             self?.microphoneCheck.cancel()
             self?.showsQuickGuideTour = false
         }
+    }
+
+    func startMemoFromMenu(speakers: Bool) {
+        guard canStartStudioFromMenu else { return }
+        openMain(.studio)
+        studio.start(speakers: speakers)
+    }
+
+    func openMeetingSetup() {
+        guard canStartStudioFromMenu else { return }
+        openMain(.studio)
+        showsMeetingSetup = true
     }
 
     /// Plays a cue and its haptic from the Sounds page, whatever the switches say, so they can be judged.

@@ -93,6 +93,11 @@ struct MainWindowView: View {
         .sheet(isPresented: $model.showsQuickGuideTour) {
             QuickGuideTour(model: model)
         }
+        .sheet(isPresented: $model.showsMeetingSetup) {
+            if let folder = model.libraryLocation.folder {
+                MeetingSetupSheet(studio: model.studio, canRecord: model.canStartMemo, folder: folder)
+            }
+        }
     }
 
     /// The sidebar always has a page selected.

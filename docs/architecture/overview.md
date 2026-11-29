@@ -48,8 +48,8 @@ target contains views and wiring only.
 ### Software updates
 
 [ADR 0009](decisions/0009-signed-app-updates.md) adds optional update requests
-to the release site. The app wires Sparkle into General settings and the
-menu bar. Sparkle checks signed release metadata and archives before
+to the release site. The app wires Sparkle into General settings.
+Sparkle checks signed release metadata and archives before
 installing. See the [macOS release guide](../product/macos-distribution.md).
 
 ### Hotkey listener
@@ -336,7 +336,7 @@ in `ReechoCore/Design`.
   into the setup practice editor. Paste Last, scripted insertion, and delivery
   into another editor do not count. Practice can also be skipped. The model
   download starts on its step, not before.
-- **Menu and settings.** `MenuStatus` gives the status line and the menu bar
+- **Menu and settings.** `MenuStatus` gives the recovery issue and the menu bar
   symbol. Settings (hotkey mode, double-press lock, pill visibility, language,
   streamed insertion, sounds, history retention, launch at login through `SMAppService`) are a window of controls over values whose
   meaning is in `ReechoCore`; `Acknowledgement.all` lists the model and library

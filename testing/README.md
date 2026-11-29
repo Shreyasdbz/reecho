@@ -136,3 +136,17 @@ publication, recovery, transcription and deletion. The
 Mac interface. Library tests run offline by default. For the opt-in upload and
 download test against a real iCloud Drive account, follow
 [ADR 0010](../docs/architecture/decisions/0010-studio-library-folders.md).
+
+### Menu memo startup recovery (manual)
+
+Use a disposable library with one saved memo. Quit Reecho, then launch it
+without opening Studio. In a Debug build, set `REECHO_DEBUG_AUDIO` to a
+nonexistent file to deterministically fail capture after preparation:
+
+```sh
+open -n --env REECHO_DEBUG_AUDIO=/path/to/nonexistent.aiff /path/to/Reecho.app
+```
+
+Choose **Start Memo** from the menu bar. Studio should show the capture error
+and the saved memo without reopening the window or refreshing the library.
+The failed attempt should not leave a draft or a Stop action behind.
