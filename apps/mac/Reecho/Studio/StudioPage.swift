@@ -220,6 +220,7 @@ struct StudioPage: View {
                 Text("Transcribing memo…").font(.headline)
                 Button("Transcribe Later") { studio.cancelTranscription() }
             case .importing: ProgressView("Importing meeting audio…")
+            case .choosingApp: ProgressView("Choose the app playing your call…")
             case .preparing: ProgressView("Opening microphone…")
             case .saving: ProgressView("Saving recording…")
             case .cancelling: ProgressView("Stopping transcription…")

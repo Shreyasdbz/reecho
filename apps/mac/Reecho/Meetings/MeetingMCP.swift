@@ -1,19 +1,8 @@
-// Read-only MCP over stdio. This entry point never initializes the menu bar, calendar, or microphone.
+// Serve the same transcript protocol from the app and the standalone desktop plugin helper.
 import Foundation
 import ReechoCore
 
-@main
-enum ReechoEntry {
-    @MainActor static func main() {
-        if CommandLine.arguments.dropFirst().elementsEqual(["--meetings-mcp"]) {
-            MeetingMCP().serve()
-        } else {
-            ReechoApp.main()
-        }
-    }
-}
-
-private final class MeetingMCP {
+final class MeetingMCP {
     typealias Object = [String: Any]
     private let env = ProcessInfo.processInfo.environment
     private var initialized = false
@@ -97,7 +86,6 @@ private final class MeetingMCP {
 
     private func call(_ name: String, _ args: Object, _ store: MemoStore) throws -> Object {
         let offset = args["offset"] as? Int ?? 0
-        guard offset >= 0 else { throw CocoaError(.validationMissingMandatoryProperty) }
         let payload: Object
         if name == "search_meetings" {
             let query = args["query"] as? String ?? ""

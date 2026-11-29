@@ -64,6 +64,7 @@ struct MenuContent: View {
     private var studioActivity: String {
         switch model.studio.phase {
         case .importing: "Importing meeting audio…"
+        case .choosingApp: "Choosing call app…"
         case .preparing: "Opening microphone…"
         case .saving: "Saving recording…"
         case .transcribing: "Transcribing recording…"
