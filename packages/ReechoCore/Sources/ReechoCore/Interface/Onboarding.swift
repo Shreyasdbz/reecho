@@ -52,6 +52,19 @@ public enum OnboardingStep: String, Sendable, CaseIterable, Comparable {
     }
 }
 
+/// The short tour shown in Quick Guide after setup.
+public enum QuickGuideStep: Int, CaseIterable, Sendable {
+    case dictation = 1
+    case history
+    case studio
+
+    /// The next stop in the tour; the last step has none.
+    public var next: Self? { Self(rawValue: rawValue + 1) }
+
+    /// The previous stop in the tour; the first step has none.
+    public var previous: Self? { Self(rawValue: rawValue - 1) }
+}
+
 /// What the flow looks at to decide whether a step is done.
 public struct OnboardingFacts: Sendable, Equatable {
     public var health: HealthFacts

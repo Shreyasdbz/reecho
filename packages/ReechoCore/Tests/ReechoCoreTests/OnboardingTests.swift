@@ -10,6 +10,15 @@ import Testing
         health: HealthFacts(microphone: .notDetermined, hotkey: .missing, engine: .preparing(progress: nil)))
     private let ready = OnboardingFacts()
 
+    @Test func quickGuideCanBeFollowedInEitherDirection() {
+        #expect(QuickGuideStep.dictation.previous == nil)
+        #expect(QuickGuideStep.dictation.next == .history)
+        #expect(QuickGuideStep.history.previous == .dictation)
+        #expect(QuickGuideStep.history.next == .studio)
+        #expect(QuickGuideStep.studio.previous == .history)
+        #expect(QuickGuideStep.studio.next == nil)
+    }
+
     @Test func stepsAreInOrder() {
         #expect(OnboardingStep.allCases == [.welcome, .microphone, .accessibility, .model, .tryIt])
         #expect(OnboardingStep.welcome.previous == nil)

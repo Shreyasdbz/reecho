@@ -46,6 +46,7 @@ final class AppModel {
     /// Setup, while its window is open.
     private(set) var onboarding: OnboardingFlow
     private(set) var isOnboardingOpen = false
+    var showsQuickGuideTour = false
     /// What the user has done on the last setup step.
     private(set) var hotkeyPressedInSetup = false
     private(set) var dictatedInSetup = false
@@ -355,7 +356,10 @@ final class AppModel {
     /// Opens the main window on a page. Closing it ends a microphone test that is still recording.
     func openMain(_ page: MainPage? = nil) {
         if let page { mainPage = page }
-        windows.show(.main, model: self) { [weak self] in self?.microphoneCheck.cancel() }
+        windows.show(.main, model: self) { [weak self] in
+            self?.microphoneCheck.cancel()
+            self?.showsQuickGuideTour = false
+        }
     }
 
     /// Plays a cue and its haptic from the Sounds page, whatever the switches say, so they can be judged.
@@ -412,8 +416,10 @@ final class AppModel {
     }
 
     private func showGuideAfterSetup() {
+        showsQuickGuideTour = true
         openMain(.guide)
         windows.close(.onboarding)
+        windows.focus(.main)
     }
 
     #if DEBUG
