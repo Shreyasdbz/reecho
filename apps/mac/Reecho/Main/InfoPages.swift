@@ -66,7 +66,7 @@ struct ModelsPage: View {
                     }
                 }
             } header: {
-                Text("Dictation and voice memos")
+                Text("Speech Profiles")
             }
 
             Section {
@@ -110,7 +110,7 @@ struct PrivacyPage: View {
             facts("Stored Data", PrivacyFact.stored)
             facts("Never Stored", PrivacyFact.neverStored)
             facts("Network", PrivacyFact.network)
-            Section {
+            Section("Data Controls") {
                 Button("Manage History…") { model.mainPage = .history }
                 if let url = URL(string: ProjectLinks.privacyPolicy) {
                     Link("Privacy Policy", destination: url).foregroundStyle(.tint)

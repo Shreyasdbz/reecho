@@ -211,6 +211,12 @@ cd apps/mac && swift scripts/make-icon.swift
   excerpt opens History only if its entry is still listed there; otherwise
   it is plain text and Open History stays separate. Copy and Paste use the
   full transcript. Settings stays available when there is no recent text.
+- **Settings.** General groups startup, dictation and microphone controls.
+  Choose Find a Setting (Command-F in General) to search names and common
+  terms such as “hotkey” or “pill”. Each result shows its destination pane.
+  Return opens the first match, and Escape closes search without changing
+  a setting. Keys groups dictation and other shortcuts; Sounds & Feedback
+  separates sound and trackpad previews.
 - **Pill.** See [`pill-motion-sound.md`](pill-motion-sound.md). A locked
   recording shows a padlock between Cancel and Stop.
 - **Setup.** Five steps, one default button per step. The Accessibility step offers the

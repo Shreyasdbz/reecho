@@ -8,34 +8,66 @@ import SwiftUI
 
 struct GeneralPage: View {
     let model: AppModel
+    @State private var findingSetting = false
+    @State private var settingToOpen: SettingsSearch.Result?
 
     var body: some View {
+        ScrollViewReader { settingsScroll in
+            form
+                .sheet(
+                    isPresented: $findingSetting,
+                    onDismiss: {
+                        guard let result = settingToOpen else { return }
+                        settingToOpen = nil
+                        if result.page == .general {
+                            settingsScroll.scrollTo(result.id, anchor: .center)
+                        } else {
+                            model.mainPage = result.page
+                        }
+                    }
+                ) {
+                    FindSettingView { settingToOpen = $0 }
+                }
+        }
+    }
+
+    private var form: some View {
         @Bindable var settings = model.settings
         @Bindable var history = model.history
-        SettingsForm {
+        return SettingsForm {
+            Section {
+                Button("Find a Setting…", systemImage: "magnifyingglass") { findingSetting = true }
+                    .keyboardShortcut("f")
+            }
             Section {
                 Toggle(
                     "Open at login",
-                    isOn: Binding(get: { settings.launchesAtLogin }, set: { settings.setLaunchesAtLogin($0) }))
-                Picker("Recording indicator", selection: $settings.values.pillVisibility) {
-                    ForEach(PillVisibility.allCases, id: \.self) { Text($0.title).tag($0) }
-                }
+                    isOn: Binding(get: { settings.launchesAtLogin }, set: { settings.setLaunchesAtLogin($0) })
+                )
+                .id("Open at login")
+            } header: {
+                Text("Startup")
             } footer: {
                 if let error = settings.launchAtLoginError { Text(error) }
             }
             Section {
+                Picker("Recording indicator", selection: $settings.values.pillVisibility) {
+                    ForEach(PillVisibility.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+                .id("Recording indicator")
                 Toggle("Stream dictation text", isOn: $settings.values.streamDictation)
                     .accessibilityLabel("Stream dictation text")
-            } footer: {
-                Text("Show text in short bursts in supported editors.")
-            }
-            Section {
+                    .id("Stream dictation text")
                 Picker("Formatting language", selection: $history.languageOverride) {
                     Text("System Language").tag(String?.none)
                     ForEach(DictationLanguage.choices, id: \.code) { Text($0.title).tag(String?.some($0.code)) }
                 }
+                .id("Formatting language")
+            } header: {
+                Text("Dictation")
             } footer: {
-                Text("This controls how Reecho writes numbers and punctuation.")
+                Text("Streaming shows text in short bursts in supported editors.")
+                Text("Formatting language sets how Reecho writes numbers and punctuation.")
             }
             Section("Microphone") {
                 // The test transcribes, which would fetch the model before setup has said so.
@@ -45,10 +77,13 @@ struct GeneralPage: View {
                             || (!settings.onboarding.completed && model.onboarding.step < .model)
                     )
                     .onDisappear { model.microphoneCheck.cancel() }
+                    .id("Test Microphone")
             }
             UpdateSettings(
                 updates: model.updates,
-                isBusy: model.isOnboardingOpen || model.isAudioBusy)
+                isBusy: model.isOnboardingOpen || model.isAudioBusy
+            )
+            .id("Software Updates")
         }
     }
 }
@@ -77,17 +112,19 @@ struct KeysPage: View {
         SettingsForm {
             Section {
                 shortcutRow(.dictation, value: settings.dictationKeyLabel)
-                Picker("Mode", selection: $settings.values.hotkeyMode) {
+                Picker("Dictation mode", selection: $settings.values.hotkeyMode) {
                     ForEach(HotkeyMode.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
                 Toggle("Double-press to lock", isOn: $settings.values.doublePressLocks)
                     .disabled(settings.values.hotkeyMode != .pushToTalk)
+            } header: {
+                Text("Dictation")
             } footer: {
                 if settings.values.dictationKey == nil {
                     Text("Use Control-Option on keyboards without an fn key.")
                 }
             }
-            Section {
+            Section("Other Shortcuts") {
                 shortcutRow(
                     .pasteLast, value: settings.values.pasteLastKey?.displayName(keyLabels: settings.keyLabels) ?? "Off"
                 )
@@ -116,7 +153,7 @@ struct SoundsPage: View {
     var body: some View {
         @Bindable var settings = model.settings
         SettingsForm {
-            Section {
+            Section("Sounds") {
                 Toggle("Play sounds", isOn: $settings.values.soundsEnabled)
                 Slider(value: $settings.values.soundVolume, in: 0...1) {
                     Text("Volume")
@@ -139,6 +176,8 @@ struct SoundsPage: View {
                     Button("Inserted") { model.preview(HapticPattern.alignment) }
                     Button("Error") { model.preview(HapticPattern.generic) }
                 }
+            } header: {
+                Text("Trackpad")
             } footer: {
                 Text("Requires a Force Touch trackpad.")
             }
