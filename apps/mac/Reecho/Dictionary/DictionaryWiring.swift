@@ -12,7 +12,8 @@ import os
 @Observable
 final class DictionaryWiring {
     /// The store the pipeline reads for every dictation.
-    @ObservationIgnored let store: any DictionaryStore
+    @ObservationIgnored let store: DictionaryDestination
+    private(set) var librarySync: LibraryDictionarySync?
     /// Why the dictionary is not being written to disk, when the database could not be opened.
     let openError: String?
 
@@ -25,17 +26,17 @@ final class DictionaryWiring {
 
     init(store: (any DictionaryStore)? = nil) {
         if let store {
-            self.store = store
+            self.store = DictionaryDestination(store)
             openError = nil
         } else {
             do {
-                self.store = try SQLiteDictionaryStore(url: try Self.databaseURL())
+                self.store = try DictionaryDestination(SQLiteDictionaryStore(url: Self.databaseURL()))
                 openError = nil
             } catch {
                 // Dictation still works; entries are then kept for this run only.
                 Logger(subsystem: "app.reecho.mac", category: "dictionary")
                     .error("dictionary database unavailable: \(String(describing: error), privacy: .public)")
-                self.store = InMemoryDictionaryStore()
+                self.store = DictionaryDestination(InMemoryDictionaryStore())
                 openError = String(describing: error)
             }
         }
@@ -49,6 +50,10 @@ final class DictionaryWiring {
             .appendingPathComponent("Reecho/Dictionary/dictionary.sqlite")
     }
 
+    func attachLibrary(_ location: StudioLibraryLocation) {
+        librarySync = LibraryDictionarySync(location: location, destination: store) { [weak self] in self?.reload() }
+    }
+
     func reload() {
         attempt { entries = try store.entries(matching: query) }
     }
@@ -60,6 +65,7 @@ final class DictionaryWiring {
             var entry = entry
             entry.modifiedAt = Date()
             try store.save(entry)
+            librarySync?.schedule()
             reload()
             return nil
         } catch {
@@ -70,6 +76,7 @@ final class DictionaryWiring {
     func delete(_ ids: Set<DictionaryEntry.ID>) {
         attempt {
             for id in ids { try store.delete(id) }
+            librarySync?.schedule()
         }
         reload()
     }
@@ -78,7 +85,10 @@ final class DictionaryWiring {
     /// - Returns: A one-line summary, or `nil` when the file could not be read.
     func importFile(at url: URL) -> String? {
         var summary: DictionaryImportSummary?
-        attempt { summary = try DictionaryTransfer.importing(try Data(contentsOf: url), into: store) }
+        attempt {
+            summary = try DictionaryTransfer.importing(try Data(contentsOf: url), into: store)
+            librarySync?.schedule()
+        }
         reload()
         return summary.map(Self.describe)
     }

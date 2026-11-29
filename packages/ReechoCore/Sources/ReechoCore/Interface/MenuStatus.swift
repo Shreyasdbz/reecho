@@ -190,6 +190,18 @@ public struct Acknowledgement: Sendable, Equatable, Identifiable {
                 + "(parakeet-tdt-0.6b-v3-coreml) and uses it unmodified.",
             link: "https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3"),
         Acknowledgement(
+            name: "Silero VAD", licence: "MIT",
+            credit: "Voice activity detection by the Silero Team, converted to GGML for whisper.cpp.",
+            link: "https://github.com/snakers4/silero-vad"),
+        Acknowledgement(
+            name: "Whisper", licence: "MIT",
+            credit: "Speech model by OpenAI. Reecho downloads the GGML conversion published by Georgi Gerganov.",
+            link: "https://huggingface.co/ggerganov/whisper.cpp"),
+        Acknowledgement(
+            name: "whisper.cpp", licence: "MIT",
+            credit: "Local Whisper inference by the ggml community.",
+            link: "https://github.com/ggml-org/whisper.cpp"),
+        Acknowledgement(
             name: "FluidAudio",
             licence: "Apache-2.0",
             credit: "By FluidInference. Runs the speech model on Core ML. Includes fastcluster (BSD 2-Clause) "

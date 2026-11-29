@@ -1,7 +1,7 @@
 # Privacy
 
 Reecho turns speech into text on your Mac. Reecho has no accounts or analytics. This page describes local storage,
-speech model downloads, and software updates. It describes what the code does; if you find a
+voice memo libraries, speech model downloads, and software updates. It describes what the code does; if you find a
 difference, please use the
 [private security reporting channel](../SECURITY.md) for possible data exposure.
 
@@ -13,21 +13,34 @@ difference, please use the
 | Settings: your choices in the app and how far setup got | The app's preferences (`UserDefaults`, domain `app.reecho.mac`) | Until you change them or remove the app's preferences |
 | The speech model | `~/Library/Application Support/Reecho/Models` | Until you delete the folder |
 
-Deleting those two folders and the preferences removes everything Reecho has
-written.
+Your personal dictionary is a separate database in Application Support/Reecho/Dictionary.
+Studio stores an audio file and a transcript for each memo you explicitly record.
+The default library is Application Support/Reecho/Library. Reecho first records
+into Application Support/Reecho/Studio Drafts so that a failed transcription
+or a disconnected library does not lose the recording. Delete a memo from
+Studio to remove it from the open library. A library you previously used stays
+in its original folder when you switch.
 
 ## What is never stored
 
-- **Audio.** Your voice is recorded only while you dictate, held in memory
-  while it is transcribed, and discarded. It is not written to disk.
+- **Ordinary dictation audio.** Reecho transcribes it in memory and discards it. Studio recordings are saved when you explicitly start a voice memo.
 - **Usage data.** Reecho sends no telemetry, analytics, system profile, or crash reports.
 
 ## What leaves your Mac
 
-Nothing you say or dictate.
+Speech recognition runs locally. If you choose iCloud Drive for your Studio
+library, macOS syncs saved memos and transcripts through your Apple Account.
+A custom folder can also be managed by a sync provider or a shared drive.
+People with access to that folder can read its contents. Normal transcript
+history and speech-model weights are kept outside the synced library.
 
-Reecho downloads the speech model files from `huggingface.co` (which redirects to its file servers) during setup, and
-again only if a file is missing or damaged. Each file is checked against a
+If you also enable dictionary sync for that library, Reecho copies dictionary
+entries to it and exchanges edits and deletions. Each Mac keeps a local
+working copy under Application Support/Reecho/Dictionary Libraries. Turning
+off sharing switches back to the original local dictionary. Copies already
+synced are still in the library and on the other devices that opened it.
+
+Reecho downloads the speech model files from `huggingface.co` (which redirects to its file servers) during setup, when you request another model in Models, or when files need repair. Each file is checked against a
 SHA-256 checksum pinned in the source code. The request carries nothing about
 you or your dictations; like any download, the server sees your IP address.
 
@@ -41,7 +54,7 @@ Links on the Privacy and About pages open in your web browser.
 
 ## Permissions
 
-- **Microphone**: to hear what you dictate, only while a dictation is running.
+- **Microphone**: to hear a dictation, voice memo or microphone test that you start.
 - **Accessibility**: to notice the dictation key in any app and to type or
   paste the text where your cursor is. When the text is pasted, Reecho puts it
   on the clipboard and afterwards restores what was there.

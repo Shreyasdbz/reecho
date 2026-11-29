@@ -8,6 +8,9 @@
 
 <p align="center"><img src="docs/images/dictating-in-code.webp" width="640" alt="A staged VS Code desktop after dictation. The comment appears at the caret, the Reecho menu-bar glyph is at the top right, and the native pill shows a checkmark below the editor."></p>
 
+The [Mac dictation guide](https://reecho-production.up.railway.app/guide/)
+covers setup, hands-free recording and recovering text.
+
 ## Your first dictation
 
 1. Unzip Reecho, move it to Applications, and open it. Setup walks you through microphone and Accessibility permissions and downloads the speech model.
@@ -27,10 +30,21 @@ Open **Quick Guide** from Reecho’s menu bar to practice. You can change the sh
 | --- | --- |
 | Spell a name or term your way | Add the spelling, pronunciation or replacement in **Dictionary**. |
 | Use the same words in another app | Press **Control–Command–V** to paste your last transcript. Find, copy or delete older entries in **History**. |
-| Dictate offline | Download the model once during setup. Audio is discarded after transcription. Set how long to keep text in **History**. |
+| Dictate offline | Download the model once during setup. Ordinary dictation audio is discarded after transcription. Set how long to keep text in **History**. |
 | Update the app | Open **General** to check now, schedule daily or weekly checks, or enable automatic installation. |
 
-Model downloads and software updates use the network. Audio and transcription stay on your Mac. [Privacy details](docs/PRIVACY.md)
+Speech recognition runs on your Mac. Reecho connects to download models and check for updates. Choosing a synced Studio library also allows its provider to copy saved files. [Privacy details](docs/PRIVACY.md)
+
+## Studio and speech profiles on main
+
+Open **Studio** to record a voice memo, replay its audio or copy the local
+transcript. Change the Studio library in **General** to save memos on this Mac,
+in iCloud Drive or in a chosen folder. Open the same iCloud Drive library on
+another Mac to see its downloaded memos. Dictionary sync is opt-in for each library. **Models** offers Fast, Balanced
+and Accurate speech profiles, with the model and download size shown before
+you apply a change.
+
+<img src="docs/images/voice-memo-studio.webp" width="720" alt="A saved Studio voice memo, with its recording, transcript, playback and copy controls.">
 
 ## Build from source
 
@@ -61,4 +75,4 @@ Start with the [contributor guide](CONTRIBUTING.md) for extension points and tes
 
 Reecho source is licensed under [Apache-2.0](LICENSE). Reecho uses [FluidAudio](https://github.com/FluidInference/FluidAudio) for inference and [Sparkle](apps/mac/Reecho/Updates/Sparkle-LICENSE.txt) for software updates. The spelling dictionary includes its [licence](packages/ReechoCore/Sources/ReechoCore/Resources/english-words-LICENSE.txt).
 
-Reecho downloads FluidInference’s Core ML conversion of NVIDIA Parakeet TDT 0.6B v3. The model is licensed under CC BY 4.0. Model provenance, the pinned revision and download verification are recorded in [ADR 0004](docs/architecture/decisions/0004-parakeet-v3-through-fluidaudio.md). The evaluation corpus lists the source and licence for each dataset in its [manifest](testing/corpus/manifest.json).
+Reecho downloads FluidInference’s Core ML conversion of NVIDIA Parakeet TDT 0.6B v3. The model is licensed under CC BY 4.0. Model provenance, the pinned revision and download verification are recorded in [ADR 0004](docs/architecture/decisions/0004-parakeet-v3-through-fluidaudio.md). Accurate uses the OpenAI Whisper model and Silero VAD through whisper.cpp. MIT notices are bundled with the app. The evaluation corpus lists the source and licence for each dataset in its [manifest](testing/corpus/manifest.json).

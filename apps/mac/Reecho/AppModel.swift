@@ -24,6 +24,9 @@ final class AppModel {
     let settings: AppSettings
     let engineHost: EngineHost
     let pill = PillModel()
+    let libraryLocation: StudioLibraryLocation
+    let studio: StudioModel
+    private var isRecordingShortcut = false
     let microphoneCheck: MicrophoneCheck
     let updates = AppUpdates()
 
@@ -63,7 +66,6 @@ final class AppModel {
     #endif
 
     init(engineHost: EngineHost) {
-        let engine = engineHost.engine
         let settings = AppSettings()
         let wiring = InsertionWiring()
         let history = HistoryWiring(settings: settings)
@@ -75,11 +77,11 @@ final class AppModel {
             if let recorded { source = recorded }
         #endif
         let capture = RecorderCapture(source: source)
-        // The default graph has no duplicate stage, so building it does not fail.
-        let transcriber: any DictationTranscribing =
-            (try? PipelineTranscriber(
-                engine: engine, language: { DictationLanguage.current }, vocabulary: dictionary.store))
-            ?? UnavailableTranscriber()
+        let transcriber = engineHost.transcriber(language: { DictationLanguage.current }, vocabulary: dictionary.store)
+        let libraryLocation = StudioLibraryLocation()
+        dictionary.attachLibrary(libraryLocation)
+        self.libraryLocation = libraryLocation
+        self.studio = StudioModel(transcriber: transcriber, library: { try libraryLocation.requireLibrary() })
         let controller = DictationController(
             capture: capture,
             transcriber: transcriber,
@@ -97,7 +99,7 @@ final class AppModel {
         self.dictionary = dictionary
         self.settings = settings
         self.engineHost = engineHost
-        self.microphoneCheck = MicrophoneCheck(engine: engine)
+        self.microphoneCheck = MicrophoneCheck(engine: { engineHost.engine })
         self.onboarding = OnboardingFlow(progress: settings.onboarding)
         let (events, continuation) = AsyncStream.makeStream(of: (events: [DictationEvent], locks: Bool).self)
         let (pastes, pasteContinuation) = AsyncStream.makeStream(of: Void.self)
@@ -112,6 +114,8 @@ final class AppModel {
         self.listener = listener
         settings.onHotkeyChange = { listener.update(configuration: $0) }
 
+        studio.onBusyChange = { [weak self] in self?.audioActivityChanged() }
+        microphoneCheck.onBusyChange = { [weak self] in self?.audioActivityChanged() }
         let pill = self.pill
         capture.onLevel = { level in Task { @MainActor in pill.show(level) } }
         let log = self.log
@@ -132,8 +136,12 @@ final class AppModel {
             self?.inserted(outcome)
         }
         tasks.append(
-            Task {
+            Task { [weak self] in
                 for await batch in events {
+                    guard let self, !self.hasSeparateAudioSession else {
+                        listener.batchApplied(sessionState: controller.state)
+                        continue
+                    }
                     for event in batch.events { controller.handle(event) }
                     if batch.locks { pill.lockRecording(state: controller.state) }
                     listener.batchApplied(sessionState: controller.state)
@@ -141,8 +149,10 @@ final class AppModel {
             }
         )
         tasks.append(
-            Task {
-                for await _ in pastes { await history.history.pasteLast(through: controller) }
+            Task { [weak self] in
+                for await _ in pastes {
+                    if self?.hasSeparateAudioSession == false { await history.history.pasteLast(through: controller) }
+                }
             }
         )
         tasks.append(
@@ -188,14 +198,36 @@ final class AppModel {
             // Load the speech model at launch so the first dictation does not wait for it, and ask
             // for the microphone before the first hotkey press, which cannot wait for a prompt.
             engineHost.load()
-            tasks.append(Task { _ = await MicrophoneRecorder.requestPermission() })
+            #if DEBUG
+                if !usesRecordedAudio { requestMicrophoneForDictation() }
+            #else
+                requestMicrophoneForDictation()
+            #endif
         }
         updates.start(model: self)
     }
 
+    private func requestMicrophoneForDictation() {
+        tasks.append(Task { _ = await MicrophoneRecorder.requestPermission() })
+    }
+
     /// Suspends global bindings while the Keys sheet is receiving shortcut input.
     func setRecordingShortcut(_ recording: Bool) {
-        listener.setRecordingShortcut(recording)
+        isRecordingShortcut = recording
+        audioActivityChanged()
+    }
+
+    private var hasSeparateAudioSession: Bool { studio.isBusy || microphoneCheck.isBusy }
+
+    var isAudioBusy: Bool { hasSeparateAudioSession || !controller.state.isResting }
+
+    var canStartMemo: Bool {
+        controller.state.isResting && !microphoneCheck.isBusy && !isOnboardingOpen && !isRecordingShortcut
+    }
+
+    private func audioActivityChanged() {
+        listener.suspendBindings(isRecordingShortcut || hasSeparateAudioSession)
+        updates.resumeWhenReady()
     }
 
     // MARK: Health
@@ -264,13 +296,15 @@ final class AppModel {
     var isDictationHandsFree: Bool { pillPhase == .recording(handsFree: true) }
 
     var isPillVisible: Bool {
-        PillVisibility.isVisible(
+        guard !hasSeparateAudioSession else { return false }
+        return PillVisibility.isVisible(
             onboardingCompleted: settings.onboarding.completed, onboardingStep: isOnboardingOpen ? onboarding.step : nil
         ) && pill.isVisible(settings.pillVisibility, state: controller.state, health: healthIssues)
     }
 
     /// A click on the pill outside its buttons: starts a hands-free dictation at rest, dismisses a message.
     func pillClicked() {
+        guard !hasSeparateAudioSession else { return }
         switch pillPhase {
         case .resting:
             controller.handle(.reset)
@@ -391,6 +425,7 @@ final class AppModel {
     func pasteLast(after delay: Duration = .milliseconds(300)) {
         Task {
             try? await Task.sleep(for: delay)
+            guard !hasSeparateAudioSession else { return }
             await history.history.pasteLast(through: controller)
         }
     }

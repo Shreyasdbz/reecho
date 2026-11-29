@@ -30,7 +30,7 @@ final class AppUpdates: NSObject, SPUUpdaterDelegate {
 
     private var isBusy: Bool {
         guard let model else { return false }
-        return model.isOnboardingOpen || !model.controller.state.isResting
+        return model.isOnboardingOpen || model.isAudioBusy
     }
 
     func start(model: AppModel) {
@@ -88,7 +88,7 @@ final class AppUpdates: NSObject, SPUUpdaterDelegate {
             throw NSError(
                 domain: "app.reecho.mac.updates", code: 1,
                 userInfo: [
-                    NSLocalizedDescriptionKey: "Finish setup or the current dictation before checking for updates."
+                    NSLocalizedDescriptionKey: "Finish setup or the current recording before checking for updates."
                 ])
         }
     }

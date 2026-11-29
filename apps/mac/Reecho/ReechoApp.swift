@@ -18,7 +18,11 @@ struct ReechoApp: App {
             let glyph = MenuStatus.glyph(
                 state: delegate.model.controller.state, health: delegate.model.healthIssues,
                 handsFree: delegate.model.isDictationHandsFree)
-            Image(glyph.assetName).accessibilityLabel(glyph.accessibilityLabel)
+            if delegate.model.studio.isRecording {
+                Image("MenuRecording").accessibilityLabel("Recording a voice memo")
+            } else {
+                Image(glyph.assetName).accessibilityLabel(glyph.accessibilityLabel)
+            }
         }
     }
 }
@@ -35,6 +39,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
         if model.isOnboardingOpen { model.windows.focus(.onboarding) } else { model.openMain() }
         return false
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        model.studio.finishForTermination()
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        model.libraryLocation.refresh()
+        if model.mainPage == .studio && !model.studio.playing { model.studio.refresh() }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {

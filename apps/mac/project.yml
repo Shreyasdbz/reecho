@@ -9,8 +9,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "0.2.1"
-    CURRENT_PROJECT_VERSION: "4"
+    MARKETING_VERSION: "0.3.0"
+    CURRENT_PROJECT_VERSION: "5"
 packages:
   Sparkle:
     url: https://github.com/sparkle-project/Sparkle
@@ -45,7 +45,7 @@ targets:
         SURequireSignedFeed: true
         SURequireFeedBundleIdentifier: true
         LSApplicationCategoryType: public.app-category.productivity
-        NSMicrophoneUsageDescription: Reecho records your voice while you hold the dictation key and transcribes it on this Mac.
+        NSMicrophoneUsageDescription: Reecho uses the microphone for dictation and voice memos you start in Studio. Speech is transcribed on this Mac.
     entitlements:
       path: Reecho/Reecho.entitlements
       properties:

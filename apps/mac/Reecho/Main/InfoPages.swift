@@ -10,27 +10,65 @@ import SwiftUI
 struct ModelsPage: View {
     let model: AppModel
 
+    @State private var preview: SpeechProfile?
+
     var body: some View {
+        let models = model.engineHost.models
+        let selected = preview ?? models.active
+        let size = EngineHost.size(of: selected)
         let status = model.healthFacts.engine
         SettingsForm {
             Section {
-                LabeledContent(EngineHost.modelName) {
-                    Text(status.description).foregroundStyle(isFailed(status) ? .red : .secondary)
+                Picker("Profile", selection: Binding(get: { selected }, set: { preview = $0 })) {
+                    ForEach(SpeechProfile.allCases, id: \.self) { profile in Text(profile.title).tag(profile) }
                 }
-                if case .preparing(let progress) = status, let progress, progress.phase == .downloading {
-                    ProgressView(value: progress.fraction)
+                .pickerStyle(.segmented)
+                .disabled(models.preparing != nil)
+                LabeledContent("Model", value: selected.modelName)
+                LabeledContent("Size", value: size)
+                if let pending = models.preparing, pending != models.active {
+                    if models.waitingForIdle {
+                        Text("\(pending.title) is ready and will activate after this recording.")
+                    } else if let progress = models.progress, progress.phase == .downloading {
+                        ProgressView("Downloading \(pending.title)…", value: progress.fraction)
+                    } else {
+                        ProgressView("Preparing \(pending.title)…")
+                    }
+                } else if selected != models.active {
+                    Button(
+                        EngineHost.installed(selected)
+                            ? "Use \(selected.title)" : "Download and Use \(selected.title) (\(size))"
+                    ) {
+                        Task { await models.prepare(selected) { !model.isAudioBusy } }
+                    }
+                    .disabled(model.isAudioBusy || model.isOnboardingOpen || models.preparing != nil)
+                    if let error = models.switchError, error.profile == selected {
+                        Text(error.message).font(.callout).foregroundStyle(.red).textSelection(.enabled)
+                    }
+                } else {
+                    LabeledContent("Status") {
+                        Text(status.description).foregroundStyle(isFailed(status) ? .red : .secondary)
+                    }
+                    if case .preparing(let progress) = status, let progress, progress.phase == .downloading {
+                        ProgressView(value: progress.fraction)
+                    }
+                    if isFailed(status) {
+                        Button(HealthFix.retryModel.title) { model.perform(.retryModel) }
+                    }
                 }
-                if isFailed(status) {
-                    Button(HealthFix.retryModel.title) { model.perform(.retryModel) }
-                }
-                LabeledContent("Size", value: EngineHost.modelSize)
-                LabeledContent("Source", value: EngineHost.modelSource)
-                LabeledContent("Revision", value: EngineHost.modelRevision)
-                // The folder appears with the first download.
+            } header: {
+                Text("Speech model")
+            } footer: {
+                Text(
+                    selected.detail
+                        + (selected != models.active
+                            ? " \(models.active.title) is active until the new model is ready." : " Runs on this Mac."))
+            }
+            Section("Model files") {
+                LabeledContent("Source", value: selected.repository)
+                LabeledContent("Revision", value: String(selected.revision.prefix(8)))
                 Button("Show in Finder") { NSWorkspace.shared.open(EngineHost.modelDirectory) }
                     .disabled(!FileManager.default.fileExists(atPath: EngineHost.modelDirectory.path))
-            } footer: {
-                Text("Runs on this Mac.")
             }
             Section("Acknowledgements") {
                 AcknowledgementRows()
@@ -63,7 +101,7 @@ struct PrivacyPage: View {
 
     var body: some View {
         SettingsForm {
-            facts("Stored on This Mac", PrivacyFact.stored)
+            facts("Stored Data", PrivacyFact.stored)
             facts("Never Stored", PrivacyFact.neverStored)
             facts("Network", PrivacyFact.network)
             Section {

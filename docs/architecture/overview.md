@@ -31,8 +31,9 @@ packages/
     Formatting/        rule-based formatter, optional LLM stage and guard
     Insertion/         strategies, app profiles, verification
     Storage/           history, settings, dictionary persistence
+    Studio/            recoverable memo documents and windowed transcription
     Interface/         pill phases and motion, sounds, setup flow, health checks, menu text
-  ReechoParakeet/      Parakeet v3 engine (Core ML via FluidAudio), pinned model manifest, eval tool
+  ReechoParakeet/      Parakeet and Whisper adapters, pinned models, speech eval tool
   ReechoEvals/         eval runner, datasets manifest, metrics, reports
 docs/                  project-level planning
 infra/                 release, signing and (later) hosted service config
@@ -163,8 +164,10 @@ selected engine.
 ### Speech engines
 
 One protocol (`SpeechEngine` in `ReechoCore/Engines`), several implementations.
-Parakeet v3 through Core ML is the default; Whisper is the alternative for
-languages Parakeet lacks. Engines are loaded at launch and kept warm. Model
+Balanced uses Parakeet v3 through Core ML. Models offers two additional local
+recognizers under [ADR 0011](decisions/0011-selectable-local-speech-models.md).
+The selected engine is prepared at launch after setup. Switching prepares an
+engine before replacing the active one. Fast runs the Parakeet encoder on the GPU. Accurate runs Whisper with a local speech detector. Model
 files are downloaded on first run with checksum verification and stored
 outside the app bundle.
 
@@ -200,9 +203,11 @@ and a pasteboard the user changed in the meantime is never overwritten.
 
 ### Storage
 
-Local SQLite for history and the dictionary; settings in user defaults. Storage
-sits behind a protocol so iCloud sync (Tier 3) is an added implementation, not a
-rewrite.
+History and the local dictionary use SQLite. Studio uses one directory per memo
+in the selected library, with separate private capture drafts. See
+[ADR 0010](decisions/0010-studio-library-folders.md) for folder selection,
+document coordination, unavailable volumes and iCloud Drive. Device preferences
+and model caches remain outside the library. Dictionary sync is opt-in per library. The dictation pipeline reads a local copy while coordinated file updates run in the background.
 
 The dictionary (ADR 0007) is a second database under the same rules,
 `~/Library/Application Support/Reecho/Dictionary/dictionary.sqlite`, behind
@@ -240,8 +245,12 @@ look, motion and sound choices are in
 system controls, colours and text styles; the accent and the pill's tokens are
 in `ReechoCore/Design`.
 
-- **Main window.** `MainPage` lists the sidebar pages (General, Keys,
-  Dictionary, History, Sounds & Feedback, Models, Privacy, About).
+- **Studio.** Records to a local draft and publishes the audio before recognition.
+  Studio uses the local transcription pipeline and never inserts the result into
+  the frontmost app. Global shortcuts yield during capture and transcription.
+  The menu bar provides a stop action even if the Studio window is closed.
+- **Main window.** `MainPage` lists the sidebar pages, including Quick Guide,
+  Studio, Dictionary, History and Models.
   `ReechoSettings` is every setting with its stored form, read and written
   through `SettingsStorage` (user defaults in the app). `DockPresence` decides
   that Reecho is in the Dock only while the main or setup window is open.

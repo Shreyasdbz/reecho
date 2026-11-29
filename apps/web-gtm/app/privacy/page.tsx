@@ -11,11 +11,13 @@ export default function Privacy() {
       <main className="wrap policy">
         <h1>Privacy</h1>
         <h2>Dictation and local storage</h2>
-        <p>Reecho transcribes on your Mac. Recorded audio is held in memory during dictation and discarded after transcription. Reecho keeps transcript history, your dictionary, and settings on your Mac. You can change the history retention period and delete transcripts from the app.</p>
+        <p>Reecho transcribes on your Mac. Recorded audio is held in memory during dictation and discarded after transcription. By default, Reecho keeps your transcript history, dictionary, and settings on your Mac. You can change the history retention period and delete transcripts from the app.</p>
+        <h2>Studio libraries</h2>
+        <p>In builds with Studio, stopping a voice memo saves the audio in your library. Reecho adds the transcript when recognition finishes. The default is on your Mac. Choosing iCloud Drive lets Apple sync those files under your Apple Account. A custom folder may also be shared or managed by another provider. You can opt into syncing dictionary entries separately. Ordinary dictation history stays on the Mac.</p>
         <h2>Model download</h2>
-        <p>Reecho downloads its speech model from Hugging Face and its file servers on first setup, or when a model file is missing or damaged. Those servers receive ordinary connection details such as your IP address. The model download carries no audio or transcript text.</p>
+        <p>Reecho downloads its speech model from Hugging Face and its file servers on first setup, when you select an additional speech model, or when a model file is missing or damaged. Those servers receive ordinary connection details such as your IP address. The model download carries no audio or transcript text.</p>
         <h2>Software updates</h2>
-        <p>Reecho connects to this site when you check for updates or choose scheduled checks. The requests carry ordinary connection details, such as your IP address and the updater’s HTTP user agent. Audio, transcripts, dictionary entries, and system profiles stay on your Mac.</p>
+        <p>Reecho connects to this site when you check for updates or choose scheduled checks. The requests carry ordinary connection details, such as your IP address and the updater’s HTTP user agent. Update requests contain no audio, transcripts, dictionary entries or system profile.</p>
         <h2>System permissions</h2>
         <p>Microphone access lets Reecho hear dictation. Accessibility access lets it handle the dictation key and insert text into the focused app. Opening Reecho at login is optional.</p>
         <h2>This website</h2>

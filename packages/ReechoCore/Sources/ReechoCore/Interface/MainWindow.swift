@@ -6,6 +6,7 @@
 /// A page of the main window.
 public enum MainPage: String, Sendable, CaseIterable, Identifiable {
     case guide
+    case studio
     case general
     case keys
     case dictionary
@@ -20,6 +21,7 @@ public enum MainPage: String, Sendable, CaseIterable, Identifiable {
     public var title: String {
         switch self {
         case .guide: "Quick Guide"
+        case .studio: "Studio"
         case .general: "General"
         case .keys: "Keys"
         case .dictionary: "Dictionary"
@@ -35,6 +37,7 @@ public enum MainPage: String, Sendable, CaseIterable, Identifiable {
     public var symbolName: String {
         switch self {
         case .guide: "book"
+        case .studio: "waveform"
         case .general: "gearshape"
         case .keys: "keyboard"
         case .dictionary: "character.book.closed"
@@ -48,7 +51,7 @@ public enum MainPage: String, Sendable, CaseIterable, Identifiable {
 
     /// The sidebar groups: what you use, then how it behaves, then what it is.
     public static let groups: [[MainPage]] = [
-        [.guide, .general, .keys, .dictionary, .history], [.sounds, .models], [.privacy, .about],
+        [.guide, .studio, .general, .keys, .dictionary, .history], [.sounds, .models], [.privacy, .about],
     ]
 
     /// Reads a page name (debug hook, restored selection); anything else is General.
@@ -75,17 +78,22 @@ public struct PrivacyFact: Sendable, Equatable, Identifiable {
     public var id: String { title }
 
     public static let stored: [PrivacyFact] = [
+        PrivacyFact(
+            title: "Voice memos", detail: "Recordings and transcripts in your Studio library until you delete them."),
         PrivacyFact(title: "Transcripts", detail: "Text, time and destination app. Kept as set in History."),
         PrivacyFact(title: "Settings", detail: "Saved in the app’s preferences."),
         PrivacyFact(title: "Speech model", detail: "Downloaded once and verified each time it loads."),
     ]
 
     public static let neverStored: [PrivacyFact] = [
-        PrivacyFact(title: "Audio", detail: "Transcribed in memory, then discarded."),
+        PrivacyFact(title: "Dictation audio", detail: "Transcribed in memory, then discarded."),
         PrivacyFact(title: "Usage data", detail: "No account, analytics, system profile or crash reports."),
     ]
 
     public static let network: [PrivacyFact] = [
+        PrivacyFact(
+            title: "Library sync",
+            detail: "iCloud Drive syncs the memos in your chosen library. Sharing its dictionary is a separate choice."),
         PrivacyFact(
             title: "Model download",
             detail: "Files come from huggingface.co. The request carries no dictation data."),

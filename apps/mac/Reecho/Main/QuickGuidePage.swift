@@ -52,6 +52,7 @@ struct QuickGuidePage: View {
             Section("Make it yours") {
                 guideLink(.keys, detail: "Change the shortcut or switch between Hold to Talk and Toggle.")
                 guideLink(.dictionary, detail: "Add names, product terms, and spellings you use often.")
+                guideLink(.studio, detail: "Keep a voice recording alongside its transcript.")
                 guideLink(.history, detail: "Find and copy a transcript, even if it couldn’t be inserted.")
             }
         }
