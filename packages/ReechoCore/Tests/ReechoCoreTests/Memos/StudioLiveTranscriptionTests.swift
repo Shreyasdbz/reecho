@@ -31,6 +31,31 @@ private let pause = Array(repeating: Float(0), count: rate / 2)
     }
 }
 
+@Test func studioPreviewDeliversQuietSpeechToTheRecognitionEngine() async throws {
+    let quietSpeech = Array(repeating: Float(0.004), count: rate * 3)
+    let recording = pause + quietSpeech + pause
+    var chunker = StudioLiveChunker()
+    var chunks: [StudioLiveChunker.Chunk] = []
+    chunker.append(recording) { chunks.append($0) }
+    try #require(chunks.count == 1)
+    let withoutContext = PipelinePayload(samples: chunks[0].samples, sampleRate: Double(rate))
+    #expect(try await EdgeTrimStage().process(withoutContext).samples.isEmpty)
+
+    let live = StudioLiveTranscription()
+    live.append(recording)
+    live.finish()
+    let engine = PreviewRecognitionEngine()
+    let transcriber = ProfileTranscriber(engine: { engine })
+    let updates = PreviewUpdates()
+
+    try await live.run(transcriber: transcriber) { await updates.append($0) }
+
+    let decoded = await engine.decoded
+    #expect(decoded.count == 1)
+    #expect(decoded.first?.filter { $0 == 0.004 }.count == quietSpeech.count)
+    #expect(await updates.offsets == [rate * 3 + pause.count])
+}
+
 @Test func studioPreviewDropsOldQueuedChunksAndNeverPublishesAfterCancellation() async throws {
     let live = StudioLiveTranscription()
     for _ in 0..<5 { live.append(phrase + pause) }
@@ -59,6 +84,19 @@ private let pause = Array(repeating: Float(0), count: rate / 2)
 private struct PreviewDecoder: DictationTranscribing {
     func transcribe(_ recording: PipelinePayload) async throws -> String {
         "Preview"
+    }
+}
+
+private actor PreviewRecognitionEngine: SpeechEngine {
+    let id = "preview-test"
+    let sampleRate = Double(rate)
+    private(set) var decoded: [[Float]] = []
+
+    func prepare() async throws {}
+
+    func transcribe(_ samples: [Float]) async throws -> String {
+        decoded.append(samples)
+        return "Quiet passage"
     }
 }
 

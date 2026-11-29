@@ -25,6 +25,7 @@ public struct CaptureStage: Stage {
         var payload = payload
         payload.samples = recorded.samples
         payload.sampleRate = recorded.sampleRate
+        payload.hasVerifiedSpeechBounds = recorded.hasVerifiedSpeechBounds
         return payload
     }
 }
@@ -62,6 +63,7 @@ public struct EdgeTrimStage: Stage {
 
     public func process(_ payload: PipelinePayload) async throws -> PipelinePayload {
         guard payload.sampleRate > 0 else { throw AudioStageError.invalidSampleRate(payload.sampleRate) }
+        guard !payload.hasVerifiedSpeechBounds else { return payload }
         var payload = payload
         payload.samples = trimmer.trim(payload.samples, sampleRate: payload.sampleRate)
         return payload

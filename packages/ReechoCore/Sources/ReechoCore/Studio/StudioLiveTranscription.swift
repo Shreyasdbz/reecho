@@ -44,9 +44,9 @@ public final class StudioLiveTranscription: @unchecked Sendable {
         try Task.checkCancellation()
         for await chunk in chunks {
             try Task.checkCancellation()
-            let text = try await transcriber.transcribe(
-                PipelinePayload(samples: chunk.samples, sampleRate: Double(Self.sampleRate))
-            ).trimmingCharacters(in: .whitespacesAndNewlines)
+            var payload = PipelinePayload(samples: chunk.samples, sampleRate: Double(Self.sampleRate))
+            payload.hasVerifiedSpeechBounds = chunk.hasVerifiedSpeechBounds
+            let text = try await transcriber.transcribe(payload).trimmingCharacters(in: .whitespacesAndNewlines)
             try Task.checkCancellation()
             if !text.isEmpty { await onUpdate(StudioLiveUpdate(text: text, speechEndFrame: chunk.speechEndFrame)) }
         }
@@ -58,6 +58,7 @@ struct StudioLiveChunker {
     struct Chunk: Sendable {
         let samples: [Float]
         let speechEndFrame: Int
+        let hasVerifiedSpeechBounds: Bool
     }
 
     private let rate = StudioLiveTranscription.sampleRate
@@ -90,7 +91,8 @@ struct StudioLiveChunker {
         if pending.count >= rate && silence >= rate / 4 {
             let chunk = Chunk(
                 samples: Array(pending[speech]),
-                speechEndFrame: startFrame + speech.upperBound - Int(vad.padding * Double(rate)))
+                speechEndFrame: startFrame + speech.upperBound - Int(vad.padding * Double(rate)),
+                hasVerifiedSpeechBounds: true)
             consume(speech.upperBound)
             return chunk
         }
@@ -98,7 +100,8 @@ struct StudioLiveChunker {
             let first = segmenter.segments(of: pending, sampleRate: Double(rate)).first
         {
             let chunk = Chunk(
-                samples: Array(pending[first]), speechEndFrame: startFrame + first.upperBound)
+                samples: Array(pending[first]), speechEndFrame: startFrame + first.upperBound,
+                hasVerifiedSpeechBounds: false)
             consume(first.upperBound)
             return chunk
         }
