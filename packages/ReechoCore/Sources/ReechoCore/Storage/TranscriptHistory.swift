@@ -75,10 +75,14 @@ public final class TranscriptHistory: TranscriptHistoryRecording {
     /// Entries whose text contains every word of `query`, newest first. An empty query lists everything.
     public func entries(matching query: String = "", limit: Int = 500) -> [HistoryEntry] {
         let entries = read { try store.entries(matching: query, limit: limit) } ?? []
+        guard let retentionCutoff else { return entries }
+        return entries.filter { $0.createdAt >= retentionCutoff }
+    }
+
+    private var retentionCutoff: Date? {
         // An entry past its retention is not shown, even before the next write removes it.
-        guard case .days(let days) = retention else { return entries }
-        let cutoff = now().addingTimeInterval(-Double(days) * 86_400)
-        return entries.filter { $0.createdAt >= cutoff }
+        guard case .days(let days) = retention else { return nil }
+        return now().addingTimeInterval(-Double(days) * 86_400)
     }
 
     public func delete(_ id: UUID) {
@@ -102,6 +106,18 @@ public final class TranscriptHistory: TranscriptHistoryRecording {
     /// The text paste-last inserts: the last transcript of this run, or the newest stored entry after a relaunch.
     public var lastTranscript: String? {
         last ?? newestStored()?.text
+    }
+
+    /// The latest text and whether History can show its stored entry.
+    public var recentTranscript: (text: String, appearsInHistory: Bool)? {
+        _ = revision
+        let newest = newestStored()
+        guard let text = last ?? newest?.text else { return nil }
+        let appearsInHistory =
+            newest.map {
+                (last == nil || $0.id == lastID) && $0.createdAt >= (retentionCutoff ?? .distantPast)
+            } ?? false
+        return (text, appearsInHistory)
     }
 
     /// Inserts the most recent transcript again, through the controller's insertion chain. An entry

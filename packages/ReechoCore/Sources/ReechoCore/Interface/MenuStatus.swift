@@ -113,17 +113,50 @@ public enum MenuStatus {
         case .processing: return "Transcribing…"
         case .inserting: return "Inserting…"
         case .failed(let reason):
-            return "Dictation failed. \(HealthReport.issue(explaining: reason, in: health)?.title ?? reason)"
+            return "Dictation failed. \(headlineIssue(state: state, health: health)?.title ?? reason)"
         case .idle: break
         }
-        if let issue = health.first(where: \.isBlocking) { return issue.title }
-        if case .modelPreparing(let status)? = health.first(where: {
-            if case .modelPreparing = $0 { true } else { false }
-        }) {
-            return status.description
-        }
+        if let issue = headlineIssue(state: state, health: health) { return issue.title }
         guard hotkey.mode == .pushToTalk else { return "Press \(hotkey.triggerNames(keyLabels: keyLabels)) to dictate" }
         return "Hold \(hotkey.triggerNames(keyLabels: keyLabels)) to dictate"
+    }
+
+    /// The issue already described in the status line. Its recovery action should still be offered.
+    public static func headlineIssue(state: DictationState, health: [HealthIssue]) -> HealthIssue? {
+        switch state {
+        case .failed(let reason): HealthReport.issue(explaining: reason, in: health)
+        case .idle:
+            health.first(where: \.isBlocking)
+                ?? health.first {
+                    if case .modelPreparing = $0 { true } else { false }
+                }
+        default: nil
+        }
+    }
+
+    /// A short, single-line excerpt. The menu's actions still operate on the full transcript.
+    public static func recentPreview(_ transcript: String) -> String? {
+        let limit = 40
+        var preview = ""
+        var length = 0
+        var needsSpace = false
+        for character in transcript {
+            if character.isWhitespace || character.isNewline {
+                needsSpace = length > 0
+                continue
+            }
+            if length + (needsSpace ? 1 : 0) >= limit {
+                return String(preview.prefix(limit - 1)) + "…"
+            }
+            if needsSpace {
+                preview.append(" ")
+                length += 1
+                needsSpace = false
+            }
+            preview.append(character)
+            length += 1
+        }
+        return preview.isEmpty ? nil : preview
     }
 
     /// The glyph of the menu bar item.

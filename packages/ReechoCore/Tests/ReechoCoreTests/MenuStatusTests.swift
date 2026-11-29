@@ -85,6 +85,26 @@ import Testing
         #expect(MenuGlyph.allCases.allSatisfy { $0.accessibilityLabel.hasPrefix("Reecho") })
     }
 
+    @Test func identifiesOnlyTheIssueAlreadyShownInTheStatus() {
+        let loading = HealthIssue.modelPreparing(.preparing(progress: nil))
+        let blockers: [HealthIssue] = [.microphoneMissing, .accessibilityMissing, loading]
+        #expect(MenuStatus.headlineIssue(state: .idle, health: blockers) == .microphoneMissing)
+        #expect(MenuStatus.headlineIssue(state: .idle, health: [loading]) == loading)
+        #expect(MenuStatus.headlineIssue(state: .recording, health: blockers) == nil)
+        #expect(
+            MenuStatus.headlineIssue(state: .failed(reason: "microphone gone"), health: blockers) == .microphoneMissing)
+        #expect(MenuStatus.headlineIssue(state: .failed(reason: "Other"), health: blockers) == nil)
+    }
+
+    @Test func recentPreviewCollapsesWhitespaceAndBoundsGraphemes() {
+        #expect(MenuStatus.recentPreview("  A draft\n\tfor tomorrow. \r\n") == "A draft for tomorrow.")
+        #expect(MenuStatus.recentPreview("\t\n ") == nil)
+        let emoji = "👩🏽‍💻"
+        #expect(MenuStatus.recentPreview(String(repeating: emoji, count: 40)) == String(repeating: emoji, count: 40))
+        #expect(
+            MenuStatus.recentPreview(String(repeating: emoji, count: 41)) == String(repeating: emoji, count: 39) + "…")
+    }
+
     @Test func creditsTheSpeechModel() {
         let model = Acknowledgement.all[0]
         #expect(model.licence == "CC BY 4.0")
