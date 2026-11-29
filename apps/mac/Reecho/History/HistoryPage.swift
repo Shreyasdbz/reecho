@@ -1,9 +1,8 @@
 // HistoryPage.swift
 // The History page of the main window: a searchable list of transcripts with
-// copy and delete, delete all, and the retention setting, all in the
-// window's toolbar and context menus. The queries and the rules are in
-// ReechoCore/Storage.
+// delivery filters, quick actions and retention controls.
 
+import AppKit
 import ReechoCore
 import SwiftUI
 
@@ -13,21 +12,30 @@ struct HistoryPage: View {
 
     @Bindable var wiring: HistoryWiring
     let openGuide: () -> Void
+    let reinsert: (HistoryEntry) -> Void
+    let insertionBusy: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var query = ""
+    @State private var filter = HistoryFilter.all
+    @State private var selection: HistoryEntry.ID?
     @State private var confirmingDeleteAll = false
+
+    private var isRefining: Bool { !HistorySearch.terms(of: query).isEmpty || filter != .all }
 
     var body: some View {
         // Reading the revision makes the list query again after every change to the store.
         let _ = wiring.history.revision
-        let entries = wiring.history.entries(matching: query, limit: Self.listLimit)
+        let entries = wiring.history.entries(matching: query, filter: filter, limit: Self.listLimit)
+        let selected = entries.first { $0.id == selection }
         Group {
             if entries.isEmpty {
-                if query.isEmpty {
+                if !isRefining {
                     LibraryEmptyState(
-                        title: "No Dictations Yet", symbol: MainPage.history.symbolName,
+                        title: wiring.retention == .nothing ? "History Is Off" : "Your words will find their way here.",
+                        symbol: MainPage.history.symbolName,
                         message: wiring.retention == .nothing
-                            ? "History is off. Choose a retention period to keep future transcripts."
-                            : "Your words will be here when you need them again, even if they didn’t paste."
+                            ? "Choose how long to keep future dictations from the toolbar."
+                            : "Dictate anywhere. Reecho keeps a copy on this Mac, even if it couldn’t paste."
                     ) {
                         if wiring.retention != .nothing {
                             Button("Try Dictation", action: openGuide)
@@ -36,25 +44,32 @@ struct HistoryPage: View {
                 } else {
                     LibraryEmptyState(
                         title: "No matching dictations", symbol: "magnifyingglass",
-                        message: "Try another word or clear your search."
+                        message: "Try another word or reset the search and filter."
                     ) {
-                        Button("Clear Search") { query = "" }
+                        Button("Reset Results") {
+                            query = ""
+                            filter = .all
+                        }
                     }
                 }
             } else {
-                List {
+                List(selection: $selection) {
                     ForEach(entries) { entry in
                         HistoryRow(entry: entry)
-                            .contextMenu {
-                                Button("Copy") { wiring.copy(entry.text) }
-                                Button("Delete", role: .destructive) { wiring.history.delete(entry.id) }
-                            }
+                            .tag(entry.id)
                             .swipeActions(allowsFullSwipe: false) {
                                 Button("Delete", role: .destructive) { wiring.history.delete(entry.id) }
                             }
                     }
                 }
                 .listStyle(.inset)
+                .contextMenu(forSelectionType: HistoryEntry.ID.self) { ids in
+                    if let entry = entries.first(where: { ids.contains($0.id) }) { actions(entry) }
+                }
+                .onDeleteCommand {
+                    if let selected { wiring.history.delete(selected.id) }
+                }
+                .onCopyCommand { selected.map { [NSItemProvider(object: $0.text as NSString)] } ?? [] }
             }
         }
         .safeAreaInset(edge: .top, spacing: 0) {
@@ -66,18 +81,41 @@ struct HistoryPage: View {
                     .background(.bar)
             }
         }
-        .searchable(text: $query, prompt: "Search")
+        .animation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.85), value: filter)
+        .searchable(text: $query, prompt: "Search dictations")
+        .onChange(of: entries.map(\.id)) { _, ids in
+            if let selection, !ids.contains(selection) { self.selection = nil }
+        }
         .toolbar {
             ToolbarItem {
-                Picker("Keep", selection: $wiring.retention) {
-                    ForEach(HistoryRetention.choices, id: \.self) { Text($0.title).tag($0) }
+                Menu {
+                    Picker("Show", selection: $filter) {
+                        Text("All Dictations").tag(HistoryFilter.all)
+                        Text("Inserted").tag(HistoryFilter.inserted)
+                        Text("Not Inserted").tag(HistoryFilter.notInserted)
+                    }
+                } label: {
+                    Label(
+                        "Filter Dictations",
+                        systemImage: filter == .all
+                            ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
                 }
-                .help("How long transcripts are kept")
+                .help("Filter by insertion status")
             }
             ToolbarItem {
-                Button("Delete All…", systemImage: "trash") { confirmingDeleteAll = true }
-                    .disabled(entries.isEmpty && query.isEmpty && wiring.history.lastTranscript == nil)
-                    .help("Delete all transcripts")
+                Menu {
+                    if let selected {
+                        actions(selected)
+                        Divider()
+                    }
+                    Picker("Keep", selection: $wiring.retention) {
+                        ForEach(HistoryRetention.choices, id: \.self) { Text($0.title).tag($0) }
+                    }
+                    Button("Delete All…", role: .destructive) { confirmingDeleteAll = true }
+                        .disabled(!isRefining && entries.isEmpty && wiring.history.lastTranscript == nil)
+                } label: {
+                    Label("History Actions", systemImage: "ellipsis.circle")
+                }
             }
         }
         .confirmationDialog("Delete all transcripts?", isPresented: $confirmingDeleteAll) {
@@ -85,32 +123,77 @@ struct HistoryPage: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text(
-                query.isEmpty
+                !isRefining
                     ? "This removes every transcript from History on this Mac."
-                    : "This removes every transcript, including those outside your search.")
+                    : "This removes every transcript, including those outside these results.")
         }
+        .alert(
+            "Couldn’t Re-insert Transcript",
+            isPresented: Binding(
+                get: { wiring.reinsertionError != nil }, set: { if !$0 { wiring.reinsertionError = nil } })
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(wiring.reinsertionError ?? "")
+        }
+    }
+
+    @ViewBuilder
+    private func actions(_ entry: HistoryEntry) -> some View {
+        Button("Copy Transcript", systemImage: "doc.on.doc") { wiring.copy(entry.text) }
+        Button("Re-insert Transcript", systemImage: "arrow.turn.down.left") { reinsert(entry) }
+            .disabled(insertionBusy)
+        Button("Delete", systemImage: "trash", role: .destructive) { wiring.history.delete(entry.id) }
     }
 }
 
 private struct HistoryRow: View {
     let entry: HistoryEntry
+    @State private var appIcon: NSImage?
+    @State private var appName: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.xxs) {
-            Text(entry.text).textSelection(.enabled).lineLimit(6)
-            Text(caption).font(.caption).foregroundStyle(.secondary)
-        }
-        .padding(.vertical, Spacing.xxs)
-    }
-
-    private var caption: String {
-        let date = entry.createdAt.formatted(date: .abbreviated, time: .shortened)
-        let status: String? =
-            switch entry.delivery {
-            case .pending, .inserted: nil
-            case .failed: entry.detail ?? "Not inserted"
-            case .interrupted: "Not inserted"
+        HStack(alignment: .top, spacing: Spacing.sm) {
+            Group {
+                if let appIcon {
+                    Image(nsImage: appIcon).resizable().scaledToFit()
+                } else {
+                    Image(systemName: "text.bubble").font(.system(size: 15)).foregroundStyle(.tint)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(Color.accentColor.opacity(0.09), in: RoundedRectangle(cornerRadius: 8))
+                }
             }
-        return [date, entry.targetApp, status].compactMap { $0 }.joined(separator: " · ")
+            .frame(width: 32, height: 32)
+            .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                HStack(spacing: Spacing.xxs) {
+                    if let appName { Text(appName).fontWeight(.medium) }
+                    Text(entry.createdAt, style: .relative)
+                        .accessibilityLabel(entry.createdAt.formatted(date: .abbreviated, time: .shortened))
+                    Text("·").accessibilityHidden(true)
+                    let count = entry.wordCount
+                    Text(count == 1 ? "1 word" : "\(count) words")
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                Text(entry.text).textSelection(.enabled).lineLimit(6)
+                if entry.delivery == .failed || entry.delivery == .interrupted {
+                    Label("Not inserted", systemImage: "arrow.uturn.backward")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .help(entry.detail ?? "This transcript didn’t reach an app.")
+                }
+            }
+        }
+        .padding(.vertical, Spacing.sm)
+        .task(id: entry.targetApp) {
+            let workspace = NSWorkspace.shared
+            appName = entry.targetApp
+            appIcon = nil
+            if let bundleID = entry.targetApp, let url = workspace.urlForApplication(withBundleIdentifier: bundleID) {
+                appIcon = workspace.icon(forFile: url.path)
+                appName = FileManager.default.displayName(atPath: url.path)
+            }
+        }
     }
 }

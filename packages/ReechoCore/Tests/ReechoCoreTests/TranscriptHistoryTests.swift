@@ -31,7 +31,7 @@ private final class BrokenStore: HistoryStore {
     func setDelivery(_ delivery: HistoryDelivery, detail: String?, targetApp: String?, of id: UUID, at date: Date)
         throws
     { throw Full() }
-    func entries(matching query: String, limit: Int) throws -> [HistoryEntry] { throw Full() }
+    func entries(matching query: String, filter: HistoryFilter, limit: Int) throws -> [HistoryEntry] { throw Full() }
     func delete(_ id: UUID) throws { throw Full() }
     func deleteAll(except id: UUID?) throws { throw Full() }
     func deleteEntries(createdBefore date: Date) throws { throw Full() }

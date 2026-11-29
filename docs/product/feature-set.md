@@ -20,7 +20,7 @@ in this source tree.
 | Feature | Notes |
 | --- | --- |
 | Menu bar app | No dock icon unless the main window is open; launch at login |
-| Main window | Stable sidebar with Library, Settings and Help, last-page restoration, ⌘K to jump to a page and ⌘1–3 for Studio, History and Dictionary |
+| Main window | Stable sidebar with Library, Settings and Help, subtle selection and hover feedback, last-page restoration, ⌘K to jump to a page and ⌘1–3 for Studio, History and Dictionary |
 | Design system | Tokens for colour, type, spacing, motion, sound and haptics; original icon and glyphs ([design system](../design/design-system.md)) |
 | Push-to-talk and toggle hotkeys | Record a modifier-only key or key combination; `fn` and Control-Option by default |
 | Recording indicator | Floating pill with live level and a distinct processing pulse. Reduce Motion holds the processing dots still. |
@@ -30,7 +30,7 @@ in this source tree.
 | Reliable insertion | Per-app strategy chain, verified, with fallback |
 | Stream dictation text | General settings, off by default. Supported TextEdit documents and Stickies notes receive eligible single- or multi-line dictation in short bursts with one Undo. Other editors use their usual one-shot insertion; secure fields are never written to. |
 | Rule-based formatting | Punctuation, capitalization, numbers, filler removal |
-| History | Local, searchable, "paste last" with a configurable shortcut, retention setting |
+| History | Local transcripts with app icons, relative time, word counts, text search and delivery filters; copy, re-insert a selected transcript, or use the configurable Paste Last shortcut; adjustable retention |
 | Onboarding | Permissions (microphone, accessibility), model download, optional hotkey practice, then the main window opens to Quick Guide |
 | Sound and motion | Start, stop, error cues; pill transitions |
 | Software updates | Manual checks by default, optional daily or weekly checks and automatic installation. Signed appcast and release packages. |

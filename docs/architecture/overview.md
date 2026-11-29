@@ -247,8 +247,11 @@ never audio. `TranscriptHistory` owns the rules on top of the store:
 - If the database cannot be opened the app keeps working with an in-memory
   store and says in the menu that history is not being saved.
 
-The History page of the main window (`apps/mac/Reecho/History`) lists,
-searches, copies and deletes entries and holds the retention setting.
+The History page (`apps/mac/Reecho/History`) shows the local app icon for a recorded
+target bundle identifier, relative time and word count. Text search and the delivery
+filter are applied before limiting results. Copy and deletion operate on the selected
+entry; re-insertion closes the window and uses the existing insertion chain in the
+app that regains focus. Retention still applies independently of search and filtering.
 
 ### Interface
 

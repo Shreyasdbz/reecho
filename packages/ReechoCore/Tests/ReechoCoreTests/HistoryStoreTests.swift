@@ -75,6 +75,25 @@ private func date(_ seconds: Double) -> Date { Date(timeIntervalSince1970: 1_700
     }
 
     @Test(arguments: Engine.allCases)
+    func appliesDeliveryFilterBeforeLimitAndAlongsideSearch(engine: Engine) throws {
+        let store = try store(engine)
+        let failed = HistoryEntry(createdAt: date(0), text: "Café note", delivery: .failed)
+        let interrupted = HistoryEntry(createdAt: date(1), text: "Other words", delivery: .interrupted)
+        let inserted = HistoryEntry(createdAt: date(2), text: "Café done", delivery: .inserted)
+        let pending = HistoryEntry(createdAt: date(3), text: "New café note")
+        for entry in [failed, interrupted, inserted, pending] { try store.add(entry) }
+        #expect(try store.entries(matching: "cafe", filter: .notInserted, limit: 1) == [failed])
+        #expect(try store.entries(matching: "", filter: .notInserted, limit: 10) == [interrupted, failed])
+        #expect(try store.entries(matching: "CAFE", filter: .inserted, limit: 1) == [inserted])
+        #expect(try store.entries(matching: "cafe", filter: .all, limit: 1) == [pending])
+    }
+
+    @Test func countsWordsWithoutCountingStandalonePunctuation() {
+        #expect(HistoryEntry(createdAt: date(0), text: "Saoirse’s notes,\nfrom the café! 🎉").wordCount == 5)
+        #expect(HistoryEntry(createdAt: date(0), text: "… 🎉").wordCount == 0)
+    }
+
+    @Test(arguments: Engine.allCases)
     func recordsDeliveryAndDeletes(engine: Engine) throws {
         let store = try store(engine)
         let entries = (0..<5).map { HistoryEntry(createdAt: date(Double($0)), text: "entry \($0)") }

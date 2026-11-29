@@ -19,6 +19,19 @@ public enum HistoryDelivery: String, Sendable, Equatable, CaseIterable {
     case interrupted
 }
 
+/// Delivery filters for browsing transcripts.
+public enum HistoryFilter: CaseIterable, Sendable {
+    case all, inserted, notInserted
+
+    var deliveries: [HistoryDelivery] {
+        switch self {
+        case .all: HistoryDelivery.allCases
+        case .inserted: [.inserted]
+        case .notInserted: [.failed, .interrupted]
+        }
+    }
+}
+
 /// One transcript in the history.
 public struct HistoryEntry: Sendable, Equatable, Identifiable {
     /// Stable across devices, so a sync engine can use it as the record name.
@@ -27,6 +40,14 @@ public struct HistoryEntry: Sendable, Equatable, Identifiable {
     /// When the entry last changed; what a sync engine compares to pick the newer copy.
     public var modifiedAt: Date
     public let text: String
+    /// Number of words in the transcript, with linguistic boundaries for scripts without spaces.
+    public var wordCount: Int {
+        var count = 0
+        text.enumerateSubstrings(in: text.startIndex..<text.endIndex, options: [.byWords, .substringNotRequired]) {
+            _, _, _, _ in count += 1
+        }
+        return count
+    }
     public var delivery: HistoryDelivery
     /// How the insertion ended in words, such as the reason it failed. Never contains the transcript.
     public var detail: String?
@@ -122,7 +143,7 @@ public protocol HistoryStore: AnyObject {
     func setDelivery(_ delivery: HistoryDelivery, detail: String?, targetApp: String?, of id: UUID, at date: Date)
         throws
     /// Entries that match the query (see `HistorySearch`), newest first.
-    func entries(matching query: String, limit: Int) throws -> [HistoryEntry]
+    func entries(matching query: String, filter: HistoryFilter, limit: Int) throws -> [HistoryEntry]
     func delete(_ id: UUID) throws
     /// Deletes every entry except the one with the given identifier.
     func deleteAll(except id: UUID?) throws
@@ -134,6 +155,11 @@ public protocol HistoryStore: AnyObject {
 }
 
 extension HistoryStore {
+    /// Entries matching the query regardless of delivery outcome.
+    public func entries(matching query: String, limit: Int) throws -> [HistoryEntry] {
+        try entries(matching: query, filter: .all, limit: limit)
+    }
+
     /// The most recent entry.
     public func newest() throws -> HistoryEntry? {
         try entries(matching: "", limit: 1).first
@@ -160,15 +186,19 @@ public final class InMemoryHistoryStore: HistoryStore {
         stored[index].modifiedAt = date
     }
 
-    public func entries(matching query: String, limit: Int) -> [HistoryEntry] {
+    public func entries(matching query: String, filter: HistoryFilter = .all, limit: Int) -> [HistoryEntry] {
         let terms = HistorySearch.terms(of: query)
+        let deliveries = filter.deliveries
         // Entries with the same time keep the order they were added in, newest first.
         let newestFirst = stored.enumerated().sorted {
             ($0.element.createdAt, $0.offset) > ($1.element.createdAt, $1.offset)
         }
         return Array(
             newestFirst.map(\.element)
-                .filter { HistorySearch.matches(folded: HistorySearch.folded($0.text), terms: terms) }
+                .filter {
+                    deliveries.contains($0.delivery)
+                        && HistorySearch.matches(folded: HistorySearch.folded($0.text), terms: terms)
+                }
                 .prefix(max(limit, 0)))
     }
 

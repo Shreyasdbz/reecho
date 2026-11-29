@@ -73,8 +73,8 @@ public final class TranscriptHistory: TranscriptHistoryRecording {
     // MARK: Reading and deleting
 
     /// Entries whose text contains every word of `query`, newest first. An empty query lists everything.
-    public func entries(matching query: String = "", limit: Int = 500) -> [HistoryEntry] {
-        let entries = read { try store.entries(matching: query, limit: limit) } ?? []
+    public func entries(matching query: String = "", filter: HistoryFilter = .all, limit: Int = 500) -> [HistoryEntry] {
+        let entries = read { try store.entries(matching: query, filter: filter, limit: limit) } ?? []
         guard let retentionCutoff else { return entries }
         return entries.filter { $0.createdAt >= retentionCutoff }
     }
