@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Check the tracked preparation artifacts for a macOS release.
+# Check the committed preparation artifacts for a macOS release.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -21,16 +21,28 @@ check() {
     fi
 }
 
-check "Missing GitHub release notes: $notes.md" test -s "$notes.md"
-check "Missing in-app update notes: $notes.txt" test -s "$notes.txt"
-check "MARKETING_VERSION in apps/mac/project.yml must be $version." \
-    awk -v expected="\"$version\"" '$1 == "MARKETING_VERSION:" && $2 == expected { found = 1 } END { exit !found }' \
-    apps/mac/project.yml
-check "Missing blog post for $version in apps/web-gtm/app/blog/posts.ts." \
-    awk -v expected="\"$version\"," '$1 == "release:" && $2 == expected { found = 1 } END { exit !found }' \
-    apps/web-gtm/app/blog/posts.ts
-check "Missing release notes link for $version in docs/product/feature-set.md." \
-    grep -Fq "(releases/$version.md)" docs/product/feature-set.md
+check_artifact() {
+    local path=$1
+    shift
+    if ! git cat-file -e "HEAD:$path" 2>/dev/null; then
+        printf 'Release artifact is not committed at HEAD: %s\n' "$path" >&2
+        failed=1
+    elif ! git diff --cached --quiet HEAD -- "$path" || ! git diff --quiet -- "$path"; then
+        printf 'Release artifact has uncommitted changes: %s\n' "$path" >&2
+        failed=1
+    else
+        check "$@" "$path"
+    fi
+}
+
+check_artifact "$notes.md" "Empty GitHub release notes: $notes.md" test -s
+check_artifact "$notes.txt" "Empty in-app update notes: $notes.txt" test -s
+check_artifact apps/mac/project.yml "MARKETING_VERSION in apps/mac/project.yml must be $version." \
+    awk -v expected="\"$version\"" '$1 == "MARKETING_VERSION:" && $2 == expected { found = 1 } END { exit !found }'
+check_artifact apps/web-gtm/app/blog/posts.ts "Missing blog post for $version in apps/web-gtm/app/blog/posts.ts." \
+    awk -v expected="\"$version\"," '$1 == "release:" && $2 == expected { found = 1 } END { exit !found }'
+check_artifact docs/product/feature-set.md "Missing release notes link for $version in docs/product/feature-set.md." \
+    grep -Fq "(releases/$version.md)"
 
 if [ "$failed" -ne 0 ]; then
     exit 1
