@@ -81,6 +81,15 @@ import Testing
         let compact = PillSize.size(for: .meetingRecording(elapsedSeconds: 10, livePreview: nil))
         let expanded = PillSize.size(for: .meetingRecording(elapsedSeconds: 10, livePreview: "Words"))
         #expect(expanded.width > compact.width && expanded.height > compact.height)
+
+        let minimized = PillSize.size(
+            for: .meetingRecording(elapsedSeconds: 10, livePreview: "Words"),
+            hovered: false, meetingExpanded: false)
+        let hoverExpanded = PillSize.size(
+            for: .meetingRecording(elapsedSeconds: 10, livePreview: "Words"),
+            hovered: true, meetingExpanded: false)
+        #expect(minimized.width < compact.width && minimized.height < compact.height)
+        #expect(hoverExpanded == expanded)
     }
 
     @Test func placementMapsAndClampsWithinVisibleFrame() {

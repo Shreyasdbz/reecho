@@ -54,6 +54,9 @@
             if let meetingOverlay = info["meetingOverlay"] {
                 model.settings.values.meetingOverlayEnabled = meetingOverlay == "1"
             }
+            if let pinned = info["meetingPinned"] {
+                model.pill.isMeetingOverlayPinned = pinned == "1"
+            }
             if info["overlayPosition"] == "reset" { model.resetOverlayPosition() }
             if let health = info["health"] { model.forcedHealth = facts(health) }
             if let name = info["pill"] {

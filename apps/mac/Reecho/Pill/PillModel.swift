@@ -18,6 +18,8 @@ final class PillModel {
     private(set) var errors = 0
     /// Whether the pointer is over the pill.
     var isHovered = false
+    /// Whether the meeting overlay stays expanded when the pointer leaves; toggling minimizes to a small pill.
+    var isMeetingOverlayPinned = true
 
     private var presenter = PillPresenter()
     private var time = ProcessInfo.processInfo.systemUptime

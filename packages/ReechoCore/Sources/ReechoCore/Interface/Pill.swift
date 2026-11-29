@@ -252,9 +252,18 @@ public struct PillSize: Sendable, Equatable {
         self.height = height
     }
 
-    /// - Parameter hovered: Whether the pointer is over the pill; the resting pill grows to invite a click.
-    public static func size(for phase: PillPhase, hovered: Bool = false) -> PillSize {
-        switch phase {
+    /// - Parameters:
+    ///   - hovered: Whether the pointer is over the pill; the resting pill and a minimized
+    ///     meeting overlay expand on hover.
+    ///   - meetingExpanded: Whether the meeting overlay is pinned open. When `false` and not
+    ///     hovered, meeting phases collapse to a compact indicator pill.
+    public static func size(
+        for phase: PillPhase, hovered: Bool = false, meetingExpanded: Bool = true
+    ) -> PillSize {
+        if phase.isMeeting, !meetingExpanded, !hovered {
+            return PillSize(width: 56, height: 18)
+        }
+        return switch phase {
         case .resting: hovered ? PillSize(width: 56, height: 18) : PillSize(width: 38, height: 8)
         case .recording(let handsFree): PillSize(width: handsFree ? 124 : 70, height: 24)
         case .processing: PillSize(width: 70, height: 24)
@@ -264,14 +273,14 @@ public struct PillSize: Sendable, Equatable {
             PillSize(width: textWidth(alert.message) + (alert.fix == nil ? 52 : 104), height: 26)
         case .meetingRecording(_, let livePreview):
             if let livePreview, !livePreview.isEmpty {
-                PillSize(width: 308, height: 44)
+                PillSize(width: 316, height: 44)
             } else {
-                PillSize(width: 208, height: 28)
+                PillSize(width: 224, height: 28)
             }
         case .meetingPaused:
-            PillSize(width: 208, height: 28)
+            PillSize(width: 224, height: 28)
         case .meetingSaving:
-            PillSize(width: 184, height: 28)
+            PillSize(width: 200, height: 28)
         }
     }
 

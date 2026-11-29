@@ -99,9 +99,9 @@ One phase is active at a time.
 | `recording(handsFree: false)` | Dictation key held | 9-bar live waveform with violet-maroon centre | 70 × 24 |
 | `recording(handsFree: true)` | Locked dictation | Cancel, lock, 9-bar waveform, Stop | 124 × 24 |
 | `processing` | Dictation transcribing / inserting | Three travelling segments in a track | 70 × 24 |
-| `meetingRecording` | Studio recording active and Meeting overlay enabled | Live recording dot, compact 7-bar meter, monospaced elapsed time (`MM:SS` / `H:MM:SS`), optional single-line live preview excerpt, Pause, Stop, Open Note | 208 × 28 (308 × 44 with live preview) |
-| `meetingPaused` | Studio recording paused and Meeting overlay enabled | Muted amber pause indicator, "Paused" + frozen elapsed time, Resume, Stop, Open Note | 208 × 28 |
-| `meetingSaving` | Studio saving, transcribing, or detecting speakers | Processing pulse + status label ("Saving…", "Transcribing…", "Finding speakers…") + Open Note | 184 × 28 |
+| `meetingRecording` | Studio recording active and Meeting overlay enabled | Live recording dot, compact 7-bar meter, monospaced elapsed time (`MM:SS` / `H:MM:SS`), optional single-line live preview excerpt, Pause, Stop, Open Note, Pin/Minimize (collapses to 56 × 18 pill when unpinned, expands on hover) | 224 × 28 (316 × 44 with live preview; 56 × 18 minimized) |
+| `meetingPaused` | Studio recording paused and Meeting overlay enabled | Muted amber pause indicator, "Paused" + frozen elapsed time, Resume, Stop, Open Note, Pin/Minimize | 224 × 28 (56 × 18 minimized) |
+| `meetingSaving` | Studio saving, transcribing, or detecting speakers | Processing pulse + status label ("Saving…", "Transcribing…", "Finding speakers…") + Open Note, Pin/Minimize | 200 × 28 (56 × 18 minimized) |
 | `inserted`, `cancelled`, `nothingHeard`, `error`, `attention` | Existing dictation outcomes and health alerts | Unchanged from [`pill-motion-sound.md`](pill-motion-sound.md) | Unchanged |
 
 ### Precedence and visibility
