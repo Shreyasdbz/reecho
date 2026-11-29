@@ -345,11 +345,13 @@
                 try writer.write(from: buffer)
             }
             let before = try PCMBuffer.load(contentsOf: draft)
+            let beforeFormat = try AVAudioFile(forReading: draft).fileFormat
             try StudioMicrophonePreparation.prepareDraft(at: draft)
             try env.store.publish(memo)
             let entry = try #require(env.store.catalog().entries.first)
             let playback = try env.store.readAudio(entry) { url in
                 let file = try AVAudioFile(forReading: url)
+                #expect(file.fileFormat == beforeFormat)
                 let buffer = try #require(AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: 16_384))
                 var samples: [Float] = []
                 while file.framePosition < file.length {
@@ -382,6 +384,30 @@
             try original.write(to: draft)
             #expect(throws: (any Error).self) { try StudioMicrophonePreparation.prepareDraft(at: draft) }
             #expect(try Data(contentsOf: draft) == original)
+        }
+
+        @Test func failedMicrophoneDraftCommitKeepsPlayableOriginal() throws {
+            let env = try MemoFixture(tmp)
+            let memo = VoiceMemo()
+            let draft = try env.record(memo)
+            let original = try Data(contentsOf: draft)
+            var staged: URL?
+            #expect(throws: POSIXError(.EACCES)) {
+                try StudioMicrophonePreparation.prepareDraft(at: draft) { temporary, destination in
+                    staged = temporary
+                    #expect(destination == draft)
+                    #expect(temporary.deletingLastPathComponent() == draft.deletingLastPathComponent())
+                    let processed = try PCMBuffer.load(contentsOf: temporary)
+                    #expect(processed.samples.count == 3_450)
+                    #expect(try Data(contentsOf: destination) == original)
+                    throw POSIXError(.EACCES)
+                }
+            }
+            #expect(try Data(contentsOf: draft) == original)
+            #expect(!FileManager.default.fileExists(atPath: try #require(staged).path))
+            try env.store.publish(memo)
+            let entry = try #require(env.store.catalog().entries.first)
+            #expect(try env.store.readAudio(entry) { try AVAudioFile(forReading: $0).length } == 3_450)
         }
 
         @Test func transcriptionFailureLeavesAudioPlayableAndTranscriptPending() async throws {

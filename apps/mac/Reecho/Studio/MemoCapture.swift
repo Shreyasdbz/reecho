@@ -1,17 +1,28 @@
-// Streams uncompressed mono audio to a private draft; file-driven debug sessions never open the microphone.
-
+// Writes private microphone drafts and forwards their level-adjusted samples to Studio's preview.
 import AVFoundation
 import Foundation
 import ReechoCore
 
-@MainActor
-final class MemoCapture: NSObject, AVAudioRecorderDelegate {
-    private var recorder: AVAudioRecorder?
-    private var url: URL?
-    private let onUnexpectedFinish: @MainActor (String?) -> Void
+final class MemoCapture: @unchecked Sendable {
+    private let microphone = StudioMicrophone()
+    private let queue = DispatchQueue(label: "app.reecho.studio.microphone")
+    private let notify: @MainActor @Sendable (String) -> Void
+    private let live: StudioLiveTranscription?
+    private let url: URL
+    // Writer and level state are confined to queue.
+    private var file: StudioAudioFile?
+    private var level = StudioRecordingLevel(rate: Double(StudioLiveTranscription.sampleRate))
+    private var interrupted = false
+    #if DEBUG
+        @MainActor private var replay: Task<Void, Never>?
+    #endif
 
-    init(onUnexpectedFinish: @escaping @MainActor (String?) -> Void) {
-        self.onUnexpectedFinish = onUnexpectedFinish
+    init(
+        at url: URL, live: StudioLiveTranscription?, onUnexpectedFinish: @escaping @MainActor @Sendable (String) -> Void
+    ) {
+        self.url = url
+        self.live = live
+        notify = onUnexpectedFinish
     }
 
     static func requestAccess() async -> Bool {
@@ -21,59 +32,77 @@ final class MemoCapture: NSObject, AVAudioRecorderDelegate {
         return await MicrophoneRecorder.requestPermission()
     }
 
-    func start(at url: URL) throws {
+    @MainActor func start() throws {
         #if DEBUG
-            if let fixture {
-                let input = try AVAudioFile(forReading: fixture)
-                let output = try AVAudioFile(forWriting: url, settings: input.processingFormat.settings)
-                guard let buffer = AVAudioPCMBuffer(pcmFormat: input.processingFormat, frameCapacity: 16_384) else {
-                    throw MemoError.invalidAudio
-                }
-                while input.framePosition < input.length {
-                    try input.read(into: buffer)
-                    guard buffer.frameLength > 0 else { throw MemoError.invalidAudio }
-                    try output.write(from: buffer)
-                }
-                self.url = url
+            if let fixture = Self.fixture {
+                try MeetingAudioImport.copy(from: fixture, to: url)
+                if let live { replay = Task.detached { await Self.replayDraft(at: self.url, into: live) } }
                 return
             }
         #endif
-        let settings: [String: Any] = [
-            AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: 16_000, AVNumberOfChannelsKey: 1,
-            AVLinearPCMBitDepthKey: 16, AVLinearPCMIsFloatKey: false, AVLinearPCMIsBigEndianKey: false,
-        ]
-        let recorder = try AVAudioRecorder(url: url, settings: settings)
-        recorder.delegate = self
-        guard recorder.prepareToRecord(), recorder.record() else { throw MemoError.cannotRecord }
-        self.recorder = recorder
-        self.url = url
+        try queue.sync { file = try StudioAudioFile(at: url, pcm16: true) }
+        do {
+            try microphone.start(on: queue) { [weak self] samples, _ in
+                self?.write(samples)
+            } onError: { [weak self] message in
+                self?.interrupt(message)
+            }
+        } catch {
+            queue.sync { file = nil }
+            throw error
+        }
     }
 
     @discardableResult
-    func stop() -> URL? {
-        recorder?.delegate = nil
-        recorder?.stop()
-        recorder = nil
-        defer { url = nil }
+    @MainActor func stop() -> URL {
+        #if DEBUG
+            replay?.cancel()
+            replay = nil
+        #endif
+        microphone.stop()
+        queue.sync { file = nil }
         return url
     }
 
-    nonisolated func audioRecorderDidFinishRecording(_ recorder: AVAudioRecorder, successfully flag: Bool) {
-        Task { @MainActor [weak self] in
-            self?.onUnexpectedFinish(flag ? nil : "Recording stopped unexpectedly. The captured audio was kept.")
+    private func write(_ samples: [Float]) {
+        guard let file, !interrupted else { return }
+        do {
+            try file.write(samples)
+            if let live { live.append(level.microphoneSamples(samples)) }
+        } catch {
+            interrupt(error.localizedDescription)
         }
     }
 
-    nonisolated func audioRecorderEncodeErrorDidOccur(_ recorder: AVAudioRecorder, error: (any Error)?) {
-        Task { @MainActor [weak self] in
-            self?.onUnexpectedFinish(error?.localizedDescription ?? "Recording stopped unexpectedly.")
-        }
+    private func interrupt(_ message: String) {
+        guard file != nil, !interrupted else { return }
+        interrupted = true
+        Task { @MainActor in notify(message) }
     }
 
     #if DEBUG
         private static var fixture: URL? {
             ProcessInfo.processInfo.environment["REECHO_DEBUG_AUDIO"].map { URL(fileURLWithPath: $0) }
         }
-        private var fixture: URL? { Self.fixture }
+
+        private static func replayDraft(at url: URL, into live: StudioLiveTranscription) async {
+            do {
+                let file = try AVAudioFile(forReading: url)
+                let rate = file.processingFormat.sampleRate
+                guard let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: UInt32(rate / 8))
+                else { return }
+                let clock = ContinuousClock()
+                let start = clock.now
+                var level = StudioRecordingLevel(rate: rate)
+                while file.framePosition < file.length {
+                    try file.read(into: buffer)
+                    guard buffer.frameLength > 0 else { return }
+                    try await clock.sleep(until: start + .seconds(Double(file.framePosition) / rate))
+                    live.append(level.microphoneSamples(PCMBuffer.monoSamples(buffer)))
+                }
+                try await Task.sleep(for: .milliseconds(500))
+                live.append(Array(repeating: 0, count: Int(rate / 2)))
+            } catch {}
+        }
     #endif
 }

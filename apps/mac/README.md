@@ -52,9 +52,11 @@ open -n --env REECHO_DEBUG_AUDIO=/tmp/speech.aiff path/to/Reecho.app
 
 The same audio fixture works in Studio. Open it with
 `scripts/debug-interface.sh window=main page=studio`, choose **Record Memo**,
-then **Stop & Save**. Studio saves the fixture as a memo, runs the selected
-speech profile and provides normal playback. Use a disposable library when
-testing deletion or sync. The [persona run](../../testing/personas/runs/2026-11-28-studio/README.md)
+then wait for a provisional passage before choosing **Stop & Save**. With a
+ready speech model, Studio paces the fixture into the live preview, then
+replaces it with the final transcript of the entire fixture. Use a fixture
+with several phrases and pauses to check new passages arriving. Use a
+disposable library when testing deletion or sync. The [persona run](../../testing/personas/runs/2026-11-28-studio/README.md)
 describes the recovery and provider checks.
 
 These debug hooks are compiled out of release builds.

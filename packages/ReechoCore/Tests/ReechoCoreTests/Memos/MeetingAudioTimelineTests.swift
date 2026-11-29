@@ -26,6 +26,31 @@ import Testing
     reportToneLevels("overlapping call application", before: 0.12 * 0.65, after: appPeak)
 }
 
+@Test func studioLevelingKeepsAudibleOnsetsNearSettledLevel() throws {
+    let rate = MeetingAudioTimeline.rate
+    let tone = studioTone(hz: 733, peak: 0.12, frames: rate, rate: rate)
+    let silence = Array(repeating: Float(0), count: rate / 2)
+    var live = StudioRecordingLevel(rate: Double(rate))
+    #expect(live.microphoneSamples(silence) == silence)
+    let preview = live.microphoneSamples(tone)
+
+    var mix = MeetingAudioTimeline()
+    var call = try mix.add(tone, at: silence.count, from: .application)
+    call += mix.finish()
+    #expect(call.prefix(silence.count).elementsEqual(silence))
+    #expect(call.dropFirst(silence.count).elementsEqual(preview))
+
+    let initial = AudioLevel(samples: preview.prefix(rate / 100))
+    let settled = AudioLevel(samples: preview.suffix(rate / 100))
+    let input = AudioLevel(samples: tone.prefix(rate / 100))
+    #expect(abs(initial.peak - input.peak) < 0.001)
+    #expect(abs(initial.peak - settled.peak) < 0.001)
+    print(
+        String(
+            format: "Studio onset peak (first 10 ms, raw -> leveled): %.2f -> %.2f dBFS",
+            input.peakDecibels, initial.peakDecibels))
+}
+
 @Test func callLevelingDoesNotRaiseVeryLowNoiseOrFillGaps() throws {
     var mix = MeetingAudioTimeline()
     let quiet = Array(repeating: Float(0.0003), count: 1_600)

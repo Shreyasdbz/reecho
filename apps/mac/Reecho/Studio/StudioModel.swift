@@ -33,6 +33,9 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
     private(set) var speakerLabels: [String?] = []
     private(set) var passages: [MemoPassage]?
     private(set) var transcript: String?
+    private(set) var liveText = ""
+    private(set) var liveTitle: String?
+    private(set) var liveUnavailable = false
     private(set) var readingText = false
     private(set) var playing = false
     private(set) var loadingAudio = false
@@ -50,6 +53,11 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
     @ObservationIgnored var onBusyChange: (() -> Void)?
     @ObservationIgnored private let library: @MainActor () throws -> LibraryFolder
     @ObservationIgnored private let pipeline: MemoTranscription
+    @ObservationIgnored private let liveTranscriber: any DictationTranscribing
+    @ObservationIgnored private let canPreview: @MainActor () -> Bool
+    @ObservationIgnored private var liveInput: StudioLiveTranscription?
+    @ObservationIgnored private var liveTask: Task<Void, Never>?
+    @ObservationIgnored private var liveID: UUID?
     @ObservationIgnored private var capture: MemoCapture?
     @ObservationIgnored private var finishCall: (() -> String?)?
     @ObservationIgnored private var active: (memo: VoiceMemo, store: MemoStore)?
@@ -62,8 +70,13 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
     var libraryFolder: LibraryFolder? { currentLibrary }
     var libraryAvailable: Bool { currentLibrary != nil }
 
-    init(transcriber: any DictationTranscribing, library: @escaping @MainActor () throws -> LibraryFolder) {
+    init(
+        transcriber: any DictationTranscribing, canPreview: @escaping @MainActor () -> Bool,
+        library: @escaping @MainActor () throws -> LibraryFolder
+    ) {
         self.library = library
+        self.canPreview = canPreview
+        liveTranscriber = transcriber
         pipeline = MemoTranscription(transcriber: transcriber)
     }
 
@@ -174,6 +187,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
                 guard await MemoCapture.requestAccess() else { throw MicrophoneError.permissionDenied }
                 guard phase == .preparing else { return }
                 let memo: VoiceMemo
+                let preview = canPreview() ? StudioLiveTranscription() : nil
                 if callAudio, #available(macOS 15, *) {
                     let picker = CallAppPicker()
                     do {
@@ -183,7 +197,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
                         memo = VoiceMemo(meetingTitle: meetingTitle, speakers: speakers)
                         let url = try await Task.detached { try store.begin(memo) }.value
                         do {
-                            let call = try CallAudioCapture(at: url) { [weak self] warning in
+                            let call = try CallAudioCapture(at: url, live: preview) { [weak self] warning in
                                 guard self?.active?.memo.id == memo.id else { return }
                                 self?.stop(warning: warning)
                             }
@@ -203,9 +217,12 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
                 } else {
                     memo = VoiceMemo(meetingTitle: meetingTitle, speakers: speakers)
                     let url = try await Task.detached { try store.begin(memo) }.value
-                    let capture = MemoCapture { [weak self] warning in self?.stop(warning: warning) }
+                    let capture = MemoCapture(at: url, live: preview) { [weak self] warning in
+                        guard self?.active?.memo.id == memo.id else { return }
+                        self?.stop(warning: warning)
+                    }
                     do {
-                        try capture.start(at: url)
+                        try capture.start()
                     } catch {
                         try? await Task.detached { try store.discardUnstarted(memo) }.value
                         throw error
@@ -214,6 +231,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
                 }
                 active = (memo, store)
                 phase = .recording(Date())
+                startLivePreview(preview, memo: memo)
             } catch {
                 phase = .idle
                 notice =
@@ -221,6 +239,46 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
                     ? nil : (error as? MicrophoneError)?.message ?? error.localizedDescription
             }
         }
+    }
+
+    private func startLivePreview(_ input: StudioLiveTranscription?, memo: VoiceMemo) {
+        liveText = ""
+        liveTitle = memo.customTitle ?? (memo.meetingOrigin == nil ? "Voice Memo" : "Meeting")
+        liveUnavailable = input == nil
+        liveID = memo.id
+        liveInput = input
+        guard let input else { return }
+        liveTask = Task.detached { [weak self, liveTranscriber] in
+            do {
+                try await input.run(transcriber: liveTranscriber) { [weak self] update in
+                    await self?.appendLive(update.text, for: memo.id)
+                }
+            } catch is CancellationError {
+            } catch {
+                input.finish()
+                await self?.failLivePreview(for: memo.id)
+            }
+        }
+    }
+
+    private func appendLive(_ text: String, for id: UUID) {
+        guard liveID == id, isRecording else { return }
+        if !liveText.isEmpty { liveText += "\n\n" }
+        liveText += text
+    }
+
+    private func failLivePreview(for id: UUID) {
+        guard liveID == id, isRecording else { return }
+        liveUnavailable = true
+    }
+
+    private func endLivePreview() -> Task<Void, Never>? {
+        liveID = nil
+        liveInput?.finish()
+        liveInput = nil
+        liveTask?.cancel()
+        defer { liveTask = nil }
+        return liveTask
     }
 
     func importMeeting(from source: URL, title: String, speakers: Bool) {
@@ -251,6 +309,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
 
     private func stop(warning: String?) {
         guard isRecording, let active else { return }
+        let preview = endLivePreview()
         let microphoneDraft = capture?.stop()
         capture = nil
         let callWarning = finishCall?()
@@ -258,11 +317,12 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
         self.active = nil
         transcribe(
             memo: active.memo, needsPublishing: true, store: active.store, warning: warning ?? callWarning,
-            microphoneDraft: microphoneDraft)
+            microphoneDraft: microphoneDraft, afterPreview: preview)
     }
 
     /// Flush the recorder synchronously. On relaunch the draft can be played or finished in Studio.
     func finishForTermination() {
+        _ = endLivePreview()
         _ = finishCall?()
         finishCall = nil
         capture?.stop()
@@ -278,7 +338,8 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
     }
 
     private func transcribe(
-        memo: VoiceMemo, needsPublishing: Bool, store: MemoStore, warning: String?, microphoneDraft: URL? = nil
+        memo: VoiceMemo, needsPublishing: Bool, store: MemoStore, warning: String?, microphoneDraft: URL? = nil,
+        afterPreview: Task<Void, Never>? = nil
     ) {
         stopPlayback()
         notice = nil
@@ -300,6 +361,9 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
                     }.value
                 }
                 phase = .transcribing
+                // The selected engine can have a noninterruptible decode in flight.
+                await afterPreview?.value
+                try Task.checkCancellation()
                 if try await Task.detached(operation: { try store.passages(memo.id) }).value == nil {
                     let entry = MemoEntry(memo: memo, isDraft: false)
                     let cues = try await pipeline.passages(entry: entry, store: store)
@@ -322,6 +386,8 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
                 result = "Your recording was kept. " + error.localizedDescription
             }
             transcriptionTask = nil
+            liveTitle = nil
+            liveText = ""
             phase = .idle
             let messages = [warning, levelWarning, result].compactMap { $0 }
             reload(prefer: memo.id, retaining: messages.isEmpty ? nil : messages.joined(separator: " "))

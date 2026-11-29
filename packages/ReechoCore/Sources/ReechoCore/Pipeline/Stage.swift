@@ -9,6 +9,8 @@ public struct PipelinePayload: Sendable, Equatable {
     public var samples: [Float]
     /// Sample rate of `samples` in hertz.
     public var sampleRate: Double
+    /// The source already confirmed and bounded speech using context outside `samples`.
+    var hasVerifiedSpeechBounds = false
     /// Text produced so far. Empty until a speech engine stage has run.
     public var text: String
     /// The language being dictated (an identifier such as `en` or `pt-BR`), when it is known. Stages

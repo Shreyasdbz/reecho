@@ -1,7 +1,6 @@
 // Records only the chosen app's audio and the microphone. Screen frames are never requested.
 @preconcurrency import AVFoundation
 import AppKit
-import CoreAudio
 import ReechoCore
 @preconcurrency import ScreenCaptureKit
 
@@ -10,17 +9,14 @@ final class CallAudioCapture: NSObject, SCStreamDelegate, SCStreamOutput,
     @unchecked Sendable
 {
     private let queue = DispatchQueue(label: "app.reecho.studio.call-audio")
-    private let microphone = CallMicrophone()
+    private let microphone = StudioMicrophone()
     private let notify: @MainActor @Sendable (String) -> Void
+    private let live: StudioLiveTranscription?
     private var stream: SCStream?
-    private var inputListener: AudioObjectPropertyListenerBlock?
     private var appObserver: NSObjectProtocol?
-    private var defaultInputAddress = AudioObjectPropertyAddress(
-        mSelector: kAudioHardwarePropertyDefaultInputDevice, mScope: kAudioObjectPropertyScopeGlobal,
-        mElement: kAudioObjectPropertyElementMain)
     // All audio state below belongs to queue.
     private let format: AVAudioFormat
-    private var file: AVAudioFile?
+    private var file: StudioAudioFile?
     private var timeline = MeetingAudioTimeline()
     private var appConverter: AVAudioConverter?
     private var stopping = false
@@ -30,11 +26,11 @@ final class CallAudioCapture: NSObject, SCStreamDelegate, SCStreamOutput,
     private var heardMicrophone = false
     private var heardApplication = false
 
-    init(at url: URL, onStop: @escaping @MainActor @Sendable (String) -> Void) throws {
-        guard let mono = AVAudioFormat(standardFormatWithSampleRate: Double(MeetingAudioTimeline.rate), channels: 1)
-        else { throw MemoError.invalidAudio }
-        format = mono
-        file = try AVAudioFile(forWriting: url, settings: mono.settings)
+    init(at url: URL, live: StudioLiveTranscription?, onStop: @escaping @MainActor @Sendable (String) -> Void) throws {
+        let file = try StudioAudioFile(at: url)
+        format = file.format
+        self.file = file
+        self.live = live
         notify = onStop
     }
 
@@ -50,19 +46,11 @@ final class CallAudioCapture: NSObject, SCStreamDelegate, SCStreamOutput,
         do {
             try microphone.start(on: queue) { [weak self] samples, time in
                 self?.mix(samples, at: time, source: .microphone)
-            } onError: { [weak self] in
-                self?.interrupted("Microphone capture was interrupted. Check the recording.")
+            } onError: { [weak self] message in
+                self?.interrupted(message)
             }
             try await stream.startCapture()
             if let message = queue.sync(execute: { failure }) { throw CaptureFailure(message: message) }
-            let inputListener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
-                self?.interrupted("The microphone changed. Start another recording to use the new input.")
-            }
-            if AudioObjectAddPropertyListenerBlock(
-                AudioObjectID(kAudioObjectSystemObject), &defaultInputAddress, queue, inputListener) == noErr
-            {
-                self.inputListener = inputListener
-            }
             if #available(macOS 15.2, *) {
                 let ids = Set(filter.includedApplications.map(\.processID))
                 appObserver = NSWorkspace.shared.notificationCenter.addObserver(
@@ -91,11 +79,6 @@ final class CallAudioCapture: NSObject, SCStreamDelegate, SCStreamOutput,
         microphone.stop()
         if let appObserver { NSWorkspace.shared.notificationCenter.removeObserver(appObserver) }
         appObserver = nil
-        if let inputListener {
-            AudioObjectRemovePropertyListenerBlock(
-                AudioObjectID(kAudioObjectSystemObject), &defaultInputAddress, queue, inputListener)
-        }
-        inputListener = nil
         if let stream { stream.stopCapture { _ in } }
         stream = nil
         return queue.sync {
@@ -188,14 +171,8 @@ final class CallAudioCapture: NSObject, SCStreamDelegate, SCStreamOutput,
     }
 
     private func write(_ samples: [Float]) throws {
-        guard !samples.isEmpty, let file else { return }
-        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: UInt32(samples.count)),
-            let dest = buffer.floatChannelData?[0]
-        else { throw MemoError.invalidAudio }
-        buffer.frameLength = buffer.frameCapacity
-        samples.withUnsafeBufferPointer { source in
-            if let base = source.baseAddress { dest.update(from: base, count: source.count) }
-        }
-        try file.write(from: buffer)
+        guard let file else { return }
+        try file.write(samples)
+        if !stopping { live?.append(samples) }
     }
 }

@@ -7,7 +7,7 @@ Run the Core memo tests on macOS with `swift test --package-path packages/Reecho
 Run the generated level fixtures on a Mac without a microphone or model:
 
 ```sh
-swift test --package-path packages/ReechoCore --filter 'quietMicrophone|callTimeline|callSources|callLeveling|invalidMicrophone'
+swift test --package-path packages/ReechoCore --filter 'quietMicrophone|studioLeveling|callTimeline|callSources|callLeveling|invalidMicrophone|failedMicrophone'
 ```
 
 The call fixture sends overlapping 16 kHz tones in 20 ms packets. The 431 Hz
@@ -15,15 +15,22 @@ microphone signal has a 0.004 peak, and the 733 Hz app signal has a 0.12 peak.
 The test measures each component in the last second, after the gain settles.
 The “before” mix was also measured by running the pre-fix timeline on the
 same packet sequence. The microphone-only fixture writes a 16-bit PCM CAF,
-measures it before and after saving, then checks that Studio sends every
-published frame to its transcription interface in order. These are signal
-levels, not transcription or diarization scores.
+measures it before and after saving, then checks that the file format is
+preserved and Studio sends every published frame to its transcription
+interface in order. These are signal levels, not transcription or diarization
+scores.
 
 | Signal | Before (RMS / peak dBFS) | After (RMS / peak dBFS) |
 | --- | --- | --- |
 | Call microphone, overlapping | −54.71 / −51.70 | −26.89 / −23.88 |
 | Selected app, overlapping | −25.17 / −22.16 | −21.43 / −18.42 |
 | Saved microphone-only CAF | −50.97 / −47.96 | −26.89 / −23.88 |
+
+An onset fixture feeds the 733 Hz tone after half a second of silence. Its
+first 10 ms peak measured −18.42 dBFS both before and after leveling, in the
+live microphone preview and call mix. The fast peak envelope limits gain
+before the slower RMS estimate catches up. The settled levels above are
+unchanged at the reported precision.
 
 The old mixer multiplied both sources by 0.65, losing about 3.74 dB even
 when only one source spoke, without changing the level difference between

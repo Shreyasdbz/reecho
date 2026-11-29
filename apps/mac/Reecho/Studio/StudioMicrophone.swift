@@ -1,14 +1,20 @@
 // Read the default Core Audio input independently of the app selected for playback capture.
 import AudioToolbox
+import CoreAudio
 import Foundation
 import ReechoCore
 
-final class CallMicrophone {
+final class StudioMicrophone {
     private var input: AudioQueueRef?
+    private var deviceListener: AudioObjectPropertyListenerBlock?
+    private var queue: DispatchQueue?
+    private var inputAddress = AudioObjectPropertyAddress(
+        mSelector: kAudioHardwarePropertyDefaultInputDevice, mScope: kAudioObjectPropertyScopeGlobal,
+        mElement: kAudioObjectPropertyElementMain)
 
     func start(
         on queue: DispatchQueue, receive: @escaping @Sendable ([Float], Double) -> Void,
-        onError: @escaping @Sendable () -> Void
+        onError: @escaping @Sendable (String) -> Void
     ) throws {
         let rate = Double(MeetingAudioTimeline.rate)
         var format = AudioStreamBasicDescription(
@@ -23,7 +29,9 @@ final class CallMicrophone {
             let samples = UnsafeBufferPointer(
                 start: buffer.pointee.mAudioData.assumingMemoryBound(to: Int16.self), count: count)
             receive(samples.map { Float($0) / 32768 }, timestamp.pointee.mSampleTime / rate)
-            if AudioQueueEnqueueBuffer(input, buffer, 0, nil) != noErr { onError() }
+            if AudioQueueEnqueueBuffer(input, buffer, 0, nil) != noErr {
+                onError("Microphone capture was interrupted. Check the recording.")
+            }
         }
         guard status == noErr, let audioQueue else { throw MemoError.cannotRecord }
         input = audioQueue
@@ -35,6 +43,15 @@ final class CallMicrophone {
                 else { throw MemoError.cannotRecord }
             }
             guard AudioQueueStart(audioQueue, nil) == noErr else { throw MemoError.cannotRecord }
+            let listener: AudioObjectPropertyListenerBlock = { _, _ in
+                onError("The microphone changed. Start another recording to use the new input.")
+            }
+            if AudioObjectAddPropertyListenerBlock(
+                AudioObjectID(kAudioObjectSystemObject), &inputAddress, queue, listener) == noErr
+            {
+                deviceListener = listener
+                self.queue = queue
+            }
         } catch {
             stop()
             throw error
@@ -42,6 +59,12 @@ final class CallMicrophone {
     }
 
     func stop() {
+        if let deviceListener, let queue {
+            AudioObjectRemovePropertyListenerBlock(
+                AudioObjectID(kAudioObjectSystemObject), &inputAddress, queue, deviceListener)
+        }
+        deviceListener = nil
+        queue = nil
         guard let input else { return }
         self.input = nil
         AudioQueueDispose(input, true)

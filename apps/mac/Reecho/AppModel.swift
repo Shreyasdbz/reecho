@@ -83,7 +83,9 @@ final class AppModel {
         let libraryLocation = StudioLibraryLocation()
         dictionary.attachLibrary(libraryLocation)
         self.libraryLocation = libraryLocation
-        self.studio = StudioModel(transcriber: transcriber, library: { try libraryLocation.requireLibrary() })
+        self.studio = StudioModel(
+            transcriber: transcriber, canPreview: { engineHost.status == .ready },
+            library: { try libraryLocation.requireLibrary() })
         let controller = DictationController(
             capture: capture,
             transcriber: transcriber,

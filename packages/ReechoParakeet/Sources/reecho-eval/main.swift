@@ -8,6 +8,7 @@
 //           [--profile fast|balanced|accurate] [--models DIR]     shared app model configuration, optional storage root
 //   cold    --manifest M --audio DIR --recording ID                one recording in this new process, as JSON
 //   idle    [--pid P --process NAME [--engine-loaded false]] [--settle 10] [--seconds 30]  idle CPU and memory
+//   studio-live --audio FILE                  pace audio through Studio preview and measure latency and CPU
 //   export  --manifest M --audio DIR --out DIR                     every recording as 16 kHz mono WAV
 //   report  --manifest M --run run.json --machine TEXT --command TEXT [--compare other.json]...
 //           [--cold cold.jsonl] [--idle idle.jsonl] [--note TEXT]... [--notes-file FILE]... [--out report.md]
@@ -43,7 +44,8 @@ struct Options {
     init(_ arguments: [String]) throws {
         var arguments = arguments
         guard !arguments.isEmpty else {
-            throw UsageError(description: "usage: reecho-eval run|cold|idle|export|report|vocabulary [options]")
+            throw UsageError(
+                description: "usage: reecho-eval run|cold|idle|studio-live|export|report|vocabulary [options]")
         }
         command = arguments.removeFirst()
         while !arguments.isEmpty {
@@ -262,6 +264,7 @@ do {
     case "run": try await runCorpus(options)
     case "cold": try await runCold(options)
     case "idle": try await runIdle(options)
+    case "studio-live": try await runStudioLive(options)
     case "export": try runExport(options)
     case "report": try runReport(options)
     case "vocabulary": try await runVocabulary(options)
