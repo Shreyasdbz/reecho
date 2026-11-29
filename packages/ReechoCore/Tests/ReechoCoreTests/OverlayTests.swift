@@ -170,6 +170,13 @@ import Testing
         #expect(!feed(200, 100, at: 10.5))
         #expect(!feed(100, 100, at: 11.2))
         #expect(!feed(200, 100, at: 11.9))
-        #expect(!feed(100, 100, at: 12.6))
+        // Horizontal repositioning followed by a vertical shake in one continuous drag still resets.
+        detector.reset()
+        #expect(!feed(100, 100, at: 20.00))
+        #expect(!feed(220, 100, at: 20.08))
+        #expect(!feed(220, 130, at: 20.16))
+        #expect(!feed(220, 100, at: 20.24))
+        #expect(!feed(220, 135, at: 20.32))
+        #expect(feed(220, 100, at: 20.40))
     }
 }

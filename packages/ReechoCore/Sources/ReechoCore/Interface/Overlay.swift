@@ -205,10 +205,57 @@ public struct OverlayPositionStore: Sendable, Equatable {
 }
 
 /// Detects rapid back-and-forth direction reversals during a drag so the overlay
-/// snaps back to its default bottom-centre position.
+/// snaps back to its default bottom-centre position. Tracks horizontal and
+/// vertical reversals independently so a horizontal drag followed by a vertical
+/// shake (or vice versa) still triggers without releasing the pointer.
 public struct DragShakeDetector: Sendable, Equatable {
-    private enum Axis: Sendable, Equatable {
-        case horizontal, vertical
+    private struct AxisTracker: Sendable, Equatable {
+        var direction: Int = 0
+        var extreme: Double?
+        var reversals: [Double] = []
+
+        mutating func reset() {
+            direction = 0
+            extreme = nil
+            reversals.removeAll()
+        }
+
+        mutating func record(
+            coordinate: Double,
+            at time: Double,
+            window: Double,
+            minimumSwing: Double,
+            requiredReversals: Int
+        ) -> Bool {
+            reversals.removeAll { time - $0 > window }
+
+            guard let currentExtreme = extreme else {
+                extreme = coordinate
+                return false
+            }
+
+            let delta = coordinate - currentExtreme
+            if direction == 0 {
+                if abs(delta) >= minimumSwing {
+                    direction = delta >= 0 ? 1 : -1
+                    extreme = coordinate
+                }
+                return false
+            }
+
+            if delta * Double(direction) > 0 {
+                extreme = coordinate
+                return false
+            }
+
+            if delta * Double(direction) <= -minimumSwing {
+                direction = -direction
+                extreme = coordinate
+                reversals.append(time)
+                return reversals.count >= requiredReversals
+            }
+            return false
+        }
     }
 
     /// Time window (seconds) in which reversals must occur to count as a shake.
@@ -218,11 +265,9 @@ public struct DragShakeDetector: Sendable, Equatable {
     /// Number of direction reversals required to trigger a reset.
     public let requiredReversals: Int
 
-    private var axis: Axis?
-    private var direction: Int = 0
-    private var extreme: OverlayPoint?
+    private var horizontal = AxisTracker()
+    private var vertical = AxisTracker()
     private var lastTime: Double?
-    private var reversals: [Double] = []
 
     public init(window: Double = 0.55, minimumSwing: Double = 18.0, requiredReversals: Int = 3) {
         self.window = window
@@ -232,11 +277,9 @@ public struct DragShakeDetector: Sendable, Equatable {
 
     /// Clears all in-progress drag samples.
     public mutating func reset() {
-        axis = nil
-        direction = 0
-        extreme = nil
+        horizontal.reset()
+        vertical.reset()
         lastTime = nil
-        reversals.removeAll()
     }
 
     /// Feeds a drag sample and returns `true` when rapid reversals indicate a shake-to-reset.
@@ -245,47 +288,16 @@ public struct DragShakeDetector: Sendable, Equatable {
             reset()
         }
         lastTime = time
-        reversals.removeAll { time - $0 > window }
 
-        guard let currentExtreme = extreme else {
-            extreme = point
-            return false
-        }
-
-        let dx = point.x - currentExtreme.x
-        let dy = point.y - currentExtreme.y
-
-        if direction == 0 {
-            let absX = abs(dx)
-            let absY = abs(dy)
-            if absX >= minimumSwing || absY >= minimumSwing {
-                if absX >= absY {
-                    axis = .horizontal
-                    direction = dx >= 0 ? 1 : -1
-                } else {
-                    axis = .vertical
-                    direction = dy >= 0 ? 1 : -1
-                }
-                extreme = point
-            }
-            return false
-        }
-
-        let delta = axis == .horizontal ? dx : dy
-        if delta * Double(direction) > 0 {
-            extreme = point
-            return false
-        }
-
-        if delta * Double(direction) <= -minimumSwing {
-            direction = -direction
-            extreme = point
-            reversals.append(time)
-            reversals.removeAll { time - $0 > window }
-            if reversals.count >= requiredReversals {
-                reset()
-                return true
-            }
+        let hitX = horizontal.record(
+            coordinate: point.x, at: time, window: window,
+            minimumSwing: minimumSwing, requiredReversals: requiredReversals)
+        let hitY = vertical.record(
+            coordinate: point.y, at: time, window: window,
+            minimumSwing: minimumSwing, requiredReversals: requiredReversals)
+        if hitX || hitY {
+            reset()
+            return true
         }
         return false
     }
