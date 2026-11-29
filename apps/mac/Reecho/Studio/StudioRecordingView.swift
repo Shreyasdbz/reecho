@@ -100,6 +100,8 @@ struct StudioSessionBar: View {
                         recordingBar(paused: false) {
                             Label("Recording", systemImage: "record.circle")
                                 .foregroundStyle(Color.accentColor)
+                                .accessibilityLabel("Recording")
+                                .help("Recording")
                             elapsedTime(
                                 Text(
                                     timerInterval: started.addingTimeInterval(-accumulated)...Date.distantFuture,
@@ -113,21 +115,27 @@ struct StudioSessionBar: View {
                         recordingBar(paused: true) {
                             Label("Paused", systemImage: "pause.circle")
                                 .foregroundStyle(.secondary)
+                                .accessibilityLabel("Paused")
+                                .help("Paused")
                             elapsedTime(Text(MeetingOverlayState.formatElapsed(Int(accumulated))))
                                 .foregroundStyle(.secondary)
                         }
                     } else {
                         adaptiveBar {
                             ProgressView().controlSize(.small)
-                            Text(status).foregroundStyle(.secondary)
+                            Text(status).foregroundStyle(.secondary).help(status)
                         } controls: {
                             if studio.liveTitle != nil {
                                 liveButton
                             }
                             if studio.phase == .detecting {
-                                Button("Stop Speaker Detection") { studio.cancelTranscription() }
+                                Button("Stop Speaker Detection", systemImage: "stop") {
+                                    studio.cancelTranscription()
+                                }
+                                .help("Stop Speaker Detection")
                             } else if studio.phase == .transcribing {
-                                Button("Transcribe Later") { studio.cancelTranscription() }
+                                Button("Transcribe Later", systemImage: "clock") { studio.cancelTranscription() }
+                                    .help("Transcribe Later")
                             }
                         }
                     }
@@ -169,13 +177,15 @@ struct StudioSessionBar: View {
             liveButton
             if paused {
                 Button("Resume", systemImage: "play") { studio.resume() }
+                    .help("Resume")
             } else {
                 Button("Pause", systemImage: "pause") { studio.pause() }
+                    .help("Pause")
             }
             Button("Stop & Save", systemImage: "stop.fill") { studio.stop() }
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.return, modifiers: .command)
-                .help("Save this recording (⌘Return)")
+                .help("Stop & Save (⌘Return)")
         }
     }
 
@@ -183,20 +193,21 @@ struct StudioSessionBar: View {
         @ViewBuilder status: () -> Status, @ViewBuilder controls: () -> Controls
     ) -> some View {
         let status = HStack(spacing: Spacing.md, content: status)
-            .fixedSize(horizontal: true, vertical: false)
         let controls = HStack(spacing: Spacing.md, content: controls)
             .fixedSize(horizontal: true, vertical: false)
 
         return ViewThatFits(in: .horizontal) {
-            HStack(spacing: Spacing.md) {
-                status
-                Spacer(minLength: 0)
-                controls
-            }
-            VStack(spacing: Spacing.sm) {
-                status.frame(maxWidth: .infinity, alignment: .leading)
-                controls.frame(maxWidth: .infinity, alignment: .trailing)
-            }
+            barRow(status, controls)
+            barRow(status, controls.labelStyle(.iconOnly))
+            barRow(status.labelStyle(.iconOnly), controls.labelStyle(.iconOnly))
+        }
+    }
+
+    private func barRow<Status: View, Controls: View>(_ status: Status, _ controls: Controls) -> some View {
+        HStack(spacing: Spacing.md) {
+            status
+            Spacer(minLength: 0)
+            controls
         }
     }
 
@@ -205,7 +216,7 @@ struct StudioSessionBar: View {
             showsLive ? "Library" : "Live Transcript",
             systemImage: showsLive ? "books.vertical" : "text.bubble", action: toggleLive
         )
-        .help(showsLive ? "Browse recordings without stopping" : "Open the live transcript in Studio")
+        .help(showsLive ? "Library — Browse recordings without stopping" : "Live Transcript — Open in Studio")
     }
 
     private var status: String {
