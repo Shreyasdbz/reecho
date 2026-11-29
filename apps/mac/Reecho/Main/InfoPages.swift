@@ -17,7 +17,7 @@ struct ModelsPage: View {
         let selected = preview ?? models.preparing ?? models.active
         let size = EngineHost.size(of: selected)
         let status = model.healthFacts.engine
-        SettingsForm {
+        SettingsForm(page: .models) {
             Section {
                 LabeledContent("Active profile", value: models.active.title)
                 Picker("Compare profiles", selection: Binding(get: { selected }, set: { preview = $0 })) {
@@ -25,6 +25,7 @@ struct ModelsPage: View {
                 }
                 .pickerStyle(.segmented)
                 .disabled(models.preparing != nil)
+                .settingAnchor(.compareProfiles)
                 Text(selected.detail)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -78,6 +79,7 @@ struct ModelsPage: View {
                     Button("Show Models in Finder") { NSWorkspace.shared.open(EngineHost.modelDirectory) }
                         .disabled(!FileManager.default.fileExists(atPath: EngineHost.modelDirectory.path))
                 }
+                .settingAnchor(.modelDetails)
             }
         }
     }
@@ -106,12 +108,15 @@ struct PrivacyPage: View {
     let model: AppModel
 
     var body: some View {
-        SettingsForm {
+        SettingsForm(page: .privacy) {
             facts("Stored Data", PrivacyFact.stored)
+                .settingAnchor(.storedData)
             facts("Never Stored", PrivacyFact.neverStored)
             facts("Network", PrivacyFact.network)
+                .settingAnchor(.network)
             Section("Data Controls") {
                 Button("Manage History…") { model.mainPage = .history }
+                    .settingAnchor(.manageHistory)
                 if let url = URL(string: ProjectLinks.privacyPolicy) {
                     Link("Privacy Policy", destination: url).foregroundStyle(.tint)
                 }

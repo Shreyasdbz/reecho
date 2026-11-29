@@ -14,6 +14,7 @@ struct LibraryDictionarySettings: View {
                     )
                 )
                 .disabled(!sync.enabled && !sync.canEnable)
+                .settingAnchor(.syncDictionary)
                 if sync.enabled {
                     LabeledContent("Dictionary sync") {
                         if sync.working {

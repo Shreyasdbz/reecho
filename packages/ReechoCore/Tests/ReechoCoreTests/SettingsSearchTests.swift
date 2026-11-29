@@ -24,4 +24,20 @@ import Testing
             #expect(SettingsSearch.matches(query).isEmpty)
         }
     }
+
+    @Test func resultsIdentifyTheirRowsAcrossPanes() {
+        let destinations: [(String, MainPage, SettingsSearch.Anchor)] = [
+            ("updates", .general, .softwareUpdates),
+            ("restore defaults", .keys, .restoreShortcuts),
+            ("model details", .models, .modelDetails),
+            ("memo library", .storage, .memoLibrary),
+            ("volume", .sounds, .volume),
+            ("manage history", .privacy, .manageHistory),
+        ]
+        for (query, page, anchor) in destinations {
+            let result = SettingsSearch.matches(query).first
+            #expect(result?.page == page)
+            #expect(result?.id == anchor)
+        }
+    }
 }
