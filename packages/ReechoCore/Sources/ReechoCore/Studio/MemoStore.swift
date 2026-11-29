@@ -2,6 +2,7 @@
 
 #if os(macOS)
     import AVFoundation
+    import Darwin
     import Foundation
 
     public enum MeetingOrigin: String, Codable, Sendable { case recorded, detected, selected }
@@ -453,21 +454,42 @@
 
         /// Read only the opening text of resident documents without hydrating remote files.
         private func localPreview(at url: URL, limit: Int) -> String? {
-            guard FileManager.default.fileExists(atPath: url.path),
-                let info = try? url.resourceValues(forKeys: [
-                    .ubiquitousItemDownloadingStatusKey, .isRegularFileKey, .isSymbolicLinkKey,
-                ]),
-                info.isRegularFile == true, info.isSymbolicLink != true,
-                info.ubiquitousItemDownloadingStatus == nil || info.ubiquitousItemDownloadingStatus == .current
-            else { return nil }
-            return try? LibraryFileAccess.read(at: url) { url in
-                let handle = try FileHandle(forReadingFrom: url)
-                defer { try? handle.close() }
-                let data = try handle.read(upToCount: limit * 4) ?? Data()
-                let excerpt = String(decoding: data, as: UTF8.self).prefix(limit)
-                    .split(whereSeparator: \.isWhitespace).joined(separator: " ")
-                return excerpt.isEmpty ? nil : excerpt
+            let policy = IOPOL_TYPE_VFS_MATERIALIZE_DATALESS_FILES
+            let scope = IOPOL_SCOPE_THREAD
+            let previous = getiopolicy_np(policy, scope)
+            guard previous >= 0, setiopolicy_np(policy, scope, IOPOL_MATERIALIZE_DATALESS_FILES_OFF) == 0 else {
+                return nil
             }
+            defer { _ = setiopolicy_np(policy, scope, previous) }
+            guard
+                let info = try? url.resourceValues(forKeys: [.isUbiquitousItemKey, .ubiquitousItemDownloadingStatusKey]
+                ),
+                Self.canPreview(ubiquitous: info.isUbiquitousItem == true, status: info.ubiquitousItemDownloadingStatus)
+            else { return nil }
+
+            // Read the atomically replaced file directly; coordinated reads can request a download.
+            let descriptor = url.withUnsafeFileSystemRepresentation { path in
+                path.map { Darwin.open($0, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC) } ?? -1
+            }
+            guard descriptor >= 0 else { return nil }
+            let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
+            defer { try? handle.close() }
+            var file = stat()
+            guard fstat(descriptor, &file) == 0, file.st_mode & S_IFMT == S_IFREG,
+                Self.hasLocalContents(flags: file.st_flags),
+                let data = try? handle.read(upToCount: limit * 4)
+            else { return nil }
+            let excerpt = String(decoding: data, as: UTF8.self).prefix(limit)
+                .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+            return excerpt.isEmpty ? nil : excerpt
+        }
+
+        static func canPreview(ubiquitous: Bool, status: URLUbiquitousItemDownloadingStatus?) -> Bool {
+            status == .current || (!ubiquitous && status == nil)
+        }
+
+        static func hasLocalContents(flags: UInt32) -> Bool {
+            flags & UInt32(SF_DATALESS) == 0
         }
 
         private func verifyLibrary() throws {
