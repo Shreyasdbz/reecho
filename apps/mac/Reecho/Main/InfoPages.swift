@@ -20,6 +20,7 @@ struct ModelsPage: View {
         SettingsForm(page: .models) {
             Section {
                 LabeledContent("Active profile", value: models.active.title)
+                    .settingAnchor(.activeProfile)
                 Picker("Compare profiles", selection: Binding(get: { selected }, set: { preview = $0 })) {
                     ForEach(SpeechProfile.allCases, id: \.self) { profile in Text(profile.title).tag(profile) }
                 }
@@ -112,6 +113,7 @@ struct PrivacyPage: View {
             facts("Stored Data", PrivacyFact.stored)
                 .settingAnchor(.storedData)
             facts("Never Stored", PrivacyFact.neverStored)
+                .settingAnchor(.neverStored)
             facts("Network", PrivacyFact.network)
                 .settingAnchor(.network)
             Section("Data Controls") {
@@ -119,6 +121,7 @@ struct PrivacyPage: View {
                     .settingAnchor(.manageHistory)
                 if let url = URL(string: ProjectLinks.privacyPolicy) {
                     Link("Privacy Policy", destination: url).foregroundStyle(.tint)
+                        .settingAnchor(.privacyPolicy)
                 }
             }
         }

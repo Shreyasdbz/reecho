@@ -164,20 +164,22 @@ struct SoundsPage: View {
                 }
                 .disabled(!settings.values.soundsEnabled)
                 .settingAnchor(.volume)
-                LabeledContent("Preview") {
+                LabeledContent("Preview Sounds") {
                     ForEach(SoundCue.allCases, id: \.self) { cue in
                         Button(title(cue)) { model.preview(cue) }
                     }
                 }
+                .settingAnchor(.previewSounds)
             }
             Section {
                 Toggle("Haptic feedback", isOn: $settings.values.hapticsEnabled)
                     .settingAnchor(.hapticFeedback)
-                LabeledContent("Preview") {
+                LabeledContent("Preview Haptics") {
                     Button("Start") { model.preview(HapticPattern.levelChange) }
                     Button("Inserted") { model.preview(HapticPattern.alignment) }
                     Button("Error") { model.preview(HapticPattern.generic) }
                 }
+                .settingAnchor(.previewHaptics)
             } header: {
                 Text("Trackpad")
             } footer: {

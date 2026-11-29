@@ -8,11 +8,12 @@ public enum SettingsSearch {
     /// Stable identifiers shared by the index and the corresponding form rows.
     public enum Anchor: Sendable {
         case openAtLogin, recordingIndicator, streamDictation, formattingLanguage, testMicrophone, softwareUpdates
+        case checkForUpdates, installUpdatesAutomatically, checkNow
         case dictationKey, dictationMode, doublePress, pasteLast, cancelDictation, restoreShortcuts
-        case compareProfiles, modelDetails
+        case activeProfile, compareProfiles, modelDetails
         case memoLibrary, syncDictionary
-        case playSounds, volume, hapticFeedback
-        case storedData, network, manageHistory
+        case playSounds, volume, previewSounds, hapticFeedback, previewHaptics
+        case storedData, neverStored, network, manageHistory, privacyPolicy
     }
 
     /// The displayed setting name and the pane that contains it.
@@ -54,10 +55,13 @@ public enum SettingsSearch {
         ),
         (Result(id: .formattingLanguage, title: "Formatting language", page: .general), "locale punctuation numbers"),
         (Result(id: .testMicrophone, title: "Test Microphone", page: .general), "mic audio input level"),
+        (Result(id: .softwareUpdates, title: "Software Updates", page: .general), "version"),
+        (Result(id: .checkForUpdates, title: "Check for updates", page: .general), "schedule manual frequency"),
         (
-            Result(id: .softwareUpdates, title: "Software Updates", page: .general),
-            "check schedule install automatically version"
+            Result(id: .installUpdatesAutomatically, title: "Install updates automatically", page: .general),
+            "automatic updates"
         ),
+        (Result(id: .checkNow, title: "Check Now…", page: .general), "software updates manual immediately"),
         (
             Result(id: .dictationKey, title: ShortcutAction.dictation.title, page: .keys),
             "shortcut hotkey keyboard fn control option"
@@ -67,24 +71,35 @@ public enum SettingsSearch {
         (Result(id: .pasteLast, title: ShortcutAction.pasteLast.title, page: .keys), "shortcut clipboard hotkey"),
         (Result(id: .cancelDictation, title: "Cancel dictation", page: .keys), "escape esc shortcut"),
         (Result(id: .restoreShortcuts, title: "Restore Defaults", page: .keys), "reset shortcuts hotkeys keybindings"),
+        (Result(id: .activeProfile, title: "Active profile", page: .models), "current speech model"),
         (
             Result(id: .compareProfiles, title: "Compare profiles", page: .models),
-            "active switch balanced accurate dictation download model"
+            "switch balanced accurate dictation download model"
         ),
-        (Result(id: .modelDetails, title: "Model details", page: .models), "size source revision finder files"),
-        (Result(id: .memoLibrary, title: "Memo library", page: .storage), "studio location folder icloud drive files"),
+        (
+            Result(id: .modelDetails, title: "Model details", page: .models),
+            "model size source revision show models in finder files"
+        ),
+        (
+            Result(id: .memoLibrary, title: "Memo library", page: .storage),
+            "studio location on my mac choose folder icloud drive files show library in finder"
+        ),
         (
             Result(id: .syncDictionary, title: "Sync dictionary with this library", page: .storage),
             "shared words icloud"
         ),
-        (Result(id: .playSounds, title: "Play sounds", page: .sounds), "chime cue mute preview"),
+        (Result(id: .playSounds, title: "Play sounds", page: .sounds), "chime cue mute"),
         (Result(id: .volume, title: "Volume", page: .sounds), "loudness quiet sound"),
+        (Result(id: .previewSounds, title: "Preview Sounds", page: .sounds), "start stop error cancel cues"),
         (
             Result(id: .hapticFeedback, title: "Haptic feedback", page: .sounds),
-            "vibration trackpad force touch preview"
+            "vibration trackpad force touch"
         ),
+        (Result(id: .previewHaptics, title: "Preview Haptics", page: .sounds), "trackpad start inserted error"),
         (Result(id: .storedData, title: "Stored Data", page: .privacy), "local recordings transcripts retention"),
+        (Result(id: .neverStored, title: "Never Stored", page: .privacy), "dictation audio usage data"),
         (Result(id: .network, title: "Network", page: .privacy), "offline internet connections"),
-        (Result(id: .manageHistory, title: "Manage History", page: .privacy), "delete transcripts retention"),
+        (Result(id: .manageHistory, title: "Manage History…", page: .privacy), "delete transcripts retention"),
+        (Result(id: .privacyPolicy, title: "Privacy Policy", page: .privacy), ""),
     ]
 }

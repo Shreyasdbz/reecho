@@ -40,4 +40,20 @@ import Testing
             #expect(result?.id == anchor)
         }
     }
+
+    @Test func matchesFullVisibleLabelsIncludingJoiningWordsAndPunctuation() {
+        let labels: [(String, SettingsSearch.Anchor)] = [
+            ("Check for updates", .checkForUpdates),
+            ("Check Now", .checkNow),
+            ("Check Now…", .checkNow),
+            ("Install updates automatically", .installUpdatesAutomatically),
+            ("Double-press to lock", .doublePress),
+            ("Sync dictionary with this library", .syncDictionary),
+            ("Manage History…", .manageHistory),
+            ("Privacy Policy", .privacyPolicy),
+        ]
+        for (label, anchor) in labels {
+            #expect(SettingsSearch.matches(label).first?.id == anchor)
+        }
+    }
 }
