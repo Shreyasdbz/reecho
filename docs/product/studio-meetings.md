@@ -2,6 +2,8 @@
 
 In Studio, choose **Memo** (Shift–Command–N) to start recording a thought or **Meeting** (Option–Command–N) to set up a conversation. Both use the same library. The recording bar shows elapsed time and the input level. Choose **Library** on the bar or switch to another section to browse without stopping. The capture cards make room for the library until the session finishes. Choose **Live Transcript** on the bar to return to the preview. With your speech model ready, this preview shows new passages on your Mac; it may mishear words and is not saved or shared. **Stop & Save** (Command–Return) works from any page in the main window and keeps the audio before transcribing the full recording.
 
+If a recording needs attention, its notice appears below the current page, even if you left Studio. You can return to Studio without dismissing the notice.
+
 Search recordings with **Command–F**. Search checks titles and the start of downloaded transcripts and notes, and does not download files. An untitled recording takes its date and time as its name. Open the recording’s actions to rename or delete it. Choose **Share Transcript** or **Notes & Speakers → Share Saved Notes** to send a copy through the macOS share menu. Neither action gives an assistant access to the recording.
 
 ## Record a conversation

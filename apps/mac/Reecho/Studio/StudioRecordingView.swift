@@ -131,6 +131,25 @@ struct StudioSessionBar: View {
                 .padding(.vertical, Spacing.sm)
                 .background(.bar)
             }
+        } else if let notice = studio.captureNotice {
+            VStack(spacing: 0) {
+                Divider()
+                HStack(alignment: .top, spacing: Spacing.sm) {
+                    Image(systemName: "info.circle").accessibilityHidden(true)
+                    Text(notice)
+                        .lineLimit(3)
+                        .help(notice)
+                    Spacer(minLength: 0)
+                    Button("Dismiss Recording Notice", systemImage: "xmark", action: studio.dismissCaptureNotice)
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(.borderless)
+                        .help("Dismiss recording notice")
+                }
+                .font(.callout)
+                .padding(.horizontal, Spacing.lg)
+                .padding(.vertical, Spacing.sm)
+                .background(.bar)
+            }
         }
     }
 
