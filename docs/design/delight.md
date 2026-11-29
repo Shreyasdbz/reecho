@@ -1,0 +1,20 @@
+# Delight in Studio
+
+Take Arc’s sense of place, not its chrome. Reecho should feel like a small
+workbench: open it, know where you are, and pick up where you left off.
+
+| Moment | Direction |
+| --- | --- |
+| Find your place | Keep the native source list anchored. Give Library (Studio, History, Dictionary) precedence over preferences and help. Restore the last page; a direct link still takes you straight to its destination. |
+| Jump without the mouse | Make the command bar discoverable. **⌘K** searches destinations, arrow keys move, Return opens and Escape closes. **⌘1–3** go straight to the three library pages. |
+| Nothing here yet | Give each empty state one warm line that names what belongs here and a useful next step. In Studio, make a quick memo the primary action and explain how a meeting differs. No dead ends when a search finds nothing. |
+| Open a recording | Make the recording title the reader’s heading. Keep playback and actions anchored to the chosen item, and distinguish copying or sharing its transcript from changing what an assistant can access. |
+| Capture something | Put the input meter, elapsed time and Stop & Save together. Let real input move the meter and incoming phrases bring the live transcript to life. Mark those words as a preview until the saved audio is transcribed. |
+
+Use SwiftUI controls and materials, semantic text and status colours and the
+violet-maroon identity accent. Keep room around headlines and use regular
+weights for reading. Use a short spring to acknowledge a change of focus or a
+new passage, not to move the whole window. With Reduce Motion, make the change
+immediate; text, elapsed time and state labels still carry the meaning.
+Check these choices in light and dark, at the minimum window size and with the
+keyboard. Keep familiar action names; put personality in the invitation.

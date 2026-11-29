@@ -19,15 +19,19 @@ struct DictionaryView: View {
         Group {
             if dictionary.entries.isEmpty {
                 if dictionary.query.isEmpty {
-                    ContentUnavailableView {
-                        Label("Your Dictionary Is Empty", systemImage: MainPage.dictionary.symbolName)
-                    } description: {
-                        Text("Add a name like Saoirse or a term Reecho should spell your way.")
-                    } actions: {
+                    LibraryEmptyState(
+                        title: "Words, Your Way", symbol: MainPage.dictionary.symbolName,
+                        message: "Add a name like Saoirse or a term Reecho should spell your way."
+                    ) {
                         Button("Add Word", action: addWord)
                     }
                 } else {
-                    ContentUnavailableView.search(text: dictionary.query)
+                    LibraryEmptyState(
+                        title: "No matching words", symbol: "magnifyingglass",
+                        message: "Try another word or clear your search."
+                    ) {
+                        Button("Clear Search") { dictionary.query = "" }
+                    }
                 }
             } else {
                 words

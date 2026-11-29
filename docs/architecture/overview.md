@@ -285,7 +285,10 @@ in `ReechoCore/Design`.
   [ADR 0013](decisions/0013-grounded-local-meeting-analysis.md) proposes a
   separate, extractive analysis view.
 - **Main window.** `MainPage` lists the sidebar pages, including Quick Guide,
-  Studio, Dictionary, History and Models.
+  Studio, Dictionary, History and Models, and matches titles and sections for
+  the keyboard command bar. The window restores its last destination from
+  user defaults; an explicit destination overrides the restored page.
+  See the [delight direction](../design/delight.md).
   `ReechoSettings` is every setting with its stored form, read and written
   through `SettingsStorage` (user defaults in the app). `DockPresence` decides
   that Reecho is in the Dock only while the main or setup window is open.

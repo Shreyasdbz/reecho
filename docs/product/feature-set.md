@@ -20,7 +20,7 @@ in this source tree.
 | Feature | Notes |
 | --- | --- |
 | Menu bar app | No dock icon unless the main window is open; launch at login |
-| Main window | Stable sidebar and toolbar with Quick Guide, Studio, General, Keys, Dictionary, History, Sounds & Feedback, Models, Privacy, About |
+| Main window | Stable sidebar with Library, Settings and Help, last-page restoration, ⌘K to jump to a page and ⌘1–3 for Studio, History and Dictionary |
 | Design system | Tokens for colour, type, spacing, motion, sound and haptics; original icon and glyphs ([design system](../design/design-system.md)) |
 | Push-to-talk and toggle hotkeys | Record a modifier-only key or key combination; `fn` and Control-Option by default |
 | Recording indicator | Floating pill with live level and a distinct processing pulse. Reduce Motion holds the processing dots still. |

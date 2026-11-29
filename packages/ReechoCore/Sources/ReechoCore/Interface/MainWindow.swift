@@ -3,6 +3,8 @@
 // and the rule for when the app shows in the Dock.
 // The views are in apps/mac/Reecho/Main.
 
+import Foundation
+
 /// A page of the main window.
 public enum MainPage: String, Sendable, CaseIterable, Identifiable {
     case studio, history, dictionary
@@ -62,9 +64,27 @@ public enum MainPage: String, Sendable, CaseIterable, Identifiable {
     /// Pages in display order, grouped by purpose.
     public static var groups: [[MainPage]] { SidebarSection.allCases.map(\.pages) }
 
-    /// Reads a page name (debug hook, restored selection); anything else is General.
+    /// Reads a page name for the debug hook; anything else is General.
     public init(name: String?) {
         self = name.flatMap(MainPage.init(rawValue:)) ?? .general
+    }
+
+    /// Restores the last destination, or opens Studio for a new installation.
+    public static func restored(from name: String?) -> MainPage {
+        name.flatMap(MainPage.init(rawValue:)) ?? .studio
+    }
+
+    /// Finds pages in sidebar order by title or section, regardless of case and accents.
+    public static func destinations(matching query: String) -> [MainPage] {
+        let terms = query.split(whereSeparator: \.isWhitespace)
+        return SidebarSection.allCases.flatMap { section in
+            section.pages.filter { page in
+                let label = "\(page.title) \(section.rawValue)"
+                return terms.allSatisfy {
+                    label.range(of: $0, options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive]) != nil
+                }
+            }
+        }
     }
 }
 
