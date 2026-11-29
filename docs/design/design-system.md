@@ -205,8 +205,11 @@ cd apps/mac && swift scripts/make-icon.swift
   new one in a sheet. Save applies it immediately, and a conflict is shown
   next to the candidate. Restore Defaults resets both shortcuts. The Dictionary page is
   `Dictionary/DictionaryView.swift`.
-- **Menu.** Status, anything that needs attention with its fix, the last
-  transcript, the window, quit.
+- **Menu.** A native menu leads with current activity or the most important
+  blocker; show that issue once and keep its recovery action with it. Recent
+  Dictation shows a short, one-line excerpt next to Copy, Paste and Open
+  History. Copy and Paste still use the full transcript. Settings stays
+  available when there is no recent text.
 - **Pill.** See [`pill-motion-sound.md`](pill-motion-sound.md). A locked
   recording shows a padlock between Cancel and Stop.
 - **Setup.** Five steps, one default button per step. The Accessibility step offers the

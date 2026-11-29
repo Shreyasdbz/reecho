@@ -11,43 +11,50 @@ struct MenuContent: View {
 
     var body: some View {
         let issues = model.healthIssues
-        if model.studio.isRecording {
-            Button("Stop and Save Recording") { model.studio.stop() }
-        } else if model.studio.isBusy {
-            Text(studioActivity)
-        } else {
-            Text(
-                MenuStatus.line(
-                    state: model.controller.state, health: issues, hotkey: model.settings.hotkeyConfiguration,
-                    handsFree: model.isDictationHandsFree, keyLabels: model.settings.keyLabels))
-        }
-        ForEach(issues.indices, id: \.self) { index in
-            let issue = issues[index]
-            if case .modelPreparing = issue {
-                Text(model.healthFacts.engine.description)
+        let state = model.controller.state
+        let recent = model.history.history.lastTranscript
+        let headlineIssue = model.studio.isBusy ? nil : MenuStatus.headlineIssue(state: state, health: issues)
+        Section {
+            if model.studio.isRecording {
+                Button("Stop and Save Recording") { model.studio.stop() }
+            } else if model.studio.isBusy {
+                Text(studioActivity)
             } else {
-                Divider()
-                Text(issue.title)
+                Text(
+                    MenuStatus.line(
+                        state: state, health: issues, hotkey: model.settings.hotkeyConfiguration,
+                        handsFree: model.isDictationHandsFree, keyLabels: model.settings.keyLabels))
+            }
+            ForEach(issues.indices, id: \.self) { index in
+                let issue = issues[index]
+                if issue != headlineIssue { Text(issue.title) }
                 if issue.fix == .openAccessibilitySettings { Text(issue.detail) }
                 if let fix = issue.fix {
                     Button(fix.title) { model.perform(fix) }
                 }
             }
         }
-        Divider()
-        if let transcript = model.history.history.lastTranscript {
-            Button("Paste Last Transcript") { model.pasteLast() }
-            Button("Copy Last Transcript") { model.history.copy(transcript) }
-            Divider()
+        if let transcript = recent {
+            Section("Recent Dictation") {
+                if let preview = MenuStatus.recentPreview(transcript) {
+                    Text("“\(preview)”")
+                }
+                Button("Copy Last Transcript") { model.history.copy(transcript) }
+                Button("Paste Last Transcript") { model.pasteLast() }
+                    .disabled(model.isAudioBusy)
+                Button("Open History") { model.openMain(.history) }
+            }
         }
         Button("Open Reecho") { model.openMain() }
             .keyboardShortcut("o")
+        if recent == nil {
+            Button("Open History") { model.openMain(.history) }
+        }
+        Button("Settings…") { model.openMain(.general) }
+            .keyboardShortcut(",")
         Button("Check for Updates…") { model.updates.checkNow() }
             .disabled(!model.updates.canCheck || model.isOnboardingOpen || model.isAudioBusy)
         Button("Voice Memos") { model.openMain(.studio) }
-        Button("History") { model.openMain(.history) }
-        Button("Settings…") { model.openMain(.general) }
-            .keyboardShortcut(",")
         Button("Quick Guide") { model.openMain(.guide) }
         #if DEBUG
             Menu("Debug: Insert Sample Text in 3 s") {
