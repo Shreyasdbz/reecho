@@ -133,7 +133,13 @@ struct HistoryPage: View {
         .sheet(item: $dictionarySource) { entry in
             DictionaryEntryEditor(
                 entry: DictionaryEntry(term: ""), isNew: true,
-                suggestions: DictionaryEntry.suggestedTerms(in: entry.text), save: dictionary.save)
+                suggestions: DictionaryEntry.suggestedTerms(in: entry.text), save: dictionary.save
+            )
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if dictionary.openError != nil {
+                    DictionaryPersistenceWarning()
+                }
+            }
         }
     }
 

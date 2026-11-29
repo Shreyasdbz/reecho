@@ -58,14 +58,7 @@ struct DictionaryView: View {
         .onChange(of: entries.map(\.id)) { _, ids in selection.formIntersection(ids) }
         .safeAreaInset(edge: .top, spacing: 0) {
             if dictionary.openError != nil {
-                Label(
-                    "The dictionary isn’t being saved. Changes last until Reecho quits.",
-                    systemImage: "exclamationmark.triangle"
-                )
-                .font(.callout)
-                .padding(Spacing.sm)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(.bar)
+                DictionaryPersistenceWarning()
             }
         }
         .searchable(text: $dictionary.query, prompt: "Search words")
@@ -233,6 +226,19 @@ private struct DictionaryRow: View {
             }
         }
         .padding(.vertical, Spacing.sm)
+    }
+}
+
+struct DictionaryPersistenceWarning: View {
+    var body: some View {
+        Label(
+            "The dictionary isn’t being saved. Changes last until Reecho quits.",
+            systemImage: "exclamationmark.triangle"
+        )
+        .font(.callout)
+        .padding(Spacing.sm)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.bar)
     }
 }
 
