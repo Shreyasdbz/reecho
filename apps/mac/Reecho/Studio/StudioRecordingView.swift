@@ -95,52 +95,50 @@ struct StudioSessionBar: View {
         if studio.isBusy {
             VStack(spacing: 0) {
                 Divider()
-                HStack(spacing: Spacing.md) {
-                    switch studio.phase {
-                    case .recording(let started, let accumulated):
-                        Label("Recording", systemImage: "record.circle")
-                            .foregroundStyle(Color.accentColor)
-                        Text(
-                            timerInterval: started.addingTimeInterval(-accumulated)...Date.distantFuture,
-                            countsDown: false
-                        )
-                        .monospacedDigit()
-                        .accessibilityLabel("Elapsed recording time")
-                        if let meter = studio.liveMeter {
-                            StudioLevelView(meter: meter)
+                Group {
+                    if case .recording(let started, let accumulated) = studio.phase {
+                        recordingBar(paused: false) {
+                            Label("Recording", systemImage: "record.circle")
+                                .foregroundStyle(Color.accentColor)
+                                .accessibilityLabel("Recording")
+                                .help("Recording")
+                            elapsedTime(
+                                Text(
+                                    timerInterval: started.addingTimeInterval(-accumulated)...Date.distantFuture,
+                                    countsDown: false)
+                            )
+                            if let meter = studio.liveMeter {
+                                StudioLevelView(meter: meter)
+                            }
                         }
-                        Spacer(minLength: 0)
-                        liveButton
-                        Button("Pause", systemImage: "pause") { studio.pause() }
-                        Button("Stop & Save", systemImage: "stop.fill") { studio.stop() }
-                            .buttonStyle(.borderedProminent)
-                            .keyboardShortcut(.return, modifiers: .command)
-                            .help("Save this recording (⌘Return)")
-                    case .paused(let accumulated):
-                        Label("Paused", systemImage: "pause.circle")
-                            .foregroundStyle(.secondary)
-                        Text(MeetingOverlayState.formatElapsed(Int(accumulated)))
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
-                            .accessibilityLabel("Elapsed recording time")
-                        Spacer(minLength: 0)
-                        liveButton
-                        Button("Resume", systemImage: "play") { studio.resume() }
-                        Button("Stop & Save", systemImage: "stop.fill") { studio.stop() }
-                            .buttonStyle(.borderedProminent)
-                            .keyboardShortcut(.return, modifiers: .command)
-                            .help("Save this recording (⌘Return)")
-                    default:
-                        ProgressView().controlSize(.small)
-                        Text(status).foregroundStyle(.secondary)
-                        Spacer(minLength: 0)
-                        if studio.liveTitle != nil {
-                            liveButton
+                    } else if case .paused(let accumulated) = studio.phase {
+                        recordingBar(paused: true) {
+                            Label("Paused", systemImage: "pause.circle")
+                                .foregroundStyle(.secondary)
+                                .accessibilityLabel("Paused")
+                                .help("Paused")
+                            elapsedTime(Text(MeetingOverlayState.formatElapsed(Int(accumulated))))
+                                .foregroundStyle(.secondary)
                         }
-                        if studio.phase == .detecting {
-                            Button("Stop Speaker Detection") { studio.cancelTranscription() }
-                        } else if studio.phase == .transcribing {
-                            Button("Transcribe Later") { studio.cancelTranscription() }
+                    } else {
+                        adaptiveBar {
+                            ProgressView().controlSize(.small)
+                            Text(status).foregroundStyle(.secondary).help(status)
+                        } controls: {
+                            if studio.liveTitle != nil {
+                                liveButton
+                            }
+                            if studio.phase == .detecting {
+                                Button("Stop Speaker Detection", systemImage: "stop") {
+                                    studio.cancelTranscription()
+                                }
+                                .accessibilityLabel("Stop Speaker Detection")
+                                .help("Stop Speaker Detection")
+                            } else if studio.phase == .transcribing {
+                                Button("Transcribe Later", systemImage: "clock") { studio.cancelTranscription() }
+                                    .accessibilityLabel("Transcribe Later")
+                                    .help("Transcribe Later")
+                            }
                         }
                     }
                 }
@@ -172,12 +170,58 @@ struct StudioSessionBar: View {
         }
     }
 
+    private func elapsedTime(_ text: Text) -> some View {
+        text.monospacedDigit().accessibilityLabel(Text("Elapsed recording time: \(text)"))
+    }
+
+    private func recordingBar(paused: Bool, @ViewBuilder status: () -> some View) -> some View {
+        adaptiveBar(status: status) {
+            liveButton
+            if paused {
+                Button("Resume", systemImage: "play") { studio.resume() }
+                    .accessibilityLabel("Resume")
+                    .help("Resume")
+            } else {
+                Button("Pause", systemImage: "pause") { studio.pause() }
+                    .accessibilityLabel("Pause")
+                    .help("Pause")
+            }
+            Button("Stop & Save", systemImage: "stop.fill") { studio.stop() }
+                .buttonStyle(.borderedProminent)
+                .keyboardShortcut(.return, modifiers: .command)
+                .accessibilityLabel("Stop & Save")
+                .help("Stop & Save (⌘Return)")
+        }
+    }
+
+    private func adaptiveBar<Status: View, Controls: View>(
+        @ViewBuilder status: () -> Status, @ViewBuilder controls: () -> Controls
+    ) -> some View {
+        let status = HStack(spacing: Spacing.md, content: status)
+        let controls = HStack(spacing: Spacing.md, content: controls)
+            .fixedSize(horizontal: true, vertical: false)
+
+        return ViewThatFits(in: .horizontal) {
+            barRow(status, controls)
+            barRow(status.labelStyle(.iconOnly), controls.labelStyle(.iconOnly))
+        }
+    }
+
+    private func barRow<Status: View, Controls: View>(_ status: Status, _ controls: Controls) -> some View {
+        HStack(spacing: Spacing.md) {
+            status
+            Spacer(minLength: 0)
+            controls
+        }
+    }
+
     private var liveButton: some View {
         Button(
             showsLive ? "Library" : "Live Transcript",
             systemImage: showsLive ? "books.vertical" : "text.bubble", action: toggleLive
         )
-        .help(showsLive ? "Browse recordings without stopping" : "Open the live transcript in Studio")
+        .accessibilityLabel(showsLive ? "Library" : "Live Transcript")
+        .help(showsLive ? "Library — Browse recordings without stopping" : "Live Transcript — Open in Studio")
     }
 
     private var status: String {
