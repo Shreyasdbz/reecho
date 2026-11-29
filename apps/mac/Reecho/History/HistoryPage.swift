@@ -56,6 +56,8 @@ struct HistoryPage: View {
                 List(selection: $selection) {
                     ForEach(entries) { entry in
                         HistoryRow(entry: entry)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contextMenu { actions(entry) }
                             .tag(entry.id)
                             .swipeActions(allowsFullSwipe: false) {
                                 Button("Delete", role: .destructive) { wiring.history.delete(entry.id) }
@@ -63,9 +65,6 @@ struct HistoryPage: View {
                     }
                 }
                 .listStyle(.inset)
-                .contextMenu(forSelectionType: HistoryEntry.ID.self) { ids in
-                    if let entry = entries.first(where: { ids.contains($0.id) }) { actions(entry) }
-                }
                 .onDeleteCommand {
                     if let selected { wiring.history.delete(selected.id) }
                 }
@@ -94,16 +93,8 @@ struct HistoryPage: View {
                         Text("Inserted").tag(HistoryFilter.inserted)
                         Text("Not Inserted").tag(HistoryFilter.notInserted)
                     }
-                } label: {
-                    Label(
-                        "Filter Dictations",
-                        systemImage: filter == .all
-                            ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
-                }
-                .help("Filter by insertion status")
-            }
-            ToolbarItem {
-                Menu {
+                    .pickerStyle(.inline)
+                    Divider()
                     if let selected {
                         actions(selected)
                         Divider()
@@ -114,8 +105,11 @@ struct HistoryPage: View {
                     Button("Delete All…", role: .destructive) { confirmingDeleteAll = true }
                         .disabled(!isRefining && entries.isEmpty && wiring.history.lastTranscript == nil)
                 } label: {
-                    Label("History Actions", systemImage: "ellipsis.circle")
+                    Label(
+                        "History Actions",
+                        systemImage: filter == .all ? "ellipsis.circle" : "line.3.horizontal.decrease.circle.fill")
                 }
+                .help("History actions, delivery filter, and retention")
             }
         }
         .confirmationDialog("Delete all transcripts?", isPresented: $confirmingDeleteAll) {
@@ -167,9 +161,14 @@ private struct HistoryRow: View {
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 HStack(spacing: Spacing.xxs) {
-                    if let appName { Text(appName).fontWeight(.medium) }
-                    Text(entry.createdAt, style: .relative)
-                        .accessibilityLabel(entry.createdAt.formatted(date: .abbreviated, time: .shortened))
+                    if let appName {
+                        Text(appName).fontWeight(.medium)
+                        Text("·").accessibilityHidden(true)
+                    }
+                    TimelineView(.everyMinute) { timeline in
+                        Text(HistoryTimestamp.label(for: entry.createdAt, relativeTo: timeline.date))
+                            .accessibilityLabel(entry.createdAt.formatted(date: .abbreviated, time: .shortened))
+                    }
                     Text("·").accessibilityHidden(true)
                     let count = entry.wordCount
                     Text(count == 1 ? "1 word" : "\(count) words")
