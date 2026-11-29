@@ -203,11 +203,19 @@ struct StudioPage: View {
             }
         } else {
             GeometryReader { geometry in
-                HSplitView {
-                    memoList.frame(minWidth: 216, idealWidth: 224, maxWidth: 250, maxHeight: .infinity)
-                    recordingDetail.frame(minWidth: 176, maxWidth: .infinity, maxHeight: .infinity)
+                if geometry.size.width < 480 {
+                    HStack(spacing: 0) {
+                        memoList.frame(width: 216)
+                        Divider()
+                        recordingDetail.frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }
+                } else {
+                    HSplitView {
+                        memoList.frame(minWidth: 216, idealWidth: 224, maxWidth: 250, maxHeight: .infinity)
+                        recordingDetail.frame(minWidth: 228, maxWidth: .infinity, maxHeight: .infinity)
+                    }
+                    .frame(width: geometry.size.width, height: geometry.size.height)
                 }
-                .frame(width: geometry.size.width, height: geometry.size.height)
             }
         }
     }
@@ -382,6 +390,7 @@ struct StudioPage: View {
                 recordingActions(entry).disabled(studio.isBusy)
             }
             Text(entry.memo.displayTitle).font(.title.weight(.regular)).lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
                 .textSelection(.enabled)
             if !entry.isDraft {
