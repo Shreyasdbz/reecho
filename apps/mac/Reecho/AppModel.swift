@@ -147,6 +147,10 @@ final class AppModel {
                         listener.batchApplied(sessionState: controller.state)
                         continue
                     }
+                    if batch.events == [.cancelRequested], pillPanel?.consumeEscapeCancelIfActive() == true {
+                        listener.batchApplied(sessionState: controller.state)
+                        continue
+                    }
                     for event in batch.events { controller.handle(event) }
                     if batch.locks { pill.lockRecording(state: controller.state) }
                     listener.batchApplied(sessionState: controller.state)

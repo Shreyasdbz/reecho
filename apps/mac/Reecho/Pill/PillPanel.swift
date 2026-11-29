@@ -24,6 +24,7 @@ final class PillPanel {
 
     private var isDragging = false
     private var dragResetTriggered = false
+    private var lastEscapeCancelUptime = -Double.infinity
     private var dragStartMouse = NSPoint.zero
     private var dragStartOrigin = NSPoint.zero
     private var shakeDetector = DragShakeDetector()
@@ -144,10 +145,26 @@ final class PillPanel {
         moveToDefault(on: screen, animated: animated)
     }
 
+    /// Consumes an Escape-key cancel when an overlay drag is active (or was just cancelled by
+    /// Escape via the global key monitor), so dragging during dictation never discards the session.
+    func consumeEscapeCancelIfActive() -> Bool {
+        if isDragging {
+            cancelDrag()
+            return true
+        }
+        let now = ProcessInfo.processInfo.systemUptime
+        if now - lastEscapeCancelUptime < 0.15 {
+            lastEscapeCancelUptime = -.infinity
+            return true
+        }
+        return false
+    }
+
     private func cancelDrag() {
         guard isDragging else { return }
         isDragging = false
         dragResetTriggered = true
+        lastEscapeCancelUptime = ProcessInfo.processInfo.systemUptime
         removeEscapeMonitor()
         shakeDetector.reset()
         panel.setFrameOrigin(dragStartOrigin)
