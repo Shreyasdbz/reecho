@@ -27,9 +27,15 @@ test("shared links identify their page and load the Reecho preview", async ({ pa
 
 test("the guide and release information are discoverable from the exported homepage", async ({ page, request }) => {
   await page.goto("/");
+  const brand = page.getByRole("link", { name: "Reecho", exact: true });
+  await expect(brand).toHaveAttribute("href", "/");
+  await expect(brand.getByText("Voice", { exact: true })).toBeVisible();
+  await expect(page).toHaveTitle(/Reecho.*voice dictation/);
+  await expect(page.locator('link[rel=canonical]')).toHaveAttribute("href", "https://reechovoice.com/");
   const data = JSON.parse(await page.locator('script[type="application/ld+json"]').innerText());
   const software = data["@graph"].find((item: { "@type": string }) => item["@type"] === "SoftwareApplication");
   expect(software.name).toBe("Reecho");
+  expect(software.url).toBe("https://reechovoice.com/");
   expect(software.downloadUrl).toBe(await page.locator(".download").getAttribute("href", {timeout: 500}).catch(() => undefined));
   await page.getByRole("link", { name: "Mac dictation guide" }).click();
   await expect(page).toHaveURL(/\/guide\/?$/);

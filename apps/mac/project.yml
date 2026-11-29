@@ -41,7 +41,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSUIElement: true
-        SUFeedURL: https://reecho-production.up.railway.app/appcast.xml
+        SUFeedURL: https://reechovoice.com/appcast.xml
         SUPublicEDKey: yXveIX7ILsr1ylb3nMNJ6r8OpNvVP2MUO/lMM5meCGs=
         SUEnableAutomaticChecks: false
         SUAutomaticallyUpdate: false
