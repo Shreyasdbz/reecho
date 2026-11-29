@@ -103,7 +103,7 @@ public enum SettingsSearch {
         ),
         (Result(id: .modelDetails, title: "Model details", page: .models), "information"),
         (Result(id: .modelName, title: "Model", page: .models), "name model details"),
-        (Result(id: .modelSize, title: "Model size", page: .models), "download disk space model details"),
+        (Result(id: .modelSize, title: "Model size", page: .models), "disk space storage model details"),
         (Result(id: .modelSource, title: "Source", page: .models), "repository model details"),
         (Result(id: .modelRevision, title: "Revision", page: .models), "version model details"),
         (Result(id: .showModelsInFinder, title: "Show Models in Finder", page: .models), "folder files model details"),
@@ -122,7 +122,10 @@ public enum SettingsSearch {
             Result(id: .hapticFeedback, title: "Haptic feedback", page: .sounds),
             "vibration trackpad force touch"
         ),
-        (Result(id: .previewHaptics, title: "Preview Haptics", page: .sounds), "trackpad start inserted error"),
+        (
+            Result(id: .previewHaptics, title: "Preview Haptics", page: .sounds),
+            "vibration trackpad start inserted error"
+        ),
         (Result(id: .storedData, title: "Stored Data", page: .privacy), "local recordings transcripts retention"),
         (Result(id: .neverStored, title: "Never Stored", page: .privacy), "dictation audio usage data"),
         (Result(id: .network, title: "Network", page: .privacy), "offline internet connections"),

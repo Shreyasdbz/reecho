@@ -60,8 +60,8 @@ import Testing
     @Test func fallsBackToTheMostMatchingWordsOnlyWhenThereIsNoFullMatch() {
         let updates = SettingsSearch.matches("software update schedule").map(\.id)
         #expect(Array(updates.prefix(3)) == [.softwareUpdates, .checkForUpdates, .checkNow])
-        let previews = SettingsSearch.matches("preview vibration").map(\.id)
-        #expect(previews == [.previewSounds, .previewHaptics, .hapticFeedback])
+        #expect(SettingsSearch.matches("preview vibration").first?.id == .previewHaptics)
+        #expect(SettingsSearch.matches("download model").first?.id == .compareProfiles)
         #expect(SettingsSearch.matches("check for updates").map(\.id) == [.checkForUpdates])
     }
 
