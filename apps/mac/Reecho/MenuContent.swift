@@ -17,6 +17,10 @@ struct MenuContent: View {
         let headlineIssue = model.studio.isBusy ? nil : MenuStatus.headlineIssue(state: state, health: issues)
         Section {
             if model.studio.isRecording {
+                Button("Pause Recording") { model.studio.pause() }
+                Button("Stop and Save Recording") { model.studio.stop() }
+            } else if model.studio.isPaused {
+                Button("Resume Recording") { model.studio.resume() }
                 Button("Stop and Save Recording") { model.studio.stop() }
             } else if model.studio.isBusy {
                 Text(studioActivity)
