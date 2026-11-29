@@ -65,11 +65,11 @@ test("Studio, storage and speech models are discoverable without JavaScript", as
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("A place to keep your voice memos");
 });
 
-test("the meetings beta has a separate download from stable Studio", async ({page, request}) => {
+test("the meetings guide links to the regular Studio release", async ({page, request}) => {
   await page.goto("/");
   await page.getByRole("link", {name: "Try the meetings beta"}).click();
   await expect(page.getByRole("heading", {level: 1})).toHaveText("When a voice memo becomes a meeting");
-  await expect(page.getByRole("link", {name: /0.4.0-beta.1 on GitHub/})).toHaveAttribute("href", /releases\/tag\/v0\.4\.0-beta\.1$/);
+  await expect(page.getByRole("link", {name: /0.4.0 on GitHub/})).toHaveAttribute("href", /releases\/tag\/v0\.4\.0$/);
   const image = await request.get("/blog/studio-meetings-beta.webp");
   expect(image.headers()["content-type"]).toContain("image/webp");
 });
