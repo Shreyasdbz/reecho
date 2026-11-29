@@ -145,17 +145,17 @@ struct StudioPage: View {
                         VStack(alignment: .leading, spacing: Spacing.sm) {
                             HStack(alignment: .top) {
                                 Image(systemName: action.symbol)
-                                    .font(.system(size: 30, weight: .light))
+                                    .font(.system(size: 22, weight: .light))
                                     .foregroundStyle(Color.accentColor)
                                     .accessibilityHidden(true)
                                 Spacer(minLength: Spacing.xs)
                                 Text(shortcut)
-                                    .font(.caption.monospaced())
+                                    .font(.callout)
                                     .foregroundStyle(.secondary)
                                     .accessibilityHidden(true)
                             }
                             VStack(alignment: .leading, spacing: Spacing.xxs) {
-                                Text(action.title).font(.title3.weight(.semibold))
+                                Text(action.title).font(.headline.weight(.medium))
                                 Text(action == .memo ? "Capture a quick thought" : "Set up a conversation")
                                     .font(.callout)
                                     .foregroundStyle(.secondary)
@@ -459,8 +459,9 @@ private struct CaptureCardStyle: ButtonStyle {
             let shape = RoundedRectangle(cornerRadius: 12)
             let highlighted = enabled && (hovered || pressed)
             label
-                .padding(Spacing.md)
-                .frame(maxWidth: .infinity, minHeight: 100, alignment: .leading)
+                .padding(.horizontal, Spacing.md)
+                .padding(.vertical, Spacing.sm)
+                .frame(maxWidth: .infinity, minHeight: 84, alignment: .leading)
                 .background {
                     shape.fill(.thinMaterial).overlay {
                         shape.fill(
