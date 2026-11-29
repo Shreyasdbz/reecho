@@ -202,14 +202,40 @@ struct StudioPage: View {
         .accessibilityLabel("Studio recordings")
     }
 
-    @ViewBuilder var recordingSession: some View {
+    private var recordingSession: some View {
+        VStack(spacing: 0) {
+            if let title = studio.liveTitle {
+                HStack(alignment: .center) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(title).font(.title2.weight(.semibold)).lineLimit(2)
+                            .accessibilityAddTraits(.isHeader)
+                        if case .recording(let start) = studio.phase {
+                            Label {
+                                HStack(spacing: 6) {
+                                    Text("Recording")
+                                    Text(start, style: .timer).monospacedDigit()
+                                }
+                            } icon: {
+                                Image(systemName: "record.circle.fill").foregroundStyle(.red)
+                            }
+                        }
+                    }
+                    Spacer()
+                    sessionActions
+                }
+                .padding(20)
+                Divider()
+                liveTranscript
+            } else {
+                sessionActions.frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+    }
+
+    private var sessionActions: some View {
         VStack(spacing: 16) {
             switch studio.phase {
-            case .recording(let start):
-                Label("Recording", systemImage: "record.circle.fill")
-                    .font(.headline).foregroundStyle(.red)
-                Text(start, style: .timer).monospacedDigit().font(.largeTitle.weight(.light))
-                    .fixedSize()
+            case .recording:
                 Button("Stop & Save", systemImage: "stop.fill") { studio.stop() }
                     .buttonStyle(.borderedProminent).controlSize(.large)
             case .detecting:
@@ -217,7 +243,7 @@ struct StudioPage: View {
                 Button("Stop Speaker Detection") { studio.cancelTranscription() }
             case .transcribing:
                 ProgressView()
-                Text("Transcribing memo…").font(.headline)
+                Text("Finalizing transcript…").font(.headline)
                 Button("Transcribe Later") { studio.cancelTranscription() }
             case .importing: ProgressView("Importing meeting audio…")
             case .choosingApp: ProgressView("Choose the app playing your call…")
@@ -228,7 +254,34 @@ struct StudioPage: View {
             case .idle: EmptyView()
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var liveTranscript: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("Live Transcript · Provisional", systemImage: "text.bubble")
+                .font(.headline).accessibilityAddTraits(.isHeader)
+            if studio.liveUnavailable {
+                Text("Live transcription is unavailable. Studio will try again after you save.")
+                    .font(.callout).foregroundStyle(.secondary)
+            } else if studio.liveText.isEmpty {
+                Text(studio.isRecording ? "Waiting for speech…" : "The final transcript will appear after processing.")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+            ScrollViewReader { scroll in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(studio.liveText).lineSpacing(4).foregroundStyle(.secondary).textSelection(.enabled)
+                        Color.clear.frame(height: 1).accessibilityHidden(true).id("live-transcript-end")
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .onChange(of: studio.liveText) {
+                    scroll.scrollTo("live-transcript-end", anchor: .bottom)
+                }
+            }
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     private func reader(_ entry: MemoEntry) -> some View {

@@ -74,6 +74,20 @@ the docs ([`AGENTS.md`](../AGENTS.md)).
   from `proc_pid_rusage`. The eval tool’s own reading is diagnostic. Only
   Reecho.app samples count toward the app resource targets.
 
+## Studio live preview (manual)
+
+```sh
+swift run --configuration release --package-path packages/ReechoParakeet \
+  reecho-eval studio-live --audio recording.wav
+```
+
+The tool paces a local file through Studio's preview with the warmed default
+engine. It reports time from capture start to first text, observed time from
+each chunk's last voiced frame (or forced cut) to text, and average process CPU
+as a percentage of one core. This measures software preview processing, not
+microphone, ScreenCaptureKit, rendering, model loading or final-pass cost.
+Use invented audio; the JSON includes the provisional text.
+
 ## The comparison run (manual)
 
 ```sh

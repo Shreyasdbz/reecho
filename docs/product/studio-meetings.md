@@ -1,6 +1,6 @@
 # Meetings in Studio (beta)
 
-In Studio, choose **Record Memo** for a thought or **Record Meeting** for a conversation. Both use the same library. **Stop & Save** keeps the audio before transcription starts. An untitled recording takes its date and time as its name. Open the recording’s actions to rename or delete it.
+In Studio, choose **Record Memo** for a thought or **Record Meeting** for a conversation. Both use the same library. With your speech model ready, the **Live Transcript · Provisional** shows new passages while you record. This preview runs on your Mac and may miss or mishear words; it is not saved or shared. **Stop & Save** keeps the audio, then replaces the preview with a final transcript made from the full recording. An untitled recording takes its date and time as its name. Open the recording’s actions to rename or delete it.
 
 ## Record a conversation
 

@@ -5,12 +5,13 @@ import Foundation
     import AVFoundation
 #endif
 
-struct StudioRecordingLevel {
+/// Streaming gain for one Studio source.
+public struct StudioRecordingLevel {
     private let attack: Float
     private let release: Float
     private var power: Float = 0
 
-    init(rate: Double) {
+    public init(rate: Double) {
         attack = Float(1 - exp(-1 / (rate * 0.015)))
         release = Float(1 - exp(-1 / (rate * 0.25)))
     }
@@ -36,6 +37,11 @@ struct StudioRecordingLevel {
         guard excess > 0 else { return sample }
         let magnitude: Float = 0.9 + 0.1 * (excess / (0.1 + excess))
         return sample < 0 ? -magnitude : magnitude
+    }
+
+    /// Apply the same gain and peak limiting used for a saved microphone-only recording.
+    public mutating func microphoneSamples(_ samples: [Float]) -> [Float] {
+        samples.map { Self.limit(apply($0)) }
     }
 }
 
