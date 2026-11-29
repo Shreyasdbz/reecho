@@ -95,52 +95,43 @@ struct StudioSessionBar: View {
         if studio.isBusy {
             VStack(spacing: 0) {
                 Divider()
-                HStack(spacing: Spacing.md) {
-                    switch studio.phase {
-                    case .recording(let started, let accumulated):
-                        Label("Recording", systemImage: "record.circle")
-                            .foregroundStyle(Color.accentColor)
-                        Text(
-                            timerInterval: started.addingTimeInterval(-accumulated)...Date.distantFuture,
-                            countsDown: false
-                        )
-                        .monospacedDigit()
-                        .accessibilityLabel("Elapsed recording time")
-                        if let meter = studio.liveMeter {
-                            StudioLevelView(meter: meter)
-                        }
-                        Spacer(minLength: 0)
-                        liveButton
-                        Button("Pause", systemImage: "pause") { studio.pause() }
-                        Button("Stop & Save", systemImage: "stop.fill") { studio.stop() }
-                            .buttonStyle(.borderedProminent)
-                            .keyboardShortcut(.return, modifiers: .command)
-                            .help("Save this recording (⌘Return)")
-                    case .paused(let accumulated):
-                        Label("Paused", systemImage: "pause.circle")
-                            .foregroundStyle(.secondary)
-                        Text(MeetingOverlayState.formatElapsed(Int(accumulated)))
+                Group {
+                    if case .recording(let started, let accumulated) = studio.phase {
+                        recordingBar(paused: false) {
+                            Label("Recording", systemImage: "record.circle")
+                                .foregroundStyle(Color.accentColor)
+                            Text(
+                                timerInterval: started.addingTimeInterval(-accumulated)...Date.distantFuture,
+                                countsDown: false
+                            )
                             .monospacedDigit()
-                            .foregroundStyle(.secondary)
                             .accessibilityLabel("Elapsed recording time")
-                        Spacer(minLength: 0)
-                        liveButton
-                        Button("Resume", systemImage: "play") { studio.resume() }
-                        Button("Stop & Save", systemImage: "stop.fill") { studio.stop() }
-                            .buttonStyle(.borderedProminent)
-                            .keyboardShortcut(.return, modifiers: .command)
-                            .help("Save this recording (⌘Return)")
-                    default:
-                        ProgressView().controlSize(.small)
-                        Text(status).foregroundStyle(.secondary)
-                        Spacer(minLength: 0)
-                        if studio.liveTitle != nil {
-                            liveButton
+                            if let meter = studio.liveMeter {
+                                StudioLevelView(meter: meter)
+                            }
                         }
-                        if studio.phase == .detecting {
-                            Button("Stop Speaker Detection") { studio.cancelTranscription() }
-                        } else if studio.phase == .transcribing {
-                            Button("Transcribe Later") { studio.cancelTranscription() }
+                    } else if case .paused(let accumulated) = studio.phase {
+                        recordingBar(paused: true) {
+                            Label("Paused", systemImage: "pause.circle")
+                                .foregroundStyle(.secondary)
+                            Text(MeetingOverlayState.formatElapsed(Int(accumulated)))
+                                .monospacedDigit()
+                                .foregroundStyle(.secondary)
+                                .accessibilityLabel("Elapsed recording time")
+                        }
+                    } else {
+                        HStack(spacing: Spacing.md) {
+                            ProgressView().controlSize(.small)
+                            Text(status).foregroundStyle(.secondary)
+                            Spacer(minLength: 0)
+                            if studio.liveTitle != nil {
+                                liveButton
+                            }
+                            if studio.phase == .detecting {
+                                Button("Stop Speaker Detection") { studio.cancelTranscription() }
+                            } else if studio.phase == .transcribing {
+                                Button("Transcribe Later") { studio.cancelTranscription() }
+                            }
                         }
                     }
                 }
@@ -168,6 +159,36 @@ struct StudioSessionBar: View {
                 .padding(.horizontal, Spacing.lg)
                 .padding(.vertical, Spacing.sm)
                 .background(.bar)
+            }
+        }
+    }
+
+    private func recordingBar(paused: Bool, @ViewBuilder status: () -> some View) -> some View {
+        let status = HStack(spacing: Spacing.md, content: status)
+            .fixedSize(horizontal: true, vertical: false)
+        let controls = HStack(spacing: Spacing.md) {
+            liveButton
+            if paused {
+                Button("Resume", systemImage: "play") { studio.resume() }
+            } else {
+                Button("Pause", systemImage: "pause") { studio.pause() }
+            }
+            Button("Stop & Save", systemImage: "stop.fill") { studio.stop() }
+                .buttonStyle(.borderedProminent)
+                .keyboardShortcut(.return, modifiers: .command)
+                .help("Save this recording (⌘Return)")
+        }
+        .fixedSize(horizontal: true, vertical: false)
+
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: Spacing.md) {
+                status
+                Spacer(minLength: 0)
+                controls
+            }
+            VStack(spacing: Spacing.sm) {
+                status.frame(maxWidth: .infinity, alignment: .leading)
+                controls.frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
     }
