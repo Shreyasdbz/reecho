@@ -22,9 +22,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
             guard (oldValue == .idle) != (phase == .idle) else { return }
             if isBusy {
                 viewRevision += 1
-                textRevision += 1
                 loadingLibrary = false
-                readingText = false
             }
             onBusyChange?()
         }
@@ -47,6 +45,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
     var playhead: TimeInterval { playing ? (player?.currentTime ?? pausedPosition) : pausedPosition }
     private(set) var loadingLibrary = false
     var notice: String?
+    private(set) var captureNotice: String?
     var isBusy: Bool { phase != .idle }
     var isRecording: Bool {
         if case .recording = phase { return true }
@@ -127,6 +126,8 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
     }
 
     func refresh() { reload(prefer: selection?.id) }
+
+    func dismissCaptureNotice() { captureNotice = nil }
 
     private func reload(prefer id: UUID?, retaining message: String? = nil, revealPublishedRecording: Bool = false) {
         guard !isBusy else { return }
@@ -222,6 +223,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
         guard !isBusy else { return }
         stopPlayback()
         notice = nil
+        captureNotice = nil
         phase = .preparing
         Task { [self] in
             do {
@@ -279,11 +281,11 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
                 phase = .recording(started: Date(), accumulated: 0)
                 startLivePreview(preview, memo: memo)
             } catch {
-                phase = .idle
-                let message =
+                captureNotice =
                     error is CancellationError
                     ? nil : (error as? MicrophoneError)?.message ?? error.localizedDescription
-                reload(prefer: selection?.id, retaining: message)
+                phase = .idle
+                reload(prefer: selection?.id)
             }
         }
     }
@@ -332,6 +334,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
         guard !isBusy else { return }
         stopPlayback()
         notice = nil
+        captureNotice = nil
         phase = .importing
         Task {
             do {
@@ -346,8 +349,8 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
                 }.value
                 transcribe(memo: memo, needsPublishing: true, store: store, warning: nil)
             } catch {
+                captureNotice = "Could not import this recording. " + error.localizedDescription
                 phase = .idle
-                notice = "Could not import this recording. " + error.localizedDescription
             }
         }
     }
@@ -407,6 +410,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
     ) {
         stopPlayback()
         notice = nil
+        captureNotice = nil
         phase = needsPublishing ? .saving : .transcribing
         transcriptionTask = Task {
             var result: String?
@@ -454,11 +458,10 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
             transcriptionTask = nil
             liveTitle = nil
             livePassages = []
-            phase = .idle
             let messages = [warning, levelWarning, result].compactMap { $0 }
-            reload(
-                prefer: memo.id, retaining: messages.isEmpty ? nil : messages.joined(separator: " "),
-                revealPublishedRecording: published)
+            captureNotice = messages.isEmpty ? nil : messages.joined(separator: " ")
+            phase = .idle
+            reload(prefer: memo.id, revealPublishedRecording: published)
         }
     }
 

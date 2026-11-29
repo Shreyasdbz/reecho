@@ -5,6 +5,25 @@
 
 import Foundation
 
+/// A capture action in the Studio launchpad and main-window command bar.
+public enum StudioCaptureAction: String, Sendable, CaseIterable, Identifiable {
+    case memo, meeting
+
+    public var id: String { rawValue }
+    public var title: String { self == .memo ? "Memo" : "Meeting" }
+    public var commandTitle: String { "Record \(title)" + (self == .meeting ? "…" : "") }
+    public var symbol: String { self == .memo ? "mic" : "person.2" }
+
+    /// Search each capture action by its name, kind, or Studio.
+    public static func matching(_ query: String) -> [Self] {
+        let words = query.split(whereSeparator: \.isWhitespace)
+        return allCases.filter { action in
+            let searchText = "Studio \(action.commandTitle)"
+            return words.allSatisfy { searchText.localizedStandardContains($0) }
+        }
+    }
+}
+
 /// A page of the main window.
 public enum MainPage: String, Sendable, CaseIterable, Identifiable {
     case studio, history, dictionary

@@ -113,10 +113,12 @@ struct PillView: View {
             case .recording(let handsFree):
                 HStack(spacing: Spacing.xs + 2) {
                     if handsFree {
-                        OverlayActionButton(symbol: "xmark", tint: Palette.pillContentMuted, label: "Cancel") {
+                        RoundButton(
+                            symbol: "xmark", fill: Color(Palette.pillContentMuted).opacity(0.28), label: "Cancel"
+                        ) {
                             model.controller.handle(.cancelRequested)
                         }
-                        Image(systemName: "lock")
+                        Image(systemName: "lock.fill")
                             .font(.caption2.weight(.semibold))
                             .foregroundStyle(Color(Palette.pillContentMuted))
                             .accessibilityHidden(true)
@@ -129,7 +131,7 @@ struct PillView: View {
                         motion.waveformIsLively ? .easeOut(duration: PillMetrics.waveformStep) : nil,
                         value: model.pill.tick)
                     if handsFree {
-                        OverlayActionButton(symbol: "stop.circle", tint: Palette.pillLive, label: "Stop") {
+                        RoundButton(symbol: "stop.fill", fill: Color(Palette.pillLive), label: "Stop") {
                             model.controller.handle(.stopRequested)
                         }
                     }
@@ -148,11 +150,11 @@ struct PillView: View {
                 Text("Didn't catch that").font(.caption.weight(.medium)).foregroundStyle(
                     Color(Palette.pillContentMuted))
             case .error(let alert):
-                AlertRow(alert: alert, tint: Palette.pillError, symbol: "exclamationmark.circle") {
+                AlertRow(alert: alert, tint: Palette.pillError, symbol: "exclamationmark.circle.fill") {
                     model.perform($0)
                 }
             case .attention(let alert):
-                AlertRow(alert: alert, tint: Palette.pillWarning, symbol: "exclamationmark.triangle") {
+                AlertRow(alert: alert, tint: Palette.pillWarning, symbol: "exclamationmark.triangle.fill") {
                     model.perform($0)
                 }
             case .meetingRecording(let elapsed, let livePreview):
@@ -255,14 +257,17 @@ private struct MeetingRecordingRow: View {
                         .foregroundStyle(Color(Palette.pillContent))
                     Spacer(minLength: Spacing.xs)
                     HStack(spacing: Spacing.xs) {
-                        OverlayActionButton(symbol: "pause.circle", tint: Palette.pillContent, label: "Pause") {
+                        RoundButton(
+                            symbol: "pause.fill", fill: Color(Palette.pillContentMuted).opacity(0.28), label: "Pause"
+                        ) {
                             model.studio.pause()
                         }
-                        OverlayActionButton(symbol: "stop.circle", tint: Palette.pillLive, label: "Stop and Save") {
+                        RoundButton(symbol: "stop.fill", fill: Color(Palette.pillLive), label: "Stop and Save") {
                             model.studio.stop()
                         }
-                        OverlayActionButton(
-                            symbol: "arrow.up.forward", tint: Palette.pillContentMuted, label: "Open Note"
+                        RoundButton(
+                            symbol: "arrow.up.forward", fill: Color(Palette.pillContentMuted).opacity(0.28),
+                            label: "Open Note"
                         ) {
                             model.openStudioFromOverlay()
                         }
@@ -289,7 +294,7 @@ private struct MeetingPausedRow: View {
 
     var body: some View {
         HStack(spacing: Spacing.xs + 2) {
-            Image(systemName: "pause.circle")
+            Image(systemName: "pause.circle.fill")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(Color(Palette.pillWarning))
                 .accessibilityHidden(true)
@@ -301,13 +306,15 @@ private struct MeetingPausedRow: View {
                 .foregroundStyle(Color(Palette.pillContent))
             Spacer(minLength: Spacing.xs)
             HStack(spacing: Spacing.xs) {
-                OverlayActionButton(symbol: "play.circle", tint: Palette.pillLive, label: "Resume") {
+                RoundButton(symbol: "play.fill", fill: Color(Palette.pillLive), label: "Resume") {
                     model.studio.resume()
                 }
-                OverlayActionButton(symbol: "stop.circle", tint: Palette.pillLive, label: "Stop and Save") {
+                RoundButton(symbol: "stop.fill", fill: Color(Palette.pillLive), label: "Stop and Save") {
                     model.studio.stop()
                 }
-                OverlayActionButton(symbol: "arrow.up.forward", tint: Palette.pillContentMuted, label: "Open Note") {
+                RoundButton(
+                    symbol: "arrow.up.forward", fill: Color(Palette.pillContentMuted).opacity(0.28), label: "Open Note"
+                ) {
                     model.openStudioFromOverlay()
                 }
                 MeetingPinButton(model: model)
@@ -332,7 +339,9 @@ private struct MeetingSavingRow: View {
                 .lineLimit(1)
             Spacer(minLength: Spacing.xs)
             HStack(spacing: Spacing.xs) {
-                OverlayActionButton(symbol: "arrow.up.forward", tint: Palette.pillContentMuted, label: "Open Note") {
+                RoundButton(
+                    symbol: "arrow.up.forward", fill: Color(Palette.pillContentMuted).opacity(0.28), label: "Open Note"
+                ) {
                     model.openStudioFromOverlay()
                 }
                 MeetingPinButton(model: model)
@@ -488,21 +497,19 @@ private struct Checkmark: View {
     }
 }
 
-/// Plain outline icon button without a tinted circle fill.
-private struct OverlayActionButton: View {
+private struct RoundButton: View {
     let symbol: String
-    let tint: ColorToken
+    let fill: Color
     let label: String
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.callout.weight(.medium))
-                .imageScale(.small)
-                .foregroundStyle(Color(tint))
+                .font(.system(size: 8.5, weight: .bold))
+                .foregroundStyle(Color(Palette.pillContent))
                 .frame(width: PillMetrics.buttonSize, height: PillMetrics.buttonSize)
-                .contentShape(Circle())
+                .background(fill, in: Circle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)

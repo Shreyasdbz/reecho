@@ -11,6 +11,9 @@ struct MainWindowView: View {
     @State private var columns: NavigationSplitViewVisibility = .all
     @State private var showsCommandBar = false
     @State private var settingsSearch = SettingsSearchNavigation()
+    @State private var showsLive = false
+    @State private var pendingCapture: StudioCaptureAction?
+    @AppStorage("studio.detectSpeakersInMemos") private var detectSpeakers = false
 
     var body: some View {
         NavigationSplitView(columnVisibility: $columns) {
@@ -56,6 +59,15 @@ struct MainWindowView: View {
             VStack(spacing: 0) {
                 page(model.mainPage)
                     .environment(settingsSearch)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                StudioSessionBar(studio: model.studio, showsLive: model.mainPage == .studio && showsLive) {
+                    if model.mainPage == .studio {
+                        showsLive.toggle()
+                    } else {
+                        model.mainPage = .studio
+                        showsLive = true
+                    }
+                }
             }
             .navigationTitle(model.mainPage.title)
             .toolbar {
@@ -82,21 +94,69 @@ struct MainWindowView: View {
                     Button(page.title) { model.mainPage = page }
                         .keyboardShortcut(KeyEquivalent(Character(String(index + 1))))
                 }
+                Button("Record Memo") { start(.memo) }
+                    .keyboardShortcut("n", modifiers: [.command, .shift])
+                    .disabled(!canCapture)
+                Button("Record Meeting") { start(.meeting) }
+                    .keyboardShortcut("n", modifiers: [.command, .option])
+                    .disabled(!canCapture)
             }
             .frame(width: 0, height: 0)
             .opacity(0)
             .accessibilityHidden(true)
         }
-        .sheet(isPresented: $showsCommandBar) {
-            MainCommandBar(current: model.mainPage) { model.mainPage = $0 }
-        }
-        .sheet(isPresented: $model.showsQuickGuideTour) {
-            QuickGuideTour(model: model)
+        .sheet(isPresented: $showsCommandBar, onDismiss: startPendingCapture) {
+            MainCommandBar(current: model.mainPage, canCapture: canCapture) { destination in
+                switch destination {
+                case .page(let page): model.mainPage = page
+                case .capture(let action): pendingCapture = action
+                }
+            }
         }
         .sheet(isPresented: $model.showsMeetingSetup) {
             if let folder = model.libraryLocation.folder {
                 MeetingSetupSheet(studio: model.studio, canRecord: model.canStartMemo, folder: folder)
             }
+        }
+        .sheet(isPresented: $model.showsQuickGuideTour) {
+            QuickGuideTour(model: model)
+        }
+        .onAppear { model.studio.refresh() }
+        .onChange(of: model.libraryLocation.root) { model.studio.refresh() }
+        .onChange(of: model.libraryLocation.revision) {
+            if model.mainPage == .studio && !model.studio.playing && !model.studio.isBusy { model.studio.refresh() }
+        }
+        .onChange(of: model.mainPage) { _, page in
+            if page != .studio { showsLive = false }
+            if page == .studio && !model.studio.playing && !model.studio.isBusy { model.studio.refresh() }
+        }
+        .onChange(of: model.studio.phase) { _, phase in
+            if case .recording = phase {
+                showsLive = model.mainPage == .studio
+            } else if phase == .idle {
+                showsLive = false
+            }
+        }
+    }
+
+    private var canCapture: Bool {
+        model.canStartStudioFromMenu && model.studio.libraryAvailable
+    }
+
+    private func startPendingCapture() {
+        guard let pendingCapture else { return }
+        self.pendingCapture = nil
+        start(pendingCapture)
+    }
+
+    private func start(_ action: StudioCaptureAction) {
+        guard canCapture else { return }
+        model.mainPage = .studio
+        switch action {
+        case .memo:
+            model.studio.start(speakers: detectSpeakers)
+        case .meeting:
+            model.showsMeetingSetup = true
         }
     }
 
@@ -110,11 +170,9 @@ struct MainWindowView: View {
         switch page {
         case .guide: QuickGuidePage(model: model)
         case .studio:
-            StudioPage(studio: model.studio, canRecord: model.canStartMemo, openStorage: { model.mainPage = .storage })
-                .onChange(of: model.libraryLocation.root) { _, _ in model.studio.refresh() }
-                .onChange(of: model.libraryLocation.revision) { _, _ in
-                    if !model.studio.playing && !model.studio.isBusy { model.studio.refresh() }
-                }
+            StudioPage(
+                studio: model.studio, canRecord: canCapture, showsLive: showsLive,
+                start: start, detectSpeakers: $detectSpeakers, openStorage: { model.mainPage = .storage })
         case .general: GeneralPage(model: model)
         case .storage:
             SettingsForm(page: .storage) {

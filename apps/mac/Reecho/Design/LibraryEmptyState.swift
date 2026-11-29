@@ -15,11 +15,6 @@ struct LibraryEmptyState<Actions: View>: View {
                 Image(systemName: symbol)
                     .font(.system(size: 29, weight: .light))
                     .foregroundStyle(Color.accentColor)
-                    .frame(width: 64, height: 64)
-                    .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 18))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 18).strokeBorder(Color.accentColor.opacity(0.16))
-                    }
                     .accessibilityHidden(true)
                 Text(title)
                     .font(.largeTitle.weight(.regular))

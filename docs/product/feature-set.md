@@ -25,7 +25,7 @@ in this source tree.
 | Push-to-talk and toggle hotkeys | Record a modifier-only key or key combination; `fn` and Control-Option by default |
 | Recording indicator | Floating pill with live level and a distinct processing pulse. Reduce Motion holds the processing dots still. Draggable anywhere on screen with per-display position memory and shake-to-reset to bottom centre. |
 | Local transcription | Parakeet v3 default, Whisper optional; model kept warm |
-| Voice memo Studio | Input meter and elapsed time during explicit microphone capture; live on-device previews and a final transcript from the saved audio. Search the local, iCloud Drive or chosen library by title or downloaded excerpts, then play or share a transcript |
+| Voice memo Studio | Dedicated Memo and Meeting cards in the empty Studio and above the library when idle. A persistent recording bar with input level, elapsed time, live transcript and Stop & Save remains available while you browse. Search the local, iCloud Drive or chosen library by title or downloaded excerpts, then play or share a transcript |
 | Speech profiles | Fast, Balanced and Accurate with explicit model installation; Balanced preserves the original engine |
 | Reliable insertion | Per-app strategy chain, verified, with fallback |
 | Stream dictation text | General settings, off by default. Supported TextEdit documents and Stickies notes receive eligible single- or multi-line dictation in short bursts with one Undo. Other editors use their usual one-shot insertion; secure fields are never written to. |
