@@ -68,8 +68,8 @@ test("Studio, storage and speech models are discoverable without JavaScript", as
 test("the meetings guide links to the regular Studio release", async ({page, request}) => {
   await page.goto("/");
   await page.getByRole("link", {name: "Record a headphone call"}).click();
-  await expect(page.getByRole("heading", {level: 1})).toHaveText("Record both sides of a headphone call");
-  await expect(page.getByRole("link", {name: /0.4.1 on GitHub/})).toHaveAttribute("href", /releases\/tag\/v0\.4\.1$/);
+  await expect(page.getByRole("heading", {level: 1})).toHaveText("Use a separate microphone for a call");
+  await expect(page.getByRole("link", {name: /0.4.2 on GitHub/})).toHaveAttribute("href", /releases\/tag\/v0\.4\.2$/);
   const image = await request.get("/blog/record-a-headphone-call.webp");
   expect(image.headers()["content-type"]).toContain("image/webp");
 });

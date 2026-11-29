@@ -6,8 +6,11 @@ import ReechoCore
 @preconcurrency import ScreenCaptureKit
 
 @available(macOS 15, *)
-final class CallAudioCapture: NSObject, SCStreamDelegate, SCStreamOutput, @unchecked Sendable {
+final class CallAudioCapture: NSObject, SCStreamDelegate, SCStreamOutput,
+    @unchecked Sendable
+{
     private let queue = DispatchQueue(label: "app.reecho.studio.call-audio")
+    private let microphone = CallMicrophone()
     private let notify: @MainActor @Sendable (String) -> Void
     private var stream: SCStream?
     private var inputListener: AudioObjectPropertyListenerBlock?
@@ -19,7 +22,8 @@ final class CallAudioCapture: NSObject, SCStreamDelegate, SCStreamOutput, @unche
     private let format: AVAudioFormat
     private var file: AVAudioFile?
     private var timeline = MeetingAudioTimeline()
-    private var converters: [MeetingAudioTimeline.Source: AVAudioConverter] = [:]
+    private var appConverter: AVAudioConverter?
+    private var stopping = false
     private var clocks: [MeetingAudioTimeline.Source: (pts: Double, arrival: Double)] = [:]
     private var firstArrival: Double?
     private var failure: String?
@@ -37,17 +41,18 @@ final class CallAudioCapture: NSObject, SCStreamDelegate, SCStreamOutput, @unche
     @MainActor func start(filter: SCContentFilter) async throws {
         let config = SCStreamConfiguration()
         config.capturesAudio = true
-        guard let microphone = AVCaptureDevice.default(for: .audio) else { throw MemoError.cannotRecord }
-        config.microphoneCaptureDeviceID = microphone.uniqueID
-        config.captureMicrophone = true
         config.excludesCurrentProcessAudio = true
         config.sampleRate = MeetingAudioTimeline.rate
         config.channelCount = 1
         let stream = SCStream(filter: filter, configuration: config, delegate: self)
         try stream.addStreamOutput(self, type: .audio, sampleHandlerQueue: queue)
-        try stream.addStreamOutput(self, type: .microphone, sampleHandlerQueue: queue)
         self.stream = stream
         do {
+            try microphone.start(on: queue) { [weak self] samples, time in
+                self?.mix(samples, at: time, source: .microphone)
+            } onError: { [weak self] in
+                self?.interrupted("Microphone capture was interrupted. Check the recording.")
+            }
             try await stream.startCapture()
             if let message = queue.sync(execute: { failure }) { throw CaptureFailure(message: message) }
             let inputListener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
@@ -82,6 +87,8 @@ final class CallAudioCapture: NSObject, SCStreamDelegate, SCStreamOutput, @unche
 
     // Stop accepting new samples and finalize the CAF before Studio starts reading it.
     @MainActor func stop() -> String? {
+        queue.sync { stopping = true }
+        microphone.stop()
         if let appObserver { NSWorkspace.shared.notificationCenter.removeObserver(appObserver) }
         appObserver = nil
         if let inputListener {
@@ -107,18 +114,24 @@ final class CallAudioCapture: NSObject, SCStreamDelegate, SCStreamOutput, @unche
 
     private func interrupted(_ message: String) {
         queue.async { [self] in
-            guard file != nil else { return }
+            guard file != nil, !stopping else { return }
             failure = message
             Task { @MainActor in notify(message) }
         }
     }
 
     func stream(_ stream: SCStream, didOutputSampleBuffer sampleBuffer: CMSampleBuffer, of type: SCStreamOutputType) {
+        guard type == .audio else { return }
         guard file != nil, failure == nil, sampleBuffer.isValid, sampleBuffer.numSamples > 0 else { return }
-        let source: MeetingAudioTimeline.Source = type == .audio ? .application : .microphone
         do {
-            let samples = try convert(sampleBuffer, source: source)
-            let pts = sampleBuffer.presentationTimeStamp.seconds
+            let samples = try convertAppAudio(sampleBuffer)
+            mix(samples, at: sampleBuffer.presentationTimeStamp.seconds, source: .application)
+        } catch { interrupted("Call audio stopped. " + error.localizedDescription) }
+    }
+
+    private func mix(_ samples: [Float], at pts: Double, source: MeetingAudioTimeline.Source) {
+        guard file != nil, failure == nil else { return }
+        do {
             guard pts.isFinite else { throw MemoError.invalidAudio }
             let now = ProcessInfo.processInfo.systemUptime
             let first = firstArrival ?? now
@@ -140,7 +153,7 @@ final class CallAudioCapture: NSObject, SCStreamDelegate, SCStreamOutput, @unche
         }
     }
 
-    private func convert(_ sample: CMSampleBuffer, source: MeetingAudioTimeline.Source) throws -> [Float] {
+    private func convertAppAudio(_ sample: CMSampleBuffer) throws -> [Float] {
         guard let desc = sample.formatDescription, sample.numSamples < 384_000 else { throw MemoError.invalidAudio }
         let input = AVAudioFormat(cmAudioFormatDescription: desc)
         guard input.sampleRate > 0,
@@ -151,12 +164,12 @@ final class CallAudioCapture: NSObject, SCStreamDelegate, SCStreamOutput, @unche
             CMSampleBufferCopyPCMDataIntoAudioBufferList(
                 sample, at: 0, frameCount: Int32(sample.numSamples), into: buffer.mutableAudioBufferList) == noErr
         else { throw MemoError.invalidAudio }
-        if converters[source]?.inputFormat != input {
-            converters[source] = AVAudioConverter(from: input, to: format)
-            converters[source]?.primeMethod = .none
+        if appConverter?.inputFormat != input {
+            appConverter = AVAudioConverter(from: input, to: format)
+            appConverter?.primeMethod = .none
         }
         let capacity = ceil(Double(buffer.frameLength) * format.sampleRate / input.sampleRate) + 32
-        guard capacity < 80_032, let converter = converters[source],
+        guard capacity < 80_032, let converter = appConverter,
             let output = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: UInt32(capacity))
         else { throw MemoError.invalidAudio }
         var fed = false

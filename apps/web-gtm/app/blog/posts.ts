@@ -11,11 +11,24 @@ export interface Post {
 
 export const posts: Post[] = [
   {
+    slug: "separate-mic-and-headphones",
+    title: "Use a separate microphone for a call",
+    date: "2026-11-28",
+    summary: "Reecho 0.4.2 fixes recordings that could leave out your voice when the call played on another device.",
+    paragraphs: [
+      "A Safari call could play through one output while your microphone used another. Studio recorded the other side, but your own voice could be missing from playback. In 0.4.2 Studio opens the selected microphone directly.",
+      "Choose your input in macOS Sound settings before recording. In Studio, turn on Include audio from a call app and choose the app where you’re taking the call. If you change microphones mid-call, Studio saves the recording. Start another to use the new input.",
+    ],
+    release: "0.4.2",
+    image: { src: "/blog/record-a-headphone-call.webp", alt: "Studio’s Record a meeting sheet with Include audio from a call app selected.", width: 1533, height: 1094 },
+  },
+  {
     slug: "record-a-headphone-call",
     title: "Record both sides of a headphone call",
     date: "2026-11-28",
     summary: "Studio can now record your microphone and the app playing the call. Headphones can stay plugged in.",
     paragraphs: [
+      "Update to Reecho 0.4.2 or later before recording. Version 0.4.1 could omit your microphone when the call played through another device.",
       "Let everyone on the call know you’re recording. In Studio, choose Record Meeting and turn on Include audio from a call app. Select the call app in the macOS picker. If your call is in a browser, pause any other tabs playing audio.",
       "Choose Stop & Save when you’re done. Play back either side of the conversation from the same recording. You can use this on macOS 15 or later. On macOS 14, import a saved call recording or record people in the room.",
       "To read a transcript from Claude Desktop or a private ChatGPT Desktop plugin, open Library Options and choose Assistant Access. Each client has its own key. Revoke it there when you’re done.",

@@ -5,18 +5,18 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
         <sparkle:bundleIdentifier>app.reecho.mac</sparkle:bundleIdentifier>
         <title>Reecho</title>
         <item>
-            <title>0.4.1</title>
-            <pubDate>Sat, 28 Nov 2026 23:30:09 -0500</pubDate>
+            <title>0.4.2</title>
+            <pubDate>Sat, 28 Nov 2026 23:56:46 -0500</pubDate>
             <link>https://reecho-production.up.railway.app/</link>
-            <sparkle:version>7</sparkle:version>
-            <sparkle:shortVersionString>0.4.1</sparkle:shortVersionString>
+            <sparkle:version>9</sparkle:version>
+            <sparkle:shortVersionString>0.4.2</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <description sparkle:format="plain-text"><![CDATA[Record a call with headphones in Studio on macOS 15 or later. Choose the call app to save its sound with your microphone. A standalone helper lets private ChatGPT Desktop plugins read the meeting transcripts you share.
+            <description sparkle:format="plain-text"><![CDATA[Fixes call recordings that could omit your voice when your microphone and the app playing the call used different devices. Update before your next Studio call recording.
 ]]></description>
-            <enclosure url="https://reecho-production.up.railway.app/downloads/Reecho-0.4.1-macOS.zip" length="14606106" type="application/octet-stream" sparkle:edSignature="vOojQHNHbL2MLFVezRReNjnXvINkaB9y8RL1cJB6emAJdWNaUTT9j6obE/2FMxOg0fjH18acvveTiR7qjUZHBA=="></enclosure>
+            <enclosure url="https://reecho-production.up.railway.app/downloads/Reecho-0.4.2-macOS.zip" length="14609685" type="application/octet-stream" sparkle:edSignature="FPK10j+Sd5pnsmO8QSHu4frkXATOx9woLjtS+o+ZHG+LiA8RCS+zbV/XZxISUIQNX9ywSy3DW/RVREARZTf6Cg=="></enclosure>
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: uXbWwHVrgmycb70v8rN5sXYx3cdn55rQTedAWpUzqoCAkrMTLj+AtdW8FlW5cGLeKgDAUxwLX3D9fmwZzAFTCg==
-length: 1475
+edSignature: booPKUIgce+I/sDDu9HY8Uo51BN3tAG6EozEucGTvWCNENY3S8E4fnTlhgAngL2tBg7245/ALEcsZinSmelQAw==
+length: 1426
 -->
