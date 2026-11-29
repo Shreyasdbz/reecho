@@ -75,6 +75,42 @@ private func date(_ seconds: Double) -> Date { Date(timeIntervalSince1970: 1_700
     }
 
     @Test(arguments: Engine.allCases)
+    func appliesDeliveryFilterBeforeLimitAndAlongsideSearch(engine: Engine) throws {
+        let store = try store(engine)
+        let failed = HistoryEntry(createdAt: date(0), text: "Café note", delivery: .failed)
+        let interrupted = HistoryEntry(createdAt: date(1), text: "Other words", delivery: .interrupted)
+        let inserted = HistoryEntry(createdAt: date(2), text: "Café done", delivery: .inserted)
+        let pending = HistoryEntry(createdAt: date(3), text: "New café note")
+        for entry in [failed, interrupted, inserted, pending] { try store.add(entry) }
+        #expect(try store.entries(matching: "cafe", filter: .notInserted, limit: 1) == [failed])
+        #expect(try store.entries(matching: "", filter: .notInserted, limit: 10) == [interrupted, failed])
+        #expect(try store.entries(matching: "CAFE", filter: .inserted, limit: 1) == [inserted])
+        #expect(try store.entries(matching: "cafe", filter: .all, limit: 1) == [pending])
+    }
+
+    @Test func countsWordsWithoutCountingStandalonePunctuation() {
+        #expect(HistoryEntry(createdAt: date(0), text: "Saoirse’s notes,\nfrom the café! 🎉").wordCount == 5)
+        #expect(HistoryEntry(createdAt: date(0), text: "… 🎉").wordCount == 0)
+    }
+
+    @Test func historyTimestampUsesOneUnitThenCalendarLabelsAndAnAbsoluteDate() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(secondsFromGMT: 0))
+        let locale = Locale(identifier: "en_US")
+        let now = try #require(calendar.date(from: DateComponents(year: 2026, month: 6, day: 8, hour: 14)))
+        func label(secondsAgo: TimeInterval) -> String {
+            HistoryTimestamp.label(
+                for: now.addingTimeInterval(-secondsAgo), relativeTo: now, calendar: calendar, locale: locale)
+        }
+        #expect(label(secondsAgo: 12 * 60 + 11) == "12 min. ago")
+        #expect(label(secondsAgo: 2 * 3600 + 40 * 60) == "2 hr. ago")
+        #expect(label(secondsAgo: 30).lowercased() == "this minute")
+        #expect(label(secondsAgo: 86_400) == "Yesterday")
+        #expect(label(secondsAgo: 7 * 86_400) == "7 days ago")
+        #expect(label(secondsAgo: 8 * 86_400) == "May 31, 2026")
+    }
+
+    @Test(arguments: Engine.allCases)
     func recordsDeliveryAndDeletes(engine: Engine) throws {
         let store = try store(engine)
         let entries = (0..<5).map { HistoryEntry(createdAt: date(Double($0)), text: "entry \($0)") }

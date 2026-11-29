@@ -29,8 +29,8 @@ Open **Quick Guide** from Reecho’s menu bar to practice. You can change the sh
 | When you want to… | In Reecho |
 | --- | --- |
 | Spell a name or term your way | Add the spelling, pronunciation or replacement in **Dictionary**. |
-| Use the same words in another app | Press **Control–Command–V** to paste your last transcript. Find, copy or delete older entries in **History**. |
-| Dictate offline | Download the model once during setup. Ordinary dictation audio is discarded after transcription. Set how long to keep text in **History**. |
+| Use the same words in another app | Press **Control–Command–V** to paste your last transcript. Search or filter older entries in **History**, then copy or re-insert a selected transcript. |
+| Dictate offline | Download the model once during setup. Ordinary dictation audio is discarded after transcription. Set how long to keep text in the **History Actions** menu. |
 | Update the app | Open **General** to check now, schedule daily or weekly checks, or enable automatic installation. |
 
 Speech recognition runs on your Mac. Reecho connects to download models and check for updates. Choosing a synced Studio library also allows its provider to copy saved files. [Privacy details](docs/PRIVACY.md)

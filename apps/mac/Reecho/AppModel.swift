@@ -446,6 +446,25 @@ final class AppModel {
         }
     }
 
+    /// Returns focus to the other app before using the normal dictation insertion chain.
+    func reinsertFromHistory(_ entry: HistoryEntry) {
+        guard !isAudioBusy else { return }
+        windows.close(.main)
+        Task {
+            try? await Task.sleep(for: .milliseconds(300))
+            if !isAudioBusy, let app = NSWorkspace.shared.frontmostApplication,
+                app.processIdentifier != ProcessInfo.processInfo.processIdentifier,
+                let outcome = await controller.reinsert(transcript: entry.text, entry: entry.id)
+            {
+                if outcome.isInserted { return }
+                history.reinsertionError = outcome.failureReason ?? "The focused app didn’t accept the transcript."
+            } else {
+                history.reinsertionError = "Switch to an app with a text field and try again, or copy the transcript."
+            }
+            openMain(.history)
+        }
+    }
+
     /// Asks the system for initial hotkey permissions during setup.
     func requestHotkeyPermission() {
         CGRequestListenEventAccess()
