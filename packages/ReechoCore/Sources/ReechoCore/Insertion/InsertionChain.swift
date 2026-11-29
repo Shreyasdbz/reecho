@@ -10,6 +10,7 @@ public struct InsertionChain: Sendable {
     private let inspector: any InsertionTargetInspecting
     private let strategies: [any InsertionStrategy]
     private let profiles: InsertionProfiles
+    private let streamingEnabled: @Sendable () async -> Bool
     private let sleep: @Sendable (Duration) async -> Void
 
     /// - Parameters:
@@ -19,11 +20,13 @@ public struct InsertionChain: Sendable {
         inspector: any InsertionTargetInspecting,
         strategies: [any InsertionStrategy],
         profiles: InsertionProfiles = .measured,
+        streamingEnabled: @escaping @Sendable () async -> Bool = { false },
         sleep: @escaping @Sendable (Duration) async -> Void = { try? await Task.sleep(for: $0) }
     ) {
         self.inspector = inspector
         self.strategies = strategies
         self.profiles = profiles
+        self.streamingEnabled = streamingEnabled
         self.sleep = sleep
     }
 
@@ -39,6 +42,7 @@ public struct InsertionChain: Sendable {
     /// Inserts `text` at the focus of the frontmost app.
     /// - Parameter forcing: Restricts the chain to one strategy (used by the insertion matrix).
     public func insert(_ text: String, forcing: InsertionStrategyKind? = nil) async -> InsertionOutcome {
+        let prefersStreaming = await streamingEnabled()
         var target = await inspector.currentTarget()
         guard !text.isEmpty else { return InsertionOutcome(status: .refused(.emptyText), target: target) }
         if let refusal = Self.refusal(for: target) {
@@ -48,6 +52,7 @@ public struct InsertionChain: Sendable {
         var attempts: [StrategyAttempt] = []
         var tried: [any InsertionStrategy] = []
         var status = InsertionOutcome.Status.failed
+        let profile = profiles.profile(for: target.bundleIdentifier)
 
         for planned in profiles.plan(for: target.bundleIdentifier, text: text, forcing: forcing) {
             if let exclusion = planned.exclusion {
@@ -75,6 +80,8 @@ public struct InsertionChain: Sendable {
             let context = InsertionContext(
                 before: await inspector.focusedText(),
                 readText: { [inspector] in await inspector.focusedText() },
+                streamingTarget: prefersStreaming && profile.streamsAccessibility && planned.kind == .accessibility
+                    ? target.bundleIdentifier : nil,
                 sleep: sleep
             )
             tried.append(strategy)
@@ -84,6 +91,7 @@ public struct InsertionChain: Sendable {
                 status = .inserted(by: planned.kind, verified: verified)
                 break
             }
+            if case .interrupted = result { break }
         }
 
         let last = tried.count - 1

@@ -109,6 +109,8 @@ public enum StrategyResult: Sendable, Equatable {
     case inserted(verified: Bool)
     /// The text did not go in; the chain moves on to the next strategy.
     case failed(reason: String)
+    /// Text might already be in the field, or the target moved. Stop without trying another strategy.
+    case interrupted(reason: String)
 }
 
 /// What a strategy can use while inserting.
@@ -117,16 +119,20 @@ public struct InsertionContext: Sendable {
     public let before: FocusedText?
     /// Reads the focused element's text again.
     public let readText: @Sendable () async -> FocusedText?
+    /// Bundle ID approved for guarded Accessibility streaming, if requested and supported.
+    public let streamingTarget: String?
     /// Waits; injected so tests do not spend real time.
     public let sleep: @Sendable (Duration) async -> Void
 
     public init(
         before: FocusedText?,
         readText: @escaping @Sendable () async -> FocusedText?,
+        streamingTarget: String? = nil,
         sleep: @escaping @Sendable (Duration) async -> Void = { try? await Task.sleep(for: $0) }
     ) {
         self.before = before
         self.readText = readText
+        self.streamingTarget = streamingTarget
         self.sleep = sleep
     }
 
@@ -234,6 +240,9 @@ public struct InsertionOutcome: Sendable, Equatable {
         case .refused(.frontmostAppChanged):
             return "Not inserted: another app came to the front"
         case .failed:
+            if case .interrupted = attempts.last?.result {
+                return "Insertion interrupted. Use Paste Last Transcript."
+            }
             return "Not inserted (" + attemptDescriptions(failedOnly: true).joined(separator: "; ") + ")"
         }
     }
@@ -254,7 +263,7 @@ public struct InsertionOutcome: Sendable, Equatable {
     private func attemptDescriptions(failedOnly: Bool) -> [String] {
         attempts.compactMap { attempt in
             switch attempt.result {
-            case .failed(let reason):
+            case .failed(let reason), .interrupted(let reason):
                 "\(attempt.kind.rawValue): \(attempt.skipped ? "skipped, " : "")\(reason)"
             case .inserted(let verified):
                 failedOnly ? nil : "\(attempt.kind.rawValue): inserted, \(verified ? "verified" : "not verified")"

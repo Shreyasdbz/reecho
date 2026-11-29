@@ -229,12 +229,13 @@ import Testing
         #expect(bars[4] > bars[0])
     }
 
-    @Test func processingBarsTravelOrHold() {
-        let start = Waveform.processingHeights(phase: 0)
-        #expect(start.count == Waveform.barCount)
-        #expect(start != Waveform.processingHeights(phase: 2))
-        #expect(start.allSatisfy { $0 >= 0.25 && $0 <= 0.56 })
-        #expect(Set(Waveform.processingHeights(phase: 3, travels: false)) == [0.3])
-        #expect(Waveform.processingHeights(phase: 0, count: -1).isEmpty)
+    @Test func processingHighlightTravelsOrHolds() {
+        let start = PillMotion.processingOpacities(at: 0, travels: true)
+        let next = PillMotion.processingOpacities(at: 1.0 / 3, travels: true)
+        #expect(start.count == 3)
+        #expect(start[0] == 1 && next[1] == 1)
+        #expect(start.allSatisfy { (0.32...1).contains($0) })
+        #expect(PillMotion.processingOpacities(at: 1, travels: true) == start)
+        #expect(PillMotion.processingOpacities(at: 0.8, travels: false) == [1, 1, 1])
     }
 }

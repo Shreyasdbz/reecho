@@ -99,9 +99,9 @@ struct PillView: View {
                 }
                 .padding(.horizontal, handsFree ? Spacing.xs : Spacing.md)
             case .processing:
-                ProcessingBars(travels: motion.processingTravels)
-                    .foregroundStyle(Color(Palette.pillContentMuted))
-                    .padding(.horizontal, Spacing.md)
+                ProcessingDots(travels: motion.processingTravels)
+                    .foregroundStyle(Color(Palette.pillContent))
+                    .accessibilityHidden(true)
             case .inserted:
                 Checkmark(draws: motion.drawsCheckmark)
             case .cancelled:
@@ -128,7 +128,7 @@ struct PillView: View {
         switch phase {
         case .resting: "ready"
         case .recording(let handsFree): handsFree ? "listening, locked" : "listening"
-        case .processing: "transcribing"
+        case .processing: "processing"
         case .inserted: "inserted"
         case .cancelled: "cancelled"
         case .nothingHeard: "nothing heard"
@@ -169,18 +169,24 @@ private struct Bars: View {
     }
 }
 
-private struct ProcessingBars: View {
+private struct ProcessingDots: View {
     let travels: Bool
 
     var body: some View {
         if travels {
-            TimelineView(.animation) { timeline in
-                Bars(
-                    heights: Waveform.processingHeights(
-                        phase: timeline.date.timeIntervalSinceReferenceDate * 9))
+            TimelineView(.animation(minimumInterval: 1.0 / 30)) { timeline in
+                dots(PillMotion.processingOpacities(at: timeline.date.timeIntervalSinceReferenceDate, travels: true))
             }
         } else {
-            Bars(heights: Waveform.processingHeights(phase: 0, travels: false))
+            dots(PillMotion.processingOpacities(at: 0, travels: false))
+        }
+    }
+
+    private func dots(_ opacities: [Double]) -> some View {
+        HStack(spacing: Spacing.sm) {
+            ForEach(opacities.indices, id: \.self) { index in
+                Circle().frame(width: 5, height: 5).opacity(opacities[index])
+            }
         }
     }
 }

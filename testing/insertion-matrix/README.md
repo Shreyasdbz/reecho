@@ -18,6 +18,11 @@ be backed by a row here.
    Use the delay when the script is started from a terminal and focus has to be
    moved to the target by hand. For web fields, open `fields.html` in the
    browser; `#input`, `#area`, `#password` or `#editable` picks the field.
+4. For streaming changes, repeat with **Stream dictation text** off and on in
+   General. In TextEdit, include insertion at a caret and over selected text
+   with existing content before and after it. Check that one Undo restores the
+   original content. Switch focus between bursts and check the second target
+   stays untouched and History still holds the full transcript.
 
 The script puts a sentinel on the pasteboard, asks the app (through a local
 distributed notification that only debug builds listen to) to run a dictation

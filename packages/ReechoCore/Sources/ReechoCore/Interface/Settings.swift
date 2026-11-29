@@ -48,6 +48,8 @@ public struct ReechoSettings: Sendable, Equatable {
     public var doublePressLocks = true
     /// Whether the pill is always there or only around a dictation.
     public var pillVisibility = PillVisibility.always
+    /// Whether supported editors insert a finished transcript in short bursts.
+    public var streamDictation = false
     /// A custom binding, with the two default triggers used when no binding is set.
     public private(set) var dictationKey: HotkeyTrigger?
     /// A custom or default paste shortcut. Nil turns the action's shortcut off.
@@ -69,6 +71,7 @@ public struct ReechoSettings: Sendable, Equatable {
         public static let onboarding = "onboarding"
         public static let doublePressLocks = "doublePressLocks"
         public static let pillVisibility = "pillVisibility"
+        public static let streamDictation = "streamDictation"
         public static let dictationKey = "dictationKey"
         public static let pasteLastKey = "pasteLastKey"
         public static let soundVolume = "soundVolume"
@@ -85,6 +88,7 @@ public struct ReechoSettings: Sendable, Equatable {
         hotkeyMode = HotkeyMode(storedValue: storage.string(forKey: Key.hotkeyMode))
         doublePressLocks = storage.bool(forKey: Key.doublePressLocks) ?? true
         pillVisibility = PillVisibility(storedValue: storage.string(forKey: Key.pillVisibility))
+        streamDictation = storage.bool(forKey: Key.streamDictation) ?? false
         dictationKey = Self.readDictationKey(storage.string(forKey: Key.dictationKey))
         pasteLastKey = Self.readPasteLastKey(storage.string(forKey: Key.pasteLastKey))
         if let pasteLastKey, dictationTriggers.contains(where: { $0.conflicts(withPasteLast: pasteLastKey) }) {
@@ -106,6 +110,7 @@ public struct ReechoSettings: Sendable, Equatable {
         storage.set(hotkeyMode.storedValue, forKey: Key.hotkeyMode)
         storage.set(doublePressLocks, forKey: Key.doublePressLocks)
         storage.set(pillVisibility.storedValue, forKey: Key.pillVisibility)
+        storage.set(streamDictation, forKey: Key.streamDictation)
         storage.set(dictationKey?.storedValue, forKey: Key.dictationKey)
         storage.set(pasteLastKey?.storedValue ?? "off", forKey: Key.pasteLastKey)
         storage.set(soundsEnabled, forKey: Key.soundsEnabled)

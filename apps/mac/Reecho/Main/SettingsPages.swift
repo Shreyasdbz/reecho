@@ -24,6 +24,12 @@ struct GeneralPage: View {
                 if let error = settings.launchAtLoginError { Text(error) }
             }
             Section {
+                Toggle("Stream dictation text", isOn: $settings.values.streamDictation)
+                    .accessibilityLabel("Stream dictation text")
+            } footer: {
+                Text("Show text in short bursts in supported editors.")
+            }
+            Section {
                 Picker("Formatting language", selection: $history.languageOverride) {
                     Text("System Language").tag(String?.none)
                     ForEach(DictationLanguage.choices, id: \.code) { Text($0.title).tag(String?.some($0.code)) }

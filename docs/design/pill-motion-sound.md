@@ -32,7 +32,7 @@ and the health report.
 | resting | idle, nothing wrong | a short dark capsule; grows under the pointer; a click starts a hands-free dictation | 44 × 9 (64 × 22 hovered) | until something happens |
 | recording | key held | nine bars following the input level | 84 × 30 | while held |
 | recording, locked (hands-free) | a double press of the key, toggle mode, or started by a click | cancel button, a small lock, bars, stop button | 150 × 30 | until a press of the key, stop or Escape |
-| processing | key released, engine and formatter running | the same bars as a travelling wave | 84 × 30 | until the text is in |
+| processing | transcribing, formatting or inserting the transcript | three dots with a moving highlight | 84 × 30 | until delivery finishes |
 | inserted | text verified or pasted | a check mark | 44 × 30 | 1.1 s |
 | cancelled | Escape or cancel | a cross | 44 × 30 | 0.7 s |
 | nothing heard | the recording had no speech | "Didn't catch that" | 148 × 30 | 1.6 s |
@@ -93,15 +93,15 @@ the same list, so the pill and the menu never disagree.
   pill; each bar gets repeatable per-tick noise so neighbours move against each
   other the way speech does. Silence is a row of dots, so it is obvious when
   the microphone hears nothing.
-- Processing reuses the bars as a wave travelling left to right: the same
-  object, visibly in a different mode, with no spinner.
+- Processing holds three dots in place and moves the highlight from left to
+  right once per second.
 - The check mark is drawn as a stroke; an error gives one short sideways shake.
 - The panel never moves during a session. It is placed at the bottom centre of
   the screen under the pointer when a recording starts and rechecked at rest.
 
 Reduce Motion (`PillMotion(reduceMotion: true)`): no spring and no shake, sizes
 change at once with a 0.2 s cross-fade, the bars keep a fixed arch whose height
-follows the level, the processing bars hold still, the check mark appears
+follows the level, the processing dots stay at full opacity, the check mark appears
 whole. Every state stays distinguishable without movement.
 
 ## Sound
