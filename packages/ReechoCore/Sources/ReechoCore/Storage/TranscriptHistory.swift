@@ -62,6 +62,11 @@ public final class TranscriptHistory: TranscriptHistoryRecording {
 
     public func finish(_ id: UUID?, outcome: InsertionOutcome) {
         guard let id else { return }
+        if retention == .nothing, outcome.isInserted, last == nil, let recovered = newestStored(), recovered.id == id {
+            // Retention removes the recovered row once it reaches an app, but Paste Last still needs its text.
+            last = recovered.text
+            lastID = recovered.id
+        }
         attempt {
             try store.setDelivery(
                 outcome.isInserted ? .inserted : .failed, detail: outcome.failureReason,

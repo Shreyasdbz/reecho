@@ -141,6 +141,25 @@ private let inserted = InsertionOutcome.Status.inserted(by: .accessibility, veri
         #expect(await history.pasteLast(through: controller) == nil)
     }
 
+    @Test func reinsertingRecoveredHistoryKeepsPasteLastAvailableWhenNothingIsKept() async throws {
+        history(.nothing).record("cut off by a kill")
+        let history = history(.nothing)
+        let entry = try #require(history.entries().first)
+        #expect(entry.delivery == .interrupted)
+        #expect(history.last == nil)
+        let inserter = ScriptedInserter([.refused(.secureField), inserted, inserted])
+        let controller = controller(history, inserter: inserter)
+
+        #expect(await controller.reinsert(transcript: entry.text, entry: entry.id)?.isInserted == false)
+        #expect(history.entries() == [entry])
+        #expect(history.last == nil)
+        #expect(await controller.reinsert(transcript: entry.text, entry: entry.id)?.isInserted == true)
+        #expect(history.entries().isEmpty)
+        #expect(history.recentTranscript?.appearsInHistory == false)
+        #expect(await history.pasteLast(through: controller)?.isInserted == true)
+        #expect(await inserter.texts == [entry.text, entry.text, entry.text])
+    }
+
     @Test func anEntryPastItsRetentionIsNotListedEvenBeforeItIsRemoved() {
         let history = history(.days(7))
         history.record("old")
