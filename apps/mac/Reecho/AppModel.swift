@@ -55,7 +55,8 @@ final class AppModel {
 
     @ObservationIgnored let windows = WindowPresenter()
     @ObservationIgnored private let listener: HotkeyListener
-    @ObservationIgnored private let sounds = SoundPlayer()
+    // Preparing output on a duplex audio device can prompt for microphone access.
+    @ObservationIgnored private lazy var sounds = SoundPlayer()
     @ObservationIgnored private let haptics = HapticPlayer()
     @ObservationIgnored private var pillPanel: PillPanel?
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
@@ -287,7 +288,10 @@ final class AppModel {
             default: .denied
             }
         let present = permission == .granted && MicrophoneRecorder.hasInputDevice
-        if permission != microphonePermission { microphonePermission = permission }
+        if permission != microphonePermission {
+            microphonePermission = permission
+            if permission == .granted { _ = sounds }
+        }
         if present != hasMicrophone { hasMicrophone = present }
     }
 
