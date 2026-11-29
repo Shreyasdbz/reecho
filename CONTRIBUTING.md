@@ -62,6 +62,7 @@ strategy in [`docs/architecture/overview.md`](docs/architecture/overview.md).
 
 - Conventional commit prefixes: `feat`, `fix`, `docs`, `test`, `refactor`, `chore`, `perf`.
 - A pull request links its issue, describes how it was verified and attaches evidence (test output, eval report, screen recording for UI).
+- For visual changes, attach before/after screenshots of the affected surfaces. For a new surface with no before state, attach screenshots of the new behavior only.
 - CI is manual-only for now (no Actions budget for macOS runners). Run `scripts/ci-local.sh` on macOS on the final commit and include its result in the pull request; nothing merges without it.
 
 ## Merging and releases
@@ -87,8 +88,9 @@ gh api --method POST repos/Shreyasdbz/reecho/statuses/TESTED_SHA \
 
 Include the verification evidence in the PR. The merge rule checks the status
 on that commit. Contributors can open PRs without access to release credentials.
-Release signing and notarization happen separately through the
-[distribution procedure](docs/product/macos-distribution.md). For a user-facing release, publish a short [blog update](apps/web-gtm/README.md#publish-a-blog-update) explaining what changed and where to find it. When a release adds a workflow or changes what the app stores, update the homepage and guide with the shipping behavior and current screenshots.
+Use the [release checklist](docs/product/macos-distribution.md#release-checklist)
+for every macOS release. Signing and notarization happen separately from PR
+verification.
 
 ## Licence
 

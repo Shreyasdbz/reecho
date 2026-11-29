@@ -89,8 +89,9 @@ export default function Home() {
             <div className="scene-copy studio-intro">
               <p className="app-name">Studio</p>
               <h2 id="studio-heading">Save a voice memo.</h2>
-              <p>Choose Record Memo and talk. When you save, Studio keeps your audio
-                alongside the transcript. Play back a phrase or copy the words into a draft.</p>
+              <p>Choose Record Memo and read along while you talk. When you save,
+                Studio keeps the audio and makes a final transcript on your Mac.
+                Play back a phrase or copy the words into a draft.</p>
               <div className="studio-links">
                 <a href="/blog/voice-memos-on-mac/">Inside Studio →</a>
                 <a href="/blog/separate-mic-and-headphones/">Record a headphone call →</a>
