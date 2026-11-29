@@ -67,6 +67,25 @@ private func date(_ seconds: Double) -> Date { Date(timeIntervalSince1970: 1_700
         #expect(VocabularyMatcher(entries: entries).apply(to: "Cast a net.").text == "Cast a net.")
     }
 
+    @Test func replacementForPunctuatedSuggestionNeedsAMatchableSoundsLike() throws {
+        let term = try #require(DictionaryEntry.suggestedTerms(in: "Try .NET.").first { $0.hasPrefix(".") })
+        let store = InMemoryDictionaryStore()
+        var entry = try store.save(DictionaryEntry(term: term, replacement: "the runtime"))
+        #expect(entry.replacementNeedsSoundsLike)
+        #expect(VocabularyMatcher(entries: [entry]).apply(to: "Try dot net.").text == "Try dot net.")
+
+        entry.aliases = [".Net", "C#"]
+        #expect(entry.replacementNeedsSoundsLike)
+        entry.aliases.append(" dot net ")
+        #expect(!entry.replacementNeedsSoundsLike)
+        let matcher = VocabularyMatcher(entries: [try store.save(entry)])
+        #expect(matcher.apply(to: "Try dot net.").text == "Try the runtime.")
+        #expect(matcher.apply(to: "Try a net.").text == "Try a net.")
+
+        #expect(!DictionaryEntry(term: "Wi-Fi", replacement: "network").replacementNeedsSoundsLike)
+        #expect(!DictionaryEntry(term: ".NET", replacement: " \n").replacementNeedsSoundsLike)
+    }
+
     @Test func filtersByCustomizationWithoutMakingTypesMutuallyExclusive() {
         let term = DictionaryEntry(term: "Atelier")
         let sound = DictionaryEntry(term: "Saoirse", aliases: ["seer sha"])

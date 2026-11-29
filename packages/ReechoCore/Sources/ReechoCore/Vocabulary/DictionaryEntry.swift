@@ -39,6 +39,16 @@ public struct DictionaryEntry: Sendable, Equatable, Identifiable {
     /// The text that ends up in the transcript.
     public var written: String { replacement ?? term }
 
+    /// Whether the editor needs a matchable alternate spelling before saving this replacement.
+    public var replacementNeedsSoundsLike: Bool {
+        guard let replacement, !replacement.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return false
+        }
+        return !([term] + aliases).contains {
+            VocabularyMatcher.isMatchable($0.trimmingCharacters(in: .whitespacesAndNewlines))
+        }
+    }
+
     /// The form of a term that decides whether two entries are the same: case, diacritics and width
     /// do not matter.
     public static func folded(_ text: String) -> String {

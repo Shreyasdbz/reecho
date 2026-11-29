@@ -258,6 +258,7 @@ struct DictionaryEntryEditor: View {
     @State private var problem: String?
 
     var body: some View {
+        let replacementNeedsSoundsLike = editedEntry.replacementNeedsSoundsLike
         Form {
             Section {
                 TextField("Word", text: $term, prompt: Text("Saoirse"))
@@ -277,9 +278,16 @@ struct DictionaryEntryEditor: View {
                     .foregroundStyle(problem == nil ? .secondary : Color.red)
             }
             Section {
-                TextField("Sounds Like", text: $aliases, prompt: Text("Optional"))
+                TextField(
+                    "Sounds Like", text: $aliases, prompt: Text(replacementNeedsSoundsLike ? "Required" : "Optional"))
             } footer: {
-                Text("What Reecho writes when it mishears the word, separated by commas.")
+                if replacementNeedsSoundsLike {
+                    Text(
+                        "Add a Sounds Like spelling that starts and ends with a letter or number, such as “dot net” for “.NET”."
+                    )
+                } else {
+                    Text("What Reecho writes when it mishears the word, separated by commas.")
+                }
             }
             Section {
                 TextField("Replace With", text: $replacement, prompt: Text("Optional"))
@@ -296,7 +304,7 @@ struct DictionaryEntryEditor: View {
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button(isNew ? "Add" : "Save") { commit() }
-                    .disabled(term.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .disabled(term.trimmingCharacters(in: .whitespaces).isEmpty || replacementNeedsSoundsLike)
             }
         }
         .onAppear {
@@ -307,7 +315,7 @@ struct DictionaryEntryEditor: View {
         }
     }
 
-    private func commit() {
+    private var editedEntry: DictionaryEntry {
         var edited = entry
         edited.term = term
         // Untouched spellings are kept as they are: an imported one may contain a comma.
@@ -315,6 +323,12 @@ struct DictionaryEntryEditor: View {
             edited.aliases = aliases.split(separator: ",").map(String.init)
         }
         edited.replacement = replacement
+        return edited
+    }
+
+    private func commit() {
+        let edited = editedEntry
+        guard !edited.replacementNeedsSoundsLike else { return }
         problem = save(edited)
         if problem == nil { dismiss() }
     }

@@ -46,7 +46,7 @@ The [release website](../architecture/decisions/0008-direct-release-website.md),
 
 | Feature | Notes |
 | --- | --- |
-| Personal dictionary | Search terms, sounds-like spellings and replacements; filter by customization, copy the written text, import and export (ADR 0007), and opt in to per-library sync (ADR 0010) |
+| Personal dictionary | Search terms, sounds-like spellings and replacements; filter by customization, copy the written text, import and export (ADR 0007), and opt in to per-library sync (ADR 0010). When saving a replacement for a term that starts or ends with a symbol, the editor requires a matchable sounds-like spelling, such as `dot net` for `.NET`. |
 | Vocabulary biasing | Guarded replacement after the engine, measured for recall and false flips (ADR 0007). Decoder biasing waits for an engine that supports it |
 | Correction learning | Detect edits to inserted text; suggest dictionary entries |
 | App context | Focused app and field type select a style profile; reads no screen content by default |
