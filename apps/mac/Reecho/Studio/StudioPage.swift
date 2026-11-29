@@ -36,8 +36,10 @@ struct StudioPage: View {
             if showsLive, studio.liveTitle != nil {
                 StudioRecordingView(studio: studio)
             } else {
-                launchpad
-                Divider()
+                if !studio.isBusy, !studio.entries.isEmpty {
+                    launchpad
+                    Divider()
+                }
                 library.frame(maxHeight: .infinity, alignment: .top)
             }
         }
@@ -127,48 +129,54 @@ struct StudioPage: View {
     }
 
     private var launchpad: some View {
-        VStack(alignment: .leading, spacing: Spacing.sm) {
-            Text("What are we recording?")
-                .font(.title2.weight(.regular))
-                .accessibilityAddTraits(.isHeader)
+        VStack(spacing: Spacing.md) {
+            if studio.entries.isEmpty {
+                Text("A quick thought or a whole conversation?")
+                    .font(.title2.weight(.regular))
+                    .multilineTextAlignment(.center)
+                    .accessibilityAddTraits(.isHeader)
+            }
             HStack(spacing: Spacing.md) {
                 ForEach(StudioCaptureAction.allCases) { action in
+                    let shortcut = action == .memo ? "⇧⌘N" : "⌥⌘N"
                     Button {
                         start(action)
                     } label: {
-                        HStack(spacing: Spacing.sm) {
-                            Image(systemName: action.symbol)
-                                .font(.title2.weight(.light))
-                                .foregroundStyle(Color.accentColor)
-                                .frame(width: 28)
-                                .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: Spacing.sm) {
+                            HStack(alignment: .top) {
+                                Image(systemName: action.symbol)
+                                    .font(.system(size: 30, weight: .light))
+                                    .foregroundStyle(Color.accentColor)
+                                    .accessibilityHidden(true)
+                                Spacer(minLength: Spacing.xs)
+                                Text(shortcut)
+                                    .font(.caption.monospaced())
+                                    .foregroundStyle(.secondary)
+                                    .accessibilityHidden(true)
+                            }
                             VStack(alignment: .leading, spacing: Spacing.xxs) {
-                                Text(action.title).font(.title3.weight(.medium))
+                                Text(action.title).font(.title3.weight(.semibold))
                                 Text(action == .memo ? "Capture a quick thought" : "Set up a conversation")
                                     .font(.callout)
                                     .foregroundStyle(.secondary)
                             }
                         }
-                        .padding(.horizontal, Spacing.sm)
-                        .padding(.vertical, Spacing.sm)
-                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .buttonStyle(.bordered)
-                    .buttonBorderShape(.roundedRectangle(radius: 12))
-                    .controlSize(.large)
-                    .help(action.commandTitle)
+                    .buttonStyle(CaptureCardStyle(primary: action == .memo))
+                    .help("\(action.commandTitle) (\(shortcut))")
                     .accessibilityLabel(action.commandTitle)
                 }
             }
-            .disabled(!canRecord || !studio.libraryAvailable || studio.isBusy)
-            if !canRecord && studio.libraryAvailable && !studio.isBusy {
+            .disabled(!canRecord || !studio.libraryAvailable)
+            if !canRecord && studio.libraryAvailable {
                 Text("Finish the current audio session to start a recording.")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
+        .frame(maxWidth: studio.entries.isEmpty ? 520 : .infinity)
         .padding(.horizontal, Spacing.xl)
-        .padding(.vertical, Spacing.lg)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, Spacing.md)
+        .frame(maxWidth: .infinity)
     }
 
     @ViewBuilder private var library: some View {
@@ -182,6 +190,8 @@ struct StudioPage: View {
                     ) {
                         Button("Storage Settings…", action: openStorage)
                     }
+                } else if !studio.isBusy && studio.libraryAvailable {
+                    launchpad.frame(maxHeight: .infinity)
                 } else {
                     LibraryEmptyState(
                         title: "Your recordings go here", symbol: "waveform",
@@ -194,8 +204,8 @@ struct StudioPage: View {
         } else {
             GeometryReader { geometry in
                 HSplitView {
-                    memoList.frame(minWidth: 156, idealWidth: 184, maxWidth: 230, maxHeight: .infinity)
-                    recordingDetail.frame(minWidth: 252, maxWidth: .infinity, maxHeight: .infinity)
+                    memoList.frame(minWidth: 216, idealWidth: 224, maxWidth: 250, maxHeight: .infinity)
+                    recordingDetail.frame(minWidth: 176, maxWidth: .infinity, maxHeight: .infinity)
                 }
                 .frame(width: geometry.size.width, height: geometry.size.height)
             }
@@ -418,5 +428,49 @@ struct StudioPage: View {
             Label("Recording Actions", systemImage: "ellipsis.circle").labelStyle(.iconOnly)
         }
         .menuStyle(.borderlessButton).fixedSize().menuIndicator(.hidden).help("Recording actions")
+    }
+}
+
+private struct CaptureCardStyle: ButtonStyle {
+    let primary: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        Card(label: configuration.label, primary: primary, pressed: configuration.isPressed)
+    }
+
+    private struct Card: View {
+        let label: Configuration.Label
+        let primary: Bool
+        let pressed: Bool
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+        @Environment(\.isEnabled) private var enabled
+        @State private var hovered = false
+
+        var body: some View {
+            let shape = RoundedRectangle(cornerRadius: 12)
+            let highlighted = enabled && (hovered || pressed)
+            label
+                .padding(Spacing.md)
+                .frame(maxWidth: .infinity, minHeight: 100, alignment: .leading)
+                .background {
+                    shape.fill(.thinMaterial).overlay {
+                        shape.fill(
+                            Color.accentColor.opacity(
+                                enabled && pressed ? 0.18 : highlighted ? 0.11 : primary ? 0.06 : 0))
+                    }
+                }
+                .overlay {
+                    shape.strokeBorder(
+                        highlighted || primary
+                            ? Color.accentColor.opacity(highlighted ? 0.52 : 0.28)
+                            : Color.primary.opacity(0.15))
+                }
+                .contentShape(shape)
+                .opacity(enabled ? 1 : 0.55)
+                .scaleEffect(pressed && enabled && !reduceMotion ? 0.98 : 1)
+                .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: pressed)
+                .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: highlighted)
+                .onHover { hovered = $0 }
+        }
     }
 }
