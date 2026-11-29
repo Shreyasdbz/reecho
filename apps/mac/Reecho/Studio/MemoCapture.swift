@@ -14,6 +14,7 @@ final class MemoCapture: @unchecked Sendable {
     private var file: StudioAudioFile?
     private var level = StudioRecordingLevel(rate: Double(StudioLiveTranscription.sampleRate))
     private var paused = false
+    private var resumedAt = -Double.infinity
     private var interrupted = false
     #if DEBUG
         @MainActor private var replay: Task<Void, Never>?
@@ -59,7 +60,10 @@ final class MemoCapture: @unchecked Sendable {
     }
 
     @MainActor func setPaused(_ isPaused: Bool) {
-        queue.sync { paused = isPaused }
+        queue.sync {
+            paused = isPaused
+            if !isPaused { resumedAt = ProcessInfo.processInfo.systemUptime }
+        }
         if isPaused { meter.reset() }
     }
 
@@ -76,6 +80,10 @@ final class MemoCapture: @unchecked Sendable {
 
     private func write(_ samples: [Float]) {
         guard let file, !interrupted, !paused else { return }
+        let bufferStart =
+            ProcessInfo.processInfo.systemUptime
+            - Double(samples.count) / Double(StudioLiveTranscription.sampleRate)
+        guard bufferStart >= resumedAt else { return }
         do {
             try file.write(samples)
             meter.consume(samples)

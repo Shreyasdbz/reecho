@@ -24,7 +24,9 @@ final class CallAudioCapture: NSObject, SCStreamDelegate, SCStreamOutput,
     private var paused = false
     private var pausedAt: Double?
     private var pausedDuration = 0.0
+    private var resumedAt = -Double.infinity
     private var clocks: [MeetingAudioTimeline.Source: (pts: Double, arrival: Double)] = [:]
+    private var lastEndPosition: [MeetingAudioTimeline.Source: Double] = [:]
     private var firstArrival: Double?
     private var failure: String?
     private var heardMicrophone = false
@@ -92,6 +94,7 @@ final class CallAudioCapture: NSObject, SCStreamDelegate, SCStreamOutput,
             } else {
                 if let pausedAt { pausedDuration += max(0, now - pausedAt) }
                 pausedAt = nil
+                resumedAt = now
                 clocks.removeAll()
             }
         }
@@ -141,11 +144,14 @@ final class CallAudioCapture: NSObject, SCStreamDelegate, SCStreamOutput,
         do {
             guard pts.isFinite else { throw MemoError.invalidAudio }
             let now = ProcessInfo.processInfo.systemUptime
+            let duration = Double(samples.count) / Double(MeetingAudioTimeline.rate)
+            guard now - duration >= resumedAt else { return }
             let first = firstArrival ?? now
             firstArrival = first
             let clock = clocks[source] ?? (pts: pts, arrival: max(0, now - first - pausedDuration))
             clocks[source] = clock
-            let position = max(0, clock.arrival + (pts - clock.pts))
+            let position = max(lastEndPosition[source] ?? 0, clock.arrival + (pts - clock.pts))
+            lastEndPosition[source] = position + duration
             guard position.isFinite, position < Double(Int.max / MeetingAudioTimeline.rate) else {
                 throw MemoError.invalidAudio
             }
