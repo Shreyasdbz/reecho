@@ -49,9 +49,12 @@ struct StudioPage: View {
                     welcome
                 }
             } else {
-                HSplitView {
-                    memoList.frame(minWidth: 156, idealWidth: 184, maxWidth: 230)
-                    recordingDetail.frame(minWidth: 252)
+                GeometryReader { geometry in
+                    HSplitView {
+                        memoList.frame(minWidth: 156, idealWidth: 184, maxWidth: 230)
+                        recordingDetail.frame(minWidth: 252, maxWidth: .infinity)
+                    }
+                    .frame(width: geometry.size.width, height: geometry.size.height)
                 }
             }
         }
@@ -60,6 +63,15 @@ struct StudioPage: View {
         .onDisappear { studio.stopPlayback() }
         .onChange(of: query) {
             if visibleSelection == nil { studio.stopPlayback() }
+        }
+        .background {
+            if !studio.isBusy, let entry = visibleSelection, !entry.isDraft {
+                renameButton(entry)
+                    .keyboardShortcut("r", modifiers: [.command, .shift])
+                    .frame(width: 0, height: 0)
+                    .opacity(0)
+                    .accessibilityHidden(true)
+            }
         }
         .toolbar {
             ToolbarItemGroup {
@@ -131,12 +143,11 @@ struct StudioPage: View {
         }
     }
 
-    private func renameButton(_ entry: MemoEntry, shortcut: Bool = false) -> some View {
+    private func renameButton(_ entry: MemoEntry) -> some View {
         Button("Rename…") {
             name = entry.memo.customTitle ?? ""
             renameCandidate = entry
         }.disabled(entry.isDraft)
-            .keyboardShortcut(shortcut ? KeyboardShortcut("r", modifiers: [.command, .shift]) : nil)
     }
 
     private var meetingButton: some View {
@@ -393,7 +404,7 @@ struct StudioPage: View {
                             }))
                 }
             }
-            renameButton(entry, shortcut: true)
+            renameButton(entry)
             Button("Delete Recording…", role: .destructive) { deleteCandidate = entry }
         } label: {
             Label("Recording Actions", systemImage: "ellipsis.circle").labelStyle(.iconOnly)
