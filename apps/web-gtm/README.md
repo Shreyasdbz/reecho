@@ -64,3 +64,12 @@ site deployments can omit the seed directory.
 For version 0.1.0, set `REECHO_DOWNLOAD_URL` to the production site's
 `/downloads/Reecho-0.1.0-macOS.zip` HTTPS URL. Verify the deployed homepage
 and re-download the ZIP to compare it with its published checksum.
+
+## Link previews and search
+
+The home page, [dictation guide](app/guide/page.tsx) and privacy policy are
+readable in the static export. Their canonical URLs, Open Graph metadata,
+sitemap and robots file share the production origin in `app/site.ts`.
+The share image is a static 1200 × 630 PNG. To regenerate it after an art
+change, run `node scripts/render-share-card.mjs` with Playwright Chromium
+installed. Run `npx playwright test tests/discovery.spec.ts` after building.

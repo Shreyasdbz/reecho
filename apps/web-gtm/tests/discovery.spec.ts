@@ -1,0 +1,41 @@
+// Check what a crawler or messaging client can read without JavaScript.
+import { expect, test } from "@playwright/test";
+import { origin, pages, shareImage } from "../app/site";
+
+test.use({ javaScriptEnabled: false });
+
+test("shared links identify their page and load the Reecho preview", async ({ page, request }) => {
+  const titles = new Set<string>();
+  for (const path of pages) {
+    const response = await page.goto(path);
+    expect(response?.status()).toBe(200);
+    const url = new URL(path, origin).href;
+    titles.add(await page.title());
+    await expect(page.locator('link[rel=canonical]')).toHaveAttribute("href", url);
+    await expect(page.locator('meta[property="og:url"]')).toHaveAttribute("content", url);
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", origin + shareImage);
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute("content", "summary_large_image");
+    await expect(page.locator('meta[name=description]')).toHaveAttribute("content", /\S/);
+    await expect(page.locator("h1")).toBeVisible();
+  }
+  expect(titles.size).toBe(pages.length);
+  const image = await request.get(shareImage);
+  expect(image.headers()["content-type"]).toContain("image/png");
+  const bytes = await image.body();
+  expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([1200, 630]);
+});
+
+test("the guide and release information are discoverable from the exported homepage", async ({ page, request }) => {
+  await page.goto("/");
+  const data = JSON.parse(await page.locator('script[type="application/ld+json"]').innerText());
+  const software = data["@graph"].find((item: { "@type": string }) => item["@type"] === "SoftwareApplication");
+  expect(software.name).toBe("Reecho");
+  expect(software.downloadUrl).toBe(await page.locator(".download").getAttribute("href", {timeout: 500}).catch(() => undefined));
+  await page.getByRole("link", { name: "Mac dictation guide" }).click();
+  await expect(page).toHaveURL(/\/guide\/?$/);
+  const robots = await request.get("/robots.txt");
+  expect(await robots.text()).toContain("Sitemap: " + origin + "/sitemap.xml");
+  const sitemap = await request.get("/sitemap.xml");
+  const locations = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
+  expect(locations.sort()).toEqual(pages.map(path => new URL(path, origin).href).sort());
+});

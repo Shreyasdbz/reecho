@@ -242,3 +242,7 @@ text move through recording, processing and insertion together. Each example
 can be replayed. Visitors using Reduce Motion can step through it by hand. The editor and document are original app
 screenshots. GitHub and the AI composer are labeled mockups. The screenshots
 open at full size. The GitHub links open the Reecho source repository.
+
+Shared website links use the editorial headline, Reecho icon and the same
+printed waveform as the homepage. The 1200 × 630 card works at Messages
+thumbnail size. Each page supplies its own description and canonical URL.

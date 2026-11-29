@@ -4,6 +4,10 @@ import { CodeScene, ReviewScene, PromptScene, DocumentScene } from "./examples";
 import Image from "next/image";
 import { DictationDemo } from "./demo";
 
+import { description, origin, pageMetadata, product, repository, shareImage } from "./site";
+
+export const metadata = pageMetadata("/", product, description);
+
 function releaseDownload() {
   const configured = process.env.REECHO_DOWNLOAD_URL;
   if (!configured) return null;
@@ -17,8 +21,19 @@ function releaseDownload() {
 export default function Home() {
   const download = releaseDownload();
 
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      { "@type": "WebSite", name: "Reecho", url: origin + "/" },
+      { "@type": "SoftwareApplication", name: "Reecho", url: origin + "/", description,
+        operatingSystem: "macOS 14 or later", applicationCategory: "ProductivityApplication",
+        image: origin + shareImage, sameAs: repository, ...(download && { downloadUrl: download }),
+        offers: { "@type": "Offer", price: "0", priceCurrency: "USD" } },
+    ],
+  };
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
       <a className="skip" href="#main">
         Skip to content
       </a>
@@ -72,7 +87,8 @@ export default function Home() {
         </div>
       </main>
       <footer className="wrap footer">
-        <span>Requires macOS 14 or later</span>
+        <span>Free · macOS 14 or later</span>
+        <a href="/guide/">Mac dictation guide</a>
         <a href="https://github.com/Shreyasdbz/reecho">Source on GitHub ↗</a>
         <a href="/privacy/">Privacy policy</a>
       </footer>

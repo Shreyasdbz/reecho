@@ -1,17 +1,12 @@
-// Defines site metadata and loads the homepage and policy styles.
+// Loads the static site's typography, icon and URL base.
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { origin } from "./site";
 import "./styles.css";
 
-const description = "Reecho is on-device dictation for macOS. Hold a key, speak, and put words at the cursor in the app you’re using.";
-
 export const metadata: Metadata = {
-  title: { default: "Reecho — On-device dictation for Mac", template: "%s · Reecho" },
-  description,
-  icons: { icon: "/reecho-icon.png" },
-  openGraph: { title: "Reecho — On-device dictation for Mac", description, siteName: "Reecho", type: "website" },
-  twitter: { card: "summary", title: "Reecho — On-device dictation for Mac", description },
-  other: { "page-type": "software", "site-kind": "software" },
+  metadataBase: new URL(origin),
+  icons: { icon: "/reecho-icon.png", apple: "/reecho-icon.png" },
 };
 
 export default function Layout({ children }: { children: ReactNode }) {

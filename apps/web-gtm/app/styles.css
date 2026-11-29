@@ -398,3 +398,7 @@ kbd {
 @media (prefers-reduced-motion: reduce) {
   .app-scene { min-height: auto; padding-block: clamp(3rem,7vw,6rem); }
 }
+
+.guide ol { max-width: 62ch; padding-inline-start: 1.4rem; }
+.guide li { padding-inline-start: .3rem; margin-block: .7rem; }
+.guide p + p { margin-block-start: .8rem; }
