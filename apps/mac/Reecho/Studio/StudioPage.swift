@@ -62,6 +62,9 @@ struct StudioPage: View {
         .onChange(of: visibleSelection?.id) { _, id in
             if id == nil { studio.stopPlayback() }
         }
+        .onChange(of: studio.lastPublishedRecordingID) {
+            query = ""
+        }
         .background {
             if !studio.isBusy, let entry = visibleSelection, !entry.isDraft {
                 renameButton(entry)

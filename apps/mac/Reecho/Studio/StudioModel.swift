@@ -30,6 +30,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
     }
     private(set) var entries: [MemoEntry] = []
     private(set) var selection: MemoEntry?
+    private(set) var lastPublishedRecordingID: UUID?
     private(set) var speakerLabels: [String?] = []
     private(set) var passages: [MemoPassage]?
     private(set) var transcript: String?
@@ -90,7 +91,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
 
     func refresh() { reload(prefer: selection?.id) }
 
-    private func reload(prefer id: UUID?, retaining message: String? = nil) {
+    private func reload(prefer id: UUID?, retaining message: String? = nil, revealPublishedRecording: Bool = false) {
         guard !isBusy else { return }
         viewRevision += 1
         let revision = viewRevision
@@ -109,6 +110,9 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
                     notice = message ?? catalog.warnings.first
                     let next = entries.first { $0.id == id } ?? entries.first
                     select(next, preservePlayback: selection?.id == next?.id)
+                    if revealPublishedRecording, let next, next.id == id, !next.isDraft {
+                        lastPublishedRecordingID = next.id
+                    }
                 } catch {
                     guard revision == viewRevision else { return }
                     clearLibrary()
@@ -351,6 +355,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
         transcriptionTask = Task {
             var result: String?
             var levelWarning: String?
+            var published = false
             do {
                 if needsPublishing {
                     levelWarning = try await Task.detached {
@@ -363,6 +368,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
                         try store.publish(memo)
                         return warning
                     }.value
+                    published = true
                 }
                 phase = .transcribing
                 // The selected engine can have a noninterruptible decode in flight.
@@ -394,7 +400,9 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
             livePassages = []
             phase = .idle
             let messages = [warning, levelWarning, result].compactMap { $0 }
-            reload(prefer: memo.id, retaining: messages.isEmpty ? nil : messages.joined(separator: " "))
+            reload(
+                prefer: memo.id, retaining: messages.isEmpty ? nil : messages.joined(separator: " "),
+                revealPublishedRecording: published)
         }
     }
 
