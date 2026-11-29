@@ -82,3 +82,83 @@ struct QuickGuidePage: View {
         }
     }
 }
+
+struct QuickGuideTour: View {
+    let model: AppModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var step = QuickGuideStep.dictation
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.lg) {
+            HStack {
+                Text("Quick Guide").font(.headline)
+                Spacer()
+                Text("Step \(step.rawValue) of \(QuickGuideStep.allCases.count)")
+                    .font(.callout.monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
+            VStack(alignment: .leading, spacing: Spacing.sm) {
+                Image(systemName: symbol)
+                    .font(.title2)
+                    .foregroundStyle(Color.accentColor)
+                    .accessibilityHidden(true)
+                Text(title).font(.title2).accessibilityAddTraits(.isHeader)
+                Text(detail)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, minHeight: 100, alignment: .topLeading)
+            Divider()
+            HStack {
+                Button("Skip Tour") { dismiss() }.keyboardShortcut(.cancelAction)
+                Spacer()
+                if let previous = step.previous {
+                    Button("Back") { step = previous }
+                }
+                Button(step.next == nil ? "Done" : "Continue") {
+                    if let next = step.next {
+                        step = next
+                    } else {
+                        dismiss()
+                    }
+                }
+                .keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(Spacing.xl)
+        .frame(width: 430)
+    }
+
+    private var title: String {
+        switch step {
+        case .dictation: "Speak where you type"
+        case .history: "Find your recent dictation"
+        case .studio: "Record in Studio"
+        }
+    }
+
+    private var detail: String {
+        switch step {
+        case .dictation:
+            let key = model.settings.dictationKeyLabel
+            switch model.settings.hotkeyConfiguration.mode {
+            case .pushToTalk: return "Click in any text field. Hold \(key), speak, then release to insert your words."
+            case .toggle:
+                return "Click in any text field. Press \(key), speak, then press it again to insert your words."
+            }
+        case .history:
+            return "Open History in the sidebar to find and copy earlier dictations. Choose what to keep in Privacy."
+        case .studio:
+            return
+                "Open Studio to record a quick voice memo or take meeting notes. Recordings and transcripts stay in your chosen library."
+        }
+    }
+
+    private var symbol: String {
+        switch step {
+        case .dictation: "waveform"
+        case .history: "clock"
+        case .studio: "record.circle"
+        }
+    }
+}

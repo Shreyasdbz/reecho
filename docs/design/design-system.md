@@ -223,8 +223,10 @@ cd apps/mac && swift scripts/make-icon.swift
   recording shows a padlock between Cancel and Stop.
 - **Setup.** Five steps, one default button per step. The Accessibility step offers the
   system prompt and a direct link to Settings. If access is revoked after setup, opening
-  Settings becomes the primary action. Completing setup or skipping its optional practice opens Quick Guide. The guide uses
-  the configured shortcut and offers a sample sentence in a working field.
+  Settings becomes the primary action. Open Reecho and Skip Practice both bring
+  the main window forward and open a three-step Quick Guide tour: dictation,
+  History, and Studio. Skip Tour (or Escape) leaves the guide open, with the
+  configured shortcut and a sample sentence in a working field.
   Dictionary and History empty states offer a next action.
 
 Studio pairs each recording with its selectable transcript. A single prominent

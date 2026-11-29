@@ -91,6 +91,9 @@ struct MainWindowView: View {
         .sheet(isPresented: $showsCommandBar) {
             MainCommandBar(current: model.mainPage) { model.mainPage = $0 }
         }
+        .sheet(isPresented: $model.showsQuickGuideTour) {
+            QuickGuideTour(model: model)
+        }
     }
 
     /// The sidebar always has a page selected.
