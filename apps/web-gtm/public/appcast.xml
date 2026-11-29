@@ -5,18 +5,18 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
         <sparkle:bundleIdentifier>app.reecho.mac</sparkle:bundleIdentifier>
         <title>Reecho</title>
         <item>
-            <title>0.2.1</title>
-            <pubDate>Sat, 28 Nov 2026 15:16:29 -0500</pubDate>
+            <title>0.3.0</title>
+            <pubDate>Sat, 28 Nov 2026 21:59:36 -0500</pubDate>
             <link>https://reecho-production.up.railway.app/</link>
-            <sparkle:version>4</sparkle:version>
-            <sparkle:shortVersionString>0.2.1</sparkle:shortVersionString>
+            <sparkle:version>5</sparkle:version>
+            <sparkle:shortVersionString>0.3.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <description sparkle:format="plain-text"><![CDATA[The waveform is easier to see in Clear and Tinted icon modes.
+            <description sparkle:format="plain-text"><![CDATA[Record and play voice memos in Studio, read their transcripts, and choose where to keep them in Storage. Switch between Fast, Balanced, and Accurate speech profiles in Models.
 ]]></description>
-            <enclosure url="https://reecho-production.up.railway.app/downloads/Reecho-0.2.1-macOS.zip" length="8933722" type="application/octet-stream" sparkle:edSignature="28Y7pJrKK6yHGANfDkmjYU9I7ONwwJ7S2sFDiyh9n/VsTLbuHKGC9Cxq68qAy7gzJGY9ht39OeNsPliibosLDw=="></enclosure>
+            <enclosure url="https://reecho-production.up.railway.app/downloads/Reecho-0.3.0-macOS.zip" length="13320960" type="application/octet-stream" sparkle:edSignature="B0yt9wGganB8y403BWi4p5S6CymeyWyO+k+tw4lCkDtJbv/4smYUZJd4ficyBJ+W9kvByyDKXRwoYZq+ZkOTBw=="></enclosure>
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: 8NOg6070uaY9+klALg87bOmX71K0ER7Exx9rQ4qBtcvIBcU0cJqKaECh0fzTC5zXvueZ4B9jDsVG61BQ1E2tDw==
-length: 1317
+edSignature: A8U1/zU6IBGzW7P16ZCgEu9LBEa+f4Q8RDqd2oe2urzr7WRH7y9A8ptouSHX2Voz16wZ+YM23YvesZ9hy2bQCA==
+length: 1432
 -->

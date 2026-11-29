@@ -13,7 +13,7 @@ export default function Privacy() {
         <h2>Dictation and local storage</h2>
         <p>Reecho transcribes on your Mac. Recorded audio is held in memory during dictation and discarded after transcription. By default, Reecho keeps your transcript history, dictionary, and settings on your Mac. You can change the history retention period and delete transcripts from the app.</p>
         <h2>Studio libraries</h2>
-        <p>In builds with Studio, stopping a voice memo saves the audio in your library. Reecho adds the transcript when recognition finishes. The default is on your Mac. Choosing iCloud Drive lets Apple sync those files under your Apple Account. A custom folder may also be shared or managed by another provider. You can opt into syncing dictionary entries separately. Ordinary dictation history stays on the Mac.</p>
+        <p>When you stop and save a voice memo, Reecho keeps its audio in your Studio library. Reecho adds the transcript when recognition finishes. The default is on your Mac. Choosing iCloud Drive lets Apple sync those files under your Apple Account. A custom folder may also be shared or managed by another provider. You can opt into syncing dictionary entries separately. Ordinary dictation history stays on the Mac.</p>
         <h2>Model download</h2>
         <p>Reecho downloads its speech model from Hugging Face and its file servers on first setup, when you select an additional speech model, or when a model file is missing or damaged. Those servers receive ordinary connection details such as your IP address. The model download carries no audio or transcript text.</p>
         <h2>Software updates</h2>

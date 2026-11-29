@@ -44,7 +44,7 @@ export default function Home() {
         </a>
         <nav aria-label="Main navigation">
           <a href="#demo">Try it</a>
-          <a href="/privacy/">Privacy</a>
+          <a href="/blog/">Blog</a>
           <a
             href="https://github.com/Shreyasdbz/reecho"
             aria-label="Reecho source on GitHub"
