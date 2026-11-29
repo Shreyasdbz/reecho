@@ -293,7 +293,9 @@ kbd {
 }
 
 @media (max-width: 22rem) {
-  .masthead, .masthead nav { gap: .5rem; }
+  .masthead, .masthead nav { gap: .375rem; }
+  .masthead .brand { gap: .3rem; }
+  .masthead .brand img { width: 28px; height: 28px; }
   .masthead nav { font-size: .85rem; }
 }
 
