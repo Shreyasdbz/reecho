@@ -39,10 +39,83 @@ public struct DictionaryEntry: Sendable, Equatable, Identifiable {
     /// The text that ends up in the transcript.
     public var written: String { replacement ?? term }
 
+    /// Whether the editor needs a matchable alternate spelling before saving this replacement.
+    public var replacementNeedsSoundsLike: Bool {
+        guard let replacement, !replacement.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return false
+        }
+        return !([term] + aliases).contains {
+            VocabularyMatcher.isMatchable($0.trimmingCharacters(in: .whitespacesAndNewlines))
+        }
+    }
+
     /// The form of a term that decides whether two entries are the same: case, diacritics and width
     /// do not matter.
     public static func folded(_ text: String) -> String {
         HistorySearch.folded(text.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
+    /// Distinct, editable word suggestions from a transcript, in reading order.
+    public static func suggestedTerms(in transcript: String, limit: Int = 24) -> [String] {
+        guard limit > 0 else { return [] }
+        var terms: [String] = []
+        var seen = Set<String>()
+        var pending: Range<String.Index>?
+        func append(_ range: Range<String.Index>) {
+            let word = suggestion(in: transcript, wordRange: range)
+            guard word.count <= maximumLength,
+                word.contains(where: { $0.isLetter }), seen.insert(folded(word)).inserted
+            else { return }
+            terms.append(word)
+        }
+        transcript.enumerateSubstrings(
+            in: transcript.startIndex..<transcript.endIndex, options: [.byWords, .substringNotRequired]
+        ) { _, range, _, stop in
+            if let previous = pending {
+                let gap = transcript[previous.upperBound..<range.lowerBound]
+                let connector = gap.drop(while: { "+#".contains($0) })
+                if connector == "-" || connector == "\u{2011}" || gap == "." {
+                    pending = previous.lowerBound..<range.upperBound
+                    return
+                }
+                append(previous)
+                if terms.count == limit {
+                    stop = true
+                    return
+                }
+            }
+            pending = range
+        }
+        if terms.count < limit, let pending { append(pending) }
+        return terms
+    }
+
+    private static func suggestion(in text: String, wordRange: Range<String.Index>) -> String {
+        var start = wordRange.lowerBound
+        if start > text.startIndex {
+            let prefix = text.index(before: start)
+            let preceding = prefix == text.startIndex ? nil : text[text.index(before: prefix)]
+            if ".+#-".contains(text[prefix]),
+                preceding.map({ !$0.isLetter && !$0.isNumber && !".+#-".contains($0) }) ?? true
+            {
+                start = prefix
+            }
+        }
+        var end = wordRange.upperBound
+        while end < text.endIndex, "+#".contains(text[end]) {
+            end = text.index(after: end)
+        }
+        // A final period is punctuation unless it closes dotted initials (U.S.).
+        if end == wordRange.upperBound, end < text.endIndex, text[end] == "." {
+            let afterPeriod = text.index(after: end)
+            let initials = text[wordRange].split(separator: ".", omittingEmptySubsequences: false)
+            if initials.count > 1, initials.allSatisfy({ $0.count == 1 && $0.first?.isLetter == true }),
+                afterPeriod == text.endIndex || text[afterPeriod] != "."
+            {
+                end = afterPeriod
+            }
+        }
+        return String(text[start..<end])
     }
 
     /// The entry with surrounding spaces removed, empty and repeated aliases dropped, and an empty
@@ -62,6 +135,20 @@ public struct DictionaryEntry: Sendable, Equatable, Identifiable {
             throw DictionaryError.tooLong(field)
         }
         return entry
+    }
+}
+
+/// How a dictionary entry customizes a transcript, for browsing the dictionary.
+public enum DictionaryFilter: CaseIterable, Sendable {
+    case all, alternateSpellings, replacements
+
+    /// Whether this entry has the customization selected by the filter.
+    public func includes(_ entry: DictionaryEntry) -> Bool {
+        switch self {
+        case .all: true
+        case .alternateSpellings: !entry.aliases.isEmpty
+        case .replacements: entry.replacement != nil
+        }
     }
 }
 

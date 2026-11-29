@@ -120,7 +120,8 @@ struct MainWindowView: View {
         case .dictionary: DictionaryPage(dictionary: model.dictionary)
         case .history:
             HistoryPage(
-                wiring: model.history, openGuide: { model.mainPage = .guide }, reinsert: model.reinsertFromHistory,
+                wiring: model.history, dictionary: model.dictionary, openGuide: { model.mainPage = .guide },
+                reinsert: model.reinsertFromHistory,
                 insertionBusy: model.isAudioBusy)
         case .sounds: SoundsPage(model: model)
         case .models: ModelsPage(model: model)
