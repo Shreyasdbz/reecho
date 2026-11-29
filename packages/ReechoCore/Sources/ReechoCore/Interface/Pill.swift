@@ -255,33 +255,33 @@ public struct PillSize: Sendable, Equatable {
     /// - Parameter hovered: Whether the pointer is over the pill; the resting pill grows to invite a click.
     public static func size(for phase: PillPhase, hovered: Bool = false) -> PillSize {
         switch phase {
-        case .resting: hovered ? PillSize(width: 64, height: 22) : PillSize(width: 44, height: 9)
-        case .recording(let handsFree): PillSize(width: handsFree ? 150 : 84, height: 30)
-        case .processing: PillSize(width: 84, height: 30)
-        case .inserted, .cancelled: PillSize(width: 44, height: 30)
-        case .nothingHeard: PillSize(width: 148, height: 30)
+        case .resting: hovered ? PillSize(width: 56, height: 18) : PillSize(width: 38, height: 8)
+        case .recording(let handsFree): PillSize(width: handsFree ? 124 : 70, height: 24)
+        case .processing: PillSize(width: 70, height: 24)
+        case .inserted, .cancelled: PillSize(width: 36, height: 24)
+        case .nothingHeard: PillSize(width: 128, height: 24)
         case .error(let alert), .attention(let alert):
-            PillSize(width: textWidth(alert.message) + (alert.fix == nil ? 62 : 118), height: 32)
+            PillSize(width: textWidth(alert.message) + (alert.fix == nil ? 52 : 104), height: 26)
         case .meetingRecording(_, let livePreview):
             if let livePreview, !livePreview.isEmpty {
-                PillSize(width: 360, height: 54)
+                PillSize(width: 308, height: 44)
             } else {
-                PillSize(width: 248, height: 36)
+                PillSize(width: 208, height: 28)
             }
         case .meetingPaused:
-            PillSize(width: 248, height: 36)
+            PillSize(width: 208, height: 28)
         case .meetingSaving:
-            PillSize(width: 224, height: 36)
+            PillSize(width: 184, height: 28)
         }
     }
 
-    /// Room for a short message at the pill's 12 pt text size.
+    /// Room for a short message at the pill's compact text size.
     private static func textWidth(_ text: String) -> Double {
-        min(260, Double(text.count) * 6.6)
+        min(240, Double(text.count) * 6.2)
     }
 
     /// The largest size any phase takes; the panel that hosts the pill is this big plus margins.
-    public static let maximum = PillSize(width: 400, height: 54)
+    public static let maximum = PillSize(width: 360, height: 44)
 }
 
 /// A spring, as SwiftUI takes it.

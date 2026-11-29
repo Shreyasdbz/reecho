@@ -69,7 +69,7 @@ struct PillView: View {
 
     private func overlayShape(for phase: PillPhase) -> RoundedRectangle {
         if case .meetingRecording(_, let preview) = phase, let preview, !preview.isEmpty {
-            return RoundedRectangle(cornerRadius: 18, style: .continuous)
+            return RoundedRectangle(cornerRadius: 14, style: .continuous)
         }
         return RoundedRectangle(cornerRadius: 999, style: .continuous)
     }
@@ -101,15 +101,15 @@ struct PillView: View {
                         heights: [Float](repeating: Waveform.minimumHeight, count: Waveform.barCount),
                         tint: Palette.pillContentMuted
                     )
-                    .padding(.horizontal, Spacing.md)
+                    .padding(.horizontal, Spacing.sm)
                 }
             case .recording(let handsFree):
-                HStack(spacing: Spacing.sm) {
+                HStack(spacing: Spacing.xs + 2) {
                     if handsFree {
-                        RoundButton(symbol: "xmark", tint: Palette.pillControl, label: "Cancel") {
+                        OverlayActionButton(symbol: "xmark", tint: Palette.pillContentMuted, label: "Cancel") {
                             model.controller.handle(.cancelRequested)
                         }
-                        Image(systemName: "lock.fill")
+                        Image(systemName: "lock")
                             .font(.caption2.weight(.semibold))
                             .foregroundStyle(Color(Palette.pillContentMuted))
                             .accessibilityHidden(true)
@@ -122,12 +122,12 @@ struct PillView: View {
                         motion.waveformIsLively ? .easeOut(duration: PillMetrics.waveformStep) : nil,
                         value: model.pill.tick)
                     if handsFree {
-                        RoundButton(symbol: "stop.fill", tint: Palette.pillLive, label: "Stop") {
+                        OverlayActionButton(symbol: "stop.circle", tint: Palette.pillLive, label: "Stop") {
                             model.controller.handle(.stopRequested)
                         }
                     }
                 }
-                .padding(.horizontal, handsFree ? Spacing.xs : Spacing.md)
+                .padding(.horizontal, handsFree ? Spacing.sm : Spacing.sm + 2)
             case .processing:
                 ProcessingPulse(travels: motion.processingTravels)
                     .accessibilityHidden(true)
@@ -137,17 +137,15 @@ struct PillView: View {
                 Image(systemName: "xmark")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(Color(Palette.pillContentMuted))
-                    .frame(width: PillMetrics.buttonSize, height: PillMetrics.buttonSize)
-                    .background(Color(Palette.pillControl), in: Circle())
             case .nothingHeard:
-                Text("Didn't catch that").font(.callout.weight(.medium)).foregroundStyle(
+                Text("Didn't catch that").font(.caption.weight(.medium)).foregroundStyle(
                     Color(Palette.pillContentMuted))
             case .error(let alert):
-                AlertRow(alert: alert, tint: Palette.pillError, symbol: "exclamationmark.circle.fill") {
+                AlertRow(alert: alert, tint: Palette.pillError, symbol: "exclamationmark.circle") {
                     model.perform($0)
                 }
             case .attention(let alert):
-                AlertRow(alert: alert, tint: Palette.pillWarning, symbol: "exclamationmark.triangle.fill") {
+                AlertRow(alert: alert, tint: Palette.pillWarning, symbol: "exclamationmark.triangle") {
                     model.perform($0)
                 }
             case .meetingRecording(let elapsed, let livePreview):
@@ -185,9 +183,9 @@ struct PillView: View {
 /// Sizes and timings that belong to the pill's own drawing (docs/design/pill-motion-sound.md).
 /// Its outer sizes and its spring are in ReechoCore (`PillSize`, `PillMotion`).
 enum PillMetrics {
-    static let barWidth = 3.0
-    static let barGap = 2.5
-    static let buttonSize = 20.0
+    static let barWidth = 2.5
+    static let barGap = 2.0
+    static let buttonSize = 18.0
     static let meetingBarCount = 7
     /// One step of the live waveform, seconds.
     static let waveformStep = 0.09
@@ -217,11 +215,11 @@ private struct MeetingRecordingRow: View {
                 ? MeetingOverlayState.previewLine(from: model.studio.livePassages) ?? livePreview
                 : livePreview
 
-            VStack(alignment: .leading, spacing: Spacing.xxs) {
-                HStack(spacing: Spacing.sm) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: Spacing.xs + 2) {
                     Circle()
                         .fill(Color(Palette.pillLive))
-                        .frame(width: 7, height: 7)
+                        .frame(width: 6, height: 6)
                         .opacity(pulseOpacity)
                         .accessibilityHidden(true)
                     Bars(
@@ -232,33 +230,35 @@ private struct MeetingRecordingRow: View {
                             lively: motion.waveformIsLively),
                         tint: Palette.pillContent, accent: Palette.pillLive
                     )
-                    .frame(width: 42, height: 18)
+                    .frame(width: 34, height: 14)
                     Text(MeetingOverlayState.formatElapsed(elapsed))
-                        .font(.callout.monospacedDigit().weight(.medium))
+                        .font(.caption.monospacedDigit().weight(.medium))
                         .foregroundStyle(Color(Palette.pillContent))
                     Spacer(minLength: Spacing.xs)
                     HStack(spacing: Spacing.xs) {
-                        RoundButton(symbol: "pause.fill", tint: Palette.pillControl, label: "Pause") {
+                        OverlayActionButton(symbol: "pause.circle", tint: Palette.pillContent, label: "Pause") {
                             model.studio.pause()
                         }
-                        RoundButton(symbol: "stop.fill", tint: Palette.pillLive, label: "Stop and Save") {
+                        OverlayActionButton(symbol: "stop.circle", tint: Palette.pillLive, label: "Stop and Save") {
                             model.studio.stop()
                         }
-                        RoundButton(symbol: "arrow.up.forward", tint: Palette.pillControl, label: "Open Note") {
+                        OverlayActionButton(
+                            symbol: "arrow.up.forward", tint: Palette.pillContentMuted, label: "Open Note"
+                        ) {
                             model.openStudioFromOverlay()
                         }
                     }
                 }
                 if let preview, !preview.isEmpty {
                     Text(preview)
-                        .font(.caption)
+                        .font(.caption2)
                         .foregroundStyle(Color(Palette.pillContentMuted))
                         .lineLimit(1)
                         .truncationMode(.head)
                 }
             }
-            .padding(.horizontal, Spacing.md)
-            .padding(.vertical, Spacing.xs)
+            .padding(.horizontal, Spacing.sm + 2)
+            .padding(.vertical, Spacing.xxs)
         }
     }
 }
@@ -268,31 +268,31 @@ private struct MeetingPausedRow: View {
     let elapsedSeconds: Int
 
     var body: some View {
-        HStack(spacing: Spacing.sm) {
-            Image(systemName: "pause.circle.fill")
-                .font(.callout.weight(.medium))
+        HStack(spacing: Spacing.xs + 2) {
+            Image(systemName: "pause.circle")
+                .font(.caption.weight(.semibold))
                 .foregroundStyle(Color(Palette.pillWarning))
                 .accessibilityHidden(true)
             Text("Paused")
-                .font(.callout.weight(.medium))
+                .font(.caption.weight(.medium))
                 .foregroundStyle(Color(Palette.pillContentMuted))
             Text(MeetingOverlayState.formatElapsed(elapsedSeconds))
-                .font(.callout.monospacedDigit().weight(.medium))
+                .font(.caption.monospacedDigit().weight(.medium))
                 .foregroundStyle(Color(Palette.pillContent))
             Spacer(minLength: Spacing.xs)
             HStack(spacing: Spacing.xs) {
-                RoundButton(symbol: "play.fill", tint: Palette.pillControl, label: "Resume") {
+                OverlayActionButton(symbol: "play.circle", tint: Palette.pillLive, label: "Resume") {
                     model.studio.resume()
                 }
-                RoundButton(symbol: "stop.fill", tint: Palette.pillLive, label: "Stop and Save") {
+                OverlayActionButton(symbol: "stop.circle", tint: Palette.pillLive, label: "Stop and Save") {
                     model.studio.stop()
                 }
-                RoundButton(symbol: "arrow.up.forward", tint: Palette.pillControl, label: "Open Note") {
+                OverlayActionButton(symbol: "arrow.up.forward", tint: Palette.pillContentMuted, label: "Open Note") {
                     model.openStudioFromOverlay()
                 }
             }
         }
-        .padding(.horizontal, Spacing.md)
+        .padding(.horizontal, Spacing.sm + 2)
     }
 }
 
@@ -302,19 +302,19 @@ private struct MeetingSavingRow: View {
     let motion: PillMotion
 
     var body: some View {
-        HStack(spacing: Spacing.sm) {
+        HStack(spacing: Spacing.xs + 2) {
             ProcessingPulse(travels: motion.processingTravels)
                 .accessibilityHidden(true)
             Text(status)
-                .font(.callout.weight(.medium))
+                .font(.caption.weight(.medium))
                 .foregroundStyle(Color(Palette.pillContent))
                 .lineLimit(1)
             Spacer(minLength: Spacing.xs)
-            RoundButton(symbol: "arrow.up.forward", tint: Palette.pillControl, label: "Open Note") {
+            OverlayActionButton(symbol: "arrow.up.forward", tint: Palette.pillContentMuted, label: "Open Note") {
                 model.openStudioFromOverlay()
             }
         }
-        .padding(.horizontal, Spacing.md)
+        .padding(.horizontal, Spacing.sm + 2)
     }
 }
 
@@ -355,16 +355,16 @@ private struct ProcessingPulse: View {
     }
 
     private func segments(_ opacities: [Double]) -> some View {
-        HStack(spacing: Spacing.xs) {
+        HStack(spacing: 3) {
             ForEach(opacities.indices, id: \.self) { index in
                 Capsule()
                     .fill(Color(index == 1 ? Palette.pillLive : Palette.pillContentMuted))
-                    .frame(width: index == 1 ? Spacing.lg : Spacing.sm, height: Spacing.xs)
+                    .frame(width: index == 1 ? 14 : 6, height: 3.5)
                     .opacity(opacities[index])
             }
         }
-        .padding(.horizontal, Spacing.sm)
-        .frame(height: Spacing.lg)
+        .padding(.horizontal, Spacing.xs + 2)
+        .frame(height: 16)
         .background(Color(Palette.pillControl), in: Capsule())
     }
 }
@@ -375,15 +375,13 @@ private struct Checkmark: View {
 
     var body: some View {
         Path { path in
-            path.move(to: CGPoint(x: 1, y: 6.5))
-            path.addLine(to: CGPoint(x: 5, y: 10.5))
-            path.addLine(to: CGPoint(x: 13, y: 1.5))
+            path.move(to: CGPoint(x: 1, y: 5.5))
+            path.addLine(to: CGPoint(x: 4.5, y: 9))
+            path.addLine(to: CGPoint(x: 11.5, y: 1.5))
         }
         .trim(from: 0, to: motion.drawsCheckmark ? min(progress, 1) : 1)
-        .stroke(Color(Palette.pillContent), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
-        .frame(width: 14, height: 12)
-        .frame(width: PillMetrics.buttonSize, height: PillMetrics.buttonSize)
-        .background(Color(Palette.pillLive), in: Circle())
+        .stroke(Color(Palette.pillLive), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+        .frame(width: 12.5, height: 10.5)
         .scaleEffect(motion.drawsCheckmark ? 0.65 + 0.35 * progress : 1)
         .onAppear {
             guard let spring = motion.resize else { return }
@@ -394,7 +392,8 @@ private struct Checkmark: View {
     }
 }
 
-private struct RoundButton: View {
+/// Plain outline icon button without a tinted circle fill.
+private struct OverlayActionButton: View {
     let symbol: String
     let tint: ColorToken
     let label: String
@@ -403,11 +402,11 @@ private struct RoundButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.caption.weight(.bold))
+                .font(.callout.weight(.medium))
                 .imageScale(.small)
-                .foregroundStyle(Color(Palette.pillContent))
+                .foregroundStyle(Color(tint))
                 .frame(width: PillMetrics.buttonSize, height: PillMetrics.buttonSize)
-                .background(Color(tint), in: Circle())
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
@@ -421,25 +420,25 @@ private struct AlertRow: View {
     let perform: (HealthFix) -> Void
 
     var body: some View {
-        HStack(spacing: Spacing.sm) {
-            Image(systemName: symbol).font(.callout.weight(.medium)).foregroundStyle(Color(tint))
-            Text(alert.message).font(.callout.weight(.medium)).foregroundStyle(Color(Palette.pillContent)).lineLimit(1)
+        HStack(spacing: Spacing.xs + 2) {
+            Image(systemName: symbol).font(.caption.weight(.medium)).foregroundStyle(Color(tint))
+            Text(alert.message).font(.caption.weight(.medium)).foregroundStyle(Color(Palette.pillContent)).lineLimit(1)
             if let fix = alert.fix {
                 Button {
                     perform(fix)
                 } label: {
                     Text(fix.shortTitle)
-                        .font(.caption.weight(.medium))
+                        .font(.caption2.weight(.medium))
                         .foregroundStyle(Color(Palette.pillBackground).opacity(1))
-                        .padding(.horizontal, Spacing.sm)
-                        .padding(.vertical, Spacing.xxs + 1)
+                        .padding(.horizontal, Spacing.xs + 2)
+                        .padding(.vertical, Spacing.xxs)
                         .background(Color(Palette.pillContent), in: Capsule())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(fix.title)
             }
         }
-        .padding(.horizontal, Spacing.md - Spacing.xxs)
+        .padding(.horizontal, Spacing.sm + 2)
     }
 }
 
