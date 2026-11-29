@@ -1,4 +1,5 @@
 // Public addresses and page-specific metadata shared by crawlers and link previews.
+import { posts, postPath } from "./blog/posts";
 import type { Metadata } from "next";
 
 export const origin = "https://reecho-production.up.railway.app";
@@ -6,7 +7,7 @@ export const repository = "https://github.com/Shreyasdbz/reecho";
 export const product = "Reecho — Offline voice dictation for Mac";
 export const description = "Dictate into your Mac apps with a keyboard shortcut. Reecho transcribes speech on-device, works offline after setup, and types at your cursor.";
 export const shareImage = "/reecho-dictation-card.png";
-export const pages = ["/", "/guide/", "/privacy/"] as const;
+export const pages = ["/", "/guide/", "/privacy/", "/blog/", ...posts.map(postPath)] as const;
 
 export function pageMetadata(path: typeof pages[number], title: string, description: string): Metadata {
   const url = new URL(path, origin).href;

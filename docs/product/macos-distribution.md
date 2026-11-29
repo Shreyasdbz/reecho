@@ -69,7 +69,7 @@ ZIP by itself in a release staging directory and run Sparkle's
 `generate_appcast` from the same pinned version as the app:
 
 ```sh
-generate_appcast --account app.reecho.mac.updates --maximum-deltas 0 \
+generate_appcast --account app.reecho.mac.updates --maximum-deltas 0 --embed-release-notes \
   --download-url-prefix https://reecho-production.up.railway.app/downloads/ \
   --link https://reecho-production.up.railway.app/ /path/to/release-staging
 # Add <sparkle:bundleIdentifier>app.reecho.mac</sparkle:bundleIdentifier>
@@ -79,7 +79,7 @@ sign_update --account app.reecho.mac.updates --verify /path/to/release-staging/a
 ```
 
 The generated feed and archive already have signatures. Keep that XML
-byte-for-byte as `apps/web-gtm/public/appcast.xml`; regenerate the signature
+byte-for-byte as `apps/web-gtm/public/appcast.xml`. Include the short release note beside the archive as a same-named .txt file before generating the feed. Check that the previous app displays it in the install dialog. Regenerate the signature
 if the feed or release notes change. Ship the feed with the website build
 and seed its ZIP and checksum at the same time using the
 [website release procedure](../../apps/web-gtm/README.md).

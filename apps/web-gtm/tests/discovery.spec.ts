@@ -39,3 +39,13 @@ test("the guide and release information are discoverable from the exported homep
   const locations = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
   expect(locations.sort()).toEqual(pages.map(path => new URL(path, origin).href).sort());
 });
+
+test("read a product update from the homepage and return to the archive", async ({page}) => {
+  await page.goto("/");
+  await page.getByRole("link", {name: "Blog", exact: true}).click();
+  await page.getByRole("link", {name: "A place to keep your voice memos"}).click();
+  await expect(page.locator("article h1")).toHaveText("A place to keep your voice memos");
+  await expect(page.getByRole("link", {name: "Reecho 0.3.0 on GitHub"})).toHaveAttribute("href", /releases\/tag\/v0\.3\.0$/);
+  await page.getByRole("link", {name: "Reecho Blog"}).click();
+  await expect(page.locator("h1")).toHaveText("Blog");
+});

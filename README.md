@@ -35,7 +35,7 @@ Open **Quick Guide** from Reecho’s menu bar to practice. You can change the sh
 
 Speech recognition runs on your Mac. Reecho connects to download models and check for updates. Choosing a synced Studio library also allows its provider to copy saved files. [Privacy details](docs/PRIVACY.md)
 
-## Studio and speech profiles on main
+## Voice memos and speech profiles
 
 Open **Studio** to record a voice memo, replay its audio or copy the local
 transcript. Change the Studio library in **Storage** to save memos on this Mac,

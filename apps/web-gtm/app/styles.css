@@ -402,3 +402,22 @@ kbd {
 .guide ol { max-width: 62ch; padding-inline-start: 1.4rem; }
 .guide li { padding-inline-start: .3rem; margin-block: .7rem; }
 .guide p + p { margin-block-start: .8rem; }
+
+.journal { max-width: 54rem; padding-block: 2rem 6rem; }
+.journal h1, .post-list h2 { font-family: Georgia, serif; font-weight: 500; line-height: 1.04; }
+.journal h1 { font-size: clamp(3.4rem, 7vw, 5.8rem); margin-block: 4rem 2rem; letter-spacing: -.045em; }
+.journal time { color: var(--muted); font: .82rem/1.5 var(--mono); }
+.post-list { list-style: none; padding: 0; margin: 0; }
+.post-list li { border-top: 1px solid var(--rule); padding-block: 1.8rem; display: grid; grid-template-columns: 11rem 1fr; gap: .65rem; }
+.post-list h2 { font-size: clamp(1.7rem, 4vw, 2.5rem); letter-spacing: -.025em; }
+.post-list h2 a { text-decoration-thickness: 1px; text-decoration-color: var(--rule); }
+.post-list h2 a:hover { text-decoration-color: currentColor; }
+.post-list p { color: var(--muted); margin-top: .65rem; max-width: 55ch; }
+.article { max-width: 42rem; }
+.article header { margin-top: 4rem; }
+.article h1 { margin-block: .75rem 2rem; }
+.article p { font-size: 1.13rem; margin-bottom: 1.25rem; }
+.article footer { margin-top: 2rem; border-top: 1px solid var(--rule); padding-top: 1rem; }
+@media (max-width: 38rem) { .post-list li { grid-template-columns: 1fr; } }
+
+.article-image { display: block; width: 100%; height: auto; margin-top: 2rem; }

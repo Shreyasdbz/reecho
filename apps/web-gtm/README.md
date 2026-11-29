@@ -73,3 +73,7 @@ sitemap and robots file share the production origin in `app/site.ts`.
 The share image is a static 1200 × 630 PNG. To regenerate it after an art
 change, run `node scripts/render-share-card.mjs` with Playwright Chromium
 installed. Run `npx playwright test tests/discovery.spec.ts` after building.
+
+## Publish a blog update
+
+Add a post at the top of `app/blog/posts.ts`. Choose a permanent slug, a publication date (YYYY-MM-DD), a title, one sentence for the index and link preview, and a few short paragraphs. Include `release` for a published GitHub version. The export builds the index, article, social metadata and sitemap from that entry. Open the permalink in the preview, then deploy the site. For a release post, publish alongside the verified download.
