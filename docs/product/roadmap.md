@@ -28,7 +28,7 @@ the recording and transcription core. Ordinary dictation keeps its existing
 privacy and persistence behavior. [Video memos and timed captions](https://github.com/Shreyasdbz/reecho/issues/83)
 follow a separate capture and export evaluation.
 
-Reecho 0.4.1 ships on the regular updater. The [Studio meetings beta](studio-meetings.md) adds a second recording option to Studio and preserves a single library. Studio can capture a selected call app with the microphone on macOS 15 or later. Real conversation results and the remaining hardware checks are tracked in [#94](https://github.com/Shreyasdbz/reecho/issues/94).
+Reecho 0.4.2 ships on the regular updater. The [Studio meetings beta](studio-meetings.md) adds a second recording option to Studio and preserves a single library. Studio can capture a selected call app with the microphone on macOS 15 or later. Real conversation results and the remaining hardware checks are tracked in [#94](https://github.com/Shreyasdbz/reecho/issues/94).
 
 The [0.3.0 interface review](https://github.com/Shreyasdbz/reecho/issues/87) covers finding and playing a memo, choosing storage, and first-run permission prompts. Cross-device iCloud delivery remains a separate physical-device check.
 

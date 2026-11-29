@@ -90,7 +90,7 @@ export default function Home() {
                 alongside the transcript. Play back a phrase or copy the words into a draft.</p>
               <div className="studio-links">
                 <a href="/blog/voice-memos-on-mac/">Inside Studio →</a>
-                <a href="/blog/record-a-headphone-call/">Record a headphone call →</a>
+                <a href="/blog/separate-mic-and-headphones/">Record a headphone call →</a>
               </div>
             </div>
             <a className="screen-capture studio-capture" href="/blog/studio-0.3.0.webp"
