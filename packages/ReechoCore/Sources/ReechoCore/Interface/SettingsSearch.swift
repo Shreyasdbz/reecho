@@ -23,20 +23,37 @@ public enum SettingsSearch {
         public let page: MainPage
     }
 
-    /// Finds entries containing every query word; visible labels rank ahead of alias matches.
+    /// Prefers entries containing every query word, then falls back to the closest matches.
     public static func matches(_ query: String) -> [Result] {
         let terms = words(query)
         guard !terms.isEmpty else { return [] }
-        return entries.enumerated().compactMap { index, entry -> (Result, Int, Int)? in
+        let meaningful = Set(terms).subtracting(joiningWords)
+        let scored = entries.enumerated().map { index, entry in
             let labels = words(entry.result.title)
             let allWords = labels + words(entry.result.page.title + " " + entry.aliases)
-            guard terms.allSatisfy({ term in allWords.contains { $0.hasPrefix(term) } }) else { return nil }
-            let labelMatches = terms.count { term in labels.contains { $0.hasPrefix(term) } }
-            return (entry.result, labelMatches, index)
+            let fullMatch = terms.allSatisfy { term in allWords.contains { $0.hasPrefix(term) } }
+            let fullLabelScore = terms.count { term in labels.contains { $0.hasPrefix(term) } }
+            let partialScore = meaningful.count { term in allWords.contains { $0.hasPrefix(term) } }
+            let partialLabelScore = meaningful.count { term in labels.contains { $0.hasPrefix(term) } }
+            return (
+                result: entry.result, index: index, fullMatch: fullMatch, fullLabelScore: fullLabelScore,
+                partialScore: partialScore, partialLabelScore: partialLabelScore
+            )
         }
-        .sorted { $0.1 != $1.1 ? $0.1 > $1.1 : $0.2 < $1.2 }
-        .map(\.0)
+        let full = scored.filter(\.fullMatch)
+        if !full.isEmpty {
+            return full.sorted { ($0.fullLabelScore, -$0.index) > ($1.fullLabelScore, -$1.index) }.map(\.result)
+        }
+        return scored.filter { $0.partialScore > 0 }
+            .sorted {
+                ($0.partialScore, $0.partialLabelScore, -$0.index) > ($1.partialScore, $1.partialLabelScore, -$1.index)
+            }
+            .map(\.result)
     }
+
+    private static let joiningWords: Set<Substring> = [
+        "a", "an", "and", "at", "for", "in", "of", "on", "or", "the", "this", "to", "with",
+    ]
 
     private static func words(_ text: String) -> [Substring] {
         text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)

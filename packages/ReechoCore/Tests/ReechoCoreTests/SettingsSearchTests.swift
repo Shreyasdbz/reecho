@@ -56,4 +56,21 @@ import Testing
             #expect(SettingsSearch.matches(label).first?.id == anchor)
         }
     }
+
+    @Test func fallsBackToTheMostMatchingWordsOnlyWhenThereIsNoFullMatch() {
+        let updates = SettingsSearch.matches("software update schedule").map(\.id)
+        #expect(Array(updates.prefix(3)) == [.softwareUpdates, .checkForUpdates, .checkNow])
+        let previews = SettingsSearch.matches("preview vibration").map(\.id)
+        #expect(previews == [.previewSounds, .previewHaptics, .hapticFeedback])
+        #expect(SettingsSearch.matches("check for updates").map(\.id) == [.checkForUpdates])
+    }
+
+    @Test func fallbackIgnoresJoiningWordsAndDoesNotCountRepeatedTermsTwice() {
+        #expect(SettingsSearch.matches("for the nonexistent").isEmpty)
+        #expect(
+            SettingsSearch.matches("volume software update volume").map(\.id)
+                == SettingsSearch.matches("volume software update").map(\.id)
+        )
+        #expect(SettingsSearch.matches("for unmatched volume").map(\.id) == [.volume])
+    }
 }

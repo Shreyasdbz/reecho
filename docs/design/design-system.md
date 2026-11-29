@@ -213,7 +213,8 @@ cd apps/mac && swift scripts/make-icon.swift
   full transcript. Settings stays available when there is no recent text.
 - **Settings.** General groups startup, dictation and microphone controls.
   Choose Find a Setting (Command-F in General) to search names and common
-  terms such as “hotkey” or “pill”. Each result shows its destination pane.
+  terms such as “hotkey” or “pill”. When no setting matches every word,
+  show the closest matches instead. Each result shows its destination pane.
   Return opens the first match and scrolls to its setting; Escape closes search without changing
   a setting. Keys groups dictation and other shortcuts; Sounds & Feedback
   separates sound and trackpad previews.
