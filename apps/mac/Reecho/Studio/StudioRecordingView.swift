@@ -95,9 +95,11 @@ struct StudioRecordingView: View {
                             ForEach(studio.livePassages.indices, id: \.self) { index in
                                 passage(at: index)
                                     .transition(
-                                        reduceMotion ? .identity : .asymmetric(
-                                            insertion: .opacity.combined(with: .offset(y: Spacing.sm)),
-                                            removal: .identity))
+                                        reduceMotion
+                                            ? .identity
+                                            : .asymmetric(
+                                                insertion: .opacity.combined(with: .offset(y: Spacing.sm)),
+                                                removal: .identity))
                             }
                         }
                         .frame(maxWidth: .infinity, minHeight: geometry.size.height, alignment: .bottomLeading)
