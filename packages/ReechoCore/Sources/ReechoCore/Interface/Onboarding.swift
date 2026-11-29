@@ -41,12 +41,12 @@ public enum OnboardingStep: String, Sendable, CaseIterable, Comparable {
     public var explanation: String {
         switch self {
         case .welcome:
-            "Click where you want to type, then use your dictation shortcut. Reecho transcribes your words on this Mac."
-        case .microphone: "Reecho uses the microphone when you dictate, record a voice memo, or test your input."
+            "Speak instead of typing. Reecho puts the words where your cursor is and transcribes them on this Mac."
+        case .microphone: "Reecho uses the microphone for dictation, recordings and input tests."
         case .accessibility:
-            "Allow Reecho in Accessibility so your shortcut works while you write in other apps."
+            "Accessibility lets the shortcut work and puts your words at the cursor in other apps."
         case .model:
-            "Once the model is installed, you can dictate offline."
+            "Download once to dictate offline. Your dictation audio isn’t sent with the download."
         case .tryIt: "You can practice again in Quick Guide."
         }
     }
@@ -122,6 +122,9 @@ public enum OnboardingAction: Sendable, Equatable {
 
 /// Walks the user through setup.
 public struct OnboardingFlow: Sendable, Equatable {
+    /// Identifies the practice editor, not another text field in the app.
+    public static let practiceFieldIdentifier = "onboarding-practice"
+
     public private(set) var progress: OnboardingProgress
 
     public init(progress: OnboardingProgress = OnboardingProgress()) {
@@ -133,6 +136,13 @@ public struct OnboardingFlow: Sendable, Equatable {
 
     /// Whether setup opens by itself at launch.
     public var presentsAtLaunch: Bool { !progress.completed }
+
+    /// Whether a recorded dictation was verified in the practice editor on the last step.
+    public func acceptsPracticeInsertion(_ outcome: InsertionOutcome, appBundleIdentifier: String) -> Bool {
+        guard case .inserted(_, verified: true) = outcome.status else { return false }
+        return step == .tryIt && outcome.target.bundleIdentifier == appBundleIdentifier
+            && outcome.target.focusedIdentifier == Self.practiceFieldIdentifier
+    }
 
     /// Whether what `step` asks for is in place.
     public static func isSatisfied(_ step: OnboardingStep, facts: OnboardingFacts) -> Bool {

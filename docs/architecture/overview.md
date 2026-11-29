@@ -317,9 +317,10 @@ in `ReechoCore/Design`.
   Accessibility, model, try it), when a step is satisfied and what its button
   does. Progress is stored in user defaults, so setup resumes where it stopped,
   and reopening it from the menu starts at the first step that is not
-  satisfied. The last step is done when a real dictation has been inserted into
-  the field in the setup window. The model download starts on its step, not
-  before.
+  satisfied. The last step recognizes a verified insertion from recorded audio
+  into the setup practice editor. Paste Last, scripted insertion, and delivery
+  into another editor do not count. Practice can also be skipped. The model
+  download starts on its step, not before.
 - **Menu and settings.** `MenuStatus` gives the status line and the menu bar
   symbol. Settings (hotkey mode, double-press lock, pill visibility, language,
   streamed insertion, sounds, history retention, launch at login through `SMAppService`) are a window of controls over values whose

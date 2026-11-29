@@ -113,6 +113,25 @@ private final class FakeRecorder: RecordingSource {
         #expect(history.last == "hello world")
     }
 
+    @Test func onlyTranscribedAudioReportsRecordedInsertion() async {
+        let inserter = FakeInserter()
+        let controller = processing(inserter: inserter)
+        var recorded: [InsertionOutcome] = []
+        var total = 0
+        controller.onRecordedInsertion = { recorded.append($0) }
+        controller.onInsertion = { _ in total += 1 }
+
+        _ = await controller.reinsert(transcript: "busy", entry: nil)
+        await controller.process(recording: audio)
+        #expect(recorded.count == 1)
+        #expect(recorded.first?.isInserted == true)
+
+        _ = await controller.reinsert(transcript: "paste last", entry: nil)
+        await controller.dictate(transcript: "scripted text")
+        #expect(total == 3)
+        #expect(recorded.count == 1)
+    }
+
     @Test func aRefusedInsertionKeepsTheTranscriptAndFailsTheSessionVisibly() async {
         let history = LastTranscriptStore()
         let controller = processing(inserter: FakeInserter(.refused(.secureField)), history: history)

@@ -34,6 +34,7 @@ When a value changes in code, change it here.
 | --- | --- |
 | Main window | `NavigationSplitView`: source-list sidebar, unified toolbar, page title in the title bar |
 | Settings pages | `Form` with `.formStyle(.grouped)`: `Toggle`, `Picker`, `Slider`, `LabeledContent`, section footers |
+| Onboarding | Standard window and controls, with a numbered step indicator, SF Symbols and a one-time accent check after practice |
 | Dictionary | `Table`, `.searchable`, toolbar items, context menu, a grouped `Form` in a sheet, the system's open and save panels |
 | History | Inset `List`, `.searchable`, toolbar items, context menu, `confirmationDialog` |
 | Empty states | `ContentUnavailableView` |
@@ -151,6 +152,8 @@ Review changed copy in the running app using the [interface review](interface-re
 `moves` is false with Reduce Motion: nothing slides, scales or shakes; content
 cross-fades. The pill's own rules (no spring, no shake, a still waveform) are in
 [`pill-motion-sound.md`](pill-motion-sound.md) and derive from these tokens.
+The setup check arrives on the expressive spring, without shifting or hiding
+the inserted text. With Reduce Motion it appears at rest, without a scale or flash.
 
 ## Sound
 

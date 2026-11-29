@@ -65,6 +65,8 @@ public struct InsertionTarget: Sendable, Equatable {
     public var focus: FocusKind
     /// The Accessibility role of the focused element, for the log.
     public var focusedRole: String?
+    /// The accessibility identifier of the focused element, when available.
+    public var focusedIdentifier: String?
 
     public init(
         bundleIdentifier: String? = nil,
@@ -72,9 +74,11 @@ public struct InsertionTarget: Sendable, Equatable {
         isSecureField: Bool = false,
         isSecureInputActive: Bool = false,
         focus: FocusKind = .unknown,
-        focusedRole: String? = nil
+        focusedRole: String? = nil,
+        focusedIdentifier: String? = nil
     ) {
         self.focusedRole = focusedRole
+        self.focusedIdentifier = focusedIdentifier
         self.focus = focus
         self.bundleIdentifier = bundleIdentifier
         self.isAccessibilityTrusted = isAccessibilityTrusted

@@ -134,9 +134,7 @@ final class AppModel {
                 """
             )
         }
-        let logInsertion = controller.onInsertion
-        controller.onInsertion = { [weak self] outcome in
-            logInsertion?(outcome)
+        controller.onRecordedInsertion = { [weak self] outcome in
             self?.inserted(outcome)
         }
         tasks.append(
@@ -345,8 +343,9 @@ final class AppModel {
     }
 
     private func inserted(_ outcome: InsertionOutcome) {
-        // Paste-last also ends in an insertion; only a recorded dictation counts as the practice.
-        if isOnboardingOpen, onboarding.step == .tryIt, controller.capturesAudio, outcome.isInserted {
+        if isOnboardingOpen, let app = Bundle.main.bundleIdentifier,
+            onboarding.acceptsPracticeInsertion(outcome, appBundleIdentifier: app)
+        {
             dictatedInSetup = true
         }
     }
