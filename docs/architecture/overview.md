@@ -1,7 +1,6 @@
 # Architecture overview
 
-Status: draft, 2026-11-27. Covers Tier 0 and Tier 1 of
-[`product/feature-set.md`](../product/feature-set.md). Reasons for each choice
+This overview covers the released Mac app, its local speech pipeline and Studio integrations. The [feature set](../product/feature-set.md) also describes future work. Reasons for each choice
 are in [`research/technical-findings.md`](../research/technical-findings.md) and
 the decision records in `decisions/`.
 
@@ -21,7 +20,8 @@ Reecho is a native macOS menu bar app. All processing runs on the device.
 
 ```
 apps/
-  mac/                 Xcode app target: UI, app lifecycle, permissions
+  mac/                 Xcode app target and local meeting transcript helper
+  web-gtm/             Static Next.js website, guide, blog and signed update feed
 packages/
   ReechoCore/          Swift package, no UI and no AppKit where avoidable
     Audio/             capture, resampling, level metering, VAD
@@ -250,6 +250,14 @@ in `ReechoCore/Design`.
   Studio uses the local transcription pipeline and never inserts the result into
   the frontmost app. Global shortcuts yield during capture and transcription.
   The menu bar provides a stop action even if the Studio window is closed.
+  A meeting uses the same memo document. It can include a selected call app’s
+  audio alongside the microphone on macOS 15 or later. Speaker analysis runs
+  locally. The turn file stores times, recording-specific numbers and optional
+  user-entered names. The app and the standalone plugin helper serve the same
+  read-only MCP protocol over stdio. Each request checks the client’s
+  library grant and only shared meetings are eligible. See the
+  [meeting decision](decisions/0012-local-meetings-beta.md) and
+  [speaker evaluation](../../testing/meetings/speaker-evaluation-0.4.3.md).
 - **Main window.** `MainPage` lists the sidebar pages, including Quick Guide,
   Studio, Dictionary, History and Models.
   `ReechoSettings` is every setting with its stored form, read and written

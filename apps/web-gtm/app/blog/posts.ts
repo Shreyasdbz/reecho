@@ -21,7 +21,7 @@ export const posts: Post[] = [
       "When you share a meeting, your assistant can read the names and use them on passages Studio could attribute. If you use the private ChatGPT plugin, replace its helper with the copy from this update and reinstall the plugin.",
     ],
     release: "0.4.3",
-    image: { src: "/blog/studio-meetings-beta.webp", alt: "Studio showing speaker labels beside a meeting transcript.", width: 1400, height: 1005 },
+    image: { src: "/blog/name-meeting-speakers.webp", alt: "Studio’s Speaker estimates for Trail map review. Maya and Jules appear beside their turns, below the Rename Speaker menu.", width: 1560, height: 1120 },
   },
   {
     slug: "separate-mic-and-headphones",

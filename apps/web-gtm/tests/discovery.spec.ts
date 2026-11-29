@@ -73,6 +73,11 @@ test("the meetings guide links to the regular Studio release", async ({page, req
   await page.goto("/");
   await page.getByRole("link", {name: "Name a speaker"}).click();
   await expect(page.getByRole("link", {name: "Reecho 0.4.3 on GitHub"})).toHaveAttribute("href", /releases\/tag\/v0\.4\.3$/);
+  await page.goto("/guide/");
+  await page.getByRole("link", {name: /See the speaker controls/}).click();
+  const screenshot = page.getByRole("img", {name: /Maya and Jules/});
+  await expect(screenshot).toHaveAttribute("src", "/blog/name-meeting-speakers.webp");
+  expect((await request.get((await screenshot.getAttribute("src"))!)).headers()["content-type"]).toContain("image/webp");
   const image = await request.get("/blog/record-a-headphone-call.webp");
   expect(image.headers()["content-type"]).toContain("image/webp");
 });

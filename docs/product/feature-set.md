@@ -1,11 +1,12 @@
 # Feature set
 
-Status: draft, 2026-11-27. The target is broad; the build order is core-out. A
-tier is not started until the previous one meets its exit criteria.
+This inventory includes released features and planned work. The [roadmap](roadmap.md)
+tracks the active tier and its exit checks. The personal dictionary, Studio
+meetings and selected-folder storage already ship while Tier 0 validation continues.
 
 ## Principles
 
-1. Local by default. No audio or text leaves the device unless the user selects a synced library or a remote model.
+1. Local by default. No audio or text leaves the device unless the user chooses a synced library or shares a meeting transcript with an authorized assistant. Remote model endpoints are proposed below.
 2. Never lose the user's words. Every dictation is recoverable.
 3. Lightweight. Idle cost is measured and has a budget.
 4. Measured quality. Every pipeline stage has an eval; a stage that does not improve its metric is off by default.
@@ -35,9 +36,7 @@ Exit criteria: latency, accuracy and insertion success targets met on the eval
 suite (targets set in the architecture doc), on at least two Apple Silicon
 machines.
 
-The [release website](../architecture/decisions/0008-direct-release-website.md)
-can launch ahead of the Mac download. The downloadable build follows the
-[direct release checks](macos-distribution.md).
+The [release website](../architecture/decisions/0008-direct-release-website.md), GitHub Releases and the regular in-app updater distribute the same signed Mac build. See the [direct release checks](macos-distribution.md).
 
 ## Tier 1: personalization
 
@@ -58,9 +57,9 @@ can launch ahead of the Mac download. The downloadable build follows the
 | Command mode | Speak an instruction to rewrite the selected text |
 | AI notes | Dictate into a notes window; structure, summarize, action items; model selectable |
 | Video memos and captions | Studio milestone [#83](https://github.com/Shreyasdbz/reecho/issues/83). Select screen and/or camera, export timed captions as a file or render them into video |
-| Studio meetings (beta) | Choose Memo or Meeting in one library. Optional local calendar title, microphone, selected call app audio (macOS 15+) or file import, notes, timed playback and anonymous speaker estimates. New memos can opt in to automatic classification. [Beta guide](studio-meetings.md) |
+| Studio meetings (beta) | Choose Memo or Meeting in one library. Optional local calendar title, microphone, selected call app audio (macOS 15+) or file import, notes, timed playback and per-recording speaker estimates that users can recheck, name or clear. New memos can opt in to automatic classification. [Beta guide](studio-meetings.md) |
 | Bring your own model | Local server or remote endpoint, user-supplied key, clearly marked as leaving the device |
-| Local MCP server | Beta read-only stdio tools for authorized meeting transcripts. Each desktop client has a revocable, library-specific grant. [ADR 0012](../architecture/decisions/0012-local-meetings-beta.md) |
+| Local MCP server | Beta read-only stdio tools to search shared meetings and fetch their transcripts, named speakers and attributed passages. Each desktop client has a revocable, library-specific grant. [ADR 0012](../architecture/decisions/0012-local-meetings-beta.md) |
 
 ## Tier 3: sync and platforms
 

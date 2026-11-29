@@ -27,6 +27,9 @@ export default function DictationGuide() {
         <h2>Save a voice memo</h2>
         <p>Open Studio and choose Record Memo. When you choose Stop &amp; Save, Reecho keeps the audio even if you stop transcription. Select a memo to play it, move through the recording, or copy its transcript.</p>
         <p>Using the <a href="/blog/meetings-in-studio-beta/">meetings beta</a>? For a headphone call on macOS 15 or later, choose Record Meeting, turn on Include audio from a call app, then pick the app playing the call. For people in the room, leave it off. Play a recording to follow its transcript.</p>
+        <h2>Name a speaker in a meeting</h2>
+        <p>Open Notes &amp; Speakers and choose Speaker estimates. Click a turn to listen. Choose Rename Speaker, pick the number and type a name. Clear the name to use the number again. If one person has several numbers in an older recording, choose Recheck Speakers before naming anyone. <a href="/blog/name-meeting-speakers/">See the speaker controls in Studio.</a></p>
+        <p>To let Claude Desktop or ChatGPT Desktop read a meeting transcript and its speaker names, open Library Options → Assistant Access. Each client needs its own grant. For a memo that Studio marked as a meeting, also choose Include in Assistant Access on the recording. Follow the <a href={repository + "/blob/main/docs/product/studio-meetings.md#give-an-assistant-access"}>desktop setup instructions</a> to connect or update the client.</p>
         <h2>Choose where to keep memos</h2>
         <p>In Storage, choose On My Mac, iCloud Drive, or a folder in Finder. Switching folders opens a different library. Earlier memos stay where you recorded them. Open the same iCloud library on another Mac to see its memos.</p>
         <h2>Change the speech model</h2>

@@ -18,6 +18,8 @@ On November 28, the native Apple Silicon walkthrough used synthesized dialogue a
 
 [Speaker detection against 0.4.2](speaker-evaluation-0.4.3.md) includes eight complete meetings, eighteen short conversations, the old regression clips and the exact reproduction steps. The MCP check above also verifies user-assigned names, numbered fallbacks, pagination and revocation. Run it against the Debug app and its bundled `Contents/MacOS/reecho-meetings` helper.
 
+In a macOS 26.6.2 guest, the installed 0.4.2 app fetched the regular production feed and offered 0.4.3. **Install Update → Install and Relaunch** started build 10 from Applications. Its signature verified, the recording, notes and transcript retained their SHA-256 checksums, and both signed MCP entry points returned the speaker name saved in Studio. This exercised a user-initiated update. The [scheduled installation scenario](../personas/scenarios/05-software-updates.md) remains open in [#51](https://github.com/Shreyasdbz/reecho/issues/51).
+
 ## 0.4.1 verification
 
 - In a disposable macOS 26.6.2 guest, three independent processes produced distinct tones. This test used explicit device routing for the players. A later test with separate system defaults exposed the microphone regression documented below. BlackHole delivered the microphone at 431 Hz. The selected call app and an unrelated app played 733 and 1597 Hz onto a separate virtual output. In a 19.82-second Studio recording, the median one-second amplitudes were 0.07800, 0.07800 and below 0.000001 respectively. Cancelling Apple's picker left the library untouched. Closing the selected app or changing the microphone stopped capture and kept the recording. Physical Bluetooth and USB headset changes still need a hardware pass.

@@ -61,9 +61,10 @@ as the service root. Startup copies the files to the mounted volume before
 serving pages and refuses to replace a version with different bytes. Later
 site deployments can omit the seed directory.
 
-For version 0.1.0, set `REECHO_DOWNLOAD_URL` to the production site's
-`/downloads/Reecho-0.1.0-macOS.zip` HTTPS URL. Verify the deployed homepage
-and re-download the ZIP to compare it with its published checksum.
+For each release, set `REECHO_DOWNLOAD_URL` to the HTTPS enclosure URL in the
+signed appcast. For a website-only update, keep the existing variable, appcast
+and release volume. After deployment, check the homepage link and compare the
+downloaded ZIP’s SHA-256 with the checksum on both the website and GitHub.
 
 ## Link previews and search
 
