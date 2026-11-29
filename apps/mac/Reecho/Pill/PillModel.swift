@@ -30,11 +30,15 @@ final class PillModel {
         var forcedReduceMotion: Bool?
     #endif
 
-    func phase(state: DictationState, health: [HealthIssue]) -> PillPhase {
+    func phase(
+        state: DictationState, health: [HealthIssue], meeting: MeetingOverlayState = .inactive,
+        meetingOverlayEnabled: Bool = false
+    ) -> PillPhase {
         #if DEBUG
             if let forcedPhase { return forcedPhase }
         #endif
-        return presenter.phase(state: state, health: health, at: time)
+        return presenter.phase(
+            state: state, health: health, meeting: meeting, meetingOverlayEnabled: meetingOverlayEnabled, at: time)
     }
 
     func apply(_ transition: DictationTransition, mode: HotkeyMode, capturesAudio: Bool) {
@@ -57,11 +61,16 @@ final class PillModel {
         if state == .recording { presenter.recordingLocked() }
     }
 
-    func isVisible(_ visibility: PillVisibility, state: DictationState, health: [HealthIssue]) -> Bool {
+    func isVisible(
+        _ visibility: PillVisibility, state: DictationState, health: [HealthIssue],
+        meeting: MeetingOverlayState = .inactive, meetingOverlayEnabled: Bool = false
+    ) -> Bool {
         #if DEBUG
             if forcedPhase != nil { return true }
         #endif
-        return presenter.isVisible(visibility, state: state, health: health, at: time)
+        return presenter.isVisible(
+            visibility, state: state, health: health, meeting: meeting, meetingOverlayEnabled: meetingOverlayEnabled,
+            at: time)
     }
 
     func dismiss() {

@@ -1,7 +1,8 @@
 // PillView.swift
-// Draws the pill for the phase ReechoCore chose. Sizes, timings and what
-// moves come from `PillSize` and `PillMotion`; this file holds shapes and
-// colours only. Design: docs/design/pill-motion-sound.md.
+// Draws the unified floating overlay for the phase ReechoCore chose. Sizes,
+// timings and what moves come from `PillSize` and `PillMotion`; this file
+// holds shapes, colours and gesture wiring only.
+// Design: docs/design/pill-motion-sound.md and docs/design/meeting-overlay.md.
 
 import ReechoCore
 import SwiftUI
@@ -16,21 +17,27 @@ struct PillView: View {
         let motion = PillMotion(reduceMotion: reduceMotion)
         let size = PillSize.size(for: phase, hovered: model.pill.isHovered)
         let visible = model.isPillVisible
+        let shape = overlayShape(for: phase)
         VStack {
             Spacer(minLength: 0)
             if visible {
                 content(phase, motion: motion)
                     .frame(width: size.width, height: size.height)
                     .background(background(phase))
-                    .clipShape(Capsule())
-                    .overlay(
-                        Capsule().strokeBorder(
-                            outline(phase))
-                    )
+                    .clipShape(shape)
+                    .overlay(shape.strokeBorder(outline(phase)))
                     .elevation(phase == .resting ? .flat : .floating)
-                    .contentShape(Capsule())
+                    .contentShape(shape)
                     .onHover { model.pill.isHovered = $0 }
                     .onTapGesture { model.pillClicked() }
+                    .gesture(
+                        DragGesture(minimumDistance: OverlayPlacement.dragThreshold)
+                            .onChanged { _ in model.dragOverlayChanged(reduceMotion: reduceMotion) }
+                            .onEnded { _ in model.dragOverlayEnded() }
+                    )
+                    .contextMenu {
+                        Button("Reset Overlay Position") { model.resetOverlayPosition() }
+                    }
                     .modifier(Shake(travel: motion.shakesOnError ? shake : 0))
                     .animation(resize(motion), value: size)
                     .animation(.easeOut(duration: motion.contentFade), value: phase.name)
@@ -60,6 +67,13 @@ struct PillView: View {
         return systemReduceMotion
     }
 
+    private func overlayShape(for phase: PillPhase) -> RoundedRectangle {
+        if case .meetingRecording(_, let preview) = phase, let preview, !preview.isEmpty {
+            return RoundedRectangle(cornerRadius: 18, style: .continuous)
+        }
+        return RoundedRectangle(cornerRadius: 999, style: .continuous)
+    }
+
     private func resize(_ motion: PillMotion) -> Animation? {
         motion.resize.map { .spring(response: $0.response, dampingFraction: $0.dampingFraction) }
     }
@@ -71,6 +85,7 @@ struct PillView: View {
     private func outline(_ phase: PillPhase) -> Color {
         switch phase {
         case .error: Color(Palette.pillError).opacity(0.65)
+        case .meetingPaused: Color(Palette.pillWarning).opacity(0.55)
         case .resting: Color(Palette.pillStrokeResting)
         default: Color(Palette.pillStroke)
         }
@@ -135,6 +150,13 @@ struct PillView: View {
                 AlertRow(alert: alert, tint: Palette.pillWarning, symbol: "exclamationmark.triangle.fill") {
                     model.perform($0)
                 }
+            case .meetingRecording(let elapsed, let livePreview):
+                MeetingRecordingRow(
+                    model: model, fallbackElapsed: elapsed, livePreview: livePreview, motion: motion)
+            case .meetingPaused(let elapsed):
+                MeetingPausedRow(model: model, elapsedSeconds: elapsed)
+            case .meetingSaving(let status):
+                MeetingSavingRow(model: model, status: status, motion: motion)
             }
         }
         .id(phase.name)
@@ -150,6 +172,12 @@ struct PillView: View {
         case .cancelled: "cancelled"
         case .nothingHeard: "nothing heard"
         case .error(let alert), .attention(let alert): alert.message
+        case .meetingRecording(let elapsed, _):
+            "meeting recording, \(MeetingOverlayState.formatElapsed(elapsed))"
+        case .meetingPaused(let elapsed):
+            "meeting paused, \(MeetingOverlayState.formatElapsed(elapsed))"
+        case .meetingSaving(let status):
+            "meeting \(status)"
         }
     }
 }
@@ -160,11 +188,134 @@ enum PillMetrics {
     static let barWidth = 3.0
     static let barGap = 2.5
     static let buttonSize = 20.0
+    static let meetingBarCount = 7
     /// One step of the live waveform, seconds.
     static let waveformStep = 0.09
     static let shakeDuration = 0.32
     /// Points the pill moves sideways at the widest swing of the error shake.
     static let shakeTravel = 5.0
+}
+
+private struct MeetingRecordingRow: View {
+    let model: AppModel
+    let fallbackElapsed: Int
+    let livePreview: String?
+    let motion: PillMotion
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: motion.waveformIsLively ? 0.08 : 0.5)) { timeline in
+            let now = timeline.date
+            let elapsed = model.studio.isRecording ? model.studio.elapsedSeconds(at: now) : fallbackElapsed
+            let level = model.studio.liveMeter?.value ?? model.pill.level
+            let tick = Int(now.timeIntervalSinceReferenceDate * 12)
+            let pulseOpacity: Double =
+                motion.waveformIsLively
+                ? 0.55 + 0.45 * (0.5 + 0.5 * cos(now.timeIntervalSinceReferenceDate * .pi * 1.25))
+                : 1.0
+            let preview =
+                model.studio.isRecording
+                ? MeetingOverlayState.previewLine(from: model.studio.livePassages) ?? livePreview
+                : livePreview
+
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                HStack(spacing: Spacing.sm) {
+                    Circle()
+                        .fill(Color(Palette.pillLive))
+                        .frame(width: 7, height: 7)
+                        .opacity(pulseOpacity)
+                        .accessibilityHidden(true)
+                    Bars(
+                        heights: Waveform.heights(
+                            level: motion.waveformIsLively ? level : 0.48,
+                            tick: tick,
+                            count: PillMetrics.meetingBarCount,
+                            lively: motion.waveformIsLively),
+                        tint: Palette.pillContent, accent: Palette.pillLive
+                    )
+                    .frame(width: 42, height: 18)
+                    Text(MeetingOverlayState.formatElapsed(elapsed))
+                        .font(.callout.monospacedDigit().weight(.medium))
+                        .foregroundStyle(Color(Palette.pillContent))
+                    Spacer(minLength: Spacing.xs)
+                    HStack(spacing: Spacing.xs) {
+                        RoundButton(symbol: "pause.fill", tint: Palette.pillControl, label: "Pause") {
+                            model.studio.pause()
+                        }
+                        RoundButton(symbol: "stop.fill", tint: Palette.pillLive, label: "Stop and Save") {
+                            model.studio.stop()
+                        }
+                        RoundButton(symbol: "arrow.up.forward", tint: Palette.pillControl, label: "Open Note") {
+                            model.openStudioFromOverlay()
+                        }
+                    }
+                }
+                if let preview, !preview.isEmpty {
+                    Text(preview)
+                        .font(.caption)
+                        .foregroundStyle(Color(Palette.pillContentMuted))
+                        .lineLimit(1)
+                        .truncationMode(.head)
+                }
+            }
+            .padding(.horizontal, Spacing.md)
+            .padding(.vertical, Spacing.xs)
+        }
+    }
+}
+
+private struct MeetingPausedRow: View {
+    let model: AppModel
+    let elapsedSeconds: Int
+
+    var body: some View {
+        HStack(spacing: Spacing.sm) {
+            Image(systemName: "pause.circle.fill")
+                .font(.callout.weight(.medium))
+                .foregroundStyle(Color(Palette.pillWarning))
+                .accessibilityHidden(true)
+            Text("Paused")
+                .font(.callout.weight(.medium))
+                .foregroundStyle(Color(Palette.pillContentMuted))
+            Text(MeetingOverlayState.formatElapsed(elapsedSeconds))
+                .font(.callout.monospacedDigit().weight(.medium))
+                .foregroundStyle(Color(Palette.pillContent))
+            Spacer(minLength: Spacing.xs)
+            HStack(spacing: Spacing.xs) {
+                RoundButton(symbol: "play.fill", tint: Palette.pillControl, label: "Resume") {
+                    model.studio.resume()
+                }
+                RoundButton(symbol: "stop.fill", tint: Palette.pillLive, label: "Stop and Save") {
+                    model.studio.stop()
+                }
+                RoundButton(symbol: "arrow.up.forward", tint: Palette.pillControl, label: "Open Note") {
+                    model.openStudioFromOverlay()
+                }
+            }
+        }
+        .padding(.horizontal, Spacing.md)
+    }
+}
+
+private struct MeetingSavingRow: View {
+    let model: AppModel
+    let status: String
+    let motion: PillMotion
+
+    var body: some View {
+        HStack(spacing: Spacing.sm) {
+            ProcessingPulse(travels: motion.processingTravels)
+                .accessibilityHidden(true)
+            Text(status)
+                .font(.callout.weight(.medium))
+                .foregroundStyle(Color(Palette.pillContent))
+                .lineLimit(1)
+            Spacer(minLength: Spacing.xs)
+            RoundButton(symbol: "arrow.up.forward", tint: Palette.pillControl, label: "Open Note") {
+                model.openStudioFromOverlay()
+            }
+        }
+        .padding(.horizontal, Spacing.md)
+    }
 }
 
 /// A row of rounded bars; each height is a fraction of the row's height.

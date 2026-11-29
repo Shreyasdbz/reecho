@@ -37,6 +37,20 @@ public enum PillPhase: Sendable, Equatable {
     case error(PillAlert)
     /// Dictation cannot work until something is fixed. Shown at rest for as long as it is true.
     case attention(PillAlert)
+    /// Studio is actively recording a meeting or memo with the meeting overlay enabled.
+    case meetingRecording(elapsedSeconds: Int, livePreview: String?)
+    /// Studio capture is paused with the meeting overlay enabled.
+    case meetingPaused(elapsedSeconds: Int)
+    /// Studio is saving, transcribing, or detecting speakers with the meeting overlay enabled.
+    case meetingSaving(status: String)
+
+    /// Whether this phase represents an active Studio meeting or memo session.
+    public var isMeeting: Bool {
+        switch self {
+        case .meetingRecording, .meetingPaused, .meetingSaving: true
+        default: false
+        }
+    }
 
     /// Stable name, for logs, tests and the debug hook.
     public var name: String {
@@ -49,6 +63,9 @@ public enum PillPhase: Sendable, Equatable {
         case .nothingHeard: "nothingHeard"
         case .error: "error"
         case .attention: "attention"
+        case .meetingRecording: "meetingRecording"
+        case .meetingPaused: "meetingPaused"
+        case .meetingSaving: "meetingSaving"
         }
     }
 }
@@ -125,9 +142,28 @@ public struct PillPresenter: Sendable, Equatable {
     }
 
     /// The phase to show.
-    /// - Parameter health: The current health issues; a failed dictation that one of them explains
-    ///   offers that issue's fix, and a blocking issue is shown at rest.
-    public func phase(state: DictationState, health: [HealthIssue] = [], at time: Double) -> PillPhase {
+    /// - Parameters:
+    ///   - state: Current dictation state.
+    ///   - health: The current health issues; a failed dictation that one of them explains
+    ///     offers that issue's fix, and a blocking issue is shown at rest.
+    ///   - meeting: Active Studio meeting state, surfaced when `meetingOverlayEnabled` is `true`.
+    ///   - meetingOverlayEnabled: Whether the user enabled the persistent meeting overlay.
+    ///   - time: Monotonic timestamp in seconds.
+    public func phase(
+        state: DictationState, health: [HealthIssue] = [], meeting: MeetingOverlayState = .inactive,
+        meetingOverlayEnabled: Bool = false, at time: Double
+    ) -> PillPhase {
+        if meetingOverlayEnabled {
+            switch meeting {
+            case .inactive: break
+            case .recording(let elapsed, let preview):
+                return .meetingRecording(elapsedSeconds: elapsed, livePreview: preview)
+            case .paused(let elapsed):
+                return .meetingPaused(elapsedSeconds: elapsed)
+            case .saving(let status):
+                return .meetingSaving(status: status)
+            }
+        }
         switch state {
         case .recording: return .recording(handsFree: handsFree)
         case .processing, .inserting: return .processing
@@ -148,13 +184,15 @@ public struct PillPresenter: Sendable, Equatable {
     /// Whether the pill is on screen under the visibility setting.
     ///
     /// Shown only while dictating, the pill is there during a session and for `timing.linger`
-    /// after it ends, and whenever it has something to say: a failure until it times out, and a
-    /// blocking health issue for as long as it lasts, because that is the only place the fix is
-    /// offered without opening the menu.
+    /// after it ends, and whenever it has something to say: a failure until it times out, a
+    /// blocking health issue for as long as it lasts, and an active Studio meeting when the
+    /// meeting overlay is enabled.
     public func isVisible(
-        _ visibility: PillVisibility, state: DictationState, health: [HealthIssue] = [], at time: Double
+        _ visibility: PillVisibility, state: DictationState, health: [HealthIssue] = [],
+        meeting: MeetingOverlayState = .inactive, meetingOverlayEnabled: Bool = false, at time: Double
     ) -> Bool {
-        switch visibility {
+        if meetingOverlayEnabled, meeting != .inactive { return true }
+        return switch visibility {
         case .always: true
         case .whileDictating:
             phase(state: state, health: health, at: time) != .resting || time < lingerEnd
@@ -224,6 +262,16 @@ public struct PillSize: Sendable, Equatable {
         case .nothingHeard: PillSize(width: 148, height: 30)
         case .error(let alert), .attention(let alert):
             PillSize(width: textWidth(alert.message) + (alert.fix == nil ? 62 : 118), height: 32)
+        case .meetingRecording(_, let livePreview):
+            if let livePreview, !livePreview.isEmpty {
+                PillSize(width: 360, height: 54)
+            } else {
+                PillSize(width: 248, height: 36)
+            }
+        case .meetingPaused:
+            PillSize(width: 248, height: 36)
+        case .meetingSaving:
+            PillSize(width: 224, height: 36)
         }
     }
 
@@ -233,7 +281,7 @@ public struct PillSize: Sendable, Equatable {
     }
 
     /// The largest size any phase takes; the panel that hosts the pill is this big plus margins.
-    public static let maximum = PillSize(width: 400, height: 32)
+    public static let maximum = PillSize(width: 400, height: 54)
 }
 
 /// A spring, as SwiftUI takes it.

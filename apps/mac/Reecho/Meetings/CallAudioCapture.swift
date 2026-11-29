@@ -21,6 +21,9 @@ final class CallAudioCapture: NSObject, SCStreamDelegate, SCStreamOutput,
     private var timeline = MeetingAudioTimeline()
     private var appConverter: AVAudioConverter?
     private var stopping = false
+    private var paused = false
+    private var pausedAt: Double?
+    private var pausedDuration = 0.0
     private var clocks: [MeetingAudioTimeline.Source: (pts: Double, arrival: Double)] = [:]
     private var firstArrival: Double?
     private var failure: String?
@@ -78,6 +81,22 @@ final class CallAudioCapture: NSObject, SCStreamDelegate, SCStreamOutput,
         var errorDescription: String? { message }
     }
 
+    @MainActor func setPaused(_ isPaused: Bool) {
+        queue.sync {
+            guard paused != isPaused else { return }
+            paused = isPaused
+            let now = ProcessInfo.processInfo.systemUptime
+            if isPaused {
+                pausedAt = now
+                meter.reset()
+            } else {
+                if let pausedAt { pausedDuration += max(0, now - pausedAt) }
+                pausedAt = nil
+                clocks.removeAll()
+            }
+        }
+    }
+
     // Stop accepting new samples and finalize the CAF before Studio starts reading it.
     @MainActor func stop() -> String? {
         queue.sync { stopping = true }
@@ -118,13 +137,13 @@ final class CallAudioCapture: NSObject, SCStreamDelegate, SCStreamOutput,
     }
 
     private func mix(_ samples: [Float], at pts: Double, source: MeetingAudioTimeline.Source) {
-        guard file != nil, failure == nil else { return }
+        guard file != nil, failure == nil, !paused else { return }
         do {
             guard pts.isFinite else { throw MemoError.invalidAudio }
             let now = ProcessInfo.processInfo.systemUptime
             let first = firstArrival ?? now
             firstArrival = first
-            let clock = clocks[source] ?? (pts: pts, arrival: now - first)
+            let clock = clocks[source] ?? (pts: pts, arrival: max(0, now - first - pausedDuration))
             clocks[source] = clock
             let position = max(0, clock.arrival + (pts - clock.pts))
             guard position.isFinite, position < Double(Int.max / MeetingAudioTimeline.rate) else {

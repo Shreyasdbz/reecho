@@ -24,15 +24,27 @@ struct StudioRecordingView: View {
             Text(title).font(.largeTitle.weight(.regular)).lineLimit(2)
                 .accessibilityAddTraits(.isHeader)
             HStack(spacing: Spacing.lg) {
-                if case .recording(let start) = studio.phase {
+                switch studio.phase {
+                case .recording(let started, let accumulated):
                     Label("Recording", systemImage: "record.circle.fill")
                         .font(.callout.weight(.medium)).foregroundStyle(Color.accentColor)
-                    Text(timerInterval: start...Date.distantFuture, countsDown: false)
-                        .font(.title3.monospacedDigit())
-                        .accessibilityLabel("Elapsed time")
+                    Text(
+                        timerInterval: started.addingTimeInterval(-accumulated)...Date.distantFuture, countsDown: false
+                    )
+                    .font(.title3.monospacedDigit())
+                    .accessibilityLabel("Elapsed time")
                     if let meter = studio.liveMeter {
                         StudioLevelView(meter: meter)
                     }
+                case .paused(let accumulated):
+                    Label("Paused", systemImage: "pause.circle.fill")
+                        .font(.callout.weight(.medium)).foregroundStyle(.secondary)
+                    Text(MeetingOverlayState.formatElapsed(Int(accumulated)))
+                        .font(.title3.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .accessibilityLabel("Elapsed time")
+                default:
+                    EmptyView()
                 }
                 Spacer(minLength: 0)
                 sessionActions
@@ -47,10 +59,23 @@ struct StudioRecordingView: View {
         VStack(spacing: Spacing.sm) {
             switch studio.phase {
             case .recording:
-                Button("Stop & Save", systemImage: "stop.fill") { studio.stop() }
-                    .buttonStyle(.borderedProminent).controlSize(.large)
-                    .keyboardShortcut(.return, modifiers: .command)
-                    .help("Save this recording (⌘Return)")
+                HStack(spacing: Spacing.sm) {
+                    Button("Pause", systemImage: "pause.fill") { studio.pause() }
+                        .controlSize(.large)
+                    Button("Stop & Save", systemImage: "stop.fill") { studio.stop() }
+                        .buttonStyle(.borderedProminent).controlSize(.large)
+                        .keyboardShortcut(.return, modifiers: .command)
+                        .help("Save this recording (⌘Return)")
+                }
+            case .paused:
+                HStack(spacing: Spacing.sm) {
+                    Button("Resume", systemImage: "play.fill") { studio.resume() }
+                        .controlSize(.large)
+                    Button("Stop & Save", systemImage: "stop.fill") { studio.stop() }
+                        .buttonStyle(.borderedProminent).controlSize(.large)
+                        .keyboardShortcut(.return, modifiers: .command)
+                        .help("Save this recording (⌘Return)")
+                }
             case .detecting:
                 ProgressView("Finding speakers…").controlSize(.small)
                 Button("Stop Speaker Detection") { studio.cancelTranscription() }

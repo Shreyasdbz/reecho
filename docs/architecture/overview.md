@@ -299,15 +299,21 @@ in `ReechoCore/Design`.
   that Reecho is in the Dock only while the main or setup window is open.
   `HapticPlan` picks the trackpad haptic for a session transition.
 
-- **Pill.** `PillPresenter` turns session transitions and the health report
-  into one `PillPhase` (resting, recording, hands-free recording, processing,
-  inserted, cancelled, nothing heard, error, attention). `PillSize`,
-  `PillMotion` and `Waveform` hold the geometry, the timings (with the Reduce
-  Motion variants) and the bar heights. In the app, `PillPanel` is a borderless
-  non-activating `NSPanel` that cannot become key or main, joins all Spaces and
-  full-screen apps, and sits at the bottom centre of the screen the pointer is
-  on; `PillView` renders the phase. Live levels reach it from
-  `RecorderCapture.onLevel`.
+- **Pill.** `PillPresenter` turns session transitions, the health report and
+  active Studio meeting state (when **Meeting overlay** is enabled) into one
+  `PillPhase` (resting, recording, hands-free recording, processing, inserted,
+  cancelled, nothing heard, error, attention, meeting recording, meeting
+  paused, meeting saving). `PillSize`, `PillMotion`, `Waveform`,
+  `OverlayPlacement`, `OverlayPositionStore` and `DragShakeDetector` hold the
+  geometry, per-display normalized position memory, shake-to-reset detection,
+  timings (with Reduce Motion variants) and bar heights. In the app, `PillPanel`
+  is a borderless non-activating `NSPanel` that cannot become key or main,
+  joins all Spaces and full-screen apps, can be dragged anywhere within a
+  display's usable frame (shaking while dragging snaps back to bottom centre),
+  and renders through `PillView`. See
+  [`design/meeting-overlay.md`](../design/meeting-overlay.md) and
+  [ADR 0014](decisions/0014-unified-floating-overlay.md). Live levels reach it
+  from `RecorderCapture.onLevel` and `StudioInputMeter`.
 - **Sounds.** `SoundPlan` picks the cue for a transition (start, stop, error,
   cancel) and `ToneSynthesizer` renders each cue from a few sine partials at
   run time; there are no audio files. The start cue cannot be transcribed:

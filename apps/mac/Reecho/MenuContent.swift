@@ -87,6 +87,7 @@ struct MenuContent: View {
         case .detecting: "Finding speakers…"
         case .cancelling: "Stopping transcription…"
         case .deleting: "Deleting memo…"
+        case .paused: "Meeting paused"
         case .idle, .recording: "Voice Memos"
         }
     }

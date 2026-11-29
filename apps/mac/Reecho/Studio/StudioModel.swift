@@ -12,7 +12,8 @@ import ReechoParakeet
 final class StudioModel: NSObject, AVAudioPlayerDelegate {
     enum Phase: Equatable {
         case idle, preparing, choosingApp, importing
-        case recording(Date)
+        case recording(started: Date, accumulated: TimeInterval)
+        case paused(accumulated: TimeInterval)
         case saving, transcribing, detecting, cancelling, deleting
     }
 
@@ -51,6 +52,41 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
         if case .recording = phase { return true }
         return false
     }
+    var isPaused: Bool {
+        if case .paused = phase { return true }
+        return false
+    }
+    var isRecordingOrPaused: Bool { isRecording || isPaused }
+
+    func elapsedSeconds(at date: Date = Date()) -> Int {
+        switch phase {
+        case .recording(let started, let accumulated):
+            return Int(max(0, accumulated + date.timeIntervalSince(started)))
+        case .paused(let accumulated):
+            return Int(max(0, accumulated))
+        default:
+            return 0
+        }
+    }
+
+    func meetingOverlayState(at date: Date = Date()) -> MeetingOverlayState {
+        switch phase {
+        case .recording:
+            return .recording(
+                elapsedSeconds: elapsedSeconds(at: date),
+                livePreview: MeetingOverlayState.previewLine(from: livePassages))
+        case .paused:
+            return .paused(elapsedSeconds: elapsedSeconds(at: date))
+        case .saving:
+            return .saving(status: "Saving…")
+        case .transcribing:
+            return .saving(status: "Transcribing…")
+        case .detecting:
+            return .saving(status: "Finding speakers…")
+        default:
+            return .inactive
+        }
+    }
 
     @ObservationIgnored var onBusyChange: (() -> Void)?
     @ObservationIgnored private let library: @MainActor () throws -> LibraryFolder
@@ -62,6 +98,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
     @ObservationIgnored private var liveID: UUID?
     @ObservationIgnored private var capture: MemoCapture?
     @ObservationIgnored private var finishCall: (() -> String?)?
+    @ObservationIgnored private var pauseCall: ((Bool) -> Void)?
     @ObservationIgnored private var active: (memo: VoiceMemo, store: MemoStore)?
     @ObservationIgnored private var player: AVAudioPlayer?
     @ObservationIgnored private var transcriptionTask: Task<Void, Never>?
@@ -213,6 +250,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
                                 picker.close()
                                 return call.stop()
                             }
+                            pauseCall = { call.setPaused($0) }
                         } catch {
                             try? store.discardUnstarted(memo)
                             throw error
@@ -238,7 +276,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
                 }
                 active = (memo, store)
                 liveMeter = meter
-                phase = .recording(Date())
+                phase = .recording(started: Date(), accumulated: 0)
                 startLivePreview(preview, memo: memo)
             } catch {
                 phase = .idle
@@ -270,12 +308,12 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
     }
 
     private func appendLive(_ text: String, for id: UUID) {
-        guard liveID == id, isRecording else { return }
+        guard liveID == id, isRecordingOrPaused else { return }
         livePassages.append(text)
     }
 
     private func failLivePreview(for id: UUID) {
-        guard liveID == id, isRecording else { return }
+        guard liveID == id, isRecordingOrPaused else { return }
         liveUnavailable = true
     }
 
@@ -313,13 +351,29 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
         }
     }
 
+    func pause() {
+        guard case .recording(let started, let accumulated) = phase else { return }
+        let total = max(0, accumulated + Date().timeIntervalSince(started))
+        capture?.setPaused(true)
+        pauseCall?(true)
+        phase = .paused(accumulated: total)
+    }
+
+    func resume() {
+        guard case .paused(let accumulated) = phase else { return }
+        capture?.setPaused(false)
+        pauseCall?(false)
+        phase = .recording(started: Date(), accumulated: accumulated)
+    }
+
     func stop() { stop(warning: nil) }
 
     private func stop(warning: String?) {
-        guard isRecording, let active else { return }
+        guard isRecordingOrPaused, let active else { return }
         let preview = endLivePreview()
         let microphoneDraft = capture?.stop()
         capture = nil
+        pauseCall = nil
         let callWarning = finishCall?()
         finishCall = nil
         self.active = nil
@@ -331,6 +385,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
     /// Flush the recorder synchronously. On relaunch the draft can be played or finished in Studio.
     func finishForTermination() {
         _ = endLivePreview()
+        pauseCall = nil
         _ = finishCall?()
         finishCall = nil
         capture?.stop()
