@@ -159,6 +159,8 @@ import Testing
         #expect(StudioCaptureAction.matching("STUDIO record") == [.memo, .meeting])
         #expect(StudioCaptureAction.matching("record mémo") == [.memo])
         #expect(StudioCaptureAction.matching("meeting studio") == [.meeting])
+        #expect(StudioCaptureAction.matching("start memo") == [.memo])
+        #expect(StudioCaptureAction.matching("start meeting") == [.meeting])
         #expect(StudioCaptureAction.matching("record dictionary").isEmpty)
     }
 
