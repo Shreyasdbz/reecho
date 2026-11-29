@@ -103,7 +103,7 @@ public enum SettingsSearch {
         ),
         (Result(id: .modelDetails, title: "Model details", page: .models), "information"),
         (Result(id: .modelName, title: "Model", page: .models), "name model details"),
-        (Result(id: .modelSize, title: "Model size", page: .models), "disk space storage model details"),
+        (Result(id: .modelSize, title: "Model size", page: .models), "disk space model details"),
         (Result(id: .modelSource, title: "Source", page: .models), "repository model details"),
         (Result(id: .modelRevision, title: "Revision", page: .models), "version model details"),
         (Result(id: .showModelsInFinder, title: "Show Models in Finder", page: .models), "folder files model details"),

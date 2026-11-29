@@ -62,6 +62,7 @@ import Testing
         #expect(Array(updates.prefix(3)) == [.softwareUpdates, .checkForUpdates, .checkNow])
         #expect(SettingsSearch.matches("preview vibration").first?.id == .previewHaptics)
         #expect(SettingsSearch.matches("download model").first?.id == .compareProfiles)
+        #expect(SettingsSearch.matches("storage").first?.page == .storage)
         #expect(SettingsSearch.matches("check for updates").map(\.id) == [.checkForUpdates])
     }
 
