@@ -3,6 +3,7 @@ import Foundation
 
 #if os(macOS)
     import AVFoundation
+    import Darwin
 #endif
 
 /// Streaming gain for one Studio source.
@@ -10,6 +11,7 @@ public struct StudioRecordingLevel {
     private let attack: Float
     private let release: Float
     private var power: Float = 0
+    private var peak: Float = 0
 
     public init(rate: Double) {
         attack = Float(1 - exp(-1 / (rate * 0.015)))
@@ -18,18 +20,20 @@ public struct StudioRecordingLevel {
 
     mutating func advanceSilence(_ frames: Int) {
         power *= pow(1 - release, Float(frames))
+        peak *= pow(1 - attack, Float(frames))
     }
 
     mutating func apply(_ sample: Float) -> Float {
         guard sample.isFinite else { return 0 }
         let energy = min(1, sample * sample)
         power += (energy - power) * (energy > power ? attack : release)
+        peak = max(abs(sample), peak * (1 - attack))
         let rms = power.squareRoot()
         // Do not chase the noise floor. Fade in the boost between -60 and -54 dBFS.
         guard rms > 0.001 && rms < 0.063 else { return sample }
         let activity = min(1, (rms - 0.001) / 0.001)
         let gain = min(16, 0.063 / rms)
-        return sample * (1 + activity * (gain - 1))
+        return sample * min(1 + activity * (gain - 1), max(1, 0.09 / peak))
     }
 
     static func limit(_ sample: Float) -> Float {
@@ -48,12 +52,27 @@ public struct StudioRecordingLevel {
 #if os(macOS)
     /// Levels a closed local microphone draft before publishing it. A failed pass keeps the original audio.
     public enum StudioMicrophonePreparation {
-        /// Rewrite the draft with bounded gain without changing its frame count or sample rate.
+        /// Rewrite the draft with bounded gain, preserving its frame count and file format.
         public static func prepareDraft(at url: URL) throws {
+            try prepareDraft(at: url, commit: renameDraft)
+        }
+
+        static func prepareDraft(at url: URL, commit: (URL, URL) throws -> Void) throws {
             let temporary = url.deletingLastPathComponent().appendingPathComponent(".\(UUID()).caf")
             defer { try? FileManager.default.removeItem(at: temporary) }
             try writeLeveledAudio(from: url, to: temporary)
-            _ = try FileManager.default.replaceItemAt(url, withItemAt: temporary)
+            try commit(temporary, url)
+        }
+
+        private static func renameDraft(_ temporary: URL, _ destination: URL) throws {
+            try temporary.withUnsafeFileSystemRepresentation { source in
+                try destination.withUnsafeFileSystemRepresentation { target in
+                    guard let source, let target else { throw POSIXError(.EINVAL) }
+                    guard Darwin.rename(source, target) == 0 else {
+                        throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+                    }
+                }
+            }
         }
 
         private static func writeLeveledAudio(from url: URL, to output: URL) throws {
@@ -63,7 +82,7 @@ public struct StudioRecordingLevel {
                 let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 16_384),
                 let channels = buffer.floatChannelData
             else { throw MemoError.invalidAudio }
-            let writer = try AVAudioFile(forWriting: output, settings: format.settings)
+            let writer = try AVAudioFile(forWriting: output, settings: reader.fileFormat.settings)
             var levels = Array(
                 repeating: StudioRecordingLevel(rate: format.sampleRate), count: Int(format.channelCount))
             while reader.framePosition < reader.length {
