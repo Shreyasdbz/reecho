@@ -207,8 +207,8 @@ cd apps/mac && swift scripts/make-icon.swift
   `Dictionary/DictionaryView.swift`.
 - **Menu.** A native menu leads with current activity or the most important
   blocker; show that issue once and keep its recovery action with it. Recent
-  Dictation shows a short, one-line excerpt next to Copy, Paste and Open
-  History. Copy and Paste still use the full transcript. Settings stays
+  Dictation shows a short, one-line excerpt that opens History, next to Copy
+  and Paste. Copy and Paste still use the full transcript. Settings stays
   available when there is no recent text.
 - **Pill.** See [`pill-motion-sound.md`](pill-motion-sound.md). A locked
   recording shows a padlock between Cancel and Stop.

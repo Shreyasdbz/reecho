@@ -37,12 +37,18 @@ struct MenuContent: View {
         if let transcript = recent {
             Section("Recent Dictation") {
                 if let preview = MenuStatus.recentPreview(transcript) {
-                    Text("“\(preview)”")
+                    Button {
+                        model.openMain(.history)
+                    } label: {
+                        Label("“\(preview)”", systemImage: "clock")
+                    }
+                    .accessibilityLabel("Open History: \(preview)")
+                } else {
+                    Button("Open History") { model.openMain(.history) }
                 }
                 Button("Copy Last Transcript") { model.history.copy(transcript) }
                 Button("Paste Last Transcript") { model.pasteLast() }
                     .disabled(model.isAudioBusy)
-                Button("Open History") { model.openMain(.history) }
             }
         }
         Button("Open Reecho") { model.openMain() }
