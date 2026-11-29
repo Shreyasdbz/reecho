@@ -18,6 +18,8 @@ final class PillModel {
     private(set) var errors = 0
     /// Whether the pointer is over the pill.
     var isHovered = false
+    /// Whether the meeting overlay stays expanded when the pointer leaves; toggling minimizes to a small pill.
+    var isMeetingOverlayPinned = true
 
     private var presenter = PillPresenter()
     private var time = ProcessInfo.processInfo.systemUptime
@@ -30,11 +32,15 @@ final class PillModel {
         var forcedReduceMotion: Bool?
     #endif
 
-    func phase(state: DictationState, health: [HealthIssue]) -> PillPhase {
+    func phase(
+        state: DictationState, health: [HealthIssue], meeting: MeetingOverlayState = .inactive,
+        meetingOverlayEnabled: Bool = false
+    ) -> PillPhase {
         #if DEBUG
             if let forcedPhase { return forcedPhase }
         #endif
-        return presenter.phase(state: state, health: health, at: time)
+        return presenter.phase(
+            state: state, health: health, meeting: meeting, meetingOverlayEnabled: meetingOverlayEnabled, at: time)
     }
 
     func apply(_ transition: DictationTransition, mode: HotkeyMode, capturesAudio: Bool) {
@@ -57,11 +63,16 @@ final class PillModel {
         if state == .recording { presenter.recordingLocked() }
     }
 
-    func isVisible(_ visibility: PillVisibility, state: DictationState, health: [HealthIssue]) -> Bool {
+    func isVisible(
+        _ visibility: PillVisibility, state: DictationState, health: [HealthIssue],
+        meeting: MeetingOverlayState = .inactive, meetingOverlayEnabled: Bool = false
+    ) -> Bool {
         #if DEBUG
             if forcedPhase != nil { return true }
         #endif
-        return presenter.isVisible(visibility, state: state, health: health, at: time)
+        return presenter.isVisible(
+            visibility, state: state, health: health, meeting: meeting, meetingOverlayEnabled: meetingOverlayEnabled,
+            at: time)
     }
 
     func dismiss() {

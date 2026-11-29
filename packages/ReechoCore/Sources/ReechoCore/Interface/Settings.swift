@@ -48,6 +48,10 @@ public struct ReechoSettings: Sendable, Equatable {
     public var doublePressLocks = true
     /// Whether the pill is always there or only around a dictation.
     public var pillVisibility = PillVisibility.always
+    /// Whether the floating overlay stays visible during Studio meetings and memos.
+    public var meetingOverlayEnabled = false
+    /// Custom per-display positions for the floating overlay.
+    public var overlayPositions = OverlayPositionStore()
     /// Whether supported editors insert a finished transcript in short bursts.
     public var streamDictation = false
     /// A custom binding, with the two default triggers used when no binding is set.
@@ -71,6 +75,8 @@ public struct ReechoSettings: Sendable, Equatable {
         public static let onboarding = "onboarding"
         public static let doublePressLocks = "doublePressLocks"
         public static let pillVisibility = "pillVisibility"
+        public static let meetingOverlayEnabled = "meetingOverlayEnabled"
+        public static let overlayPositions = "overlayPositions"
         public static let streamDictation = "streamDictation"
         public static let dictationKey = "dictationKey"
         public static let pasteLastKey = "pasteLastKey"
@@ -88,6 +94,8 @@ public struct ReechoSettings: Sendable, Equatable {
         hotkeyMode = HotkeyMode(storedValue: storage.string(forKey: Key.hotkeyMode))
         doublePressLocks = storage.bool(forKey: Key.doublePressLocks) ?? true
         pillVisibility = PillVisibility(storedValue: storage.string(forKey: Key.pillVisibility))
+        meetingOverlayEnabled = storage.bool(forKey: Key.meetingOverlayEnabled) ?? false
+        overlayPositions = OverlayPositionStore(storedValue: storage.string(forKey: Key.overlayPositions))
         streamDictation = storage.bool(forKey: Key.streamDictation) ?? false
         dictationKey = Self.readDictationKey(storage.string(forKey: Key.dictationKey))
         pasteLastKey = Self.readPasteLastKey(storage.string(forKey: Key.pasteLastKey))
@@ -110,6 +118,8 @@ public struct ReechoSettings: Sendable, Equatable {
         storage.set(hotkeyMode.storedValue, forKey: Key.hotkeyMode)
         storage.set(doublePressLocks, forKey: Key.doublePressLocks)
         storage.set(pillVisibility.storedValue, forKey: Key.pillVisibility)
+        storage.set(meetingOverlayEnabled, forKey: Key.meetingOverlayEnabled)
+        storage.set(overlayPositions.storedValue, forKey: Key.overlayPositions)
         storage.set(streamDictation, forKey: Key.streamDictation)
         storage.set(dictationKey?.storedValue, forKey: Key.dictationKey)
         storage.set(pasteLastKey?.storedValue ?? "off", forKey: Key.pasteLastKey)

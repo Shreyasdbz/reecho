@@ -7,7 +7,8 @@ import Foundation
 public enum SettingsSearch {
     /// Stable identifiers shared by the index and the corresponding form rows.
     public enum Anchor: Sendable {
-        case openAtLogin, recordingIndicator, streamDictation, formattingLanguage, testMicrophone, softwareUpdates
+        case openAtLogin, recordingIndicator, meetingOverlay, streamDictation, formattingLanguage, testMicrophone,
+            softwareUpdates
         case checkForUpdates, installUpdatesAutomatically, checkNow
         case dictationKey, dictationMode, doublePress, pasteLast, cancelDictation, restoreShortcuts
         case activeProfile, compareProfiles, modelDetails
@@ -73,6 +74,10 @@ public enum SettingsSearch {
         (
             Result(id: .recordingIndicator, title: "Recording indicator", page: .general),
             "pill waveform visibility hide show"
+        ),
+        (
+            Result(id: .meetingOverlay, title: "Meeting overlay", page: .general),
+            "floating pill studio drag shake position"
         ),
         (
             Result(id: .streamDictation, title: "Stream dictation text", page: .general),

@@ -6,9 +6,6 @@ floating overlay for both dictation and Studio meetings. Shipped behind a
 Settings toggle (**Meeting overlay**, off by default) while the interaction is
 validated.
 
-The [first meeting release](#first-meeting-release) stages this design behind
-the existing shared pill without changing Studio capture or ordinary dictation.
-
 ## Reference research
 
 Two desktop products set the bar for unobtrusive macOS voice overlays: Granola
@@ -98,13 +95,13 @@ One phase is active at a time.
 
 | Phase | When | Shows | Size (pt) |
 | --- | --- | --- | --- |
-| `resting` | Idle, no meeting, no blocking health issue | Short dark capsule; expands slightly on hover | 44 × 9 (64 × 22 hovered) |
-| `recording(handsFree: false)` | Dictation key held | 9-bar live waveform with violet-maroon centre | 84 × 30 |
-| `recording(handsFree: true)` | Locked dictation | Cancel, lock, 9-bar waveform, Stop | 150 × 30 |
-| `processing` | Dictation transcribing / inserting | Three travelling segments in a track | 84 × 30 |
-| `meetingRecording` | Studio recording active and Meeting overlay enabled | Live recording dot, compact 7-bar meter, monospaced elapsed time (`MM:SS` / `H:MM:SS`), optional single-line live preview excerpt, Pause, Stop, Open Note | 248 × 36 (up to 420 × 52 with live preview) |
-| `meetingPaused` | Studio recording paused and Meeting overlay enabled | Muted amber pause indicator, "Paused" + frozen elapsed time, Resume, Stop, Open Note | 248 × 36 |
-| `meetingSaving` | Studio saving, transcribing, or detecting speakers | Processing pulse + status label ("Saving…", "Transcribing…", "Finding speakers…") + Open Note | 220 × 36 |
+| `resting` | Idle, no meeting, no blocking health issue | Short dark capsule; expands slightly on hover | 38 × 8 (56 × 18 hovered) |
+| `recording(handsFree: false)` | Dictation key held | 9-bar live waveform with violet-maroon centre | 70 × 24 |
+| `recording(handsFree: true)` | Locked dictation | Cancel, lock, 9-bar waveform, Stop | 124 × 24 |
+| `processing` | Dictation transcribing / inserting | Three travelling segments in a track | 70 × 24 |
+| `meetingRecording` | Studio recording active and Meeting overlay enabled | Live recording dot, compact 7-bar meter, monospaced elapsed time (`MM:SS` / `H:MM:SS`), optional single-line live preview excerpt, Pause, Stop, Open Note, Pin/Minimize (collapses to 56 × 18 pill when unpinned, expands on hover) | 224 × 28 (316 × 44 with live preview; 56 × 18 minimized) |
+| `meetingPaused` | Studio recording paused and Meeting overlay enabled | Muted amber pause indicator, "Paused" + frozen elapsed time, Resume, Stop, Open Note, Pin/Minimize | 224 × 28 (56 × 18 minimized) |
+| `meetingSaving` | Studio saving, transcribing, or detecting speakers | Processing pulse + status label ("Saving…", "Transcribing…", "Finding speakers…") + Open Note, Pin/Minimize | 200 × 28 (56 × 18 minimized) |
 | `inserted`, `cancelled`, `nothingHeard`, `error`, `attention` | Existing dictation outcomes and health alerts | Unchanged from [`pill-motion-sound.md`](pill-motion-sound.md) | Unchanged |
 
 ### Precedence and visibility
@@ -267,38 +264,4 @@ but scoped strictly to an active overlay drag:
   - Pausing stops writing samples to the draft file and stops feeding live
     transcription immediately — no hidden capture while paused.
   - All audio, live preview text, and position preferences stay strictly on the
-  device. Zero network calls.
-
-## First meeting release
-
-This rollout is a subset of the unified overlay above. Start with explicit
-meeting recordings only: not ordinary memos, imports, preparing capture, or
-recordings later converted into meetings. **Meeting Overlay** defaults to off
-in General and is independent of **Recording indicator**. Changing either
-setting never starts or stops capture.
-
-Show **Recording**, elapsed time, and **Waiting for speech**, **Live transcript**,
-or **Preview unavailable**. Do not put titles or transcript excerpts in the
-compact pill; it may be visible while presenting. **Open Meeting** returns to
-the active capture; **Stop & Save** uses Studio's existing stop path. Freeze the
-timer and show **Saving…** while publishing audio, then hide the pill. If
-publication fails, offer **Open Studio** for the recovery details. Leave pause,
-moving the dictation pill, and any transcript excerpt for subsequent work.
-
-1. **State and visibility:** add read-only status keyed to the active capture,
-   persist the default-off setting, render in the existing non-key panel, and
-   wire Open and Stop. Keep this internal until the third change. Check explicit
-   meetings, memos, imports, failed starts, and the independent dictation setting.
-2. **Placement:** drag from a labeled handle, keep the grab offset, clamp the
-   visible pill, and save the selected display and its normalized location on
-   release. Keep the selected display stable; if disconnected, use a temporary
-   fallback without replacing the saved location. Prototype three reversals
-   within 600 ms with a 28-point stroke. Arm once, snap home on release, and
-   cancel on Escape without changing saved placement. Offer reset in General
-   and the overlay menu, with an immediate reset under Reduce Motion.
-3. **Live status and release:** show only the preview state, make elapsed time
-   readable on demand without announcing each tick, and index the General
-   setting. Check a recorded meeting and saved audio, toggle mid-meeting,
-   preview failure, and save recovery. Check light/dark, Reduce Motion,
-   VoiceOver and keyboard, mouse and trackpad, displays and Spaces (including
-   full screen), window closure, Dock changes, disconnect, and wake.
+    device. Zero network calls.

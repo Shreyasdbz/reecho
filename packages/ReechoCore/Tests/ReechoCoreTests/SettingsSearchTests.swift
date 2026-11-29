@@ -27,6 +27,7 @@ import Testing
 
     @Test func resultsIdentifyTheirRowsAcrossPanes() {
         let destinations: [(String, MainPage, SettingsSearch.Anchor)] = [
+            ("meeting overlay", .general, .meetingOverlay),
             ("updates", .general, .softwareUpdates),
             ("restore defaults", .keys, .restoreShortcuts),
             ("model details", .models, .modelDetails),

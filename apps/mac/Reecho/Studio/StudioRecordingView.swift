@@ -38,7 +38,7 @@ struct StudioRecordingView: View {
                     .font(.callout).foregroundStyle(.secondary)
             } else if studio.livePassages.isEmpty {
                 Text(
-                    studio.isRecording
+                    studio.isRecordingOrPaused
                         ? "Waiting for the first words…" : "The final transcript will appear after processing."
                 )
                 .font(.callout).foregroundStyle(.secondary)
@@ -96,22 +96,41 @@ struct StudioSessionBar: View {
             VStack(spacing: 0) {
                 Divider()
                 HStack(spacing: Spacing.md) {
-                    if case .recording(let start) = studio.phase {
+                    switch studio.phase {
+                    case .recording(let started, let accumulated):
                         Label("Recording", systemImage: "record.circle")
                             .foregroundStyle(Color.accentColor)
-                        Text(timerInterval: start...Date.distantFuture, countsDown: false)
-                            .monospacedDigit()
-                            .accessibilityLabel("Elapsed recording time")
+                        Text(
+                            timerInterval: started.addingTimeInterval(-accumulated)...Date.distantFuture,
+                            countsDown: false
+                        )
+                        .monospacedDigit()
+                        .accessibilityLabel("Elapsed recording time")
                         if let meter = studio.liveMeter {
                             StudioLevelView(meter: meter)
                         }
                         Spacer(minLength: 0)
                         liveButton
+                        Button("Pause", systemImage: "pause") { studio.pause() }
                         Button("Stop & Save", systemImage: "stop.fill") { studio.stop() }
                             .buttonStyle(.borderedProminent)
                             .keyboardShortcut(.return, modifiers: .command)
                             .help("Save this recording (⌘Return)")
-                    } else {
+                    case .paused(let accumulated):
+                        Label("Paused", systemImage: "pause.circle")
+                            .foregroundStyle(.secondary)
+                        Text(MeetingOverlayState.formatElapsed(Int(accumulated)))
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                            .accessibilityLabel("Elapsed recording time")
+                        Spacer(minLength: 0)
+                        liveButton
+                        Button("Resume", systemImage: "play") { studio.resume() }
+                        Button("Stop & Save", systemImage: "stop.fill") { studio.stop() }
+                            .buttonStyle(.borderedProminent)
+                            .keyboardShortcut(.return, modifiers: .command)
+                            .help("Save this recording (⌘Return)")
+                    default:
                         ProgressView().controlSize(.small)
                         Text(status).foregroundStyle(.secondary)
                         Spacer(minLength: 0)
@@ -171,6 +190,7 @@ struct StudioSessionBar: View {
         case .detecting: "Finding speakers…"
         case .cancelling: "Stopping transcription…"
         case .deleting: "Deleting recording…"
+        case .paused: "Recording paused"
         case .idle, .recording: ""
         }
     }

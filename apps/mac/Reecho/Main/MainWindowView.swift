@@ -121,7 +121,18 @@ struct MainWindowView: View {
         .sheet(isPresented: $model.showsQuickGuideTour) {
             QuickGuideTour(model: model)
         }
-        .onAppear { model.studio.refresh() }
+        .onAppear {
+            model.studio.refresh()
+            if model.openLiveStudioRequested {
+                showsLive = model.studio.liveTitle != nil
+                model.openLiveStudioRequested = false
+            }
+        }
+        .onChange(of: model.openLiveStudioRequested) { _, requested in
+            guard requested else { return }
+            showsLive = model.studio.liveTitle != nil
+            model.openLiveStudioRequested = false
+        }
         .onChange(of: model.libraryLocation.root) { model.studio.refresh() }
         .onChange(of: model.libraryLocation.revision) {
             if model.mainPage == .studio && !model.studio.playing && !model.studio.isBusy { model.studio.refresh() }
@@ -130,8 +141,9 @@ struct MainWindowView: View {
             if page != .studio { showsLive = false }
             if page == .studio && !model.studio.playing && !model.studio.isBusy { model.studio.refresh() }
         }
-        .onChange(of: model.studio.phase) { _, phase in
+        .onChange(of: model.studio.phase) { previous, phase in
             if case .recording = phase {
+                if case .paused = previous { return }
                 showsLive = model.mainPage == .studio
             } else if phase == .idle {
                 showsLive = false

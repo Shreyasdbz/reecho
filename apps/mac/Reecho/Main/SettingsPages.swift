@@ -36,6 +36,11 @@ struct GeneralPage: View {
                     ForEach(PillVisibility.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
                 .settingAnchor(.recordingIndicator)
+                Toggle("Meeting overlay", isOn: $settings.values.meetingOverlayEnabled)
+                    .settingAnchor(.meetingOverlay)
+                if settings.values.overlayPositions.hasCustomPositions {
+                    Button("Reset Overlay Position") { model.resetOverlayPosition() }
+                }
                 Toggle("Stream dictation text", isOn: $settings.values.streamDictation)
                     .accessibilityLabel("Stream dictation text")
                     .settingAnchor(.streamDictation)
@@ -47,6 +52,9 @@ struct GeneralPage: View {
             } header: {
                 Text("Dictation")
             } footer: {
+                Text(
+                    "Meeting overlay keeps the floating bar visible during Studio meetings. Drag anywhere; shake while dragging to reset."
+                )
                 Text("Streaming shows text in short bursts in supported editors.")
                 Text("Formatting language sets how Reecho writes numbers and punctuation.")
             }

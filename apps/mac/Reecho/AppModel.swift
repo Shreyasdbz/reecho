@@ -43,6 +43,8 @@ final class AppModel {
         didSet { UserDefaults.standard.set(mainPage.rawValue, forKey: "mainWindow.destination") }
     }
     var showsMeetingSetup = false
+    /// Set by the floating meeting overlay so Studio opens directly on the active live note.
+    var openLiveStudioRequested = false
 
     /// Setup, while its window is open.
     private(set) var onboarding: OnboardingFlow
@@ -145,6 +147,10 @@ final class AppModel {
             Task { [weak self] in
                 for await batch in events {
                     guard let self, !self.hasSeparateAudioSession else {
+                        listener.batchApplied(sessionState: controller.state)
+                        continue
+                    }
+                    if batch.events == [.cancelRequested], pillPanel?.consumeEscapeCancelIfActive() == true {
                         listener.batchApplied(sessionState: controller.state)
                         continue
                     }
@@ -305,31 +311,68 @@ final class AppModel {
 
     // MARK: Pill
 
-    var pillPhase: PillPhase { pill.phase(state: controller.state, health: healthIssues) }
+    var pillPhase: PillPhase {
+        pill.phase(
+            state: controller.state, health: healthIssues, meeting: studio.meetingOverlayState(),
+            meetingOverlayEnabled: settings.values.meetingOverlayEnabled)
+    }
 
     /// Whether the recording under way runs with no key held; the menu bar item shows a lock.
     var isDictationHandsFree: Bool { pillPhase == .recording(handsFree: true) }
 
     var isPillVisible: Bool {
-        guard !hasSeparateAudioSession else { return false }
+        let meetingOverlayActive =
+            settings.values.meetingOverlayEnabled && studio.meetingOverlayState() != .inactive
+        if !meetingOverlayActive, hasSeparateAudioSession { return false }
         return PillVisibility.isVisible(
             onboardingCompleted: settings.onboarding.completed, onboardingStep: isOnboardingOpen ? onboarding.step : nil
-        ) && pill.isVisible(settings.pillVisibility, state: controller.state, health: healthIssues)
+        )
+            && pill.isVisible(
+                settings.pillVisibility, state: controller.state, health: healthIssues,
+                meeting: studio.meetingOverlayState(), meetingOverlayEnabled: settings.values.meetingOverlayEnabled)
     }
 
-    /// A click on the pill outside its buttons: starts a hands-free dictation at rest, dismisses a message.
+    /// A click on the pill outside its buttons: starts a hands-free dictation at rest, opens Studio
+    /// during a meeting, or dismisses a message.
     func pillClicked() {
-        guard !hasSeparateAudioSession else { return }
         switch pillPhase {
+        case .meetingRecording, .meetingPaused, .meetingSaving:
+            openStudioFromOverlay()
         case .resting:
+            guard !hasSeparateAudioSession else { return }
             controller.handle(.reset)
             if controller.handle(.startRequested) { pill.recordingStartedFromPill() }
         case .error, .nothingHeard:
+            guard !hasSeparateAudioSession else { return }
             pill.dismiss()
             controller.handle(.reset)
         case .recording, .processing, .inserted, .cancelled, .attention:
             break
         }
+    }
+
+    /// Brings the main window forward to Studio's active live note from the floating meeting overlay.
+    func openStudioFromOverlay() {
+        if studio.liveTitle != nil { openLiveStudioRequested = true }
+        openMain(.studio)
+        NSApplication.shared.activate(ignoringOtherApps: true)
+    }
+
+    func dragOverlayChanged(reduceMotion: Bool) {
+        pillPanel?.dragChanged(reduceMotion: reduceMotion)
+    }
+
+    func dragOverlayEnded() {
+        pillPanel?.dragEnded()
+    }
+
+    func resetOverlayPosition() {
+        let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        pillPanel?.resetAllPositions(animated: !reduceMotion)
+    }
+
+    func playOverlayResetHaptic() {
+        if settings.values.hapticsEnabled { haptics.play(.alignment) }
     }
 
     private func sessionMoved(_ transition: DictationTransition) {

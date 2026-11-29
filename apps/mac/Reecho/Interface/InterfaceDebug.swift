@@ -51,9 +51,18 @@
                 model.settings.pillVisibility = PillVisibility(storedValue: visibility)
             }
             if let doublePress = info["doublePress"] { model.settings.doublePressLocks = doublePress == "1" }
+            if let meetingOverlay = info["meetingOverlay"] {
+                model.settings.values.meetingOverlayEnabled = meetingOverlay == "1"
+            }
+            if let pinned = info["meetingPinned"] {
+                model.pill.isMeetingOverlayPinned = pinned == "1"
+            }
+            if info["overlayPosition"] == "reset" { model.resetOverlayPosition() }
             if let health = info["health"] { model.forcedHealth = facts(health) }
             if let name = info["pill"] {
-                model.pill.forcedPhase = phase(name, message: info["message"])
+                model.pill.forcedPhase = phase(
+                    name, message: info["message"], elapsed: info["elapsed"].flatMap(Int.init),
+                    preview: info["preview"])
                 if let level = info["level"].flatMap(Float.init) { model.pill.show(level: min(max(level, 0), 1)) }
             }
             if let reduce = info["reduceMotion"] {
@@ -89,7 +98,7 @@
             }
         }
 
-        private static func phase(_ name: String, message: String?) -> PillPhase? {
+        private static func phase(_ name: String, message: String?, elapsed: Int?, preview: String?) -> PillPhase? {
             switch name {
             case "resting": .resting
             case "recording": .recording(handsFree: false)
@@ -101,6 +110,16 @@
             case "error": .error(PillAlert(message: message ?? "Insertion failed"))
             case "attention":
                 .attention(PillAlert(message: message ?? "No microphone found", fix: .openSoundInputSettings))
+            case "meetingRecording":
+                .meetingRecording(elapsedSeconds: elapsed ?? 258, livePreview: preview)
+            case "meetingRecordingPreview":
+                .meetingRecording(
+                    elapsedSeconds: elapsed ?? 258,
+                    livePreview: preview ?? "…we should ship the meeting overlay behind a toggle first.")
+            case "meetingPaused":
+                .meetingPaused(elapsedSeconds: elapsed ?? 258)
+            case "meetingSaving":
+                .meetingSaving(status: message ?? "Transcribing…")
             default: nil
             }
         }

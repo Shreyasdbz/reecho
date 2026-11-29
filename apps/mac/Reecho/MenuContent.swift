@@ -23,7 +23,7 @@ struct MenuContent: View {
             Button("Dictation Help…") { model.openMain(.guide) }
         }
         switch MenuStatus.studioControls(
-            recording: model.studio.isRecording, busy: model.studio.isBusy,
+            recording: model.studio.isRecordingOrPaused, busy: model.studio.isBusy,
             canStart: model.canStartStudioFromMenu
         ) {
         case .start(let enabled):
@@ -36,6 +36,11 @@ struct MenuContent: View {
                 startActions(enabled: enabled)
             }
         case .stop:
+            if model.studio.isPaused {
+                Button("Resume Recording") { model.studio.resume() }
+            } else {
+                Button("Pause Recording") { model.studio.pause() }
+            }
             Button("Stop and Save Recording") { model.studio.stop() }
         case .busy:
             EmptyView()
