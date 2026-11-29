@@ -56,8 +56,6 @@ struct HistoryPage: View {
                 List(selection: $selection) {
                     ForEach(entries) { entry in
                         HistoryRow(entry: entry)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .contextMenu { actions(entry) }
                             .tag(entry.id)
                             .swipeActions(allowsFullSwipe: false) {
                                 Button("Delete", role: .destructive) { wiring.history.delete(entry.id) }
