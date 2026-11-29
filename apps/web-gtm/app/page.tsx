@@ -27,6 +27,7 @@ export default function Home() {
       { "@type": "WebSite", name: "Reecho", url: origin + "/" },
       { "@type": "SoftwareApplication", name: "Reecho", url: origin + "/", description,
         operatingSystem: "macOS 14 or later", applicationCategory: "ProductivityApplication",
+        featureList: ["Offline dictation", "Voice memos with transcripts", "Optional iCloud Drive memo storage", "Selectable on-device speech models"],
         image: origin + shareImage, sameAs: repository, ...(download && { downloadUrl: download }),
         offers: { "@type": "Offer", price: "0", priceCurrency: "USD" } },
     ],
@@ -44,6 +45,7 @@ export default function Home() {
         </a>
         <nav aria-label="Main navigation">
           <a href="#demo">Try it</a>
+          <a href="#studio">Studio</a>
           <a href="/blog/">Blog</a>
           <a
             href="https://github.com/Shreyasdbz/reecho"
@@ -64,8 +66,8 @@ export default function Home() {
             </h1>
             <div className="hero-intro">
               <p className="lead">
-                Offline dictation for Mac. Hold a key, speak, and release to
-                type at the cursor.
+                Hold a key to dictate into your Mac apps. Or open Studio to save
+                a voice memo. Both work offline after setup.
               </p>
               {download && (
                 <a className="download" href={download}>
@@ -80,6 +82,33 @@ export default function Home() {
           <div className="demo-scene">
             <DictationDemo />
           </div>
+          <section className="studio-feature" id="studio" aria-labelledby="studio-heading">
+            <div className="scene-copy studio-intro">
+              <p className="app-name">Studio</p>
+              <h2 id="studio-heading">Save a voice memo.</h2>
+              <p>Choose Record Memo and talk. When you save, Studio keeps your audio
+                alongside the transcript. Play back a phrase or copy the words into a draft.</p>
+              <a className="studio-story" href="/blog/voice-memos-on-mac/">Inside Studio →</a>
+            </div>
+            <a className="screen-capture studio-capture" href="/blog/studio-0.3.0.webp"
+              aria-label="View the Studio screenshot at full size">
+              <Image src="/blog/studio-0.3.0.webp" width={1400} height={1005}
+                sizes="(max-width: 44rem) calc(100vw - 2rem), (max-width: 72rem) 57vw, 40rem"
+                alt="The selected voice memo in Reecho Studio, with its seven-second recording and a transcript about meeting at the footpath." />
+            </a>
+            <div className="studio-settings">
+              <div>
+                <h3>Where memos live</h3>
+                <p>Memos start on your Mac. In Storage, choose iCloud Drive or a folder
+                  of your own. Earlier recordings stay in their original library.</p>
+              </div>
+              <div>
+                <h3>Speech models</h3>
+                <p>Balanced is the default. Fast uses the same download for quick replies.
+                  For technical names and dates, try Accurate. It downloads Whisper and takes longer to transcribe.</p>
+              </div>
+            </div>
+          </section>
           <CodeScene />
           <ReviewScene />
           <PromptScene />

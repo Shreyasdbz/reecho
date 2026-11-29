@@ -239,6 +239,10 @@ Reduce Motion keeps this sample manual. It requests no microphone access. Furthe
 review shows how to reuse the last transcript, the AI prompt demonstrates the
 hands-free lock, and the TextEdit note explains offline transcription and History.
 
+Studio follows the shortcut demo with a full-size link to a capture of a saved memo.
+The audio player and transcript appear together, with storage choices and speech
+profiles underneath. The screenshot shows the saved memo at rest.
+
 Each staged desktop has the native Reecho menu glyph and a pill captured from
 the Mac app. Playback starts when the pill itself is visible. The menu glyph, pill and
 text move through recording, processing and insertion together. Each example

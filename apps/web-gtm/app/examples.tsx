@@ -128,7 +128,7 @@ export function PromptScene() {
 export function DocumentScene() {
   return (
     <Scene name="document" menu="TextEdit" app="TextEdit" title="Finish the thought offline."
-      copy="Dictate a paragraph with Wi-Fi off. Reecho discards the audio after transcription. You can find the text again in History."
+      copy="Dictate a paragraph with Wi-Fi off. Reecho discards dictation audio after transcription. If History is on, you can find the text there later."
       controls={<a className="privacy-link" href="/privacy/">How Reecho handles your text ↗</a>}>
       <Screenshot file="listening-notes" alt="Listening notes in TextEdit. The final line reads: Keep the pause at the beginning. It makes the whole take work." />
     </Scene>

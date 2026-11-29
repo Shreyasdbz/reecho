@@ -1,6 +1,6 @@
 # Reecho marketing site
 
-Next.js statically exports the homepage and privacy policy. The sample uses a
+Next.js statically exports the homepage, guide, blog and privacy policy. The sample uses a
 fixed sentence and runs in the browser. Press and release the demo button with
 a pointer or with Space while the button has focus. Enter also works in two
 presses. The demo requests no microphone permission.
