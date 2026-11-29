@@ -62,6 +62,11 @@ public final class TranscriptHistory: TranscriptHistoryRecording {
 
     public func finish(_ id: UUID?, outcome: InsertionOutcome) {
         guard let id else { return }
+        if retention == .nothing, outcome.isInserted, last == nil, let recovered = newestStored(), recovered.id == id {
+            // Retention removes the recovered row once it reaches an app, but Paste Last still needs its text.
+            last = recovered.text
+            lastID = recovered.id
+        }
         attempt {
             try store.setDelivery(
                 outcome.isInserted ? .inserted : .failed, detail: outcome.failureReason,
@@ -73,8 +78,8 @@ public final class TranscriptHistory: TranscriptHistoryRecording {
     // MARK: Reading and deleting
 
     /// Entries whose text contains every word of `query`, newest first. An empty query lists everything.
-    public func entries(matching query: String = "", limit: Int = 500) -> [HistoryEntry] {
-        let entries = read { try store.entries(matching: query, limit: limit) } ?? []
+    public func entries(matching query: String = "", filter: HistoryFilter = .all, limit: Int = 500) -> [HistoryEntry] {
+        let entries = read { try store.entries(matching: query, filter: filter, limit: limit) } ?? []
         guard let retentionCutoff else { return entries }
         return entries.filter { $0.createdAt >= retentionCutoff }
     }

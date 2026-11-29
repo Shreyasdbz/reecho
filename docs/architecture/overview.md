@@ -48,8 +48,8 @@ target contains views and wiring only.
 ### Software updates
 
 [ADR 0009](decisions/0009-signed-app-updates.md) adds optional update requests
-to the release site. The app wires Sparkle into General settings and the
-menu bar. Sparkle checks signed release metadata and archives before
+to the release site. The app wires Sparkle into General settings.
+Sparkle checks signed release metadata and archives before
 installing. See the [macOS release guide](../product/macos-distribution.md).
 
 ### Hotkey listener
@@ -226,7 +226,11 @@ and model caches remain outside the library. Dictionary sync is opt-in per libra
 
 The dictionary (ADR 0007) is a second database under the same rules,
 `~/Library/Application Support/Reecho/Dictionary/dictionary.sqlite`, behind
-`DictionaryStore`, with JSON export and JSON, CSV or plain-list import.
+`DictionaryStore`, with JSON export and JSON, CSV or plain-list import. The
+Dictionary page searches spellings, aliases, and replacements, and narrows
+results by customization. History can suggest words in the same editor from
+a selected transcript; only the entry the person saves enters the local
+dictionary. Existing per-library sync preferences still apply to saved words.
 
 History ([ADR 0005](decisions/0005-sqlite-history-store.md)) is one SQLite
 database in `~/Library/Application Support/Reecho/History/`, opened through the
@@ -247,8 +251,11 @@ never audio. `TranscriptHistory` owns the rules on top of the store:
 - If the database cannot be opened the app keeps working with an in-memory
   store and says in the menu that history is not being saved.
 
-The History page of the main window (`apps/mac/Reecho/History`) lists,
-searches, copies and deletes entries and holds the retention setting.
+The History page (`apps/mac/Reecho/History`) shows the local app icon for a recorded
+target bundle identifier, relative time and word count. Text search and the delivery
+filter are applied before limiting results. Copy and deletion operate on the selected
+entry; re-insertion closes the window and uses the existing insertion chain in the
+app that regains focus. Retention still applies independently of search and filtering.
 
 ### Interface
 
@@ -335,7 +342,7 @@ in `ReechoCore/Design`.
   into the setup practice editor. Paste Last, scripted insertion, and delivery
   into another editor do not count. Practice can also be skipped. The model
   download starts on its step, not before.
-- **Menu and settings.** `MenuStatus` gives the status line and the menu bar
+- **Menu and settings.** `MenuStatus` gives the recovery issue and the menu bar
   symbol. Settings (hotkey mode, double-press lock, pill visibility, language,
   streamed insertion, sounds, history retention, launch at login through `SMAppService`) are a window of controls over values whose
   meaning is in `ReechoCore`; `Acknowledgement.all` lists the model and library

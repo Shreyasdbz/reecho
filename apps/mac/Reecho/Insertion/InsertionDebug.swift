@@ -103,7 +103,7 @@
             }
         }
 
-        /// Runs paste-last once `delay` has passed, as the menu item and the hotkey do.
+        /// Runs paste-last once `delay` has passed, as the hotkey does.
         func pasteLast(after delay: Duration) {
             Task {
                 try? await Task.sleep(for: delay)

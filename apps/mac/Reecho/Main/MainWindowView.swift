@@ -18,8 +18,7 @@ struct MainWindowView: View {
                 ForEach(MainPage.SidebarSection.allCases, id: \.self) { section in
                     Section(section.rawValue) {
                         ForEach(section.pages) { page in
-                            Label(page.title, systemImage: page.symbolName)
-                                .labelStyle(.titleAndIcon)
+                            SidebarDestination(page: page, selected: model.mainPage == page)
                                 .tag(page)
                                 .accessibilityIdentifier("page-\(page.rawValue)")
                         }
@@ -94,6 +93,11 @@ struct MainWindowView: View {
         .sheet(isPresented: $model.showsQuickGuideTour) {
             QuickGuideTour(model: model)
         }
+        .sheet(isPresented: $model.showsMeetingSetup) {
+            if let folder = model.libraryLocation.folder {
+                MeetingSetupSheet(studio: model.studio, canRecord: model.canStartMemo, folder: folder)
+            }
+        }
     }
 
     /// The sidebar always has a page selected.
@@ -119,11 +123,43 @@ struct MainWindowView: View {
             }
         case .keys: KeysPage(model: model)
         case .dictionary: DictionaryPage(dictionary: model.dictionary)
-        case .history: HistoryPage(wiring: model.history) { model.mainPage = .guide }
+        case .history:
+            HistoryPage(
+                wiring: model.history, dictionary: model.dictionary, openGuide: { model.mainPage = .guide },
+                reinsert: model.reinsertFromHistory,
+                insertionBusy: model.isAudioBusy)
         case .sounds: SoundsPage(model: model)
         case .models: ModelsPage(model: model)
         case .privacy: PrivacyPage(model: model)
         case .about: AboutPage(model: model)
         }
+    }
+}
+
+private struct SidebarDestination: View {
+    let page: MainPage
+    let selected: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var hovered = false
+
+    var body: some View {
+        Label {
+            Text(page.title)
+        } icon: {
+            Image(systemName: page.symbolName)
+                .scaleEffect(selected && !reduceMotion ? 1.1 : 1)
+                .animation(reduceMotion ? nil : .spring(response: 0.26, dampingFraction: 0.73), value: selected)
+        }
+        .labelStyle(.titleAndIcon)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+        .background {
+            RoundedRectangle(cornerRadius: 6)
+                .fill(Color.accentColor.opacity(hovered && !selected ? 0.09 : 0))
+                .padding(.horizontal, -4)
+                .padding(.vertical, -3)
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.14), value: hovered)
+        }
+        .onHover { hovered = $0 }
     }
 }

@@ -31,7 +31,7 @@ private final class BrokenStore: HistoryStore {
     func setDelivery(_ delivery: HistoryDelivery, detail: String?, targetApp: String?, of id: UUID, at date: Date)
         throws
     { throw Full() }
-    func entries(matching query: String, limit: Int) throws -> [HistoryEntry] { throw Full() }
+    func entries(matching query: String, filter: HistoryFilter, limit: Int) throws -> [HistoryEntry] { throw Full() }
     func delete(_ id: UUID) throws { throw Full() }
     func deleteAll(except id: UUID?) throws { throw Full() }
     func deleteEntries(createdBefore date: Date) throws { throw Full() }
@@ -139,6 +139,25 @@ private let inserted = InsertionOutcome.Status.inserted(by: .accessibility, veri
         #expect(await history.pasteLast(through: controller)?.isInserted == true)
         history.deleteAll()
         #expect(await history.pasteLast(through: controller) == nil)
+    }
+
+    @Test func reinsertingRecoveredHistoryKeepsPasteLastAvailableWhenNothingIsKept() async throws {
+        history(.nothing).record("cut off by a kill")
+        let history = history(.nothing)
+        let entry = try #require(history.entries().first)
+        #expect(entry.delivery == .interrupted)
+        #expect(history.last == nil)
+        let inserter = ScriptedInserter([.refused(.secureField), inserted, inserted])
+        let controller = controller(history, inserter: inserter)
+
+        #expect(await controller.reinsert(transcript: entry.text, entry: entry.id)?.isInserted == false)
+        #expect(history.entries() == [entry])
+        #expect(history.last == nil)
+        #expect(await controller.reinsert(transcript: entry.text, entry: entry.id)?.isInserted == true)
+        #expect(history.entries().isEmpty)
+        #expect(history.recentTranscript?.appearsInHistory == false)
+        #expect(await history.pasteLast(through: controller)?.isInserted == true)
+        #expect(await inserter.texts == [entry.text, entry.text, entry.text])
     }
 
     @Test func anEntryPastItsRetentionIsNotListedEvenBeforeItIsRemoved() {

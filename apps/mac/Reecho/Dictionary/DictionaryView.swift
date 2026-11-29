@@ -1,72 +1,110 @@
 // DictionaryView.swift
-// The Dictionary page of the main window: the list of personal words with
-// search, add, edit, delete, import and export, in the window's toolbar and
-// context menus. System controls only (docs/design/design-system.md).
+// The Dictionary page and its shared word editor, with native list and toolbar actions.
 
+import AppKit
 import ReechoCore
 import SwiftUI
 import UniformTypeIdentifiers
 
 struct DictionaryView: View {
     @Bindable var dictionary: DictionaryWiring
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selection: Set<DictionaryEntry.ID> = []
-    @State private var draft: DictionaryEntry?
+    @State private var filter = DictionaryFilter.all
+    @State private var draft: Draft?
     @State private var isImporting = false
     @State private var isExporting = false
     @State private var importSummary: String?
 
+    private struct Draft: Identifiable {
+        let entry: DictionaryEntry
+        let isNew: Bool
+        var id: DictionaryEntry.ID { entry.id }
+    }
+
+    private var isRefining: Bool { !HistorySearch.terms(of: dictionary.query).isEmpty || filter != .all }
+
     var body: some View {
+        let entries = dictionary.entries.filter(filter.includes)
+        let selected = entries.filter { selection.contains($0.id) }
         Group {
-            if dictionary.entries.isEmpty {
-                if dictionary.query.isEmpty {
+            if entries.isEmpty {
+                if !isRefining {
                     LibraryEmptyState(
-                        title: "Words, Your Way", symbol: MainPage.dictionary.symbolName,
-                        message: "Add a name like Saoirse or a term Reecho should spell your way."
+                        title: "Make it sound like you.", symbol: MainPage.dictionary.symbolName,
+                        message: "Start with a name like Saoirse, a bit of jargon, or a phrase you say every day."
                     ) {
-                        Button("Add Word", action: addWord)
+                        HStack {
+                            Button("Add Word", action: addWord)
+                            Button("Import…") { isImporting = true }
+                        }
                     }
                 } else {
                     LibraryEmptyState(
                         title: "No matching words", symbol: "magnifyingglass",
-                        message: "Try another word or clear your search."
+                        message: "Try another spelling or reset the search and filter."
                     ) {
-                        Button("Clear Search") { dictionary.query = "" }
+                        Button("Reset Results") {
+                            dictionary.query = ""
+                            filter = .all
+                        }
                     }
                 }
             } else {
-                words
+                words(entries, selected: selected)
             }
         }
+        .animation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.85), value: filter)
+        .onChange(of: entries.map(\.id)) { _, ids in selection.formIntersection(ids) }
         .safeAreaInset(edge: .top, spacing: 0) {
             if dictionary.openError != nil {
-                Label(
-                    "The dictionary isn’t being saved. Changes last until Reecho quits.",
-                    systemImage: "exclamationmark.triangle"
-                )
-                .font(.callout)
-                .padding(Spacing.sm)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(.bar)
+                DictionaryPersistenceWarning()
             }
         }
-        .searchable(text: $dictionary.query, prompt: "Search")
+        .searchable(text: $dictionary.query, prompt: "Search words")
         .toolbar {
             ToolbarItem {
                 Menu {
+                    Picker("Show", selection: $filter) {
+                        Text("All Words").tag(DictionaryFilter.all)
+                        Text("With Sounds Like").tag(DictionaryFilter.alternateSpellings)
+                        Text("With Replacements").tag(DictionaryFilter.replacements)
+                    }
+                } label: {
+                    Label(
+                        "Filter Words",
+                        systemImage: filter == .all
+                            ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
+                }
+                .help("Filter by how a word is customized")
+            }
+            ToolbarItem {
+                Menu {
+                    if !selected.isEmpty {
+                        actions(selected)
+                        Divider()
+                    }
                     Button("Import…") { isImporting = true }
                     Button("Export…") { isExporting = true }
                 } label: {
-                    Label("More", systemImage: "ellipsis.circle")
+                    Label("Dictionary Actions", systemImage: "ellipsis.circle")
                 }
             }
             ToolbarItem(placement: .primaryAction) {
                 Button("Add Word", systemImage: "plus", action: addWord)
+                    .keyboardShortcut("n")
                     .help("Add a name or term to your dictionary")
             }
         }
-        .sheet(item: $draft) { entry in
-            DictionaryEntryEditor(entry: entry, isNew: !dictionary.entries.contains { $0.id == entry.id }) {
-                dictionary.save($0)
+        .sheet(item: $draft) { draft in
+            DictionaryEntryEditor(entry: draft.entry, isNew: draft.isNew) { entry in
+                if let problem = dictionary.save(entry) { return problem }
+                if draft.isNew {
+                    dictionary.query = ""
+                    filter = .all
+                    selection = [entry.id]
+                }
+                return nil
             }
         }
         .fileImporter(isPresented: $isImporting, allowedContentTypes: [.json, .commaSeparatedText, .plainText]) {
@@ -93,27 +131,51 @@ struct DictionaryView: View {
         }
     }
 
-    private var words: some View {
-        Table(dictionary.entries, selection: $selection) {
-            TableColumn("Word", value: \.term)
-            TableColumn("Sounds Like") { Text($0.aliases.joined(separator: ", ")) }
-            TableColumn("Replace With") { Text($0.replacement ?? "") }
+    private func words(_ entries: [DictionaryEntry], selected: [DictionaryEntry]) -> some View {
+        List(entries, selection: $selection) { entry in
+            DictionaryRow(entry: entry)
+                .tag(entry.id)
         }
+        .listStyle(.inset)
         .contextMenu(forSelectionType: DictionaryEntry.ID.self) { ids in
-            if ids.count == 1 { Button("Edit…") { edit(ids) } }
-            if !ids.isEmpty { Button("Delete", role: .destructive) { dictionary.delete(ids) } }
-        } primaryAction: {
-            edit($0)
+            actions(entries.filter { ids.contains($0.id) })
+        } primaryAction: { ids in
+            if ids.count == 1, let entry = entries.first(where: { ids.contains($0.id) }) {
+                edit(entry)
+            }
         }
-        .onDeleteCommand { dictionary.delete(selection) }
+        .onKeyPress(.return) {
+            guard selected.count == 1, let entry = selected.first else { return .ignored }
+            edit(entry)
+            return .handled
+        }
+        .onDeleteCommand { dictionary.delete(Set(selected.map(\.id))) }
+        .onCopyCommand {
+            guard !selected.isEmpty else { return [] }
+            return [NSItemProvider(object: selected.map(\.written).joined(separator: "\n") as NSString)]
+        }
     }
 
     private func addWord() {
-        draft = DictionaryEntry(term: "")
+        draft = Draft(entry: DictionaryEntry(term: ""), isNew: true)
     }
 
-    private func edit(_ ids: Set<DictionaryEntry.ID>) {
-        draft = dictionary.entries.first { ids.contains($0.id) }
+    private func edit(_ entry: DictionaryEntry) {
+        draft = Draft(entry: entry, isNew: false)
+    }
+
+    @ViewBuilder
+    private func actions(_ entries: [DictionaryEntry]) -> some View {
+        if entries.count == 1, let entry = entries.first {
+            Button("Edit Word…", systemImage: "pencil") { edit(entry) }
+        }
+        if !entries.isEmpty {
+            Button("Copy Written Text", systemImage: "doc.on.doc") {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(entries.map(\.written).joined(separator: "\n"), forType: .string)
+            }
+            Button("Delete", systemImage: "trash", role: .destructive) { dictionary.delete(Set(entries.map(\.id))) }
+        }
     }
 
     private func isPresented(_ text: Binding<String?>) -> Binding<Bool> {
@@ -125,31 +187,107 @@ struct DictionaryView: View {
     }
 }
 
+private struct DictionaryRow: View {
+    let entry: DictionaryEntry
+
+    private var symbol: String {
+        if entry.replacement != nil { return "arrow.left.arrow.right" }
+        if !entry.aliases.isEmpty { return "ear" }
+        return "text.bubble"
+    }
+
+    var body: some View {
+        HStack(
+            alignment: entry.aliases.isEmpty && entry.replacement == nil ? .center : .top,
+            spacing: Spacing.sm
+        ) {
+            Image(systemName: symbol)
+                .font(.system(size: 15))
+                .foregroundStyle(.tint)
+                .frame(width: 32, height: 32)
+                .background(Color.accentColor.opacity(0.09), in: RoundedRectangle(cornerRadius: 8))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                Text(entry.term).font(.body.weight(.medium))
+                if !entry.aliases.isEmpty {
+                    Label {
+                        Text("Sounds like: \(entry.aliases.joined(separator: ", "))")
+                    } icon: {
+                        Image(systemName: "ear")
+                    }
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                }
+                if let replacement = entry.replacement {
+                    Label("Writes: \(replacement)", systemImage: "arrow.turn.down.right")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .padding(.vertical, Spacing.sm)
+    }
+}
+
+struct DictionaryPersistenceWarning: View {
+    var body: some View {
+        Label(
+            "The dictionary isn’t being saved. Changes last until Reecho quits.",
+            systemImage: "exclamationmark.triangle"
+        )
+        .font(.callout)
+        .padding(Spacing.sm)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.bar)
+    }
+}
+
 /// The sheet that adds or edits one entry.
 struct DictionaryEntryEditor: View {
     let entry: DictionaryEntry
     let isNew: Bool
+    var suggestions: [String] = []
     /// Saves the entry; returns why it could not be saved.
     let save: (DictionaryEntry) -> String?
 
     @Environment(\.dismiss) private var dismiss
+    @FocusState private var wordFocused: Bool
     @State private var term = ""
     @State private var aliases = ""
     @State private var replacement = ""
     @State private var problem: String?
 
     var body: some View {
+        let replacementNeedsSoundsLike = editedEntry.replacementNeedsSoundsLike
         Form {
             Section {
                 TextField("Word", text: $term, prompt: Text("Saoirse"))
+                    .focused($wordFocused)
+                if !suggestions.isEmpty {
+                    Menu("Words from This Dictation") {
+                        ForEach(suggestions, id: \.self) { word in
+                            Button(word) {
+                                term = word
+                                problem = nil
+                            }
+                        }
+                    }
+                }
             } footer: {
                 Text(problem ?? "Spelled the way it should appear.")
                     .foregroundStyle(problem == nil ? .secondary : Color.red)
             }
             Section {
-                TextField("Sounds Like", text: $aliases, prompt: Text("Optional"))
+                TextField(
+                    "Sounds Like", text: $aliases, prompt: Text(replacementNeedsSoundsLike ? "Required" : "Optional"))
             } footer: {
-                Text("What Reecho writes when it mishears the word, separated by commas.")
+                if replacementNeedsSoundsLike {
+                    Text(
+                        "Add a Sounds Like spelling that starts and ends with a letter or number, such as “dot net” for “.NET”."
+                    )
+                } else {
+                    Text("What Reecho writes when it mishears the word, separated by commas.")
+                }
             }
             Section {
                 TextField("Replace With", text: $replacement, prompt: Text("Optional"))
@@ -166,17 +304,18 @@ struct DictionaryEntryEditor: View {
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button(isNew ? "Add" : "Save") { commit() }
-                    .disabled(term.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .disabled(term.trimmingCharacters(in: .whitespaces).isEmpty || replacementNeedsSoundsLike)
             }
         }
         .onAppear {
             term = entry.term
             aliases = entry.aliases.joined(separator: ", ")
             replacement = entry.replacement ?? ""
+            if isNew { wordFocused = true }
         }
     }
 
-    private func commit() {
+    private var editedEntry: DictionaryEntry {
         var edited = entry
         edited.term = term
         // Untouched spellings are kept as they are: an imported one may contain a comma.
@@ -184,6 +323,12 @@ struct DictionaryEntryEditor: View {
             edited.aliases = aliases.split(separator: ",").map(String.init)
         }
         edited.replacement = replacement
+        return edited
+    }
+
+    private func commit() {
+        let edited = editedEntry
+        guard !edited.replacementNeedsSoundsLike else { return }
         problem = save(edited)
         if problem == nil { dismiss() }
     }

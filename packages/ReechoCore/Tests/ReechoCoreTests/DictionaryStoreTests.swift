@@ -46,6 +46,57 @@ private func date(_ seconds: Double) -> Date { Date(timeIntervalSince1970: 1_700
         #expect(entries[1] == email)
     }
 
+    @Test func suggestsDistinctWordsFromHistoryInReadingOrder() {
+        let transcript = "Café, CAFE! 📝 123. Atelier and Saoirse."
+        #expect(DictionaryEntry.suggestedTerms(in: transcript) == ["Café", "Atelier", "and", "Saoirse"])
+        #expect(DictionaryEntry.suggestedTerms(in: transcript, limit: 2) == ["Café", "Atelier"])
+        #expect(DictionaryEntry.suggestedTerms(in: transcript, limit: 0).isEmpty)
+        #expect(DictionaryEntry.suggestedTerms(in: String(repeating: "s", count: 101)).isEmpty)
+    }
+
+    @Test func suggestionsKeepTermSymbolsButNotSentencePunctuation() {
+        let transcript = "“C++”, (C#), .NET, Wi-Fi, Wi‑Fi, F#-sharp, U.S., node.js. net. Done...next!"
+        #expect(
+            DictionaryEntry.suggestedTerms(in: transcript)
+                == ["C++", "C#", ".NET", "Wi-Fi", "Wi‑Fi", "F#-sharp", "U.S.", "node.js", "net", "Done", "next"])
+        #expect(DictionaryEntry.suggestedTerms(in: "C++ and c++.", limit: 1) == ["C++"])
+        #expect(DictionaryEntry.suggestedTerms(in: "C++ and c++.") == ["C++", "and"])
+        #expect(DictionaryEntry.suggestedTerms(in: String(repeating: "s", count: 99) + "++").isEmpty)
+
+        let entries = DictionaryEntry.suggestedTerms(in: ".NET").map { DictionaryEntry(term: $0) }
+        #expect(VocabularyMatcher(entries: entries).apply(to: "Cast a net.").text == "Cast a net.")
+    }
+
+    @Test func replacementForPunctuatedSuggestionNeedsAMatchableSoundsLike() throws {
+        let term = try #require(DictionaryEntry.suggestedTerms(in: "Try .NET.").first { $0.hasPrefix(".") })
+        let store = InMemoryDictionaryStore()
+        var entry = try store.save(DictionaryEntry(term: term, replacement: "the runtime"))
+        #expect(entry.replacementNeedsSoundsLike)
+        #expect(VocabularyMatcher(entries: [entry]).apply(to: "Try dot net.").text == "Try dot net.")
+
+        entry.aliases = [".Net", "C#"]
+        #expect(entry.replacementNeedsSoundsLike)
+        entry.aliases.append(" dot net ")
+        #expect(!entry.replacementNeedsSoundsLike)
+        let matcher = VocabularyMatcher(entries: [try store.save(entry)])
+        #expect(matcher.apply(to: "Try dot net.").text == "Try the runtime.")
+        #expect(matcher.apply(to: "Try a net.").text == "Try a net.")
+
+        #expect(!DictionaryEntry(term: "Wi-Fi", replacement: "network").replacementNeedsSoundsLike)
+        #expect(!DictionaryEntry(term: ".NET", replacement: " \n").replacementNeedsSoundsLike)
+    }
+
+    @Test func filtersByCustomizationWithoutMakingTypesMutuallyExclusive() {
+        let term = DictionaryEntry(term: "Atelier")
+        let sound = DictionaryEntry(term: "Saoirse", aliases: ["seer sha"])
+        let replacement = DictionaryEntry(term: "work email", replacement: "sample@example.com")
+        let both = DictionaryEntry(term: "my link", aliases: ["my ink"], replacement: "example.com")
+        let entries = [term, sound, replacement, both]
+        #expect(entries.filter(DictionaryFilter.all.includes) == entries)
+        #expect(entries.filter(DictionaryFilter.alternateSpellings.includes) == [sound, both])
+        #expect(entries.filter(DictionaryFilter.replacements.includes) == [replacement, both])
+    }
+
     @Test(arguments: Engine.allCases)
     func savingAnExistingIdentifierReplacesTheEntry(engine: Engine) throws {
         let store = try store(engine)

@@ -280,9 +280,10 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
                 startLivePreview(preview, memo: memo)
             } catch {
                 phase = .idle
-                notice =
+                let message =
                     error is CancellationError
                     ? nil : (error as? MicrophoneError)?.message ?? error.localizedDescription
+                reload(prefer: selection?.id, retaining: message)
             }
         }
     }

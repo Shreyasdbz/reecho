@@ -14,6 +14,7 @@ final class HistoryWiring {
     let history: TranscriptHistory
     /// Why the history is not being written to disk, when the database could not be opened.
     let openError: String?
+    var reinsertionError: String?
 
     /// How long transcripts are kept. Applied at once and remembered across launches.
     var retention: HistoryRetention {

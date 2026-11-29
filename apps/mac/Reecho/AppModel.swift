@@ -42,6 +42,7 @@ final class AppModel {
     var mainPage = MainPage.restored(from: UserDefaults.standard.string(forKey: "mainWindow.destination")) {
         didSet { UserDefaults.standard.set(mainPage.rawValue, forKey: "mainWindow.destination") }
     }
+    var showsMeetingSetup = false
 
     /// Setup, while its window is open.
     private(set) var onboarding: OnboardingFlow
@@ -234,6 +235,10 @@ final class AppModel {
         controller.state.isResting && !microphoneCheck.isBusy && !isOnboardingOpen && !isRecordingShortcut
     }
 
+    var canStartStudioFromMenu: Bool {
+        canStartMemo && !studio.isBusy && libraryLocation.folder != nil && !libraryLocation.opening
+    }
+
     private func audioActivityChanged() {
         listener.suspendBindings(isRecordingShortcut || hasSeparateAudioSession)
         updates.resumeWhenReady()
@@ -402,6 +407,18 @@ final class AppModel {
         }
     }
 
+    func startMemoFromMenu(speakers: Bool) {
+        guard canStartStudioFromMenu else { return }
+        openMain(.studio)
+        studio.start(speakers: speakers)
+    }
+
+    func openMeetingSetup() {
+        guard canStartStudioFromMenu else { return }
+        openMain(.studio)
+        showsMeetingSetup = true
+    }
+
     /// Plays a cue and its haptic from the Sounds page, whatever the switches say, so they can be judged.
     func preview(_ cue: SoundCue) {
         sounds.play(cue, volume: settings.values.soundVolume)
@@ -483,6 +500,25 @@ final class AppModel {
             try? await Task.sleep(for: delay)
             guard !hasSeparateAudioSession else { return }
             await history.history.pasteLast(through: controller)
+        }
+    }
+
+    /// Returns focus to the other app before using the normal dictation insertion chain.
+    func reinsertFromHistory(_ entry: HistoryEntry) {
+        guard !isAudioBusy else { return }
+        windows.close(.main)
+        Task {
+            try? await Task.sleep(for: .milliseconds(300))
+            if !isAudioBusy, let app = NSWorkspace.shared.frontmostApplication,
+                app.processIdentifier != ProcessInfo.processInfo.processIdentifier,
+                let outcome = await controller.reinsert(transcript: entry.text, entry: entry.id)
+            {
+                if outcome.isInserted { return }
+                history.reinsertionError = outcome.failureReason ?? "The focused app didn’t accept the transcript."
+            } else {
+                history.reinsertionError = "Switch to an app with a text field and try again, or copy the transcript."
+            }
+            openMain(.history)
         }
     }
 

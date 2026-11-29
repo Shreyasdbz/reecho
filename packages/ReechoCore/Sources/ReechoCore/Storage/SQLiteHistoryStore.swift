@@ -110,12 +110,15 @@
                 ])
         }
 
-        public func entries(matching query: String, limit: Int) throws -> [HistoryEntry] {
+        public func entries(matching query: String, filter: HistoryFilter = .all, limit: Int) throws -> [HistoryEntry] {
             let terms = HistorySearch.terms(of: query)
             // The folded column is compared, so LIKE only has to find a substring; its wildcards are escaped.
-            let filter =
-                terms.isEmpty
-                ? "" : "WHERE " + terms.map { _ in "folded LIKE ? ESCAPE '\\'" }.joined(separator: " AND ")
+            var conditions = terms.map { _ in "folded LIKE ? ESCAPE '\\'" }
+            let deliveries = filter == .all ? [] : filter.deliveries
+            if !deliveries.isEmpty {
+                conditions.append("delivery IN (\(deliveries.map { _ in "?" }.joined(separator: ", ")))")
+            }
+            let predicate = conditions.isEmpty ? "" : "WHERE " + conditions.joined(separator: " AND ")
             let patterns = terms.map { term -> Value in
                 let escaped = term.replacingOccurrences(of: "\\", with: "\\\\")
                     .replacingOccurrences(of: "%", with: "\\%").replacingOccurrences(of: "_", with: "\\_")
@@ -123,9 +126,9 @@
             }
             return try self.query(
                 """
-                SELECT id, created_at, modified_at, text, delivery, detail, target_app FROM entries \(filter)
+                SELECT id, created_at, modified_at, text, delivery, detail, target_app FROM entries \(predicate)
                 ORDER BY created_at DESC, rowid DESC LIMIT ?
-                """, patterns + [.integer(Int64(max(limit, 0)))]
+                """, patterns + deliveries.map { .text($0.rawValue) } + [.integer(Int64(max(limit, 0)))]
             ) { row in
                 HistoryEntry(
                     id: UUID(uuidString: Self.text(row, 0) ?? "") ?? UUID(),
