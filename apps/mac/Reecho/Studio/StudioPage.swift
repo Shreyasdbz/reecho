@@ -38,11 +38,9 @@ struct StudioPage: View {
                 if studio.loadingLibrary {
                     ProgressView("Opening library…")
                 } else if !studio.libraryAvailable, let notice = studio.notice {
-                    ContentUnavailableView {
-                        Label("Library unavailable", systemImage: "folder.badge.questionmark")
-                    } description: {
-                        Text(notice)
-                    } actions: {
+                    LibraryEmptyState(
+                        title: "Library unavailable", symbol: "folder.badge.questionmark", message: notice
+                    ) {
                         Button("Storage Settings…", action: openStorage)
                     }
                 } else {
@@ -189,36 +187,21 @@ struct StudioPage: View {
     }
 
     private var welcome: some View {
-        VStack(spacing: Spacing.lg) {
-            Image(systemName: "waveform")
-                .font(.system(size: 29, weight: .light))
-                .foregroundStyle(Color.accentColor)
-                .frame(width: 64, height: 64)
-                .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 18))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 18).strokeBorder(Color.accentColor.opacity(0.16))
-                }
-                .accessibilityHidden(true)
+        LibraryEmptyState(
+            title: "Let’s hear it.", symbol: "waveform",
+            message: "A quick thought or a whole conversation. Studio keeps the audio and transcribes it on your Mac."
+        ) {
             VStack(spacing: Spacing.sm) {
-                Text("Let’s hear it.").font(.largeTitle.weight(.regular))
-                    .accessibilityAddTraits(.isHeader)
-                Text("A quick thought or a whole conversation. Studio keeps the audio and transcribes it on your Mac.")
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: 300)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            HStack(spacing: Spacing.sm) {
-                recordButton.buttonStyle(.borderedProminent)
-                meetingButton.buttonStyle(.bordered)
-            }
-            .controlSize(.large)
-            if !canRecord {
-                Text("Finish the current session to record.").font(.caption).foregroundStyle(.secondary)
+                HStack(spacing: Spacing.sm) {
+                    recordButton.buttonStyle(.borderedProminent)
+                    meetingButton.buttonStyle(.bordered)
+                }
+                .controlSize(.large)
+                if !canRecord {
+                    Text("Finish the current session to record.").font(.caption).foregroundStyle(.secondary)
+                }
             }
         }
-        .padding(Spacing.xl)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var memoList: some View {
@@ -284,15 +267,14 @@ struct StudioPage: View {
         if let entry = visibleSelection {
             reader(entry)
         } else if matchingEntries.isEmpty {
-            ContentUnavailableView {
-                Label("No matching recordings", systemImage: "magnifyingglass")
-            } description: {
-                Text("Try another title or a few words you remember.")
-            } actions: {
+            LibraryEmptyState(
+                title: "No matching recordings", symbol: "magnifyingglass",
+                message: "Try another title or a few words you remember."
+            ) {
                 Button("Clear Search") { query = "" }
             }
         } else {
-            ContentUnavailableView("Select a recording", systemImage: "waveform")
+            LibraryEmptyState(title: "Select a recording", symbol: "waveform")
         }
     }
 

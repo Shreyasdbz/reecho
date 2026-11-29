@@ -88,19 +88,26 @@ struct StudioRecordingView: View {
                 )
                 .font(.callout).foregroundStyle(.secondary)
             }
-            ScrollViewReader { scroll in
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: Spacing.sm) {
-                        ForEach(studio.livePassages.indices, id: \.self) { index in
-                            passage(at: index)
+            GeometryReader { geometry in
+                ScrollViewReader { scroll in
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: Spacing.sm) {
+                            ForEach(studio.livePassages.indices, id: \.self) { index in
+                                passage(at: index)
+                                    .transition(
+                                        reduceMotion ? .identity : .asymmetric(
+                                            insertion: .opacity.combined(with: .offset(y: Spacing.sm)),
+                                            removal: .identity))
+                            }
                         }
+                        .frame(maxWidth: .infinity, minHeight: geometry.size.height, alignment: .bottomLeading)
+                        .animation(reduceMotion ? nil : .snappy(duration: 0.28), value: studio.livePassages.count)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .onChange(of: studio.livePassages.count) { _, count in
-                    guard count > 0 else { return }
-                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) {
-                        scroll.scrollTo(count - 1, anchor: .bottom)
+                    .onChange(of: studio.livePassages.count, initial: true) { _, count in
+                        guard count > 0 else { return }
+                        withAnimation(reduceMotion ? nil : .snappy(duration: 0.28)) {
+                            scroll.scrollTo(count - 1, anchor: .bottom)
+                        }
                     }
                 }
             }
@@ -112,10 +119,11 @@ struct StudioRecordingView: View {
     private func passage(at index: Int) -> some View {
         let latest = index == studio.livePassages.count - 1
         return Text(studio.livePassages[index])
-            .font(.body).lineSpacing(4).textSelection(.enabled)
+            .font(.body).lineSpacing(5).textSelection(.enabled)
             .foregroundStyle(latest ? .primary : .secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(Spacing.sm)
+            .padding(.horizontal, Spacing.md)
+            .padding(.vertical, Spacing.sm)
             .background(
                 latest ? Color.accentColor.opacity(0.07) : .clear, in: RoundedRectangle(cornerRadius: 7))
     }
@@ -123,17 +131,24 @@ struct StudioRecordingView: View {
 
 private struct StudioLevelView: View {
     let meter: StudioInputMeter
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 0.1)) { _ in
-            let level = meter.value
+        TimelineView(.periodic(from: .now, by: reduceMotion ? 0.16 : 0.06)) { _ in
+            let level = Double(meter.value)
             HStack(spacing: 3) {
                 ForEach(0..<12) { bar in
+                    let activation = min(1, max(0, level * 12 - Double(bar)))
                     Capsule()
-                        .fill(level > Float(bar) / 12 ? Color.accentColor : Color.primary.opacity(0.12))
-                        .frame(width: 3, height: 14)
+                        .fill(Color.primary.opacity(0.12))
+                        .overlay {
+                            Capsule().fill(Color.accentColor.opacity(activation))
+                        }
+                        .frame(width: 3, height: reduceMotion ? 14 : 5 + activation * (8 + Double(bar) * 0.5))
                 }
             }
+            .frame(height: 19)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: level)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Input level")
             .accessibilityValue(level.formatted(.percent.precision(.fractionLength(0))))
