@@ -165,8 +165,6 @@ private struct HistoryRow: View {
                     Image(nsImage: appIcon).resizable().scaledToFit()
                 } else {
                     Image(systemName: "text.bubble").font(.system(size: 15)).foregroundStyle(.tint)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(Color.accentColor.opacity(0.09), in: RoundedRectangle(cornerRadius: 8))
                 }
             }
             .frame(width: 32, height: 32)

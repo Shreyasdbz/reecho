@@ -270,6 +270,9 @@ in `ReechoCore/Design`.
 - **Studio.** Records to a local draft and publishes the audio before recognition.
   Studio uses the local transcription pipeline and never inserts the result into
   the frontmost app. Global shortcuts yield during capture and transcription.
+  The main window owns the active-session bar; Studio’s library and live preview
+  are separate views of the same session model. Browsing another page does not
+  stop capture or its live preview.
   The menu bar provides a stop action even if the Studio window is closed.
   A meeting uses the same memo document. It can include a selected call app’s
   audio alongside the microphone on macOS 15 or later. Call capture levels each
@@ -298,7 +301,8 @@ in `ReechoCore/Design`.
   separate, extractive analysis view.
 - **Main window.** `MainPage` lists the sidebar pages, including Quick Guide,
   Studio, Dictionary, History and Models, and matches titles and sections for
-  the keyboard command bar. The window restores its last destination from
+  the keyboard command bar, which also offers Memo and Meeting actions when
+  capture is available. The window restores its last destination from
   user defaults; an explicit destination overrides the restored page.
   See the [delight direction](../design/delight.md).
   `ReechoSettings` is every setting with its stored form, read and written

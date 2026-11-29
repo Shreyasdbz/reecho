@@ -205,7 +205,6 @@ private struct DictionaryRow: View {
                 .font(.system(size: 15))
                 .foregroundStyle(.tint)
                 .frame(width: 32, height: 32)
-                .background(Color.accentColor.opacity(0.09), in: RoundedRectangle(cornerRadius: 8))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 Text(entry.term).font(.body.weight(.medium))

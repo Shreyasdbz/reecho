@@ -10,60 +10,15 @@ struct StudioRecordingView: View {
     var body: some View {
         if let title = studio.liveTitle {
             VStack(alignment: .leading, spacing: 0) {
-                captureHeader(title)
+                Text(title)
+                    .font(.largeTitle.weight(.regular))
+                    .lineLimit(2)
+                    .accessibilityAddTraits(.isHeader)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, Spacing.xl)
+                    .padding(.vertical, Spacing.lg)
                 Divider()
                 transcriptPreview
-            }
-        } else {
-            sessionActions.frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-    }
-
-    private func captureHeader(_ title: String) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.md) {
-            Text(title).font(.largeTitle.weight(.regular)).lineLimit(2)
-                .accessibilityAddTraits(.isHeader)
-            HStack(spacing: Spacing.lg) {
-                if case .recording(let start) = studio.phase {
-                    Label("Recording", systemImage: "record.circle.fill")
-                        .font(.callout.weight(.medium)).foregroundStyle(Color.accentColor)
-                    Text(timerInterval: start...Date.distantFuture, countsDown: false)
-                        .font(.title3.monospacedDigit())
-                        .accessibilityLabel("Elapsed time")
-                    if let meter = studio.liveMeter {
-                        StudioLevelView(meter: meter)
-                    }
-                }
-                Spacer(minLength: 0)
-                sessionActions
-            }
-        }
-        .padding(.horizontal, Spacing.xl)
-        .padding(.vertical, Spacing.lg)
-        .background(.thinMaterial)
-    }
-
-    private var sessionActions: some View {
-        VStack(spacing: Spacing.sm) {
-            switch studio.phase {
-            case .recording:
-                Button("Stop & Save", systemImage: "stop.fill") { studio.stop() }
-                    .buttonStyle(.borderedProminent).controlSize(.large)
-                    .keyboardShortcut(.return, modifiers: .command)
-                    .help("Save this recording (⌘Return)")
-            case .detecting:
-                ProgressView("Finding speakers…").controlSize(.small)
-                Button("Stop Speaker Detection") { studio.cancelTranscription() }
-            case .transcribing:
-                ProgressView("Finalizing transcript…").controlSize(.small)
-                Button("Transcribe Later") { studio.cancelTranscription() }
-            case .importing: ProgressView("Importing meeting audio…")
-            case .choosingApp: ProgressView("Choose the app playing your call…")
-            case .preparing: ProgressView("Opening microphone…")
-            case .saving: ProgressView("Saving recording…")
-            case .cancelling: ProgressView("Stopping transcription…")
-            case .deleting: ProgressView("Deleting recording…")
-            case .idle: EmptyView()
             }
         }
     }
@@ -128,6 +83,96 @@ struct StudioRecordingView: View {
             .padding(.vertical, Spacing.sm)
             .background(
                 latest ? Color.accentColor.opacity(0.07) : .clear, in: RoundedRectangle(cornerRadius: 7))
+    }
+}
+
+struct StudioSessionBar: View {
+    let studio: StudioModel
+    let showsLive: Bool
+    let toggleLive: () -> Void
+
+    var body: some View {
+        if studio.isBusy {
+            VStack(spacing: 0) {
+                Divider()
+                HStack(spacing: Spacing.md) {
+                    if case .recording(let start) = studio.phase {
+                        Label("Recording", systemImage: "record.circle")
+                            .foregroundStyle(Color.accentColor)
+                        Text(timerInterval: start...Date.distantFuture, countsDown: false)
+                            .monospacedDigit()
+                            .accessibilityLabel("Elapsed recording time")
+                        if let meter = studio.liveMeter {
+                            StudioLevelView(meter: meter)
+                        }
+                        Spacer(minLength: 0)
+                        liveButton
+                        Button("Stop & Save", systemImage: "stop.fill") { studio.stop() }
+                            .buttonStyle(.borderedProminent)
+                            .keyboardShortcut(.return, modifiers: .command)
+                            .help("Save this recording (⌘Return)")
+                    } else {
+                        ProgressView().controlSize(.small)
+                        Text(status).foregroundStyle(.secondary)
+                        Spacer(minLength: 0)
+                        if studio.liveTitle != nil {
+                            liveButton
+                        }
+                        if studio.phase == .detecting {
+                            Button("Stop Speaker Detection") { studio.cancelTranscription() }
+                        } else if studio.phase == .transcribing {
+                            Button("Transcribe Later") { studio.cancelTranscription() }
+                        }
+                    }
+                }
+                .font(.callout)
+                .lineLimit(1)
+                .padding(.horizontal, Spacing.lg)
+                .padding(.vertical, Spacing.sm)
+                .background(.bar)
+            }
+        } else if let notice = studio.captureNotice {
+            VStack(spacing: 0) {
+                Divider()
+                HStack(alignment: .top, spacing: Spacing.sm) {
+                    Image(systemName: "info.circle").accessibilityHidden(true)
+                    Text(notice)
+                        .lineLimit(3)
+                        .help(notice)
+                    Spacer(minLength: 0)
+                    Button("Dismiss Recording Notice", systemImage: "xmark", action: studio.dismissCaptureNotice)
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(.borderless)
+                        .help("Dismiss recording notice")
+                }
+                .font(.callout)
+                .padding(.horizontal, Spacing.lg)
+                .padding(.vertical, Spacing.sm)
+                .background(.bar)
+            }
+        }
+    }
+
+    private var liveButton: some View {
+        Button(
+            showsLive ? "Library" : "Live Transcript",
+            systemImage: showsLive ? "books.vertical" : "text.bubble", action: toggleLive
+        )
+        .help(showsLive ? "Browse recordings without stopping" : "Open the live transcript in Studio")
+    }
+
+    private var status: String {
+        switch studio.phase {
+        case .preparing: "Opening microphone…"
+        case .choosingApp: "Choose the app playing your call…"
+        case .importing: "Importing meeting audio…"
+        case .saving: "Saving recording…"
+        case .transcribing: "Finalizing transcript…"
+        case .detecting: "Finding speakers…"
+        case .cancelling: "Stopping transcription…"
+        case .deleting: "Deleting recording…"
+        case .idle, .recording: ""
+        }
     }
 }
 
