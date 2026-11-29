@@ -7,9 +7,10 @@ import SwiftUI
 struct StudioPage: View {
     let studio: StudioModel
     let canRecord: Bool
-    @State private var setupMeeting = false
+    let showsLive: Bool
+    let start: (StudioCaptureAction) -> Void
     @State private var assistantAccess = false
-    @AppStorage("studio.detectSpeakersInMemos") private var detectSpeakers = false
+    @Binding var detectSpeakers: Bool
     @State private var confirmDetection = false
     var openStorage: () -> Void = {}
     @State private var meetingDetails: MemoEntry?
@@ -32,32 +33,15 @@ struct StudioPage: View {
                 .font(.callout).padding(12)
                 Divider()
             }
-            if studio.isBusy {
+            if showsLive, studio.liveTitle != nil {
                 StudioRecordingView(studio: studio)
-            } else if studio.entries.isEmpty {
-                if studio.loadingLibrary {
-                    ProgressView("Opening library…")
-                } else if !studio.libraryAvailable, let notice = studio.notice {
-                    LibraryEmptyState(
-                        title: "Library unavailable", symbol: "folder.badge.questionmark", message: notice
-                    ) {
-                        Button("Storage Settings…", action: openStorage)
-                    }
-                } else {
-                    welcome
-                }
             } else {
-                GeometryReader { geometry in
-                    HSplitView {
-                        memoList.frame(minWidth: 156, idealWidth: 184, maxWidth: 230, maxHeight: .infinity)
-                        recordingDetail.frame(minWidth: 252, maxWidth: .infinity, maxHeight: .infinity)
-                    }
-                    .frame(width: geometry.size.width, height: geometry.size.height)
-                }
+                launchpad
+                Divider()
+                library.frame(maxHeight: .infinity, alignment: .top)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .onAppear { studio.refresh() }
         .onDisappear { studio.stopPlayback() }
         .onChange(of: visibleSelection?.id) { _, id in
             if id == nil { studio.stopPlayback() }
@@ -66,41 +50,12 @@ struct StudioPage: View {
             query = ""
         }
         .background {
-            if !studio.isBusy, let entry = visibleSelection, !entry.isDraft {
+            if !showsLive, !studio.isBusy, let entry = visibleSelection, !entry.isDraft {
                 renameButton(entry)
                     .keyboardShortcut("r", modifiers: [.command, .shift])
                     .frame(width: 0, height: 0)
                     .opacity(0)
                     .accessibilityHidden(true)
-            }
-        }
-        .toolbar {
-            ToolbarItemGroup {
-                if !studio.entries.isEmpty && !studio.isBusy {
-                    recordButton
-                    meetingButton
-                }
-                Menu {
-                    Button("Assistant Access…") { assistantAccess = true }.disabled(!studio.libraryAvailable)
-                    Toggle(
-                        "Detect Speakers in New Memos",
-                        isOn: Binding(
-                            get: { detectSpeakers },
-                            set: { enabled in
-                                if enabled { confirmDetection = true } else { detectSpeakers = false }
-                            }))
-                    Divider()
-                    Button("Refresh Library") { studio.refresh() }
-                    Button("Storage Settings…", action: openStorage)
-                } label: {
-                    Label("Library Options", systemImage: "ellipsis.circle")
-                }
-                .help("Library options").disabled(studio.isBusy)
-            }
-        }
-        .sheet(isPresented: $setupMeeting) {
-            if let folder = studio.libraryFolder {
-                MeetingSetupSheet(studio: studio, canRecord: canRecord, folder: folder)
             }
         }
         .sheet(isPresented: $assistantAccess) {
@@ -151,24 +106,6 @@ struct StudioPage: View {
         }.disabled(entry.isDraft)
     }
 
-    private var meetingButton: some View {
-        Button("Record Meeting…", systemImage: "person.2") { setupMeeting = true }
-            .labelStyle(.titleAndIcon).disabled(!canRecord || !studio.libraryAvailable)
-            .keyboardShortcut("n", modifiers: [.command, .option])
-            .help("Record a meeting or import call audio (⌥⌘N)")
-    }
-
-    private var recordButton: some View {
-        Button {
-            studio.start(speakers: detectSpeakers)
-        } label: {
-            Label("Record Memo", systemImage: "record.circle").labelStyle(.titleAndIcon)
-        }
-        .keyboardShortcut("n", modifiers: [.command, .shift])
-        .disabled(!canRecord || !studio.libraryAvailable)
-        .help(canRecord ? "Record a voice memo (⇧⌘N)" : "Finish the current session to record a memo")
-    }
-
     private var deletion: Binding<Bool> {
         Binding(get: { deleteCandidate != nil }, set: { if !$0 { deleteCandidate = nil } })
     }
@@ -189,22 +126,102 @@ struct StudioPage: View {
             })
     }
 
-    private var welcome: some View {
-        LibraryEmptyState(
-            title: "Let’s hear it.", symbol: "waveform",
-            message: "A quick thought or a whole conversation. Studio keeps the audio and transcribes it on your Mac."
-        ) {
-            VStack(spacing: Spacing.sm) {
-                HStack(spacing: Spacing.sm) {
-                    recordButton.buttonStyle(.borderedProminent)
-                    meetingButton.buttonStyle(.bordered)
-                }
-                .controlSize(.large)
-                if !canRecord {
-                    Text("Finish the current session to record.").font(.caption).foregroundStyle(.secondary)
+    private var launchpad: some View {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            Text("What are we recording?")
+                .font(.title2.weight(.regular))
+                .accessibilityAddTraits(.isHeader)
+            HStack(spacing: Spacing.md) {
+                ForEach(StudioCaptureAction.allCases) { action in
+                    Button {
+                        start(action)
+                    } label: {
+                        HStack(spacing: Spacing.sm) {
+                            Image(systemName: action.symbol)
+                                .font(.title2.weight(.light))
+                                .foregroundStyle(Color.accentColor)
+                                .frame(width: 28)
+                                .accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                                Text(action.title).font(.title3.weight(.medium))
+                                Text(action == .memo ? "Capture a quick thought" : "Set up a conversation")
+                                    .font(.callout)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .padding(.horizontal, Spacing.sm)
+                        .padding(.vertical, Spacing.sm)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.roundedRectangle(radius: 12))
+                    .controlSize(.large)
+                    .help(action.commandTitle)
+                    .accessibilityLabel(action.commandTitle)
                 }
             }
+            .disabled(!canRecord || !studio.libraryAvailable || studio.isBusy)
+            if !canRecord && !studio.isBusy {
+                Text("Finish the current audio session to start a recording.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
         }
+        .padding(.horizontal, Spacing.xl)
+        .padding(.vertical, Spacing.lg)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private var library: some View {
+        if studio.entries.isEmpty {
+            VStack(spacing: 0) {
+                if studio.loadingLibrary {
+                    ProgressView("Opening library…").frame(maxHeight: .infinity)
+                } else if !studio.libraryAvailable, let notice = studio.notice {
+                    LibraryEmptyState(
+                        title: "Library unavailable", symbol: "folder.badge.questionmark", message: notice
+                    ) {
+                        Button("Storage Settings…", action: openStorage)
+                    }
+                } else {
+                    LibraryEmptyState(
+                        title: "Your recordings go here", symbol: "waveform",
+                        message: "Studio keeps the audio and transcribes it on your Mac."
+                    )
+                    .frame(maxHeight: .infinity)
+                }
+                libraryFooter
+            }
+        } else {
+            GeometryReader { geometry in
+                HSplitView {
+                    memoList.frame(minWidth: 156, idealWidth: 184, maxWidth: 230, maxHeight: .infinity)
+                    recordingDetail.frame(minWidth: 252, maxWidth: .infinity, maxHeight: .infinity)
+                }
+                .frame(width: geometry.size.width, height: geometry.size.height)
+            }
+        }
+    }
+
+    private var libraryFooter: some View {
+        Menu("Library Options", systemImage: "gearshape") {
+            Button("Assistant Access…") { assistantAccess = true }.disabled(!studio.libraryAvailable)
+            Toggle(
+                "Detect Speakers in New Memos",
+                isOn: Binding(
+                    get: { detectSpeakers },
+                    set: { enabled in
+                        if enabled { confirmDetection = true } else { detectSpeakers = false }
+                    }))
+            Divider()
+            Button("Refresh Library") { studio.refresh() }
+            Button("Storage Settings…", action: openStorage)
+        }
+        .menuStyle(.borderlessButton)
+        .fixedSize()
+        .padding(.horizontal, Spacing.md)
+        .padding(.vertical, Spacing.sm)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .disabled(studio.isBusy)
     }
 
     private var memoList: some View {
@@ -254,15 +271,19 @@ struct StudioPage: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.vertical, Spacing.sm)
                     .contextMenu {
-                        renameButton(entry)
-                        Button("Delete Recording…", role: .destructive) { deleteCandidate = entry }
+                        if !studio.isBusy {
+                            renameButton(entry)
+                            Button("Delete Recording…", role: .destructive) { deleteCandidate = entry }
+                        }
                     }
                     .tag(entry.id)
                 }
             }
             .listStyle(.inset)
             .accessibilityLabel("Studio recordings")
-            .onDeleteCommand { deleteCandidate = visibleSelection }
+            .onDeleteCommand { if !studio.isBusy { deleteCandidate = visibleSelection } }
+            Divider()
+            libraryFooter
         }
     }
 
@@ -298,7 +319,7 @@ struct StudioPage: View {
                                 } else {
                                     Text(text).font(.body).lineSpacing(4).textSelection(.enabled)
                                     Button("Generate Playback Timings") { studio.retry() }
-                                        .disabled(!canRecord).help(
+                                        .disabled(!canRecord || studio.isBusy).help(
                                             "Transcribe this recording again to follow along during playback. The original transcript is kept."
                                         )
                                 }
@@ -312,7 +333,7 @@ struct StudioPage: View {
                             )
                             .foregroundStyle(.secondary)
                             Button(entry.isDraft ? "Save & Transcribe" : "Transcribe Recording") { studio.retry() }
-                                .disabled(!canRecord)
+                                .disabled(!canRecord || studio.isBusy)
                         }
                     }
                     .padding(Spacing.xl)
@@ -322,6 +343,7 @@ struct StudioPage: View {
             Divider()
             MemoPlaybackBar(studio: studio)
                 .background(.bar)
+                .disabled(studio.isBusy)
         }
         .id(entry.id)
     }
@@ -347,7 +369,7 @@ struct StudioPage: View {
                     }
                     .labelStyle(.iconOnly).buttonStyle(.borderless).help("Share a copy of the transcript")
                 }
-                recordingActions(entry)
+                recordingActions(entry).disabled(studio.isBusy)
             }
             Text(entry.memo.displayTitle).font(.title.weight(.regular)).lineLimit(2)
                 .accessibilityAddTraits(.isHeader)
@@ -356,6 +378,7 @@ struct StudioPage: View {
                 HStack {
                     Button("Notes & Speakers…", systemImage: "note.text") { meetingDetails = entry }
                         .buttonStyle(.bordered).controlSize(.small)
+                        .disabled(studio.isBusy)
                     Spacer(minLength: 0)
                     if entry.memo.customTitle != nil {
                         Text(entry.memo.createdAt.formatted(date: .abbreviated, time: .omitted))

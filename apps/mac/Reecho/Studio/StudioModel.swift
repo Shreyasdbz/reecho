@@ -21,9 +21,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
             guard (oldValue == .idle) != (phase == .idle) else { return }
             if isBusy {
                 viewRevision += 1
-                textRevision += 1
                 loadingLibrary = false
-                readingText = false
             }
             onBusyChange?()
         }

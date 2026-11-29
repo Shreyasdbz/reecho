@@ -150,6 +150,14 @@ import Testing
         #expect(MainPage.destinations(matching: "sound storage").isEmpty)
     }
 
+    @Test func studioCaptureActionsAreSearchableByVerbAndKind() {
+        #expect(StudioCaptureAction.matching("  ") == [.memo, .meeting])
+        #expect(StudioCaptureAction.matching("STUDIO record") == [.memo, .meeting])
+        #expect(StudioCaptureAction.matching("record mémo") == [.memo])
+        #expect(StudioCaptureAction.matching("meeting studio") == [.meeting])
+        #expect(StudioCaptureAction.matching("record dictionary").isEmpty)
+    }
+
     @Test func saysWhatIsStored() {
         let facts = PrivacyFact.stored + PrivacyFact.neverStored + PrivacyFact.network
         #expect(Set(facts.map(\.id)).count == facts.count)

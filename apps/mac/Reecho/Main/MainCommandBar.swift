@@ -4,22 +4,49 @@ import ReechoCore
 import SwiftUI
 
 struct MainCommandBar: View {
+    enum Destination: Hashable {
+        case page(MainPage)
+        case capture(StudioCaptureAction)
+
+        var title: String {
+            switch self {
+            case .page(let page): page.title
+            case .capture(let action): action.commandTitle
+            }
+        }
+
+        var symbol: String {
+            switch self {
+            case .page(let page): page.symbolName
+            case .capture(let action): action.symbol
+            }
+        }
+    }
+
     let current: MainPage
-    let open: (MainPage) -> Void
+    let canCapture: Bool
+    let open: (Destination) -> Void
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var searching: Bool
     @State private var query = ""
-    @State private var highlighted: MainPage?
+    @State private var highlighted: Destination?
 
-    private var results: [MainPage] { MainPage.destinations(matching: query) }
-    private var active: MainPage? { highlighted ?? results.first }
+    private var results: [Destination] {
+        let pages = MainPage.destinations(matching: query).map { Destination.page($0) }
+        let actions = canCapture ? StudioCaptureAction.matching(query).map { Destination.capture($0) } : []
+        return pages + actions
+    }
+    private var active: Destination? {
+        if let highlighted, results.contains(highlighted) { return highlighted }
+        return results.first
+    }
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: Spacing.md) {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                TextField("Jump to a page", text: $query)
+                TextField("Jump to a page or action", text: $query)
                     .font(.title3)
                     .textFieldStyle(.plain)
                     .focused($searching)
@@ -34,23 +61,23 @@ struct MainCommandBar: View {
             .background(.thinMaterial)
             Divider()
             if results.isEmpty {
-                Text("No matching pages")
+                Text("No matching pages or actions")
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollViewReader { scroll in
                     ScrollView {
                         VStack(spacing: Spacing.xxs) {
-                            ForEach(results) { page in
+                            ForEach(results, id: \.self) { page in
                                 Button {
                                     choose(page)
                                 } label: {
                                     HStack(spacing: Spacing.md) {
-                                        Image(systemName: page.symbolName)
+                                        Image(systemName: page.symbol)
                                             .foregroundStyle(Color.accentColor).frame(width: 20)
                                         Text(page.title)
                                         Spacer()
-                                        if page == current {
+                                        if page == .page(current) {
                                             Text("Current page").font(.caption).foregroundStyle(.secondary)
                                         }
                                     }
@@ -94,7 +121,7 @@ struct MainCommandBar: View {
         return .handled
     }
 
-    private func choose(_ page: MainPage) {
+    private func choose(_ page: Destination) {
         open(page)
         dismiss()
     }

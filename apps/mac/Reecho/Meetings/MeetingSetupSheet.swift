@@ -10,6 +10,7 @@ struct MeetingSetupSheet: View {
     let studio: StudioModel
     let canRecord: Bool
     let folder: LibraryFolder
+    let showLive: () -> Void
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @State private var calendar = MeetingCalendar()
@@ -24,11 +25,17 @@ struct MeetingSetupSheet: View {
     @State private var message: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Label("Studio Beta", systemImage: "person.2")
-                .font(.callout).foregroundStyle(Color.accentColor)
-            Text("Record a meeting").font(.title.weight(.regular)).accessibilityAddTraits(.isHeader)
+        VStack(alignment: .leading, spacing: Spacing.md) {
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                Image(systemName: "person.2")
+                    .font(.title2.weight(.light)).foregroundStyle(Color.accentColor)
+                    .accessibilityHidden(true)
+                Text("Set up a meeting").font(.title.weight(.regular)).accessibilityAddTraits(.isHeader)
+                Text("Record the conversation or import audio you already have.")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
             TextField("Meeting title (optional)", text: $title)
+                .accessibilityLabel("Meeting title (optional)")
             HStack {
                 if connected {
                     Menu("Use Calendar Event") {
@@ -94,6 +101,7 @@ struct MeetingSetupSheet: View {
                         studio.importMeeting(from: source, title: name, speakers: speakers)
                     } else {
                         studio.start(meetingTitle: name, speakers: speakers, callAudio: callAudio)
+                        showLive()
                     }
                     dismiss()
                 }.keyboardShortcut(.defaultAction)
