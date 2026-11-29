@@ -197,9 +197,18 @@ struct DictionaryView: View {
 private struct DictionaryRow: View {
     let entry: DictionaryEntry
 
+    private var symbol: String {
+        if entry.replacement != nil { return "arrow.left.arrow.right" }
+        if !entry.aliases.isEmpty { return "ear" }
+        return "text.bubble"
+    }
+
     var body: some View {
-        HStack(alignment: .top, spacing: Spacing.sm) {
-            Image(systemName: entry.replacement != nil ? "arrow.left.arrow.right" : "character")
+        HStack(
+            alignment: entry.aliases.isEmpty && entry.replacement == nil ? .center : .top,
+            spacing: Spacing.sm
+        ) {
+            Image(systemName: symbol)
                 .font(.system(size: 15))
                 .foregroundStyle(.tint)
                 .frame(width: 32, height: 32)
