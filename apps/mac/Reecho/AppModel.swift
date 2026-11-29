@@ -43,6 +43,8 @@ final class AppModel {
         didSet { UserDefaults.standard.set(mainPage.rawValue, forKey: "mainWindow.destination") }
     }
     var showsMeetingSetup = false
+    /// Set by the floating meeting overlay so Studio opens directly on the active live note.
+    var openLiveStudioRequested = false
 
     /// Setup, while its window is open.
     private(set) var onboarding: OnboardingFlow
@@ -349,8 +351,9 @@ final class AppModel {
         }
     }
 
-    /// Brings the main window forward to Studio from the floating meeting overlay.
+    /// Brings the main window forward to Studio's active live note from the floating meeting overlay.
     func openStudioFromOverlay() {
+        if studio.liveTitle != nil { openLiveStudioRequested = true }
         openMain(.studio)
         NSApplication.shared.activate(ignoringOtherApps: true)
     }
