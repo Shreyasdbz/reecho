@@ -20,11 +20,12 @@ meetings and selected-folder storage already ship while Tier 0 validation contin
 | Main window | Stable sidebar and toolbar with Quick Guide, Studio, General, Keys, Dictionary, History, Sounds & Feedback, Models, Privacy, About |
 | Design system | Tokens for colour, type, spacing, motion, sound and haptics; original icon and glyphs ([design system](../design/design-system.md)) |
 | Push-to-talk and toggle hotkeys | Record a modifier-only key or key combination; `fn` and Control-Option by default |
-| Recording indicator | Floating pill with live level, matching the Wispr Flow interaction |
+| Recording indicator | Floating pill with live level and a distinct processing pulse. Reduce Motion holds the processing dots still. |
 | Local transcription | Parakeet v3 default, Whisper optional; model kept warm |
 | Voice memo Studio | Explicit microphone recordings with bounded level adjustment before playback and transcription; persistent audio and on-device transcripts; local, iCloud Drive or chosen folder |
 | Speech profiles | Fast, Balanced and Accurate with explicit model installation; Balanced preserves the original engine |
 | Reliable insertion | Per-app strategy chain, verified, with fallback |
+| Stream dictation text | General settings, off by default. Supported TextEdit documents receive single-line dictation in short bursts with one Undo. Other apps and text use their usual strategies. |
 | Rule-based formatting | Punctuation, capitalization, numbers, filler removal |
 | History | Local, searchable, "paste last" with a configurable shortcut, retention setting |
 | Onboarding | Permissions (microphone, accessibility), model download, optional hotkey practice, then the main window opens to Quick Guide |
@@ -70,6 +71,10 @@ The [release website](../architecture/decisions/0008-direct-release-website.md),
 | Hosted sync and accounts | Paid, for cross-platform; includes the hosted backend and auth |
 | Windows | |
 | iOS | |
+
+## Post-ship
+
+- [Processing spinner near the insertion target](https://github.com/Shreyasdbz/reecho/issues/104). Explore after dictation ships and the Tier 0 release checks pass.
 
 ## Out of scope for now
 

@@ -15,7 +15,7 @@ final class InsertionWiring {
 
     private let log = Logger(subsystem: "app.reecho.mac", category: "insertion")
 
-    init() {
+    init(settings: AppSettings) {
         let accessibility = AccessibilityBridge()
         chain = InsertionChain(
             inspector: accessibility,
@@ -23,7 +23,8 @@ final class InsertionWiring {
                 AccessibilityStrategy(writer: accessibility),
                 PasteboardStrategy(driver: PasteboardBridge()),
                 KeyEventStrategy(poster: KeyEventPoster()),
-            ]
+            ],
+            streamingEnabled: { @MainActor in settings.values.streamDictation }
         )
     }
 

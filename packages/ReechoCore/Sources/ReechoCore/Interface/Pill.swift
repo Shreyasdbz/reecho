@@ -269,6 +269,16 @@ public struct PillMotion: Sendable, Equatable {
         drawsCheckmark = !reduceMotion
         shakesOnError = !reduceMotion
     }
+
+    /// Three fixed dots with a highlight moving across them every second. Reduce Motion keeps each dot solid.
+    public static func processingOpacities(at seconds: Double, travels: Bool) -> [Double] {
+        guard travels else { return [1, 1, 1] }
+        let cycle = seconds.truncatingRemainder(dividingBy: 1)
+        return (0..<3).map { index in
+            let angle = (cycle - Double(index) / 3) * 2 * .pi
+            return 0.32 + 0.68 * (0.5 + 0.5 * cos(angle))
+        }
+    }
 }
 
 /// Turns the input level into bar heights for the pill.
@@ -294,16 +304,6 @@ public enum Waveform {
             let arch = 1 - 0.55 * distance * distance
             let wobble = lively ? 0.45 + 0.55 * noise(index: index, tick: tick) : 1
             return max(minimumHeight, min(1, drive * arch * wobble))
-        }
-    }
-
-    /// Bar heights while processing: a wave that travels along the bars, or a low steady row.
-    /// - Parameter phase: Position of the wave, in bars; advances with time.
-    public static func processingHeights(phase: Double, count: Int = barCount, travels: Bool = true) -> [Float] {
-        guard travels else { return [Float](repeating: 0.3, count: max(0, count)) }
-        return (0..<max(0, count)).map { index in
-            let angle = (Double(index) - phase) * 0.9
-            return Float(0.25 + 0.3 * (0.5 + 0.5 * cos(angle)))
         }
     }
 

@@ -10,6 +10,7 @@ import ReechoCore
 
 actor AccessibilityBridge: InsertionTargetInspecting, FocusedElementWriting {
     private let systemWide: AXUIElement
+    private var streamTarget: (token: UUID, element: AXUIElement, pid: pid_t)?
 
     init() {
         systemWide = AXUIElementCreateSystemWide()
@@ -18,6 +19,7 @@ actor AccessibilityBridge: InsertionTargetInspecting, FocusedElementWriting {
     }
 
     func currentTarget() async -> InsertionTarget {
+        streamTarget = nil
         let element = focusedElement()
         var pid: pid_t = 0
         if let element { AXUIElementGetPid(element, &pid) }
@@ -38,11 +40,17 @@ actor AccessibilityBridge: InsertionTargetInspecting, FocusedElementWriting {
     }
 
     func focusedText() async -> FocusedText? {
-        guard let element = focusedElement(), let value = string(kAXValueAttribute, of: element) else { return nil }
+        focusedElement().flatMap(focusedText(of:))
+    }
+
+    private func focusedText(of element: AXUIElement) -> FocusedText? {
+        guard let value = string(kAXValueAttribute, of: element) else { return nil }
         var selection: Range<Int>?
         if let raw = attribute(kAXSelectedTextRangeAttribute, of: element), CFGetTypeID(raw) == AXValueGetTypeID() {
             var range = CFRange()
-            if AXValueGetValue(unsafeDowncast(raw, to: AXValue.self), .cfRange, &range), range.location >= 0 {
+            if AXValueGetValue(unsafeDowncast(raw, to: AXValue.self), .cfRange, &range),
+                range.location >= 0, range.length >= 0, range.length <= Int.max - range.location
+            {
                 selection = range.location..<(range.location + range.length)
             }
         }
@@ -58,6 +66,47 @@ actor AccessibilityBridge: InsertionTargetInspecting, FocusedElementWriting {
         if pid == ProcessInfo.processInfo.processIdentifier { return await Self.insertInOwnWindow(text) }
         guard hasSettableSelection(element) else { return false }
         return AXUIElementSetAttributeValue(element, kAXSelectedTextAttribute as CFString, text as CFString) == .success
+    }
+
+    func streamingSelection(in bundleIdentifier: String, matching initial: FocusedText) async -> StreamingSelection? {
+        guard let app = NSWorkspace.shared.frontmostApplication, app.bundleIdentifier == bundleIdentifier,
+            let element = focusedElement(), isCurrentStreamTarget(element, pid: app.processIdentifier)
+        else { return { _, _, _ in .interrupted } }
+        guard string(kAXRoleAttribute, of: element) == kAXTextAreaRole, hasSettableSelection(element) else {
+            return nil
+        }
+        guard focusedText(of: element) == initial else { return { _, _, _ in .interrupted } }
+        let token = UUID()
+        streamTarget = (token, element, app.processIdentifier)
+        return { text, before, after in
+            await self.writeBurst(text, before: before, after: after, token: token)
+        }
+    }
+
+    private func writeBurst(
+        _ text: String, before: FocusedText, after: FocusedText, token: UUID
+    ) -> StreamingWrite {
+        guard let target = streamTarget, target.token == token else { return .interrupted }
+        let element = target.element
+        guard focusedText(of: element) == before, isCurrentStreamTarget(element, pid: target.pid) else {
+            return .interrupted
+        }
+        let status = AXUIElementSetAttributeValue(element, kAXSelectedTextAttribute as CFString, text as CFString)
+        let updated = focusedText(of: element)
+        if updated == after { return .written }
+        // A timeout or other ambiguous error could mean an edit is still arriving.
+        if status == .attributeUnsupported, updated == before, isCurrentStreamTarget(element, pid: target.pid) {
+            return .unwritten
+        }
+        return .interrupted
+    }
+
+    private func isCurrentStreamTarget(_ element: AXUIElement, pid: pid_t) -> Bool {
+        guard let focused = focusedElement(), CFEqual(focused, element),
+            string(kAXSubroleAttribute, of: focused) != kAXSecureTextFieldSubrole
+        else { return false }
+        return NSWorkspace.shared.frontmostApplication?.processIdentifier == pid
+            && AXIsProcessTrusted() && !IsSecureEventInputEnabled()
     }
 
     @MainActor

@@ -202,6 +202,16 @@ pasteboard is put back once the target has read the staged text or the insert
 is verified; when neither is observed the transcript is left on the pasteboard,
 and a pasteboard the user changed in the meantime is never overwritten.
 
+**Stream dictation text** in General is off by default. The measured TextEdit
+profile can split eligible single-line text into three word-boundary edits
+through Accessibility. The first goes in immediately and the two intervals
+share a 90 ms scheduling budget. The app pins the editor and checks its text,
+selection, focus and security before each write. It verifies the exact
+result after each edit. An interrupted stream leaves the full transcript
+recoverable as the last transcript and stops the chain to avoid duplicating
+partially inserted text. Pasteboard and synthetic key strategies use their
+usual delivery. Secure targets are always refused.
+
 ### Storage
 
 History and the local dictionary use SQLite. Studio uses one directory per memo
@@ -301,7 +311,7 @@ in `ReechoCore/Design`.
   before.
 - **Menu and settings.** `MenuStatus` gives the status line and the menu bar
   symbol. Settings (hotkey mode, double-press lock, pill visibility, language,
-  sounds, history retention, launch at login through `SMAppService`) are a window of controls over values whose
+  streamed insertion, sounds, history retention, launch at login through `SMAppService`) are a window of controls over values whose
   meaning is in `ReechoCore`; `Acknowledgement.all` lists the model and library
   credits shown in the acknowledgements window.
 

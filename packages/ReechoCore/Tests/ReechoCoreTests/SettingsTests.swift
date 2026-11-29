@@ -14,6 +14,7 @@ import Testing
         #expect(settings.hotkeyConfiguration == HotkeyConfiguration())
         #expect(settings.soundsEnabled && settings.hapticsEnabled && settings.soundVolume == SoundVolume.standard)
         #expect(settings.appearance == .system && settings.historyRetention == .days(30))
+        #expect(!settings.streamDictation)
         #expect(settings.dictationLanguage == nil && settings.onboarding == OnboardingProgress())
     }
 
@@ -22,6 +23,7 @@ import Testing
         settings.hotkeyMode = .toggle
         settings.doublePressLocks = false
         settings.pillVisibility = .whileDictating
+        settings.streamDictation = true
         settings.setShortcut(.modifiers([.control, .option]), for: .dictation)
         settings.disablePasteLastShortcut()
         settings.soundsEnabled = false

@@ -69,7 +69,7 @@ final class AppModel {
 
     init(engineHost: EngineHost) {
         let settings = AppSettings()
-        let wiring = InsertionWiring()
+        let wiring = InsertionWiring(settings: settings)
         let history = HistoryWiring(settings: settings)
         let dictionary = DictionaryWiring()
         var source: any RecordingSource = MicrophoneRecorder()

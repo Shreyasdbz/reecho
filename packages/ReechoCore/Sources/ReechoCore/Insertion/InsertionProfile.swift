@@ -9,10 +9,15 @@ public struct InsertionProfile: Sendable, Equatable {
     /// Whether the Return key adds a line break in this app's text fields. Where it may instead send a
     /// message, submit a form or run a command, text with line breaks is never typed as key events.
     public var returnInsertsLineBreak: Bool
+    /// Whether this app's editor preserves a single Undo across successive Accessibility edits.
+    public var streamsAccessibility: Bool
 
-    public init(strategies: [InsertionStrategyKind], returnInsertsLineBreak: Bool = false) {
+    public init(
+        strategies: [InsertionStrategyKind], returnInsertsLineBreak: Bool = false, streamsAccessibility: Bool = false
+    ) {
         self.strategies = strategies
         self.returnInsertsLineBreak = returnInsertsLineBreak
+        self.streamsAccessibility = streamsAccessibility
     }
 
     /// For apps without an entry: Accessibility first because it touches neither the pasteboard nor
@@ -70,7 +75,7 @@ extension InsertionProfiles {
     /// The table measured in testing/insertion-matrix.
     public static let measured = InsertionProfiles(byBundleIdentifier: [
         "com.apple.TextEdit": InsertionProfile(
-            strategies: InsertionProfile.standard.strategies, returnInsertsLineBreak: true),
+            strategies: InsertionProfile.standard.strategies, returnInsertsLineBreak: true, streamsAccessibility: true),
         "com.apple.Notes": InsertionProfile(
             strategies: InsertionProfile.standard.strategies, returnInsertsLineBreak: true),
         "com.apple.Terminal": .pasteFirst,

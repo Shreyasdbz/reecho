@@ -49,6 +49,12 @@ measurable benefit, an acceptable latency and memory cost, and a fallback that
 preserves the original words. Cross-device and hosted work follows only
 after the preceding tier clears its gates. Any new network call needs an ADR.
 
+## Post-ship · Insertion feedback
+
+Explore a [processing spinner near the insertion target](https://github.com/Shreyasdbz/reecho/issues/104)
+after dictation ships and the Tier 0 release checks pass. Validate that it
+disappears when processing ends and preserves focus and Undo.
+
 ## How decisions and work are recorded
 
 - The [feature set](feature-set.md) owns scope. The
