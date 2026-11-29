@@ -87,7 +87,10 @@ public struct PrivacyFact: Sendable, Equatable, Identifiable {
 
     public static let stored: [PrivacyFact] = [
         PrivacyFact(
-            title: "Voice memos", detail: "Recordings and transcripts in your Studio library until you delete them."),
+            title: "Studio recordings",
+            detail:
+                "Audio, transcripts, notes and any speaker timings stay in your library until you delete the recording."
+        ),
         PrivacyFact(title: "Transcripts", detail: "Text, time and destination app. Kept as set in History."),
         PrivacyFact(title: "Settings", detail: "Saved in the app’s preferences."),
         PrivacyFact(title: "Speech model", detail: "Downloaded once and verified each time it loads."),
@@ -99,6 +102,10 @@ public struct PrivacyFact: Sendable, Equatable, Identifiable {
     ]
 
     public static let network: [PrivacyFact] = [
+        PrivacyFact(
+            title: "Assistant access",
+            detail: "An assistant you authorize can read shared meeting transcripts. Its provider may receive the text."
+        ),
         PrivacyFact(
             title: "Library sync",
             detail: "iCloud Drive syncs the memos in your chosen library. Sharing its dictionary is a separate choice."),

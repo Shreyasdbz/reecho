@@ -11,6 +11,20 @@ export interface Post {
 
 export const posts: Post[] = [
   {
+    slug: "meetings-in-studio-beta",
+    title: "When a voice memo becomes a meeting",
+    date: "2026-11-28",
+    summary: "The Studio beta keeps conversations beside your voice memos. Play a passage back to hear who said it.",
+    paragraphs: [
+      "Choose Record Meeting in Studio to record people in the room, or import a call recording. If it’s on your Mac calendar, pick the event to use its title.",
+      "You can also start with Record Memo. Turn on Detect Speakers in New Memos in Library Options and Studio will mark a memo as a meeting when it hears two distinct voices. If it guesses wrong, choose Mark as Voice Memo. The audio stays where it was.",
+      "Play a recording to follow the highlighted passage. Speaker numbers are estimates for that recording. Click a turn in Notes & Speakers to listen for yourself.",
+      "The beta is a separate download on GitHub. The regular Mac download and in-app updater still offer 0.3.0.",
+    ],
+    release: "0.4.0-beta.1",
+    image: { src: "/blog/studio-meetings-beta.webp", alt: "A meeting in Studio with two speaker labels and the current passage highlighted above the playback controls.", width: 1400, height: 1005 },
+  },
+  {
     slug: "voice-memos-on-mac",
     title: "A place to keep your voice memos",
     date: "2026-11-28",

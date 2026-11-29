@@ -7,7 +7,6 @@ import AppKit
 import ReechoCore
 import SwiftUI
 
-@main
 struct ReechoApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
 
@@ -19,7 +18,7 @@ struct ReechoApp: App {
                 state: delegate.model.controller.state, health: delegate.model.healthIssues,
                 handsFree: delegate.model.isDictationHandsFree)
             if delegate.model.studio.isRecording {
-                Image("MenuRecording").accessibilityLabel("Recording a voice memo")
+                Image("MenuRecording").accessibilityLabel("Recording audio")
             } else {
                 Image(glyph.assetName).accessibilityLabel(glyph.accessibilityLabel)
             }

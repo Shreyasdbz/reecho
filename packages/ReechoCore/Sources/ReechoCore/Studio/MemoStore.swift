@@ -4,17 +4,38 @@
     import AVFoundation
     import Foundation
 
+    public enum MeetingOrigin: String, Codable, Sendable { case recorded, detected, selected }
+
     /// The identity and creation time travel with a voice memo to other Macs.
     public struct VoiceMemo: Codable, Identifiable, Hashable, Sendable {
         public let id: UUID
         public let createdAt: Date
         /// Seconds of recorded audio. Older recordings acquire a duration in the player when opened.
-        public let duration: TimeInterval?
+        public fileprivate(set) var duration: TimeInterval?
+        public let speakerAnalysisRequested: Bool?
+        public fileprivate(set) var meetingOrigin: MeetingOrigin?
+        public fileprivate(set) var classificationLocked: Bool?
+        public fileprivate(set) var sharingOverride: Bool?
+        public var sharedWithAuthorizedAssistants: Bool {
+            meetingOrigin != nil && (sharingOverride ?? (meetingOrigin == .recorded))
+        }
+        public fileprivate(set) var customTitle: String?
 
-        public init(id: UUID = UUID(), createdAt: Date = Date(), duration: TimeInterval? = nil) {
+        /// An unnamed recording follows the user’s current locale and time zone.
+        public var displayTitle: String {
+            customTitle ?? createdAt.formatted(date: .abbreviated, time: .shortened)
+        }
+
+        public init(
+            id: UUID = UUID(), createdAt: Date = Date(), duration: TimeInterval? = nil, meetingTitle: String? = nil,
+            speakers: Bool = false
+        ) {
             self.id = id
             self.createdAt = createdAt
             self.duration = duration
+            self.speakerAnalysisRequested = speakers ? true : nil
+            self.meetingOrigin = meetingTitle == nil ? nil : .recorded
+            self.customTitle = meetingTitle.flatMap { $0.isEmpty ? nil : $0 }
         }
     }
 
@@ -105,7 +126,8 @@
                     if let file = try? AVAudioFile(forReading: audio), file.fileFormat.sampleRate > 0 {
                         let duration = Double(file.length) / file.fileFormat.sampleRate
                         if duration.isFinite && duration > 0 {
-                            let metadata = VoiceMemo(id: memo.id, createdAt: memo.createdAt, duration: duration)
+                            var metadata = memo
+                            metadata.duration = duration
                             try JSONEncoder().encode(metadata).write(
                                 to: staged.appendingPathComponent("memo.json"), options: .atomic)
                         }
@@ -118,9 +140,25 @@
 
         /// Reads lightweight manifests only. A failed publication appears as a recoverable local draft.
         public func catalog() throws -> MemoCatalog {
+            try catalog(publishedMeetingsOnly: false)
+        }
+
+        /// Reads only published meeting manifests. The assistant has no access to drafts or memo previews.
+        public func publishedMeetings() throws -> [VoiceMemo] {
+            try catalog(publishedMeetingsOnly: true).entries.map(\.memo)
+        }
+
+        private func catalog(publishedMeetingsOnly: Bool) throws -> MemoCatalog {
             var catalog = MemoCatalog()
-            try ensureCollection()
+            if publishedMeetingsOnly {
+                try verifyLibrary()
+                guard FileManager.default.fileExists(atPath: collection.path) else { return catalog }
+                try requireDirectory(collection)
+            } else {
+                try ensureCollection()
+            }
             for (parent, isDraft) in [(collection, false), (drafts, true)] {
+                if isDraft && publishedMeetingsOnly { continue }
                 if isDraft && !FileManager.default.fileExists(atPath: parent.path) { continue }
                 let directories = try LibraryFileAccess.read(at: parent) { url in
                     try FileManager.default.contentsOfDirectory(
@@ -137,9 +175,10 @@
                             return try JSONDecoder().decode(VoiceMemo.self, from: Data(contentsOf: url))
                         }
                         guard memo.id == id else { throw MemoError.invalidMemo }
+                        if publishedMeetingsOnly && !memo.sharedWithAuthorizedAssistants { continue }
                         // Prefer the draft on a publish conflict so its original audio remains actionable.
                         if isDraft { catalog.entries.removeAll { $0.id == id } }
-                        let preview = isDraft ? nil : localPreview(in: directory)
+                        let preview = isDraft || publishedMeetingsOnly ? nil : localPreview(in: directory)
                         catalog.entries.append(MemoEntry(memo: memo, isDraft: isDraft, preview: preview))
                     } catch {
                         catalog.warnings.append(error.localizedDescription)
@@ -195,6 +234,153 @@
                 else { return }
                 try Data(text.utf8).write(to: url, options: .atomic)
             }
+        }
+
+        /// Timings are optional for recordings saved by an earlier build.
+        public func passages(_ id: UUID) throws -> [MemoPassage]? {
+            let directory = try publishedDirectory(id)
+            let url = directory.appendingPathComponent("passages.json")
+            guard
+                FileManager.default.fileExists(atPath: url.path)
+                    || FileManager.default.fileExists(
+                        atPath: directory.appendingPathComponent(".passages.json.icloud").path)
+            else { return nil }
+            return try LibraryFileAccess.read(at: url) { url in
+                try requireRegularFile(url)
+                return try JSONDecoder().decode([MemoPassage].self, from: Data(contentsOf: url))
+            }
+        }
+
+        public func savePassages(_ passages: [MemoPassage], for id: UUID) throws {
+            let directory = try publishedDirectory(id)
+            try LibraryFileAccess.write(at: directory.appendingPathComponent("passages.json")) { url in
+                guard !FileManager.default.fileExists(atPath: url.path) else { return }
+                try JSONEncoder().encode(passages).write(to: url, options: .atomic)
+            }
+        }
+
+        private func publishedDirectory(_ id: UUID) throws -> URL {
+            try verifyLibrary()
+            try requireDirectory(collection)
+            let directory = folder(id, in: collection)
+            try requireDirectory(directory)
+            return directory
+        }
+
+        /// Renames the selected published recording in place. Clearing the title restores its original label.
+        public func rename(_ memo: VoiceMemo, to title: String) throws {
+            try updateMetadata(memo.id) { saved in
+                guard saved.customTitle == memo.customTitle else { throw MemoError.titleChanged }
+                let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard name.count <= 200 else { throw MemoError.longTitle }
+                saved.customTitle = name.isEmpty ? nil : name
+            }
+        }
+
+        /// A manual correction survives a later speaker analysis, including a correction back to an ordinary memo.
+        public func classifyAsMeeting(_ isMeeting: Bool, for id: UUID) throws {
+            try updateMetadata(id) { memo in
+                memo.meetingOrigin = isMeeting ? .selected : nil
+                memo.classificationLocked = true
+                memo.sharingOverride = false
+            }
+        }
+
+        public func setAssistantSharing(_ allowed: Bool, for id: UUID) throws {
+            try updateMetadata(id) { saved in
+                guard saved.meetingOrigin != nil else { throw MemoError.invalidMemo }
+                saved.sharingOverride = allowed
+            }
+        }
+
+        private func updateMetadata(_ id: UUID, edit: (inout VoiceMemo) throws -> Void) throws {
+            let directory = try publishedDirectory(id)
+            try LibraryFileAccess.write(at: directory.appendingPathComponent("memo.json")) { url in
+                try requireRegularFile(url)
+                var saved = try JSONDecoder().decode(VoiceMemo.self, from: Data(contentsOf: url))
+                guard saved.id == id else { throw MemoError.invalidMemo }
+                try edit(&saved)
+                try JSONEncoder().encode(saved).write(to: url, options: .atomic)
+            }
+        }
+
+        /// Resolves a meeting by UUID. A guessed voice-memo ID is never a valid transcript capability.
+        public func meetingTranscript(_ id: UUID) throws -> String? {
+            _ = try meetingDirectory(id)
+            return try transcript(id)
+        }
+
+        /// Speaker numbers are scoped to this recording. No voice embeddings enter the library.
+        public func speakerTurns(_ id: UUID) throws -> [MeetingTurn]? {
+            let directory = try publishedDirectory(id)
+            let url = directory.appendingPathComponent("speaker-turns.json")
+            guard
+                FileManager.default.fileExists(atPath: url.path)
+                    || FileManager.default.fileExists(
+                        atPath: directory.appendingPathComponent(".speaker-turns.json.icloud").path)
+            else { return nil }
+            return try LibraryFileAccess.read(at: url) { url in
+                try requireRegularFile(url)
+                return try JSONDecoder().decode([MeetingTurn].self, from: Data(contentsOf: url))
+            }
+        }
+
+        public func saveSpeakerTurns(_ turns: [MeetingTurn], for id: UUID) throws {
+            let directory = try publishedDirectory(id)
+            try LibraryFileAccess.write(at: directory.appendingPathComponent("speaker-turns.json")) { url in
+                if FileManager.default.fileExists(atPath: url.path) { try requireRegularFile(url) }
+                try JSONEncoder().encode(turns).write(to: url, options: .atomic)
+            }
+            if MeetingTurn.hasMultipleSpeakers(turns) {
+                try updateMetadata(id) {
+                    if $0.meetingOrigin == nil && $0.classificationLocked != true { $0.meetingOrigin = .detected }
+                }
+            }
+        }
+
+        /// Notes are edited independently of recognition. Compare the original text before replacing a synced edit.
+        public func meetingNotes(_ id: UUID) throws -> String {
+            let directory = try publishedDirectory(id)
+            let url = directory.appendingPathComponent("notes.txt")
+            guard
+                FileManager.default.fileExists(atPath: url.path)
+                    || FileManager.default.fileExists(
+                        atPath: directory.appendingPathComponent(".notes.txt.icloud").path)
+            else { return "" }
+            return try LibraryFileAccess.read(at: url) { file in
+                try requireRegularFile(file)
+                return try String(contentsOf: file, encoding: .utf8)
+            }
+        }
+
+        public func saveMeetingNotes(_ text: String, replacing original: String, for id: UUID) throws {
+            let directory = try publishedDirectory(id)
+            try LibraryFileAccess.write(at: directory) { folder in
+                try requireDirectory(folder)
+                let url = folder.appendingPathComponent("notes.txt")
+                let exists = FileManager.default.fileExists(atPath: url.path)
+                if exists { try requireRegularFile(url) }
+                if FileManager.default.fileExists(atPath: folder.appendingPathComponent(".notes.txt.icloud").path) {
+                    throw LibraryFolderError.waitingForDownload
+                }
+                guard (exists ? try String(contentsOf: url, encoding: .utf8) : "") == original else {
+                    throw MemoError.notesChanged
+                }
+                try Data(text.utf8).write(to: url, options: .atomic)
+            }
+        }
+
+        private func meetingDirectory(_ id: UUID) throws -> URL {
+            try verifyLibrary()
+            try requireDirectory(collection)
+            let directory = folder(id, in: collection)
+            try requireDirectory(directory)
+            let memo = try LibraryFileAccess.read(at: directory.appendingPathComponent("memo.json")) { url in
+                try requireRegularFile(url)
+                return try JSONDecoder().decode(VoiceMemo.self, from: Data(contentsOf: url))
+            }
+            guard memo.id == id, memo.sharedWithAuthorizedAssistants else { throw MemoError.invalidMemo }
+            return directory
         }
 
         /// Removes the chosen memo including its audio and transcript.
@@ -273,10 +459,13 @@
 
     /// Errors that can be shown directly in Studio.
     public enum MemoError: LocalizedError {
-        case conflict, invalidMemo, invalidAudio, cannotRecord
+        case conflict, invalidMemo, invalidAudio, cannotRecord, notesChanged, titleChanged, longTitle
 
         public var errorDescription: String? {
             switch self {
+            case .titleChanged: "This recording was renamed in the library. Reopen it before renaming it again."
+            case .longTitle: "Use a title of 200 characters or fewer."
+            case .notesChanged: "These notes changed in the library. Copy your edits before reopening the notes."
             case .conflict: "Another recording already uses this memo’s ID. Your original is still on this Mac."
             case .invalidMemo: "This memo contains unreadable or unexpected files."
             case .invalidAudio: "The recording could not be read. Its audio has been kept."

@@ -26,6 +26,7 @@ export default function DictationGuide() {
         <p>For names that keep coming out wrong, open Dictionary, add the spelling you want, then add the form Reecho heard under Sounds Like. Try the sentence again in Notes.</p>
         <h2>Save a voice memo</h2>
         <p>Open Studio and choose Record Memo. When you choose Stop &amp; Save, Reecho keeps the audio even if you stop transcription. Select a memo to play it, move through the recording, or copy its transcript.</p>
+        <p>Using the <a href="/blog/meetings-in-studio-beta/">meetings beta</a>? Choose Record Meeting for a conversation, or let Studio check new memos for multiple speakers in Library Options. Play a recording to follow its transcript.</p>
         <h2>Choose where to keep memos</h2>
         <p>In Storage, choose On My Mac, iCloud Drive, or a folder in Finder. Switching folders opens a different library. Earlier memos stay where you recorded them. Open the same iCloud library on another Mac to see its memos.</p>
         <h2>Change the speech model</h2>
