@@ -11,9 +11,17 @@ public enum SettingsSearch {
         case checkForUpdates, installUpdatesAutomatically, checkNow
         case dictationKey, dictationMode, doublePress, pasteLast, cancelDictation, restoreShortcuts
         case activeProfile, compareProfiles, modelDetails
+        case modelName, modelSize, modelSource, modelRevision, showModelsInFinder
         case memoLibrary, syncDictionary
         case playSounds, volume, previewSounds, hapticFeedback, previewHaptics
         case storedData, neverStored, network, manageHistory, privacyPolicy
+
+        public var containingDisclosures: [Anchor] {
+            switch self {
+            case .modelName, .modelSize, .modelSource, .modelRevision, .showModelsInFinder: [.modelDetails]
+            default: []
+            }
+        }
     }
 
     /// The displayed setting name and the pane that contains it.
@@ -93,10 +101,12 @@ public enum SettingsSearch {
             Result(id: .compareProfiles, title: "Compare profiles", page: .models),
             "switch balanced accurate dictation download model"
         ),
-        (
-            Result(id: .modelDetails, title: "Model details", page: .models),
-            "model size source revision show models in finder files"
-        ),
+        (Result(id: .modelDetails, title: "Model details", page: .models), "information"),
+        (Result(id: .modelName, title: "Model", page: .models), "name model details"),
+        (Result(id: .modelSize, title: "Model size", page: .models), "download disk space model details"),
+        (Result(id: .modelSource, title: "Source", page: .models), "repository model details"),
+        (Result(id: .modelRevision, title: "Revision", page: .models), "version model details"),
+        (Result(id: .showModelsInFinder, title: "Show Models in Finder", page: .models), "folder files model details"),
         (
             Result(id: .memoLibrary, title: "Memo library", page: .storage),
             "studio location on my mac choose folder icloud drive files show library in finder"

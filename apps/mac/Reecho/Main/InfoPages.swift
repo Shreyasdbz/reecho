@@ -72,15 +72,19 @@ struct ModelsPage: View {
             }
 
             Section {
-                DisclosureGroup("Model details") {
+                SettingsDisclosure(title: "Model details", anchor: .modelDetails) {
                     LabeledContent("Model", value: selected.modelName)
+                        .settingAnchor(.modelName)
                     LabeledContent("Model size", value: size)
+                        .settingAnchor(.modelSize)
                     LabeledContent("Source", value: selected.repository)
+                        .settingAnchor(.modelSource)
                     LabeledContent("Revision", value: String(selected.revision.prefix(8)))
+                        .settingAnchor(.modelRevision)
                     Button("Show Models in Finder") { NSWorkspace.shared.open(EngineHost.modelDirectory) }
                         .disabled(!FileManager.default.fileExists(atPath: EngineHost.modelDirectory.path))
+                        .settingAnchor(.showModelsInFinder)
                 }
-                .settingAnchor(.modelDetails)
             }
         }
     }

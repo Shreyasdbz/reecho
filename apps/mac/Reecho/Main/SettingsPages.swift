@@ -71,7 +71,7 @@ struct GeneralPage: View {
             onDismiss: {
                 guard let result = settingToOpen else { return }
                 settingToOpen = nil
-                search.pending = result
+                search.reveal(result)
                 if model.mainPage != result.page { model.mainPage = result.page }
             },
             content: {

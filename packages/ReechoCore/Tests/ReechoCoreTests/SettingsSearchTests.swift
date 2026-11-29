@@ -73,4 +73,20 @@ import Testing
         )
         #expect(SettingsSearch.matches("for unmatched volume").map(\.id) == [.volume])
     }
+
+    @Test func modelDetailResultsTargetTheirOwnRows() {
+        let destinations: [(String, SettingsSearch.Anchor)] = [
+            ("model size", .modelSize),
+            ("model source", .modelSource),
+            ("model revision", .modelRevision),
+            ("show models in finder", .showModelsInFinder),
+        ]
+        for (query, anchor) in destinations {
+            let result = SettingsSearch.matches(query).first
+            #expect(result?.page == .models)
+            #expect(result?.id == anchor)
+            #expect(result?.id.containingDisclosures == [.modelDetails])
+        }
+        #expect(SettingsSearch.Anchor.modelDetails.containingDisclosures.isEmpty)
+    }
 }
