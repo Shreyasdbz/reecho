@@ -88,7 +88,7 @@ gh api --method POST repos/Shreyasdbz/reecho/statuses/TESTED_SHA \
 Include the verification evidence in the PR. The merge rule checks the status
 on that commit. Contributors can open PRs without access to release credentials.
 Release signing and notarization happen separately through the
-[distribution procedure](docs/product/macos-distribution.md). For a user-facing release, publish a short [blog update](apps/web-gtm/README.md#publish-a-blog-update) explaining what changed and where to find it.
+[distribution procedure](docs/product/macos-distribution.md). For a user-facing release, publish a short [blog update](apps/web-gtm/README.md#publish-a-blog-update) explaining what changed and where to find it. When a release adds a workflow or changes what the app stores, update the homepage and guide with the shipping behavior and current screenshots.
 
 ## Licence
 
