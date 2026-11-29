@@ -252,6 +252,7 @@ private struct PracticeEditor: NSViewRepresentable {
         editor.font = .systemFont(ofSize: NSFont.systemFontSize)
         editor.isRichText = false
         editor.isAutomaticTextCompletionEnabled = false
+        editor.allowsUndo = true
         editor.setAccessibilityLabel("Practice field")
         editor.setAccessibilityIdentifier(OnboardingFlow.practiceFieldIdentifier)
         editor.string = text
