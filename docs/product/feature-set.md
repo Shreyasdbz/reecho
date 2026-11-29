@@ -22,7 +22,7 @@ meetings and selected-folder storage already ship while Tier 0 validation contin
 | Push-to-talk and toggle hotkeys | Record a modifier-only key or key combination; `fn` and Control-Option by default |
 | Recording indicator | Floating pill with live level, matching the Wispr Flow interaction |
 | Local transcription | Parakeet v3 default, Whisper optional; model kept warm |
-| Voice memo Studio | Explicit microphone recordings, persistent audio, replay and on-device transcripts; local, iCloud Drive or chosen folder |
+| Voice memo Studio | Explicit microphone recordings with bounded level adjustment before playback and transcription; persistent audio and on-device transcripts; local, iCloud Drive or chosen folder |
 | Speech profiles | Fast, Balanced and Accurate with explicit model installation; Balanced preserves the original engine |
 | Reliable insertion | Per-app strategy chain, verified, with fallback |
 | Rule-based formatting | Punctuation, capitalization, numbers, filler removal |
@@ -58,6 +58,7 @@ The [release website](../architecture/decisions/0008-direct-release-website.md),
 | AI notes | Dictate into a notes window; structure, summarize, action items; model selectable |
 | Video memos and captions | Studio milestone [#83](https://github.com/Shreyasdbz/reecho/issues/83). Select screen and/or camera, export timed captions as a file or render them into video |
 | Studio meetings (beta) | Choose Memo or Meeting in one library. Optional local calendar title, microphone, selected call app audio (macOS 15+) or file import, notes, timed playback and per-recording speaker estimates that users can recheck, name or clear. New memos can opt in to automatic classification. [Beta guide](studio-meetings.md) |
+| Grounded Studio meeting analysis (proposed) | Keep capture and transcript timing deterministic, improve anonymous on-device speaker attribution, and use an optional small local model to select exact, playable transcript excerpts. The original recording, transcript and notes stay intact. [ADR 0013](../architecture/decisions/0013-grounded-local-meeting-analysis.md) |
 | Bring your own model | Local server or remote endpoint, user-supplied key, clearly marked as leaving the device |
 | Local MCP server | Beta read-only stdio tools to search shared meetings and fetch their transcripts, named speakers and attributed passages. Each desktop client has a revocable, library-specific grant. [ADR 0012](../architecture/decisions/0012-local-meetings-beta.md) |
 

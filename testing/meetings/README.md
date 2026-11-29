@@ -2,6 +2,48 @@
 
 Run the Core memo tests on macOS with `swift test --package-path packages/ReechoCore --filter MemoTests`. They exercise old manifests, saved and interrupted recordings, import, timed playback data, title conflicts, speaker classification and corrections, access scope and deletion.
 
+## Studio capture levels
+
+Run the generated level fixtures on a Mac without a microphone or model:
+
+```sh
+swift test --package-path packages/ReechoCore --filter 'quietMicrophone|callTimeline|callSources|callLeveling|invalidMicrophone'
+```
+
+The call fixture sends overlapping 16 kHz tones in 20 ms packets. The 431 Hz
+microphone signal has a 0.004 peak, and the 733 Hz app signal has a 0.12 peak.
+The test measures each component in the last second, after the gain settles.
+The “before” mix was also measured by running the pre-fix timeline on the
+same packet sequence. The microphone-only fixture writes a 16-bit PCM CAF,
+measures it before and after saving, then checks that Studio sends every
+published frame to its transcription interface in order. These are signal
+levels, not transcription or diarization scores.
+
+| Signal | Before (RMS / peak dBFS) | After (RMS / peak dBFS) |
+| --- | --- | --- |
+| Call microphone, overlapping | −54.71 / −51.70 | −26.89 / −23.88 |
+| Selected app, overlapping | −25.17 / −22.16 | −21.43 / −18.42 |
+| Saved microphone-only CAF | −50.97 / −47.96 | −26.89 / −23.88 |
+
+The old mixer multiplied both sources by 0.65, losing about 3.74 dB even
+when only one source spoke, without changing the level difference between
+them. The microphone-only path passed the recorder output through without
+levelling. Neither playback nor ASR repaired those levels. The new mix
+applies bounded gain to each source before addition, leaves very low
+background untouched, and soft-limits the combined peaks. Microphone-only
+recordings finished normally in Studio are levelled in the local draft
+before publication. Imported, previously published and recovered unfinished
+audio are not rewritten.
+
+On the macOS 26.6.2 guest, Core Audio reported no default input or output
+device and `afplay` failed to start (`AudioQueueStart failed (-66680)`).
+The fixtures verify the deterministic loss and fix downstream of device
+conversion. They cannot diagnose the reporter's physical capture levels or
+verify the live ScreenCaptureKit stream; use the physical-route checks below
+and [#94](https://github.com/Shreyasdbz/reecho/issues/94) for that.
+
+## Native and assistant walkthrough
+
 Build the Debug app and pass its executable to the protocol test:
 
 ```sh

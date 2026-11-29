@@ -326,6 +326,64 @@
             #expect(text == (1...chunks.count).map(String.init).joined(separator: " "))
         }
 
+        @Test func quietMicrophoneDraftLevelsReachPlaybackAndTranscription() async throws {
+            let env = try MemoFixture(tmp)
+            let memo = VoiceMemo()
+            let draft = try env.store.begin(memo)
+            let rate = 16_000
+            let samples = studioTone(hz: 431, peak: 0.004, frames: rate * 2, rate: rate)
+            do {
+                let format = try #require(AVAudioFormat(standardFormatWithSampleRate: Double(rate), channels: 1))
+                var settings = format.settings
+                settings[AVLinearPCMIsFloatKey] = false
+                settings[AVLinearPCMBitDepthKey] = 16
+                let writer = try AVAudioFile(forWriting: draft, settings: settings)
+                let buffer = try #require(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: UInt32(samples.count)))
+                buffer.frameLength = buffer.frameCapacity
+                let destination = try #require(buffer.floatChannelData?[0])
+                for (index, sample) in samples.enumerated() { destination[index] = sample }
+                try writer.write(from: buffer)
+            }
+            let before = try PCMBuffer.load(contentsOf: draft)
+            try StudioMicrophonePreparation.prepareDraft(at: draft)
+            try env.store.publish(memo)
+            let entry = try #require(env.store.catalog().entries.first)
+            let playback = try env.store.readAudio(entry) { url in
+                let file = try AVAudioFile(forReading: url)
+                let buffer = try #require(AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: 16_384))
+                var samples: [Float] = []
+                while file.framePosition < file.length {
+                    try file.read(into: buffer)
+                    try #require(buffer.frameLength > 0)
+                    samples += PCMBuffer.monoSamples(buffer)
+                }
+                return PipelinePayload(samples: samples, sampleRate: file.processingFormat.sampleRate)
+            }
+            let reader = MemoTestTranscriber()
+            _ = try await MemoTranscription(transcriber: reader).run(entry: entry, store: env.store)
+            let transcribed = await reader.chunks.flatMap { $0 }
+            #expect(transcribed.elementsEqual(playback.samples))
+            #expect(playback.sampleRate == before.sampleRate)
+            #expect(playback.samples.count == before.samples.count)
+            let raw = AudioLevel(samples: before.samples.suffix(rate))
+            let leveled = AudioLevel(samples: playback.samples.suffix(rate))
+            #expect(leveled.rmsDecibels > raw.rmsDecibels + 20)
+            print(
+                String(
+                    format:
+                        "Studio levels (saved microphone CAF): %.2f RMS / %.2f peak dBFS -> %.2f RMS / %.2f peak dBFS",
+                    raw.rmsDecibels, raw.peakDecibels, leveled.rmsDecibels, leveled.peakDecibels))
+        }
+
+        @Test func invalidMicrophoneDraftIsNotReplaced() throws {
+            let env = try MemoFixture(tmp)
+            let draft = try env.store.begin(VoiceMemo())
+            let original = Data("Not PCM".utf8)
+            try original.write(to: draft)
+            #expect(throws: (any Error).self) { try StudioMicrophonePreparation.prepareDraft(at: draft) }
+            #expect(try Data(contentsOf: draft) == original)
+        }
+
         @Test func transcriptionFailureLeavesAudioPlayableAndTranscriptPending() async throws {
             let env = try MemoFixture(tmp)
             let memo = VoiceMemo()

@@ -251,13 +251,18 @@ in `ReechoCore/Design`.
   the frontmost app. Global shortcuts yield during capture and transcription.
   The menu bar provides a stop action even if the Studio window is closed.
   A meeting uses the same memo document. It can include a selected call app’s
-  audio alongside the microphone on macOS 15 or later. Speaker analysis runs
-  locally. The turn file stores times, recording-specific numbers and optional
+  audio alongside the microphone on macOS 15 or later. Call capture levels each
+  source before mixing to the saved mono draft; a microphone-only recording is
+  leveled after capture and before publication. Both playback and transcription
+  read the saved audio. Speaker analysis runs locally. The turn file stores
+  times, recording-specific numbers and optional
   user-entered names. The app and the standalone plugin helper serve the same
   read-only MCP protocol over stdio. Each request checks the client’s
   library grant and only shared meetings are eligible. See the
   [meeting decision](decisions/0012-local-meetings-beta.md) and
   [speaker evaluation](../../testing/meetings/speaker-evaluation-0.4.3.md).
+  [ADR 0013](decisions/0013-grounded-local-meeting-analysis.md) proposes a
+  separate, extractive analysis view.
 - **Main window.** `MainPage` lists the sidebar pages, including Quick Guide,
   Studio, Dictionary, History and Models.
   `ReechoSettings` is every setting with its stored form, read and written
