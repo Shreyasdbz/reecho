@@ -100,6 +100,20 @@ extension HotkeyConfiguration {
 
 /// The menu bar item.
 public enum MenuStatus {
+    /// The Studio controls to show in the menu.
+    public enum StudioControls: Equatable {
+        case start(enabled: Bool)
+        case stop
+        case busy
+    }
+
+    /// A recording can be stopped even when another start is unavailable.
+    public static func studioControls(recording: Bool, busy: Bool, canStart: Bool) -> StudioControls {
+        if recording { return .stop }
+        if busy { return .busy }
+        return .start(enabled: canStart)
+    }
+
     /// The first line of the menu: what Reecho is doing, or the most serious thing wrong.
     /// - Parameter handsFree: Whether the recording under way runs with no key held.
     public static func line(
