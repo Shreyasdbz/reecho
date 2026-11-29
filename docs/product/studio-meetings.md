@@ -6,7 +6,9 @@ In Studio, choose **Record Memo** for a thought or **Record Meeting** for a conv
 
 Let everyone know before you record. The microphone hears people in the room. For a headphone call on macOS 15 or later, turn on **Include audio from a call app**, then choose **Choose App & Record…**. In the macOS picker select the app playing the call. Studio saves its audio together with your selected microphone. A browser can play sound from several tabs, so pause other tabs in that browser first.
 
-On macOS 14, or if you already have a call recording, choose **Import Audio**. Studio copies the audio into the selected library and leaves the source file in place.
+Studio automatically adjusts levels for new microphone recordings and adjusts call app audio separately before mixing. If you are hard to hear, check the selected input in macOS Sound settings and move closer to the microphone.
+
+On macOS 14, or if you already have a call recording, choose **Import Audio**. Studio copies the audio into the selected library and leaves the source file and audio levels unchanged.
 
 Choose **Use Calendar** to pick a title from upcoming events on this Mac. You can skip Calendar or disconnect it in the event menu. Only the title you choose is copied into the recording.
 

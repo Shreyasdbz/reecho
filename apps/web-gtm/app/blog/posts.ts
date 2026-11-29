@@ -11,6 +11,18 @@ export interface Post {
 
 export const posts: Post[] = [
   {
+    slug: "read-along-in-studio",
+    title: "Read along while you record in Studio",
+    date: "2026-11-29",
+    summary: "Reecho 0.5.0 adds live transcript previews and adjusts recording levels to help keep quiet voices audible.",
+    paragraphs: [
+      "Start a voice memo or meeting in Studio. If your speech model is ready, a provisional transcript appears in passages while you record. Choose Stop & Save to keep the audio. Studio transcribes the full recording on your Mac and saves that result, not the preview.",
+      "Studio adjusts the level of new microphone recordings. On calls, it also adjusts the selected app’s audio separately before mixing the two. Existing recordings and imported audio are unchanged.",
+      "The dictation pill now pulses while it processes your words, and stays still with Reduce Motion. Want the text to appear in short bursts in TextEdit? Turn on Stream dictation text in General. It’s off by default and only applies to eligible single-line dictation.",
+    ],
+    release: "0.5.0",
+  },
+  {
     slug: "name-meeting-speakers",
     title: "Give a meeting speaker a name",
     date: "2026-11-29",

@@ -4,6 +4,9 @@ This inventory includes released features and planned work. The [roadmap](roadma
 tracks the active tier and its exit checks. The personal dictionary, Studio
 meetings and selected-folder storage already ship while Tier 0 validation continues.
 
+See the [Reecho 0.5.0 release notes](releases/0.5.0.md) for the latest changes
+in this source tree.
+
 ## Principles
 
 1. Local by default. No audio or text leaves the device unless the user chooses a synced library or shares a meeting transcript with an authorized assistant. Remote model endpoints are proposed below.

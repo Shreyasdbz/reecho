@@ -1,0 +1,3 @@
+Studio shows a live transcript preview while you record a memo or meeting. Stop & Save keeps the audio and transcribes the full recording on your Mac. New Studio recordings adjust levels to help keep quiet voices audible.
+
+The dictation pill now pulses while processing. Turn on Stream dictation text in General to insert single-line dictation in short bursts in supported TextEdit documents.
