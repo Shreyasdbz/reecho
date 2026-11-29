@@ -36,14 +36,19 @@ npm run test:browser
 
 ## Railway
 
+The canonical site is [reechovoice.com](https://reechovoice.com/). The domain
+is registered with Cloudflare, which manages DNS; Railway serves the site.
+Keep the Railway hostname attached for older versions of the updater.
+
 Deploy only this directory as the service root. From the repository root:
 
 ```sh
 railway up ./apps/web-gtm --path-as-root --project <project-id> --environment production --service <service>
 ```
 
-Railway reads `railway.toml` from the service root. Check the deployment status
-and the public home and privacy pages after deploying.
+Railway reads `railway.toml` from the service root. Check the deployment status,
+the public [homepage](https://reechovoice.com/), and the
+[privacy policy](https://reechovoice.com/privacy/) after deploying.
 
 ## Download link
 
@@ -62,7 +67,9 @@ serving pages and refuses to replace a version with different bytes. Later
 site deployments can omit the seed directory.
 
 For each release, set `REECHO_DOWNLOAD_URL` to the HTTPS enclosure URL in the
-signed appcast. For a website-only update, keep the existing variable, appcast
+signed appcast. For the custom-domain migration, point the variable to the
+same ZIP under `https://reechovoice.com/downloads/` without editing the signed
+appcast. For other website-only updates, keep the existing variable, appcast
 and release volume. After deployment, check the homepage link and compare the
 downloaded ZIP’s SHA-256 with the checksum on both the website and GitHub.
 

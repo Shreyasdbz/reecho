@@ -41,7 +41,10 @@ export default function Home() {
       <header className="masthead wrap">
         <a className="brand" href="/">
           <Image src="/reecho-icon.png" width={36} height={36} alt="" />
-          Reecho
+          <span>
+            Reecho
+            <span className="brand-subtitle" aria-hidden="true">Voice</span>
+          </span>
         </a>
         <nav aria-label="Main navigation">
           <a href="#demo">Try it</a>

@@ -1,6 +1,6 @@
 # macOS direct distribution
 
-Reecho ships from the project website and GitHub. Both channels use the same
+Reecho ships from [reechovoice.com](https://reechovoice.com/) and GitHub. Both channels use the same
 Developer ID-signed, notarized ZIP. The app uses macOS Accessibility for
 global dictation and insertion at the cursor.
 
@@ -72,8 +72,8 @@ ZIP by itself in a release staging directory and run Sparkle's
 
 ```sh
 generate_appcast --account app.reecho.mac.updates --maximum-deltas 0 --embed-release-notes \
-  --download-url-prefix https://reecho-production.up.railway.app/downloads/ \
-  --link https://reecho-production.up.railway.app/ /path/to/release-staging
+  --download-url-prefix https://reechovoice.com/downloads/ \
+  --link https://reechovoice.com/ /path/to/release-staging
 # Add <sparkle:bundleIdentifier>app.reecho.mac</sparkle:bundleIdentifier>
 # directly inside the generated <channel>, then sign again.
 sign_update --account app.reecho.mac.updates /path/to/release-staging/appcast.xml
@@ -88,6 +88,13 @@ and seed its ZIP and checksum at the same time using the
 Re-download and verify the published files. Test with an updater-enabled
 build whose build number is lower. Existing versions through 0.1.1 require
 one manual download to get the updater.
+
+Older updater-enabled builds still poll
+`https://reecho-production.up.railway.app/appcast.xml`. Keep the Railway
+hostname attached to the same service so those builds can fetch the feed
+and the older signed enclosure URLs still work. Keep the existing signed
+feed unchanged for a site-only migration; the next signed feed can use the
+canonical domain without breaking older clients.
 
 The private signing key is stored in the owner's login Keychain under the
 Sparkle account `app.reecho.mac.updates`. Keep key backups in owner-controlled

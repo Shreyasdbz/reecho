@@ -2,13 +2,13 @@
 
 <h1 align="center">Reecho</h1>
 
-<p align="center">Hold a key, speak, and release to put the words at your cursor.<br>On-device dictation for macOS 14 and later.</p>
+<p align="center">Hold a key, speak, and release to put the words at your cursor.<br>On-device voice dictation for macOS 14 and later.</p>
 
-<p align="center"><a href="https://reecho-production.up.railway.app/"><strong>Download for Mac</strong></a> &nbsp;·&nbsp; <a href="https://github.com/Shreyasdbz/reecho/releases">Releases and checksums</a> &nbsp;·&nbsp; <a href="CONTRIBUTING.md">Contribute</a></p>
+<p align="center"><a href="https://reechovoice.com/"><strong>Download for Mac</strong></a> &nbsp;·&nbsp; <a href="https://github.com/Shreyasdbz/reecho/releases">Releases and checksums</a> &nbsp;·&nbsp; <a href="CONTRIBUTING.md">Contribute</a></p>
 
 <p align="center"><img src="docs/images/dictating-in-code.webp" width="640" alt="A staged VS Code desktop after dictation. The comment appears at the caret, the Reecho menu-bar glyph is at the top right, and the native pill shows a checkmark below the editor."></p>
 
-The [Mac dictation guide](https://reecho-production.up.railway.app/guide/)
+The [Mac dictation guide](https://reechovoice.com/guide/)
 covers setup, hands-free recording and recovering text.
 
 ## Your first dictation

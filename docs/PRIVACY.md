@@ -44,7 +44,7 @@ Reecho downloads the speech model files from `huggingface.co` (which redirects t
 SHA-256 checksum pinned in the source code. The request carries nothing about
 you or your dictations; like any download, the server sees your IP address.
 
-Software update checks connect to the Reecho release website when you select
+Software update checks connect to the [Reecho release website](https://reechovoice.com/) when you select
 Check Now or enable a schedule. The website receives standard connection
 data, such as your IP address and the updater’s HTTP user agent. Update
 requests do not carry audio, transcripts, dictionary entries, or a system

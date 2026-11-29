@@ -2,9 +2,9 @@
 import { posts, postPath } from "./blog/posts";
 import type { Metadata } from "next";
 
-export const origin = "https://reecho-production.up.railway.app";
+export const origin = "https://reechovoice.com";
 export const repository = "https://github.com/Shreyasdbz/reecho";
-export const product = "Reecho — Offline dictation and voice memos for Mac";
+export const product = "Reecho — Offline voice dictation and memos for Mac";
 export const description = "Dictate into Mac apps or save voice memos with transcripts in Studio. Choose an on-device speech model and keep your memo library on your Mac or in iCloud Drive.";
 export const shareImage = "/reecho-dictation-card.png";
 export const pages = ["/", "/guide/", "/privacy/", "/blog/", ...posts.map(postPath)] as const;
