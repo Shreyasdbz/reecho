@@ -18,7 +18,7 @@ public enum StudioCaptureAction: String, Sendable, CaseIterable, Identifiable {
     public static func matching(_ query: String) -> [Self] {
         let words = query.split(whereSeparator: \.isWhitespace)
         return allCases.filter { action in
-            let searchText = "Studio \(action.commandTitle)"
+            let searchText = "Studio Start \(action.commandTitle)"
             return words.allSatisfy { searchText.localizedStandardContains($0) }
         }
     }

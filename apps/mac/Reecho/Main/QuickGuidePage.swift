@@ -115,10 +115,11 @@ struct QuickGuideTour: View {
                 if let previous = step.previous {
                     Button("Back") { step = previous }
                 }
-                Button(step.next == nil ? "Done" : "Continue") {
+                Button(step.next == nil ? "Open Studio" : "Continue") {
                     if let next = step.next {
                         step = next
                     } else {
+                        model.mainPage = .studio
                         dismiss()
                     }
                 }
