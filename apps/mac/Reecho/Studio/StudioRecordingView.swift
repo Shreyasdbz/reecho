@@ -117,10 +117,10 @@ struct StudioSessionBar: View {
                                 .foregroundStyle(.secondary)
                         }
                     } else {
-                        HStack(spacing: Spacing.md) {
+                        adaptiveBar {
                             ProgressView().controlSize(.small)
                             Text(status).foregroundStyle(.secondary)
-                            Spacer(minLength: 0)
+                        } controls: {
                             if studio.liveTitle != nil {
                                 liveButton
                             }
@@ -165,9 +165,7 @@ struct StudioSessionBar: View {
     }
 
     private func recordingBar(paused: Bool, @ViewBuilder status: () -> some View) -> some View {
-        let status = HStack(spacing: Spacing.md, content: status)
-            .fixedSize(horizontal: true, vertical: false)
-        let controls = HStack(spacing: Spacing.md) {
+        adaptiveBar(status: status) {
             liveButton
             if paused {
                 Button("Resume", systemImage: "play") { studio.resume() }
@@ -179,7 +177,15 @@ struct StudioSessionBar: View {
                 .keyboardShortcut(.return, modifiers: .command)
                 .help("Save this recording (⌘Return)")
         }
-        .fixedSize(horizontal: true, vertical: false)
+    }
+
+    private func adaptiveBar<Status: View, Controls: View>(
+        @ViewBuilder status: () -> Status, @ViewBuilder controls: () -> Controls
+    ) -> some View {
+        let status = HStack(spacing: Spacing.md, content: status)
+            .fixedSize(horizontal: true, vertical: false)
+        let controls = HStack(spacing: Spacing.md, content: controls)
+            .fixedSize(horizontal: true, vertical: false)
 
         return ViewThatFits(in: .horizontal) {
             HStack(spacing: Spacing.md) {
