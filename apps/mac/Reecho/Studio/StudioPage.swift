@@ -59,8 +59,8 @@ struct StudioPage: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear { studio.refresh() }
         .onDisappear { studio.stopPlayback() }
-        .onChange(of: query) {
-            if visibleSelection == nil { studio.stopPlayback() }
+        .onChange(of: visibleSelection?.id) { _, id in
+            if id == nil { studio.stopPlayback() }
         }
         .background {
             if !studio.isBusy, let entry = visibleSelection, !entry.isDraft {
