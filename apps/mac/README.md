@@ -55,7 +55,8 @@ The same audio fixture works in Studio. Open it with
 then wait for a provisional passage before choosing **Stop & Save**. With a
 ready speech model, Studio paces the fixture into the live preview, then
 replaces it with the final transcript of the entire fixture. Use a fixture
-with several phrases and pauses to check new passages arriving. Use a
+with several phrases and pauses to check the meter and new passages arriving.
+The meter also works when live transcription is unavailable. Use a
 disposable library when testing deletion or sync. The [persona run](../../testing/personas/runs/2026-11-28-studio/README.md)
 describes the recovery and provider checks.
 

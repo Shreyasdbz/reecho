@@ -268,13 +268,18 @@ in `ReechoCore/Design`.
   audio alongside the microphone on macOS 15 or later. Call capture levels each
   source before mixing to the saved mono draft; a microphone-only recording is
   leveled after capture and before publication. Both playback and transcription
-  read the saved audio. While recording, Studio sends a copy of the leveled
+  read the saved audio. During capture the recorder exposes only a smoothed
+  level to the meter. Studio sends a copy of the leveled
   microphone or mixed call stream to a bounded, in-memory preview. VAD
   prefers pauses and caps chunks for continuous speech. One local decode
   runs at a time; when it falls behind, old preview chunks can drop without
   affecting the recording. Studio cancels the preview and waits for its
   in-flight decode before the final pass over the saved file replaces it.
   Preview text is never saved, shared, or used for speaker estimates.
+  Library search uses titles and bounded excerpts of downloaded transcripts
+  and notes without downloading remote documents. Native sharing sends an
+  explicit copy of the saved transcript or notes; it does not change assistant
+  access.
   Speaker analysis runs locally. The turn file stores
   times, recording-specific numbers and optional
   user-entered names. The app and the standalone plugin helper serve the same

@@ -214,6 +214,22 @@
             #expect(throws: (any Error).self) { try reopened.saveTranscript("Late completion", for: memo.id) }
         }
 
+        @Test func searchesTitlesAndDownloadedTranscriptAndNoteExcerpts() throws {
+            let env = try MemoFixture(tmp)
+            let memo = VoiceMemo(meetingTitle: "Design Review")
+            _ = try env.record(memo)
+            try env.store.publish(memo)
+            try env.store.saveTranscript("Open the prototype and take a look.", for: memo.id)
+            try env.store.saveMeetingNotes(
+                "Next step: send the café menu.\nTry it on Thursday.", replacing: "", for: memo.id)
+
+            let entry = try #require(env.store.catalog().entries.first)
+            #expect(entry.matchesSearch("review  PROTOTYPE Cafe"))
+            #expect(entry.matchesSearch("Thursday"))
+            #expect(entry.matchesSearch("  "))
+            #expect(!entry.matchesSearch("review budget"))
+        }
+
         @Test func retryAfterInterruptedPublishFinishesIdenticalCopyAndRetainsConflictingOriginal() throws {
             let env = try MemoFixture(tmp)
             let memo = VoiceMemo()

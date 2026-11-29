@@ -22,15 +22,17 @@ struct MeetingDetailsSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(entry.memo.displayTitle).font(.headline).lineLimit(2)
+            Text(entry.memo.displayTitle).font(.title2).lineLimit(2).accessibilityAddTraits(.isHeader)
             Picker("View", selection: $tab) {
                 Text("Notes").tag("Notes")
                 Text("Speaker estimates").tag("Speakers")
             }.pickerStyle(.segmented)
             if tab == "Notes" {
-                TextEditor(text: $notes).font(.body).border(.separator)
+                TextEditor(text: $notes).font(.body).padding(Spacing.sm)
+                    .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 8))
                     .accessibilityLabel("Private meeting notes").disabled(store == nil || busy)
-                Text("Saved with this recording. Notes are private to your library.").font(.caption)
+                Text("Notes are saved with this recording. Assistant access does not include notes.")
+                    .font(.caption).foregroundStyle(.secondary)
             } else if busy {
                 ProgressView("Checking the recording…")
                 Spacer()
@@ -85,6 +87,11 @@ struct MeetingDetailsSheet: View {
                     .disabled(store == nil)
                     .help("Checks this recording on your Mac. Downloads speaker models on first use.")
                 } else if tab == "Notes" {
+                    ShareLink(item: original, subject: Text(entry.memo.displayTitle)) {
+                        Label("Share Saved Notes", systemImage: "square.and.arrow.up")
+                    }
+                    .help("Share a copy of the last saved notes")
+                    .disabled(original.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || busy)
                     Button("Save Notes") { save() }.keyboardShortcut(.defaultAction)
                         .disabled(original == notes || busy || store == nil)
                 }
@@ -140,6 +147,7 @@ struct MeetingDetailsSheet: View {
                 try await Task.detached { try store.saveMeetingNotes(text, replacing: previous, for: entry.id) }.value
                 original = text
                 message = "Notes saved."
+                studio.refresh()
             } catch { message = error.localizedDescription }
         }
     }
