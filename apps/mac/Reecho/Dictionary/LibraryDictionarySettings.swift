@@ -26,7 +26,9 @@ struct LibraryDictionarySettings: View {
                 if let detail = sync.detail { Text(detail).font(.callout).foregroundStyle(.secondary) }
             } footer: {
                 Text(
-                    "Choose iCloud Drive or another synced folder to share your dictionary. Enabling sync for the first time copies your words into that library. Turning it off restores this Mac’s original dictionary."
+                    sync.canEnable || sync.enabled
+                        ? "Turning this on copies your words to the library. Turn it off to use this Mac’s original dictionary."
+                        : "Choose iCloud Drive or a shared folder to sync your dictionary."
                 )
             }
         }

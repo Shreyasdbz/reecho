@@ -117,7 +117,7 @@ Only the pill casts a shadow of its own (`Elevation.floating`).
 
 ## Writing
 
-From Apple's Human Interface Guidelines on writing, settings and alerts.
+Review changed copy in the running app using the [interface review](interface-review.md). It includes research, Reecho examples and pass conditions for navigation, wording, privacy and accessibility.
 
 - **Fewer words.** A label names the setting. Add a footer only when the label
   cannot carry something the person needs to decide. Do not explain what a
@@ -196,9 +196,7 @@ cd apps/mac && swift scripts/make-icon.swift
 
 ## Surfaces
 
-- **Main window.** Sidebar (Quick Guide, General, Keys, Dictionary, History /
-  Sounds & Feedback, Models / Privacy, About) and a page. The window keeps a
-  shared toolbar with the guide action while pages add their own controls. Opening it puts Reecho in the
+- **Main window.** The sidebar groups Studio, History and Dictionary under Library, preferences under Settings, and Quick Guide and About under Help. The window keeps a shared toolbar while pages supply their own actions. Opening it puts Reecho in the
   Dock and the app switcher; closing it takes it out again, so day to day Reecho
   is a menu bar app (`DockPresence`). In Keys, click a shortcut to record a
   new one in a sheet. Save applies it immediately, and a conflict is shown
@@ -217,8 +215,7 @@ cd apps/mac && swift scripts/make-icon.swift
 Studio pairs each recording with its selectable transcript. A single prominent
 button starts recording and changes to Stop & Save. A menu-bar recording
 indicator and stop action remain available away from the Studio window.
-General shows the active library location. Models shows the selected profile’s
-language coverage and download size before the user applies it.
+Storage shows the active library location. Models distinguishes the active profile from the one being inspected and shows the download size before the user applies it.
 
 ## Website
 

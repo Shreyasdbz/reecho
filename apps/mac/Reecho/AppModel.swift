@@ -32,13 +32,14 @@ final class AppModel {
 
     /// Whether the system lets the app see global key events. Rechecked
     /// continuously, because the user or an OS update can revoke it.
+    private var requestedGlobalKeys = false
     private(set) var hotkeyPermission = HotkeyPermissionState.missing
     /// Microphone access and presence, rechecked with the hotkey permission.
     private(set) var microphonePermission = PermissionStatus.notDetermined
     private(set) var hasMicrophone = true
 
     /// The page the main window shows.
-    var mainPage = MainPage.general
+    var mainPage = MainPage.studio
 
     /// Setup, while its window is open.
     private(set) var onboarding: OnboardingFlow
@@ -257,8 +258,10 @@ final class AppModel {
         case .openSoundInputSettings:
             openSystemSettings("com.apple.preference.sound?input")
         case .openAccessibilitySettings:
+            requestedGlobalKeys = true
             openSystemSettings("com.apple.preference.security?Privacy_Accessibility")
         case .requestAccessibility:
+            requestedGlobalKeys = true
             requestHotkeyPermission()
         case .retryModel:
             engineHost.load()
@@ -441,6 +444,11 @@ final class AppModel {
     /// Brings the event tap in line with what the system allows now: removes it the moment its
     /// permission is gone, installs it again when the permission is back. See `HotkeyTapPolicy`.
     private func refreshHotkeyPermission() {
+        guard
+            onboarding.progress.canProbeGlobalKeys(
+                requested: requestedGlobalKeys, alreadyTrusted: hotkeyPermission != .missing || AXIsProcessTrusted()
+            )
+        else { return }
         let actual: HotkeyPermissionState
         switch HotkeyTapPolicy.action(installed: hotkeyPermission, access: HotkeyListener.probeAccess()) {
         case .keep: return

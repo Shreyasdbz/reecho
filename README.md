@@ -38,7 +38,7 @@ Speech recognition runs on your Mac. Reecho connects to download models and chec
 ## Studio and speech profiles on main
 
 Open **Studio** to record a voice memo, replay its audio or copy the local
-transcript. Change the Studio library in **General** to save memos on this Mac,
+transcript. Change the Studio library in **Storage** to save memos on this Mac,
 in iCloud Drive or in a chosen folder. Open the same iCloud Drive library on
 another Mac to see its downloaded memos. Dictionary sync is opt-in for each library. **Models** offers Fast, Balanced
 and Accurate speech profiles, with the model and download size shown before

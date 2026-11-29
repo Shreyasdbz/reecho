@@ -5,16 +5,9 @@
 
 /// A page of the main window.
 public enum MainPage: String, Sendable, CaseIterable, Identifiable {
-    case guide
-    case studio
-    case general
-    case keys
-    case dictionary
-    case history
-    case sounds
-    case models
-    case privacy
-    case about
+    case studio, history, dictionary
+    case general, keys, models, storage, sounds, privacy
+    case guide, about
 
     public var id: String { rawValue }
 
@@ -28,6 +21,7 @@ public enum MainPage: String, Sendable, CaseIterable, Identifiable {
         case .history: "History"
         case .sounds: "Sounds & Feedback"
         case .models: "Models"
+        case .storage: "Storage"
         case .privacy: "Privacy"
         case .about: "About"
         }
@@ -44,15 +38,29 @@ public enum MainPage: String, Sendable, CaseIterable, Identifiable {
         case .history: "clock"
         case .sounds: "speaker.wave.2"
         case .models: "cpu"
+        case .storage: "folder"
         case .privacy: "lock"
         case .about: "info.circle"
         }
     }
 
-    /// The sidebar groups: what you use, then how it behaves, then what it is.
-    public static let groups: [[MainPage]] = [
-        [.guide, .studio, .general, .keys, .dictionary, .history], [.sounds, .models], [.privacy, .about],
-    ]
+    /// A sidebar section groups saved content, preferences, or help. The route IDs stay stable across releases.
+    public enum SidebarSection: String, CaseIterable, Sendable {
+        case library = "Library"
+        case settings = "Settings"
+        case help = "Help"
+
+        public var pages: [MainPage] {
+            switch self {
+            case .library: [.studio, .history, .dictionary]
+            case .settings: [.general, .keys, .models, .storage, .sounds, .privacy]
+            case .help: [.guide, .about]
+            }
+        }
+    }
+
+    /// Pages in display order, grouped by purpose.
+    public static var groups: [[MainPage]] { SidebarSection.allCases.map(\.pages) }
 
     /// Reads a page name (debug hook, restored selection); anything else is General.
     public init(name: String?) {

@@ -24,7 +24,7 @@ platform-independent tooling on other platforms.
 
 Read the [architecture overview](docs/architecture/overview.md) before choosing
 an extension point. A network call in the Mac app needs an architecture decision
-record. Audio and dictation stay on the device.
+record. Speech recognition runs on the device. A person can choose an iCloud Drive library for saved memos.
 
 ## Where things go
 
@@ -53,7 +53,7 @@ strategy in [`docs/architecture/overview.md`](docs/architecture/overview.md).
 - New logic: unit tests.
 - A change to a pipeline stage: an integration test and an updated eval report.
 - A change to insertion: a run of the insertion matrix.
-- A user-facing flow: the persona eval for that flow.
+- A user-facing flow: run its persona eval and apply the [interface review criteria](docs/design/interface-review.md) to the changed screens and copy.
 - A change that can move a Tier 0 number (engine, model, pipeline stage, corpus): a new `packages/ReechoEvals/Reports/tier0-baseline.md` from `scripts/run-evals.sh`, run by hand on a Mac; CI runs only what needs no audio or model. How to run it, and the persona evals, is in [`testing/README.md`](testing/README.md).
 - Line coverage on `ReechoCore` and `ReechoEvals` may not drop below the 90% floor enforced in CI (`scripts/check-coverage.sh <package-dir> 90`).
 - A bug fix starts with a test that fails for that bug.

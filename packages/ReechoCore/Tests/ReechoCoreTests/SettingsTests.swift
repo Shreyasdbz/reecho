@@ -114,10 +114,13 @@ import Testing
         #expect(MainPage.groups.flatMap { $0 } == MainPage.allCases)
         #expect(
             MainPage.allCases.map(\.title) == [
-                "Quick Guide", "Studio", "General", "Keys", "Dictionary", "History", "Sounds & Feedback", "Models",
-                "Privacy",
-                "About",
+                "Studio", "History", "Dictionary", "General", "Keys", "Models", "Storage", "Sounds & Feedback",
+                "Privacy", "Quick Guide", "About",
             ])
+        #expect(MainPage.SidebarSection.library.pages == [.studio, .history, .dictionary])
+        #expect(MainPage.SidebarSection.settings.pages.contains(.storage))
+        #expect(MainPage.SidebarSection.help.pages == [.guide, .about])
+        #expect(MainPage.allCases.allSatisfy { MainPage(name: $0.rawValue) == $0 })
         #expect(Set(MainPage.allCases.map(\.symbolName)).count == MainPage.allCases.count)
         #expect(MainPage.allCases.allSatisfy { !$0.title.isEmpty && $0.id == $0.rawValue })
         #expect(MainPage(name: "history") == .history && MainPage(name: "junk") == .general)

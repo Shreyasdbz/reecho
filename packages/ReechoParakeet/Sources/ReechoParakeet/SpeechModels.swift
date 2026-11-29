@@ -12,10 +12,10 @@ extension SpeechProfile {
     /// User-facing description of the compute and language tradeoff.
     public var detail: String {
         switch self {
-        case .fast: "Uses the GPU for a quicker response. Shares its multilingual model with Balanced."
-        case .balanced: "Uses the Neural Engine for everyday dictation in 25 European languages."
+        case .fast: "For quick replies. Fast and Balanced share one download."
+        case .balanced: "For everyday dictation in 25 European languages."
         case .accurate:
-            "Whisper spends longer decoding each phrase. A local speech detector filters out background sound."
+            "Takes longer to transcribe. Made fewer errors on technical names, numbers and dates in Reecho’s speech tests."
         }
     }
 

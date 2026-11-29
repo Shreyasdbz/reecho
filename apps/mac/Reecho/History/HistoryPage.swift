@@ -78,10 +78,13 @@ struct HistoryPage: View {
             }
         }
         .confirmationDialog("Delete all transcripts?", isPresented: $confirmingDeleteAll) {
-            Button("Delete All", role: .destructive) { wiring.history.deleteAll() }
+            Button("Delete All Transcripts", role: .destructive) { wiring.history.deleteAll() }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("You can’t undo this action.")
+            Text(
+                query.isEmpty
+                    ? "This removes every transcript from History on this Mac."
+                    : "This removes every transcript, including those outside your search.")
         }
     }
 }

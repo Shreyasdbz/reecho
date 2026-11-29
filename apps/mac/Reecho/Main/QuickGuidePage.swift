@@ -1,4 +1,4 @@
-// A practice field and shortcuts to the places users need after their first dictation.
+// Practice the configured shortcut with the same insertion and history behavior as any other app.
 
 import ReechoCore
 import SwiftUI
@@ -26,45 +26,59 @@ struct QuickGuidePage: View {
                             facts: OnboardingFacts(health: model.healthFacts), hotkey: model.settings.dictationKeyLabel,
                             mode: hotkey.mode))
                 }
-                TextField("Practice field", text: $draft, prompt: Text("Dictate here"), axis: .vertical)
-                    .textFieldStyle(.roundedBorder)
-                    .labelsHidden()
-                    .lineLimit(3...5)
-                    .focused($practiceFocused)
-                Button("Clear Practice Field") { draft = "" }
-                    .disabled(draft.isEmpty)
+                TextField(
+                    "Practice field", text: $draft, prompt: Text("Try saying “Call Sam on Tuesday.”"), axis: .vertical
+                )
+                .textFieldStyle(.roundedBorder)
+                .labelsHidden()
+                .lineLimit(3...5)
+                .focused($practiceFocused)
             } header: {
-                Text("Try a dictation")
+                HStack {
+                    Text("Practice dictation")
+                    Spacer()
+                    Button("Clear Field") {
+                        draft = ""
+                        practiceFocused = true
+                    }
+                    .buttonStyle(.link)
+                    .disabled(draft.isEmpty)
+                }
             } footer: {
-                Text("Try saying “Can we move tomorrow’s call to ten?” Practice follows your History settings.")
+                Text(historyNote)
             }
 
-            Section("Use Reecho in another app") {
-                Text("Click where you want to write in Notes, Mail, or another app. Use the same shortcut there.")
-                LabeledContent("Cancel a recording", value: "Esc")
+            Section {
+                LabeledContent("Dictate", value: model.settings.dictationKeyLabel)
+                if hotkey.mode == .pushToTalk && hotkey.doublePressLocks {
+                    LabeledContent("Record hands-free", value: "Double-press the dictation shortcut")
+                }
+                LabeledContent("Cancel recording", value: "Esc")
                 if let shortcut = hotkey.pasteLast {
                     LabeledContent(
-                        "Paste the last transcript", value: shortcut.displayName(keyLabels: model.settings.keyLabels))
-                } else {
-                    Text("Use Paste Last Transcript in the menu bar to reuse what you just said.")
+                        "Paste last transcript", value: shortcut.displayName(keyLabels: model.settings.keyLabels))
                 }
+                Button("Change Shortcuts") { model.mainPage = .keys }
+            } header: {
+                Text("In other apps")
+            } footer: {
+                Text("Click in a message or document, then use the same dictation shortcut.")
             }
-            Section("Make it yours") {
-                guideLink(.keys, detail: "Change the shortcut or switch between Hold to Talk and Toggle.")
-                guideLink(.dictionary, detail: "Add names, product terms, and spellings you use often.")
-                guideLink(.studio, detail: "Keep a voice recording alongside its transcript.")
-                guideLink(.history, detail: "Find and copy a transcript, even if it couldn’t be inserted.")
+
+            Section {
+                Button("Open Setup Guide…") { model.openOnboarding() }
+                    .disabled(model.isAudioBusy)
             }
         }
         .defaultFocus($practiceFocused, true)
     }
 
-    private func guideLink(_ page: MainPage, detail: String) -> some View {
-        LabeledContent {
-            Button("Open \(page.title)") { model.mainPage = page }
-        } label: {
-            Text(page.title)
-            Text(detail).foregroundStyle(.secondary)
+    private var historyNote: String {
+        if model.history.openError != nil { return "History is unavailable on disk." }
+        switch model.history.retention {
+        case .nothing: return "Practice dictations are removed from History after insertion."
+        case .days: return "History keeps practice dictations for \(model.history.retention.title)."
+        case .forever: return "History keeps practice dictations until you delete them."
         }
     }
 }

@@ -14,7 +14,7 @@ struct MenuContent: View {
         if model.studio.isRecording {
             Button("Stop and Save Voice Memo") { model.studio.stop() }
         } else if model.studio.isBusy {
-            Text("Studio is working…")
+            Text(studioActivity)
         } else {
             Text(
                 MenuStatus.line(
@@ -44,11 +44,11 @@ struct MenuContent: View {
             .keyboardShortcut("o")
         Button("Check for Updates…") { model.updates.checkNow() }
             .disabled(!model.updates.canCheck || model.isOnboardingOpen || model.isAudioBusy)
-        Button("Quick Guide") { model.openMain(.guide) }
-        Button("Studio") { model.openMain(.studio) }
+        Button("Voice Memos") { model.openMain(.studio) }
         Button("History") { model.openMain(.history) }
         Button("Settings…") { model.openMain(.general) }
             .keyboardShortcut(",")
+        Button("Quick Guide") { model.openMain(.guide) }
         #if DEBUG
             Menu("Debug: Insert Sample Text in 3 s") {
                 ForEach(InsertionSample.allCases, id: \.self) { sample in
@@ -59,5 +59,16 @@ struct MenuContent: View {
         Divider()
         Button("Quit Reecho") { NSApplication.shared.terminate(nil) }
             .keyboardShortcut("q")
+    }
+
+    private var studioActivity: String {
+        switch model.studio.phase {
+        case .preparing: "Opening microphone…"
+        case .saving: "Saving recording…"
+        case .transcribing: "Transcribing memo…"
+        case .cancelling: "Stopping transcription…"
+        case .deleting: "Deleting memo…"
+        case .idle, .recording: "Voice Memos"
+        }
     }
 }

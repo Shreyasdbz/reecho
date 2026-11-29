@@ -38,6 +38,21 @@
     @Suite struct MemoTests {
         private let tmp = TemporaryDatabase()
 
+        @Test func browsingReadsDurationWithoutOpeningRecordingAndAcceptsOlderManifests() throws {
+            let env = try MemoFixture(tmp)
+            let memo = VoiceMemo()
+            _ = try env.record(memo, frames: 8_000)
+            try env.store.publish(memo)
+            let directory = env.folder(memo)
+            // Model an evicted document: the audio is unavailable while the small manifest remains.
+            try FileManager.default.removeItem(at: directory.appendingPathComponent("recording.caf"))
+            #expect(try env.store.catalog().entries.first?.memo.duration == 0.5)
+            try JSONEncoder().encode(memo).write(to: directory.appendingPathComponent("memo.json"))
+            let old = try #require(env.store.catalog().entries.first)
+            #expect(old.id == memo.id)
+            #expect(old.memo.duration == nil)
+        }
+
         @Test func savesAudioBeforeTranscriptionAndRestoresOnRelaunch() throws {
             let env = try MemoFixture(tmp)
             let memo = VoiceMemo()

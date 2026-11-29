@@ -31,23 +31,23 @@ public enum OnboardingStep: String, Sendable, CaseIterable, Comparable {
     public var title: String {
         switch self {
         case .welcome: "Welcome to Reecho"
-        case .microphone: "Allow Microphone Access"
-        case .accessibility: "Allow Accessibility Access"
-        case .model: "Download the Speech Model"
-        case .tryIt: "Try It"
+        case .microphone: "Microphone access"
+        case .accessibility: "Type in other apps"
+        case .model: "Speech model"
+        case .tryIt: "Your first dictation"
         }
     }
 
     public var explanation: String {
         switch self {
         case .welcome:
-            "Hold a key and speak. Your words are typed at the cursor. Audio and text stay on this Mac."
-        case .microphone: "Reecho listens only while you dictate."
+            "Click where you want to type, then use your dictation shortcut. Reecho transcribes your words on this Mac."
+        case .microphone: "Reecho uses the microphone when you dictate, record a voice memo, or test your input."
         case .accessibility:
-            "Lets Reecho detect the dictation key and type in other apps."
+            "Allow Reecho in Accessibility so your shortcut works while you write in other apps."
         case .model:
-            "A one-time 483 MB download. Dictation works offline once the model is ready."
-        case .tryIt: "Practice in this field or come back to it in Quick Guide."
+            "Once the model is installed, you can dictate offline."
+        case .tryIt: "You can practice again in Quick Guide."
         }
     }
 }
@@ -77,6 +77,11 @@ public struct OnboardingProgress: Sendable, Equatable {
     public init(completed: Bool = false, step: OnboardingStep = .welcome) {
         self.completed = completed
         self.step = step
+    }
+
+    /// Creating even a temporary active event tap can trigger the system's first Accessibility prompt.
+    public func canProbeGlobalKeys(requested: Bool, alreadyTrusted: Bool) -> Bool {
+        completed || step > .accessibility || requested || alreadyTrusted
     }
 
     /// The form kept in user defaults.

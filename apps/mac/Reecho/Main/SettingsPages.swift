@@ -17,7 +17,7 @@ struct GeneralPage: View {
                 Toggle(
                     "Open at login",
                     isOn: Binding(get: { settings.launchesAtLogin }, set: { settings.setLaunchesAtLogin($0) }))
-                Picker("Show pill", selection: $settings.values.pillVisibility) {
+                Picker("Recording indicator", selection: $settings.values.pillVisibility) {
                     ForEach(PillVisibility.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
             } footer: {
@@ -29,7 +29,7 @@ struct GeneralPage: View {
                     ForEach(DictationLanguage.choices, id: \.code) { Text($0.title).tag(String?.some($0.code)) }
                 }
             } footer: {
-                Text("Sets how numbers and punctuation are written. Speech is recognised in any supported language.")
+                Text("This controls how Reecho writes numbers and punctuation.")
             }
             Section("Microphone") {
                 // The test transcribes, which would fetch the model before setup has said so.
@@ -40,15 +40,9 @@ struct GeneralPage: View {
                     )
                     .onDisappear { model.microphoneCheck.cancel() }
             }
-            StudioLibrarySettings(location: model.libraryLocation, busy: model.isAudioBusy)
-            LibraryDictionarySettings(dictionary: model.dictionary)
             UpdateSettings(
                 updates: model.updates,
                 isBusy: model.isOnboardingOpen || model.isAudioBusy)
-            Section {
-                Button("Open Setup Guide…") { model.openOnboarding() }
-                    .disabled(model.isAudioBusy)
-            }
         }
     }
 }
@@ -60,7 +54,7 @@ private struct MicrophoneTest: View {
         LabeledContent("Input level") {
             ProgressView(value: check.isRecording ? Double(check.level) : 0)
                 .frame(width: Layout.controlWidth)
-            Button(check.isRecording ? "Stop" : "Test") { check.toggle() }
+            Button(check.isRecording ? "Stop Test" : "Test Microphone") { check.toggle() }
                 .disabled(check.isBusy && !check.isRecording)
         }
         if let message = check.message { Text(message).foregroundStyle(.secondary) }

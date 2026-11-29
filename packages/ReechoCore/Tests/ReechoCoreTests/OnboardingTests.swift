@@ -144,6 +144,17 @@ import Testing
         #expect(OnboardingFlow.tryItPrompt(facts: facts, hotkey: "fn").hasPrefix("Reecho is ready"))
     }
 
+    @Test func aNewInstallWaitsForConsentBeforeProbingGlobalKeys() {
+        for step in [OnboardingStep.welcome, .microphone, .accessibility] {
+            let progress = OnboardingProgress(step: step)
+            #expect(!progress.canProbeGlobalKeys(requested: false, alreadyTrusted: false))
+            #expect(progress.canProbeGlobalKeys(requested: true, alreadyTrusted: false))
+            #expect(progress.canProbeGlobalKeys(requested: false, alreadyTrusted: true))
+        }
+        #expect(OnboardingProgress(step: .model).canProbeGlobalKeys(requested: false, alreadyTrusted: false))
+        #expect(OnboardingProgress(completed: true).canProbeGlobalKeys(requested: false, alreadyTrusted: false))
+    }
+
     @Test func actionsHaveTitles() {
         let actions: [OnboardingAction] = [.next, .fix(.retryModel), .wait, .finish]
         #expect(actions.map(\.title) == ["Continue", "Download Again", "Downloading…", "Done"])

@@ -32,6 +32,9 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
     private(set) var readingText = false
     private(set) var playing = false
     private(set) var loadingAudio = false
+    private(set) var duration: TimeInterval = 0
+    private var pausedPosition: TimeInterval = 0
+    var playhead: TimeInterval { playing ? (player?.currentTime ?? pausedPosition) : pausedPosition }
     private(set) var loadingLibrary = false
     var notice: String?
     var isBusy: Bool { phase != .idle }
@@ -50,7 +53,8 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
     @ObservationIgnored private var viewRevision = 0
     @ObservationIgnored private var playbackRevision = 0
     @ObservationIgnored private var textRevision = 0
-    @ObservationIgnored private var currentLibrary: LibraryFolder?
+    private var currentLibrary: LibraryFolder?
+    var libraryAvailable: Bool { currentLibrary != nil }
 
     init(transcriber: any DictationTranscribing, library: @escaping @MainActor () throws -> LibraryFolder) {
         self.library = library
@@ -113,6 +117,10 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
         textRevision += 1
         let revision = textRevision
         selection = entry
+        if !preservePlayback || duration == 0 {
+            let seconds = entry?.memo.duration ?? 0
+            duration = seconds.isFinite && (0...Double(UInt32.max)).contains(seconds) ? seconds : 0
+        }
         transcript = nil
         readingText = false
         guard let entry, !entry.isDraft else { return }
@@ -218,11 +226,20 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
     }
 
     func togglePlayback() {
-        if playing || loadingAudio {
-            stopPlayback()
+        if loadingAudio { return }
+        if playing, let player {
+            player.pause()
+            pausedPosition = player.currentTime
+            playing = false
             return
         }
         guard !isBusy, let selection else { return }
+        if let player {
+            if player.currentTime >= player.duration { player.currentTime = 0 }
+            playing = player.play()
+            if !playing { notice = MemoError.invalidAudio.localizedDescription }
+            return
+        }
         playbackRevision += 1
         let revision = playbackRevision
         loadingAudio = true
@@ -235,6 +252,8 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
                 guard playbackRevision == revision else { return }
                 self.player = player
                 player.delegate = self
+                duration = player.duration
+                player.currentTime = pausedPosition < duration ? pausedPosition : 0
                 guard player.play() else { throw MemoError.invalidAudio }
                 playing = true
             } catch {
@@ -246,12 +265,19 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
         }
     }
 
+    func seek(to seconds: TimeInterval) {
+        guard !isBusy, seconds.isFinite, duration > 0 else { return }
+        pausedPosition = min(max(0, seconds), duration)
+        player?.currentTime = pausedPosition
+    }
+
     func stopPlayback() {
         playbackRevision += 1
         player?.delegate = nil
         player?.stop()
         player = nil
         playing = false
+        pausedPosition = 0
         loadingAudio = false
     }
 
