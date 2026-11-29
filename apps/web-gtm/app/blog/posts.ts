@@ -11,6 +11,19 @@ export interface Post {
 
 export const posts: Post[] = [
   {
+    slug: "name-meeting-speakers",
+    title: "Give a meeting speaker a name",
+    date: "2026-11-29",
+    summary: "Replace “Speaker 2” with a name in Studio. Shared transcripts use the same name in Claude and ChatGPT.",
+    paragraphs: [
+      "In Notes & Speakers, open Speaker estimates. Click a turn to hear the voice, then choose Rename Speaker and enter a name. The name belongs to that recording. Clear it to go back to the number.",
+      "Studio now compares voices across the whole recording. If an older meeting gave one person several numbers, choose Recheck Speakers before naming anyone. Quick replies and people speaking at once can still be hard to separate.",
+      "When you share a meeting, your assistant can read the names and use them on passages Studio could attribute. If you use the private ChatGPT plugin, replace its helper with the copy from this update and reinstall the plugin.",
+    ],
+    release: "0.4.3",
+    image: { src: "/blog/studio-meetings-beta.webp", alt: "Studio showing speaker labels beside a meeting transcript.", width: 1400, height: 1005 },
+  },
+  {
     slug: "separate-mic-and-headphones",
     title: "Use a separate microphone for a call",
     date: "2026-11-28",

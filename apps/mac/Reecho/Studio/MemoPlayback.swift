@@ -63,8 +63,8 @@ struct PassageReader: View {
                     ForEach(passages.indices, id: \.self) { index in
                         let passage = passages[index]
                         let active = (studio.playing || studio.playhead > 0) && current == index
-                        if studio.speakerLabels.indices.contains(index), let number = studio.speakerLabels[index] {
-                            Text("Speaker \(number) · estimate").font(.caption).foregroundStyle(.secondary)
+                        if studio.speakerLabels.indices.contains(index), let name = studio.speakerLabels[index] {
+                            Text("\(name) · estimate").font(.caption).foregroundStyle(.secondary)
                         }
                         Text(passage.text).textSelection(.enabled)
                             .padding(4)

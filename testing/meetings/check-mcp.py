@@ -29,11 +29,13 @@ async def check(executable, root, client, token, authorized):
             result = await session.call_tool("get_meeting_transcript", args)
             assert not result.isError
             payload = json.loads(result.content[0].text)
+            if "offset" not in args:
+                assert payload["speakers"] == [{"number": 1, "name": "Ari"}]
             text += payload["text"]
             if "nextOffset" not in payload:
                 break
             args["offset"] = payload["nextOffset"]
-        assert text == "Meeting text. " * 1000
+        assert text == "Ari (estimate): Meeting text.\nSpeaker 2 (estimate): " + "Meeting text. " * 999
         for suffix in (2, 3):
             other = f"00000000-0000-4000-8000-{suffix:012}"
             assert (await session.call_tool("get_meeting_transcript", {"id": other})).isError

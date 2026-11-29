@@ -49,7 +49,7 @@ For a duration check, EN2002a followed immediately by EN2002b was processed as o
 
 ## Reproduce
 
-Use an empty working directory with the 16 `sdm/*.Mix-Headset.wav` files and `annotations/ami_public_manual_1.6.2.zip` from the mirror revision above, all at its root. Install the speaker models once through Studio. From the repository root run the following with `corpus` set to that working directory.
+For the historical estimator, check out tag `v0.4.2`. The [0.4.3 comparison](speaker-evaluation-0.4.3.md) uses a separate model bundle. Use an empty working directory with the 16 `sdm/*.Mix-Headset.wav` files and `annotations/ami_public_manual_1.6.2.zip` from the mirror revision above, all at its root. Install the speaker models once through Studio. From the repository root run the following with `corpus` set to that working directory.
 
 ```sh
 export REECHO_SPEAKER_MODELS="$HOME/Library/Application Support/Reecho/Models/meeting-speakers-7eab74f3"

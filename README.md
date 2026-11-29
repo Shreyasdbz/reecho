@@ -44,7 +44,7 @@ another Mac to see its downloaded memos. Dictionary sync is opt-in for each libr
 and Accurate speech profiles, with the model and download size shown before
 you apply a change.
 
-The [Studio meetings beta](docs/product/studio-meetings.md) records a room or a headphone call, estimates speaker turns locally, and highlights the transcript during playback. Live call audio requires macOS 15 or later.
+The [Studio meetings beta](docs/product/studio-meetings.md) records a room or a headphone call, estimates speaker turns locally, and highlights the transcript during playback. Give a speaker a name in Studio to use it throughout that recording and its shared transcript. Live call audio requires macOS 15 or later.
 
 <img src="docs/images/voice-memo-studio.webp" width="720" alt="A saved Studio voice memo, with its recording, transcript, playback and copy controls.">
 
@@ -77,4 +77,4 @@ Start with the [contributor guide](CONTRIBUTING.md) for extension points and tes
 
 Reecho source is licensed under [Apache-2.0](LICENSE). Reecho uses [FluidAudio](https://github.com/FluidInference/FluidAudio) for inference and [Sparkle](apps/mac/Reecho/Updates/Sparkle-LICENSE.txt) for software updates. The spelling dictionary includes its [licence](packages/ReechoCore/Sources/ReechoCore/Resources/english-words-LICENSE.txt).
 
-Reecho downloads FluidInference’s Core ML conversion of NVIDIA Parakeet TDT 0.6B v3. The model is licensed under CC BY 4.0. Model provenance, the pinned revision and download verification are recorded in [ADR 0004](docs/architecture/decisions/0004-parakeet-v3-through-fluidaudio.md). Accurate uses the OpenAI Whisper model and Silero VAD through whisper.cpp. MIT notices are bundled with the app. The evaluation corpus lists the source and licence for each dataset in its [manifest](testing/corpus/manifest.json).
+Reecho downloads FluidInference’s Core ML conversion of NVIDIA Parakeet TDT 0.6B v3. The model is licensed under CC BY 4.0. Model provenance, the pinned revision and download verification are recorded in [ADR 0004](docs/architecture/decisions/0004-parakeet-v3-through-fluidaudio.md). Accurate uses the OpenAI Whisper model and Silero VAD through whisper.cpp. MIT notices are bundled with the app. Studio speaker detection uses Fluid Inference’s Core ML conversions of pyannote Community-1, WeSpeaker and BUT Speech@FIT clustering parameters under CC BY 4.0. See the [model attribution](apps/mac/Reecho/ModelLicences/Speaker-Models-NOTICE.txt). The evaluation corpus lists the source and licence for each dataset in its [manifest](testing/corpus/manifest.json).

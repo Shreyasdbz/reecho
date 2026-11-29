@@ -13,7 +13,7 @@ struct AssistantAccessSheet: View {
             Text("Assistant access").font(.title2)
             Picker("Assistant", selection: $client) { ForEach(MeetingClient.allCases) { Text($0.rawValue).tag($0) } }
             Text(
-                "Allow this assistant to list saved meetings and read their transcripts in this library. Meetings detected from ordinary memos require “Include in Assistant Access” on the recording. It may send the text to its provider. Audio, private notes and ordinary voice memos stay outside this connection."
+                "Allow this assistant to list saved meetings and read their transcripts, including speaker names you add. Meetings detected from ordinary memos require “Include in Assistant Access” on the recording. It may send the text to its provider. Audio, private notes and ordinary voice memos stay outside this connection."
             )
             if let grant {
                 Text(

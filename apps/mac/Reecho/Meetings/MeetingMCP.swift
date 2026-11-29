@@ -102,11 +102,12 @@ final class MeetingMCP {
         } else {
             guard let id = (args["id"] as? String).flatMap(UUID.init(uuidString:)) else { throw MemoError.invalidMemo }
             var text = try store.meetingTranscript(id)
-            if let original = text, let turns = try store.speakerTurns(id), let passages = try store.passages(id),
+            let turns = try store.speakerTurns(id) ?? []
+            if let original = text, !turns.isEmpty, let passages = try store.passages(id),
                 passages.map(\.text).joined(separator: " ") == original
             {
-                text = zip(passages, MeetingTurn.labels(for: passages, turns: turns)).map { passage, label in
-                    label.map { "Speaker \($0) (estimate): " + passage.text } ?? passage.text
+                text = zip(passages, MeetingTurn.passageNames(for: passages, turns: turns)).map { passage, label in
+                    label.map { "\($0) (estimate): " + passage.text } ?? passage.text
                 }.joined(separator: "\n")
             }
             guard let text else {
@@ -115,6 +116,12 @@ final class MeetingMCP {
             let start = text.index(text.startIndex, offsetBy: offset, limitedBy: text.endIndex) ?? text.endIndex
             let slice = text[start...].prefix(12_000)
             var page: Object = ["id": id.uuidString, "text": String(slice)]
+            if offset == 0 {
+                let names = MeetingTurn.speakerNames(in: turns)
+                page["speakers"] = names.sorted { $0.key < $1.key }.map {
+                    ["number": $0.key, "name": $0.value] as Object
+                }
+            }
             if slice.endIndex != text.endIndex { page["nextOffset"] = offset + slice.count }
             payload = page
         }
@@ -143,7 +150,8 @@ final class MeetingMCP {
                 "search_meetings", "List saved meetings by title, newest first.",
                 ["query": ["type": "string"], "offset": offset], []),
             tool(
-                "get_meeting_transcript", "Read a saved meeting transcript by ID. Pass nextOffset to continue.",
+                "get_meeting_transcript",
+                "Read a shared transcript with speaker names from this meeting. The first page lists named speakers. Pass nextOffset to continue.",
                 ["id": ["type": "string"], "offset": offset], ["id"]),
         ]
     }

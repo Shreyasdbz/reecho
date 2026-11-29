@@ -13,7 +13,7 @@ def mark(frames, start, end, label):
         frames[index].add(label)
 
 
-def score(audio, annotations):
+def score(audio, annotations, turns_dir=None, speaker_detail=False):
     meeting = audio.name.split(".")[0]
     with wave.open(str(audio)) as wav:
         duration = wav.getnframes() / wav.getframerate()
@@ -25,7 +25,8 @@ def score(audio, annotations):
             for word in ElementTree.fromstring(annotations.read(filename)).findall("w"):
                 if "starttime" in word.attrib and "endtime" in word.attrib:
                     mark(reference, float(word.attrib["starttime"]), float(word.attrib["endtime"]), speaker)
-    for turn in json.loads(audio.with_suffix(".turns.json").read_text()):
+    turns = (turns_dir or audio.parent) / audio.with_suffix(".turns.json").name
+    for turn in json.loads(turns.read_text()):
         mark(prediction, turn["start"], turn["end"], turn["speaker"])
     refs, hyps = sorted(set.union(*reference)), sorted(set.union(*prediction))
     overlaps = Counter((a, b) for r, h in zip(reference, prediction) for a in r for b in h)
@@ -42,20 +43,36 @@ def score(audio, annotations):
     print(f"{meeting} {duration:.1f}s ref={len(refs)} hyp={len(hyps)} "
           f"miss={miss/total:.1%} false={false/total:.1%} confusion={confused/total:.1%} "
           f"DER={(miss+false+confused)/total:.1%}")
+    if speaker_detail:
+        # Attribute an ID to a person only with a strict majority and at least one
+        # second of evidence where exactly one annotated voice was speaking.
+        owners = Counter()
+        solo = Counter((next(iter(r)), b) for r, h in zip(reference, prediction) if len(r) == 1 for b in h)
+        for b in hyps:
+            votes = Counter({a: solo[a, b] for a in refs})
+            owner, frames = votes.most_common(1)[0]
+            if frames >= 100 and 2 * frames > sum(votes.values()):
+                owners[owner] += 1
+        extra_ids = sum(max(0, n - 1) for n in owners.values())
+        print(f"  majority-owner extra IDs={extra_ids} "
+              f"reference voices without a majority-owned ID={len(refs) - len(owners)}")
     return Counter(seconds=duration, ref=total, miss=miss, false=false, confusion=confused)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("corpus", type=Path)
-    folder = parser.parse_args().corpus
+    parser.add_argument("--turns-dir", type=Path, help="Read predictions saved by another build")
+    parser.add_argument("--speaker-detail", action="store_true")
+    args = parser.parse_args()
+    folder = args.corpus
     with zipfile.ZipFile(folder / "ami_public_manual_1.6.2.zip") as archive:
         aggregate = Counter()
         recordings = sorted(folder.glob("*.Mix-Headset.wav"))
         if not recordings:
             parser.error("No Mix-Headset recordings found")
         for audio in recordings:
-            aggregate.update(score(audio, archive))
+            aggregate.update(score(audio, archive, args.turns_dir, args.speaker_detail))
         errors = sum(aggregate[key] for key in ("miss", "false", "confusion"))
         print(f"{len(recordings)} recordings, {aggregate['seconds']/3600:.2f} hours; "
               f"speaker-time-weighted DER={errors/aggregate['ref']:.1%}")

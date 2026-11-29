@@ -91,6 +91,7 @@ export default function Home() {
               <div className="studio-links">
                 <a href="/blog/voice-memos-on-mac/">Inside Studio →</a>
                 <a href="/blog/separate-mic-and-headphones/">Record a headphone call →</a>
+                <a href="/blog/name-meeting-speakers/">Name a speaker →</a>
               </div>
             </div>
             <a className="screen-capture studio-capture" href="/blog/studio-0.3.0.webp"
