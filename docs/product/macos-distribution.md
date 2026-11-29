@@ -29,7 +29,9 @@ is for local preflight. The archive uses the bundle ID and version settings in
 3. Package the exported app with the personal team ID and a versioned filename.
 
    ```sh
-   infra/macos/package.sh /path/to/Reecho.app PERSONAL_TEAM_ID "$PWD/Reecho-0.1.0-macOS.zip"
+   app=/path/to/Reecho.app
+   version=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Contents/Info.plist")
+   infra/macos/package.sh "$app" PERSONAL_TEAM_ID "$PWD/Reecho-${version}-macOS.zip"
    ```
 
    The command checks the bundle identifier, signature, team, stapled ticket

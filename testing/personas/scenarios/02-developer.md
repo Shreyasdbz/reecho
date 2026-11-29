@@ -8,7 +8,7 @@ Onboarding is already done; this is a working session.
 Reecho running and ready, all permissions granted, model installed. An external
 keyboard without `fn` (or a hotkey other than `fn` configured). Open:
 Terminal with a shell prompt, VS Code with an empty file, and the
-[insertion matrix page](../insertion-matrix/fields.html) in a browser.
+[insertion matrix page](../../insertion-matrix/fields.html) in a browser.
 Put a known string on the clipboard: `echo -n "CLIPBOARD-SENTINEL" | pbcopy`.
 
 ## Steps

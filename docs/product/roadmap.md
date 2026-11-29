@@ -7,9 +7,7 @@ precedence over adding ways to generate or sync text.
 
 ## Now · Tier 0
 
-1. Finish the [shortcut and Accessibility changes](https://github.com/Shreyasdbz/reecho/issues/32).
-   A physical key must start dictation in another app after the binding changes.
-   Check recovery on the same running process after re-granting Accessibility.
+1. Verify the [custom shortcut on a physical keyboard](https://github.com/Shreyasdbz/reecho/issues/32). The recorder and running-process Accessibility recovery shipped. The remaining check is dictation into another app after rebinding the hardware keys.
 2. Measure the [release gates](https://github.com/Shreyasdbz/reecho/issues/34)
    on two Apple Silicon Macs. Use one release candidate and the
    [release evaluation protocol](../../testing/tier0-release.md).
@@ -21,16 +19,16 @@ precedence over adding ways to generate or sync text.
    on each change. Close Tier 0 only after the published targets hold on both
    machines.
 
-The current Studio work adds [voice memos](https://github.com/Shreyasdbz/reecho/issues/80),
+Studio ships with [voice memos](https://github.com/Shreyasdbz/reecho/issues/80),
 [user-selected libraries](https://github.com/Shreyasdbz/reecho/issues/81) and
-[local model selection](https://github.com/Shreyasdbz/reecho/issues/82) to
+[local model selection](https://github.com/Shreyasdbz/reecho/issues/82) in
 the recording and transcription core. Ordinary dictation keeps its existing
 privacy and persistence behavior. [Video memos and timed captions](https://github.com/Shreyasdbz/reecho/issues/83)
 follow a separate capture and export evaluation.
 
-Reecho 0.4.3 ships on the regular updater. The [Studio meetings beta](studio-meetings.md) adds a second recording option to Studio and preserves a single library. Studio can capture a selected call app with the microphone on macOS 15 or later. Users can name speakers in Studio and read their names in shared transcripts. [Speaker evaluation](../../testing/meetings/speaker-evaluation-0.4.3.md) covers eight new meetings and eighteen one-minute excerpts. Brief overlapping replies still need work. Hardware results and the remaining hardware checks are tracked in [#94](https://github.com/Shreyasdbz/reecho/issues/94).
+Reecho 0.4.3 ships on the regular updater. The [Studio meetings beta](studio-meetings.md) adds a second recording option to Studio and preserves a single library. Studio can capture a selected call app with the microphone on macOS 15 or later. Users can name speakers in Studio and read their names in shared transcripts. [Speaker evaluation](../../testing/meetings/speaker-evaluation-0.4.3.md) covers eight new meetings and eighteen one-minute excerpts. Brief overlapping replies still need work. The next checks cover brief third speakers, sparse conversations, and a sustained headphone call with physical reconnects in [#94](https://github.com/Shreyasdbz/reecho/issues/94).
 
-The [0.3.0 interface review](https://github.com/Shreyasdbz/reecho/issues/87) covers finding and playing a memo, choosing storage, and first-run permission prompts. Cross-device iCloud delivery remains a separate physical-device check.
+The [0.3.0 interface review](https://github.com/Shreyasdbz/reecho/issues/87) covers finding and playing a memo, choosing storage, and first-run permission prompts. The clean guest inserted the test phrase in TextEdit. [Two-physical-Mac iCloud delivery](https://github.com/Shreyasdbz/reecho/issues/85) and the [scheduled installation and History checks](https://github.com/Shreyasdbz/reecho/issues/51) remain open.
 
 Release builds of the macOS app are distributed directly through the website
 and GitHub. The [macOS release guide](macos-distribution.md) covers signing,
