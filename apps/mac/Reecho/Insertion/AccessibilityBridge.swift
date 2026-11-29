@@ -37,7 +37,9 @@ actor AccessibilityBridge: InsertionTargetInspecting, FocusedElementWriting {
                 role: role,
                 hasSettableSelection: element.map(hasSettableSelection) ?? false
             ),
-            focusedRole: role
+            focusedRole: role,
+            focusedIdentifier: pid == ProcessInfo.processInfo.processIdentifier
+                ? element.flatMap { string(kAXIdentifierAttribute, of: $0) } : nil
         )
     }
 

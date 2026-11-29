@@ -37,7 +37,7 @@ Network available. TextEdit open with an empty document.
 | 1.2 | Each permission (microphone, accessibility) is asked for on its own step that says in one or two plain sentences why it is needed, before the system prompt appears. |
 | 1.3 | Onboarding shows the model download with progress, and says it is the only thing downloaded and that audio stays on the Mac. |
 | 1.4 | **must** Onboarding cannot be finished in a state where dictation cannot work: with a permission missing or the model absent it says what is missing. |
-| 1.5 | The hotkey test names the key, reacts visibly when it is pressed, and confirms success. |
+| 1.5 | The hotkey test names the key, shows the recording indicator, and confirms verified delivery without covering the inserted text. With Reduce Motion, the success check is static. With an existing transcript, reopen setup and try Paste Last in the practice editor: the words may appear, but setup must still show Skip Practice. |
 | 1.6 | From launch to "ready" takes no step that needs knowledge from outside the app (no terminal, no documentation). Record the wall-clock time and the download time separately. |
 | 1.7 | While the hotkey is held, a recording indicator is visible and moves with the voice; a start sound plays. |
 | 1.8 | **must** After release, the sentence appears in TextEdit at the cursor. Record the text exactly and the time from release to text. |

@@ -39,6 +39,8 @@ public final class DictationController {
     @ObservationIgnored public var onTransition: ((DictationTransition) -> Void)?
     /// Called with the outcome of every insertion, for logging and the insertion matrix.
     @ObservationIgnored public var onInsertion: ((InsertionOutcome) -> Void)?
+    /// Called for the current session's delivery of transcribed audio, not for paste-last or supplied text.
+    @ObservationIgnored public var onRecordedInsertion: ((InsertionOutcome) -> Void)?
 
     @ObservationIgnored private let capture: any DictationAudioCapture
     @ObservationIgnored private let transcriber: any DictationTranscribing
@@ -109,30 +111,39 @@ public final class DictationController {
             return
         }
         guard current == dictation else { return }
-        await deliver(transcript: transcript)
+        await deliver(transcript: transcript, recorded: true)
     }
 
     /// Inserts a transcript while the session is processing. The transcript is recorded in the history
     /// first, so it survives whatever happens to the insertion, and the outcome is recorded after it. An empty transcript returns to idle.
     /// - Parameter inserter: Replaces the controller's inserter for this transcript (used by the insertion matrix).
     public func deliver(transcript: String, using inserter: (any DictationTextInserting)? = nil) async {
+        await deliver(transcript: transcript, using: inserter, recorded: false)
+    }
+
+    private func deliver(
+        transcript: String, using inserter: (any DictationTextInserting)? = nil, recorded: Bool
+    ) async {
         guard state == .processing else { return }
         guard !transcript.isEmpty else {
             handle(.cancelRequested)
             return
         }
         let entry = history.record(transcript)
-        let outcome = await insert(transcript, using: inserter)
+        let outcome = await insert(transcript, using: inserter, recorded: recorded)
         history.finish(entry, outcome: outcome)
     }
 
     /// Takes the session from processing through inserting to idle or failed.
-    private func insert(_ transcript: String, using inserter: (any DictationTextInserting)?) async -> InsertionOutcome {
+    private func insert(
+        _ transcript: String, using inserter: (any DictationTextInserting)?, recorded: Bool = false
+    ) async -> InsertionOutcome {
         handle(.transcriptReady)
         let current = dictation
         let outcome = await (inserter ?? self.inserter).insert(transcript)
         onInsertion?(outcome)
         guard current == dictation, state == .inserting else { return outcome }
+        if recorded { onRecordedInsertion?(outcome) }
         if let reason = outcome.failureReason {
             handle(.failure(reason: reason))
         } else {

@@ -73,6 +73,25 @@ import Testing
         #expect(flow.step == .welcome)
     }
 
+    @Test func practiceRequiresVerifiedInsertionInItsOwnEditor() {
+        let app = "app.reecho.mac"
+        let flow = OnboardingFlow(progress: OnboardingProgress(step: .tryIt))
+        let field = OnboardingFlow.practiceFieldIdentifier
+        let success = InsertionOutcome.Status.inserted(by: .accessibility, verified: true)
+        let verified = InsertionOutcome(
+            status: success, target: InsertionTarget(bundleIdentifier: app, focusedIdentifier: field))
+        #expect(flow.acceptsPracticeInsertion(verified, appBundleIdentifier: app))
+        #expect(!OnboardingFlow().acceptsPracticeInsertion(verified, appBundleIdentifier: app))
+        for (status, bundle, identifier) in [
+            (success, app, "another-editor"), (success, "com.example.editor", field),
+            (.inserted(by: .pasteboard, verified: false), app, field), (.failed, app, field),
+        ] {
+            let outcome = InsertionOutcome(
+                status: status, target: InsertionTarget(bundleIdentifier: bundle, focusedIdentifier: identifier))
+            #expect(!flow.acceptsPracticeInsertion(outcome, appBundleIdentifier: app))
+        }
+    }
+
     @Test func resumesWhereItStopped() {
         var flow = OnboardingFlow(progress: OnboardingProgress(storedValue: "open:model"))
         var facts = ready
