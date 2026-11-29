@@ -12,7 +12,8 @@ struct MenuContent: View {
     var body: some View {
         let issues = model.healthIssues
         let state = model.controller.state
-        let recent = model.history.history.lastTranscript
+        let recent = model.history.history.recentTranscript
+        let preview = recent.flatMap { MenuStatus.recentPreview($0.text) }
         let headlineIssue = model.studio.isBusy ? nil : MenuStatus.headlineIssue(state: state, health: issues)
         Section {
             if model.studio.isRecording {
@@ -34,26 +35,28 @@ struct MenuContent: View {
                 }
             }
         }
-        if let transcript = recent {
+        if let recent {
             Section("Recent Dictation") {
-                if let preview = MenuStatus.recentPreview(transcript) {
-                    Button {
-                        model.openMain(.history)
-                    } label: {
-                        Label("“\(preview)”", systemImage: "clock")
+                if let preview {
+                    if recent.appearsInHistory {
+                        Button {
+                            model.openMain(.history)
+                        } label: {
+                            Label("“\(preview)”", systemImage: "clock")
+                        }
+                        .accessibilityLabel("Open History: \(preview)")
+                    } else {
+                        Text("“\(preview)”")
                     }
-                    .accessibilityLabel("Open History: \(preview)")
-                } else {
-                    Button("Open History") { model.openMain(.history) }
                 }
-                Button("Copy Last Transcript") { model.history.copy(transcript) }
+                Button("Copy Last Transcript") { model.history.copy(recent.text) }
                 Button("Paste Last Transcript") { model.pasteLast() }
                     .disabled(model.isAudioBusy)
             }
         }
         Button("Open Reecho") { model.openMain() }
             .keyboardShortcut("o")
-        if recent == nil {
+        if preview == nil || recent?.appearsInHistory != true {
             Button("Open History") { model.openMain(.history) }
         }
         Button("Settings…") { model.openMain(.general) }

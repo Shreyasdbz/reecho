@@ -97,6 +97,7 @@ private let inserted = InsertionOutcome.Status.inserted(by: .accessibility, veri
         #expect(relaunched.entries().map(\.delivery) == [.interrupted])
         #expect(relaunched.last == nil)
         #expect(relaunched.lastTranscript == "cut off mid-insertion")
+        #expect(relaunched.recentTranscript?.appearsInHistory == true)
     }
 
     @Test func pasteLastReinsertsTheLastTranscriptAndMarksAFailedOneInserted() async {
@@ -145,6 +146,7 @@ private let inserted = InsertionOutcome.Status.inserted(by: .accessibility, veri
         history.record("old")
         clock.advance(days: 8)
         #expect(history.entries().isEmpty)
+        #expect(history.recentTranscript?.appearsInHistory == false)
     }
 
     @Test func pasteLastDoesNothingDuringADictation() async {
@@ -186,9 +188,12 @@ private let inserted = InsertionOutcome.Status.inserted(by: .accessibility, veri
         #expect(seen.entries.map(\.text) == ["one"])
         #expect(history.entries().isEmpty)
         #expect(history.lastTranscript == "one")
+        #expect(history.recentTranscript?.text == "one")
+        #expect(history.recentTranscript?.appearsInHistory == false)
 
         await controller.dictate(transcript: "two")
         #expect(history.entries().map(\.text) == ["two"])
+        #expect(history.recentTranscript?.appearsInHistory == true)
         await controller.dictate(transcript: "three")
         #expect(history.entries().map(\.text) == ["three"])
         #expect(await history.pasteLast(through: controller)?.isInserted == true)
