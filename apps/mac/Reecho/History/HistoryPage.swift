@@ -23,20 +23,23 @@ struct HistoryPage: View {
         Group {
             if entries.isEmpty {
                 if query.isEmpty {
-                    ContentUnavailableView {
-                        Label("No Dictations Yet", systemImage: MainPage.history.symbolName)
-                    } description: {
-                        Text(
-                            wiring.retention == .nothing
-                                ? "History is off. Choose a retention period to keep future transcripts."
-                                : "Your words will be here when you need them again, even if they didn’t paste.")
-                    } actions: {
+                    LibraryEmptyState(
+                        title: "No Dictations Yet", symbol: MainPage.history.symbolName,
+                        message: wiring.retention == .nothing
+                            ? "History is off. Choose a retention period to keep future transcripts."
+                            : "Your words will be here when you need them again, even if they didn’t paste."
+                    ) {
                         if wiring.retention != .nothing {
                             Button("Try Dictation", action: openGuide)
                         }
                     }
                 } else {
-                    ContentUnavailableView.search(text: query)
+                    LibraryEmptyState(
+                        title: "No matching dictations", symbol: "magnifyingglass",
+                        message: "Try another word or clear your search."
+                    ) {
+                        Button("Clear Search") { query = "" }
+                    }
                 }
             } else {
                 List {
