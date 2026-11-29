@@ -229,6 +229,16 @@ import Testing
         #expect(bars[4] > bars[0])
     }
 
+    @Test func reducedMotionListeningIgnoresLevelAndTick() {
+        let reduced = PillMotion(reduceMotion: true)
+        let silhouette = reduced.waveformHeights(level: 0, tick: 0)
+        #expect(silhouette == reduced.waveformHeights(level: 1, tick: 90))
+        #expect(silhouette == silhouette.reversed())
+        #expect(silhouette[4] > silhouette[0])
+        let live = PillMotion(reduceMotion: false)
+        #expect(live.waveformHeights(level: 0, tick: 0) != live.waveformHeights(level: 1, tick: 0))
+    }
+
     @Test func processingHighlightTravelsOrHolds() {
         let start = PillMotion.processingOpacities(at: 0, travels: true)
         let next = PillMotion.processingOpacities(at: 1.0 / 3, travels: true)

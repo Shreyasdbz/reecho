@@ -30,11 +30,11 @@ and the health report.
 | Phase | When | Shows | Size (pt) | Lasts |
 | --- | --- | --- | --- | --- |
 | resting | idle, nothing wrong | a short dark capsule; grows under the pointer; a click starts a hands-free dictation | 44 × 9 (64 × 22 hovered) | until something happens |
-| recording | key held | nine bars following the input level | 84 × 30 | while held |
+| recording | key held | nine bars following the input level, with a violet-maroon centre | 84 × 30 | while held |
 | recording, locked (hands-free) | a double press of the key, toggle mode, or started by a click | cancel button, a small lock, bars, stop button | 150 × 30 | until a press of the key, stop or Escape |
-| processing | transcribing, formatting or inserting the transcript | three dots with a moving highlight | 84 × 30 | until delivery finishes |
-| inserted | text verified or pasted | a check mark | 44 × 30 | 1.1 s |
-| cancelled | Escape or cancel | a cross | 44 × 30 | 0.7 s |
+| processing | transcribing, formatting or inserting the transcript | a segmented signal inside a short track | 84 × 30 | until delivery finishes |
+| inserted | text verified or pasted | a check in an accent disc | 44 × 30 | 1.1 s |
+| cancelled | Escape or cancel | a cross in a muted disc | 44 × 30 | 0.7 s |
 | nothing heard | the recording had no speech | "Didn't catch that" | 148 × 30 | 1.6 s |
 | error | a dictation failed | warning sign, the reason, and the fix if a health issue explains it | to fit, at most 400 × 32 | 6 s or a click |
 | attention | idle and a blocking health issue exists | warning sign, the issue, its fix button | to fit | until fixed |
@@ -87,22 +87,24 @@ the same list, so the pill and the menu never disagree.
 
 - Size changes use one spring (response 0.34 s, damping 0.78): quick, with a
   slight overshoot, so the pill reads as one object changing shape rather than
-  views being swapped. Content cross-fades in 0.14 s inside it.
+  views being swapped. When hidden, it grows in from the bottom edge.
+  Cancelling collapses it to the compact cross. Content cross-fades in 0.14 s.
 - The waveform is nine bars in an arch (centre bars taller). The level is the
   recorder's own meter, smoothed, and stretched so normal speech fills the
   pill; each bar gets repeatable per-tick noise so neighbours move against each
   other the way speech does. Silence is a row of dots, so it is obvious when
   the microphone hears nothing.
-- Processing holds three dots in place and moves the highlight from left to
-  right once per second.
-- The check mark is drawn as a stroke; an error gives one short sideways shake.
+- Processing holds three horizontal segments in a track distinct from the
+  vertical waveform. Only their opacity changes, at up to 20 updates per second.
+- The check draws in as its disc pops. An error gets an outline in the existing
+  error colour and gives one short sideways shake.
 - The panel never moves during a session. It is placed at the bottom centre of
   the screen under the pointer when a recording starts and rechecked at rest.
 
 Reduce Motion (`PillMotion(reduceMotion: true)`): no spring and no shake, sizes
-change at once with a 0.2 s cross-fade, the bars keep a fixed arch whose height
-follows the level, the processing dots stay at full opacity, the check mark appears
-whole. Every state stays distinguishable without movement.
+change at once with a 0.2 s cross-fade, and the listening arch stays fixed
+regardless of input. The processing segments stay solid, and the check appears
+whole at rest. Every state stays distinguishable without movement.
 
 ## Sound
 
