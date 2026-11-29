@@ -132,9 +132,11 @@ struct StudioSessionBar: View {
                                 Button("Stop Speaker Detection", systemImage: "stop") {
                                     studio.cancelTranscription()
                                 }
+                                .accessibilityLabel("Stop Speaker Detection")
                                 .help("Stop Speaker Detection")
                             } else if studio.phase == .transcribing {
                                 Button("Transcribe Later", systemImage: "clock") { studio.cancelTranscription() }
+                                    .accessibilityLabel("Transcribe Later")
                                     .help("Transcribe Later")
                             }
                         }
@@ -177,14 +179,17 @@ struct StudioSessionBar: View {
             liveButton
             if paused {
                 Button("Resume", systemImage: "play") { studio.resume() }
+                    .accessibilityLabel("Resume")
                     .help("Resume")
             } else {
                 Button("Pause", systemImage: "pause") { studio.pause() }
+                    .accessibilityLabel("Pause")
                     .help("Pause")
             }
             Button("Stop & Save", systemImage: "stop.fill") { studio.stop() }
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.return, modifiers: .command)
+                .accessibilityLabel("Stop & Save")
                 .help("Stop & Save (⌘Return)")
         }
     }
@@ -198,7 +203,6 @@ struct StudioSessionBar: View {
 
         return ViewThatFits(in: .horizontal) {
             barRow(status, controls)
-            barRow(status, controls.labelStyle(.iconOnly))
             barRow(status.labelStyle(.iconOnly), controls.labelStyle(.iconOnly))
         }
     }
@@ -216,6 +220,7 @@ struct StudioSessionBar: View {
             showsLive ? "Library" : "Live Transcript",
             systemImage: showsLive ? "books.vertical" : "text.bubble", action: toggleLive
         )
+        .accessibilityLabel(showsLive ? "Library" : "Live Transcript")
         .help(showsLive ? "Library — Browse recordings without stopping" : "Live Transcript — Open in Studio")
     }
 
