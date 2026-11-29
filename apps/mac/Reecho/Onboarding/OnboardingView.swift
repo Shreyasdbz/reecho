@@ -106,23 +106,18 @@ struct OnboardingView: View {
                 .frame(width: Spacing.xxxl + Spacing.xl, height: Spacing.xxxl + Spacing.xl)
         } else {
             Image(systemName: symbol(step))
-                .font(.title2.weight(.medium))
+                .font(.system(size: Spacing.xxl, weight: .light))
                 .foregroundStyle(.tint)
                 .frame(width: Spacing.xxxl + Spacing.sm, height: Spacing.xxxl + Spacing.sm)
-                .background(Color.accentColor.opacity(0.12), in: Circle())
         }
     }
 
     private var celebration: some View {
         ZStack {
-            Circle()
-                .strokeBorder(Color.accentColor.opacity(0.24))
-                .frame(width: Spacing.xxxl + Spacing.lg, height: Spacing.xxxl + Spacing.lg)
-            Image(systemName: "checkmark")
-                .font(.title2.weight(.semibold))
+            Image(systemName: "checkmark.circle")
+                .font(.system(size: Spacing.xxxl, weight: .light))
                 .foregroundStyle(.tint)
-                .frame(width: Spacing.xxxl, height: Spacing.xxxl)
-                .background(Color.accentColor.opacity(0.16), in: Circle())
+                .frame(width: Spacing.xxxl + Spacing.lg, height: Spacing.xxxl + Spacing.lg)
             Image(systemName: "sparkle")
                 .font(.callout.weight(.semibold))
                 .foregroundStyle(.tint)
