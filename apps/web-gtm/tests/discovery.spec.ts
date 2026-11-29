@@ -49,3 +49,18 @@ test("read a product update from the homepage and return to the archive", async 
   await page.getByRole("link", {name: "Reecho Blog"}).click();
   await expect(page.locator("h1")).toHaveText("Blog");
 });
+
+test("Studio, storage and speech models are discoverable without JavaScript", async ({ page, request }) => {
+  await page.goto("/");
+  await page.getByRole("navigation").getByRole("link", { name: "Studio", exact: true }).click();
+  const studio = page.getByRole("region", { name: "Save a voice memo." });
+  await expect(studio.getByRole("heading", { level: 2 })).toBeInViewport();
+  await expect(studio.getByText(/Memos start on your Mac/)).toContainText("iCloud Drive");
+  await expect(studio.getByText(/Balanced is the default/)).toContainText("Accurate");
+  const image = studio.getByRole("link", { name: /full size/ });
+  const capture = await request.get((await image.getAttribute("href"))!);
+  expect(capture.status()).toBe(200);
+  expect(capture.headers()["content-type"]).toContain("image/webp");
+  await studio.getByRole("link", { name: /Inside Studio/ }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("A place to keep your voice memos");
+});

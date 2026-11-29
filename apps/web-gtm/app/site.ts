@@ -4,8 +4,8 @@ import type { Metadata } from "next";
 
 export const origin = "https://reecho-production.up.railway.app";
 export const repository = "https://github.com/Shreyasdbz/reecho";
-export const product = "Reecho — Offline voice dictation for Mac";
-export const description = "Dictate into your Mac apps with a keyboard shortcut. Reecho transcribes speech on-device, works offline after setup, and types at your cursor.";
+export const product = "Reecho — Offline dictation and voice memos for Mac";
+export const description = "Dictate into Mac apps or save voice memos with transcripts in Studio. Choose an on-device speech model and keep your memo library on your Mac or in iCloud Drive.";
 export const shareImage = "/reecho-dictation-card.png";
 export const pages = ["/", "/guide/", "/privacy/", "/blog/", ...posts.map(postPath)] as const;
 
