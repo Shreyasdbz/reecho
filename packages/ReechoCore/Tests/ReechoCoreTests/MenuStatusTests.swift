@@ -9,6 +9,13 @@ import Testing
 @Suite struct MenuStatusTests {
     private let hotkey = HotkeyConfiguration()
 
+    @Test func offersStudioActionsOnlyWhenAppropriate() {
+        #expect(MenuStatus.studioControls(recording: false, busy: false, canStart: true) == .start(enabled: true))
+        #expect(MenuStatus.studioControls(recording: false, busy: false, canStart: false) == .start(enabled: false))
+        #expect(MenuStatus.studioControls(recording: true, busy: true, canStart: false) == .stop)
+        #expect(MenuStatus.studioControls(recording: false, busy: true, canStart: true) == .busy)
+    }
+
     @Test func namesTheHotkeys() {
         #expect(hotkey.triggerNames == "fn or ⌃⌥")
         #expect(HotkeyConfiguration.defaultPasteLast.displayName == "⌃⌘V")
@@ -103,6 +110,18 @@ import Testing
         #expect(MenuStatus.recentPreview(String(repeating: emoji, count: 40)) == String(repeating: emoji, count: 40))
         #expect(
             MenuStatus.recentPreview(String(repeating: emoji, count: 41)) == String(repeating: emoji, count: 39) + "…")
+    }
+
+    @Test func offersOneActionableMenuBlockerWithoutRoutineStatus() {
+        let loading = HealthIssue.modelPreparing(.preparing(progress: nil))
+        let blockers: [HealthIssue] = [.microphoneMissing, .accessibilityMissing, loading]
+        #expect(MenuStatus.recoveryIssue(state: .idle, health: blockers) == .microphoneMissing)
+        #expect(
+            MenuStatus.recoveryIssue(state: .failed(reason: "Missing Accessibility"), health: blockers)
+                == .accessibilityMissing)
+        #expect(MenuStatus.recoveryIssue(state: .failed(reason: "Other"), health: blockers) == .microphoneMissing)
+        #expect(MenuStatus.recoveryIssue(state: .idle, health: [loading, .historyNotSaved(reason: "full")]) == nil)
+        #expect(MenuStatus.recoveryIssue(state: .recording, health: blockers) == nil)
     }
 
     @Test func creditsTheSpeechModel() {

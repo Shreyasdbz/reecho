@@ -12,7 +12,6 @@ struct MainWindowView: View {
     @State private var showsCommandBar = false
     @State private var settingsSearch = SettingsSearchNavigation()
     @State private var showsLive = false
-    @State private var setupMeeting = false
     @State private var pendingCapture: StudioCaptureAction?
     @AppStorage("studio.detectSpeakersInMemos") private var detectSpeakers = false
 
@@ -114,11 +113,9 @@ struct MainWindowView: View {
                 }
             }
         }
-        .sheet(isPresented: $setupMeeting) {
-            if let folder = model.studio.libraryFolder {
-                MeetingSetupSheet(studio: model.studio, canRecord: model.canStartMemo, folder: folder) {
-                    showsLive = true
-                }
+        .sheet(isPresented: $model.showsMeetingSetup) {
+            if let folder = model.libraryLocation.folder {
+                MeetingSetupSheet(studio: model.studio, canRecord: model.canStartMemo, folder: folder)
             }
         }
         .sheet(isPresented: $model.showsQuickGuideTour) {
@@ -133,13 +130,17 @@ struct MainWindowView: View {
             if page != .studio { showsLive = false }
             if page == .studio && !model.studio.playing && !model.studio.isBusy { model.studio.refresh() }
         }
-        .onChange(of: model.studio.isBusy) {
-            if !model.studio.isBusy { showsLive = false }
+        .onChange(of: model.studio.phase) { _, phase in
+            if case .recording = phase {
+                showsLive = model.mainPage == .studio
+            } else if phase == .idle {
+                showsLive = false
+            }
         }
     }
 
     private var canCapture: Bool {
-        model.canStartMemo && !model.studio.isBusy && model.studio.libraryAvailable
+        model.canStartStudioFromMenu && model.studio.libraryAvailable
     }
 
     private func startPendingCapture() {
@@ -153,10 +154,9 @@ struct MainWindowView: View {
         model.mainPage = .studio
         switch action {
         case .memo:
-            showsLive = true
             model.studio.start(speakers: detectSpeakers)
         case .meeting:
-            setupMeeting = true
+            model.showsMeetingSetup = true
         }
     }
 
@@ -171,7 +171,7 @@ struct MainWindowView: View {
         case .guide: QuickGuidePage(model: model)
         case .studio:
             StudioPage(
-                studio: model.studio, canRecord: model.canStartMemo, showsLive: showsLive,
+                studio: model.studio, canRecord: canCapture, showsLive: showsLive,
                 start: start, detectSpeakers: $detectSpeakers, openStorage: { model.mainPage = .storage })
         case .general: GeneralPage(model: model)
         case .storage:

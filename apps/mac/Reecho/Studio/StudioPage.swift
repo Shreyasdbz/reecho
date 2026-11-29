@@ -161,7 +161,7 @@ struct StudioPage: View {
                 }
             }
             .disabled(!canRecord || !studio.libraryAvailable || studio.isBusy)
-            if !canRecord && !studio.isBusy {
+            if !canRecord && studio.libraryAvailable && !studio.isBusy {
                 Text("Finish the current audio session to start a recording.")
                     .font(.caption).foregroundStyle(.secondary)
             }

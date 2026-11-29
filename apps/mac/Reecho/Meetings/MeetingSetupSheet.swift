@@ -10,7 +10,6 @@ struct MeetingSetupSheet: View {
     let studio: StudioModel
     let canRecord: Bool
     let folder: LibraryFolder
-    let showLive: () -> Void
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @State private var calendar = MeetingCalendar()
@@ -101,7 +100,6 @@ struct MeetingSetupSheet: View {
                         studio.importMeeting(from: source, title: name, speakers: speakers)
                     } else {
                         studio.start(meetingTitle: name, speakers: speakers, callAudio: callAudio)
-                        showLive()
                     }
                     dismiss()
                 }.keyboardShortcut(.defaultAction)
