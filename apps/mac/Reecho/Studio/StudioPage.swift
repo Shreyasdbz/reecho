@@ -51,8 +51,8 @@ struct StudioPage: View {
             } else {
                 GeometryReader { geometry in
                     HSplitView {
-                        memoList.frame(minWidth: 156, idealWidth: 184, maxWidth: 230)
-                        recordingDetail.frame(minWidth: 252, maxWidth: .infinity)
+                        memoList.frame(minWidth: 156, idealWidth: 184, maxWidth: 230, maxHeight: .infinity)
+                        recordingDetail.frame(minWidth: 252, maxWidth: .infinity, maxHeight: .infinity)
                     }
                     .frame(width: geometry.size.width, height: geometry.size.height)
                 }
