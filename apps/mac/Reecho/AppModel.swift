@@ -39,7 +39,9 @@ final class AppModel {
     private(set) var hasMicrophone = true
 
     /// The page the main window shows.
-    var mainPage = MainPage.studio
+    var mainPage = MainPage.restored(from: UserDefaults.standard.string(forKey: "mainWindow.destination")) {
+        didSet { UserDefaults.standard.set(mainPage.rawValue, forKey: "mainWindow.destination") }
+    }
 
     /// Setup, while its window is open.
     private(set) var onboarding: OnboardingFlow

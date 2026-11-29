@@ -24,12 +24,12 @@ struct HistoryPage: View {
             if entries.isEmpty {
                 if query.isEmpty {
                     ContentUnavailableView {
-                        Label("No Transcripts", systemImage: MainPage.history.symbolName)
+                        Label("No Dictations Yet", systemImage: MainPage.history.symbolName)
                     } description: {
                         Text(
                             wiring.retention == .nothing
                                 ? "History is off. Choose a retention period to keep future transcripts."
-                                : "Dictations appear here, even when Reecho can’t insert them.")
+                                : "Your words will be here when you need them again, even if they didn’t paste.")
                     } actions: {
                         if wiring.retention != .nothing {
                             Button("Try Dictation", action: openGuide)

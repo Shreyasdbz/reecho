@@ -9,6 +9,7 @@ import SwiftUI
 struct MainWindowView: View {
     @Bindable var model: AppModel
     @State private var columns: NavigationSplitViewVisibility = .all
+    @State private var showsCommandBar = false
 
     var body: some View {
         NavigationSplitView(columnVisibility: $columns) {
@@ -17,11 +18,37 @@ struct MainWindowView: View {
                     Section(section.rawValue) {
                         ForEach(section.pages) { page in
                             Label(page.title, systemImage: page.symbolName)
+                                .labelStyle(.titleAndIcon)
                                 .tag(page)
                                 .accessibilityIdentifier("page-\(page.rawValue)")
                         }
                     }
                 }
+            }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    Label("Reecho", systemImage: "waveform")
+                        .font(.callout.weight(.medium)).foregroundStyle(Color.accentColor)
+                        .accessibilityAddTraits(.isHeader)
+                    Button {
+                        showsCommandBar = true
+                    } label: {
+                        HStack {
+                            Label("Jump to…", systemImage: "magnifyingglass")
+                            Spacer()
+                            Text("⌘K").foregroundStyle(.secondary).accessibilityHidden(true)
+                        }
+                        .padding(.vertical, Spacing.xxs)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.bordered)
+                    .keyboardShortcut("k")
+                    .help("Open the command bar (⌘K)")
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, Spacing.lg)
+                .padding(.vertical, Spacing.sm)
+                .background(.thinMaterial)
             }
             .toolbar(removing: .sidebarToggle)
             .navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 260)
@@ -38,9 +65,30 @@ struct MainWindowView: View {
                     .help(columns == .detailOnly ? "Show the sidebar" : "Hide the sidebar")
                     .keyboardShortcut("s", modifiers: [.control, .command])
                 }
+                ToolbarItem(placement: .navigation) {
+                    if columns == .detailOnly {
+                        Button("Jump to…", systemImage: "magnifyingglass") { showsCommandBar = true }
+                            .keyboardShortcut("k")
+                            .help("Open the command bar (⌘K)")
+                    }
+                }
             }
         }
         .frame(minWidth: Layout.mainWindowMinimum.width, minHeight: Layout.mainWindowMinimum.height)
+        .background(alignment: .topLeading) {
+            HStack {
+                ForEach(Array(MainPage.SidebarSection.library.pages.enumerated()), id: \.element) { index, page in
+                    Button(page.title) { model.mainPage = page }
+                        .keyboardShortcut(KeyEquivalent(Character(String(index + 1))))
+                }
+            }
+            .frame(width: 0, height: 0)
+            .opacity(0)
+            .accessibilityHidden(true)
+        }
+        .sheet(isPresented: $showsCommandBar) {
+            MainCommandBar(current: model.mainPage) { model.mainPage = $0 }
+        }
     }
 
     /// The sidebar always has a page selected.

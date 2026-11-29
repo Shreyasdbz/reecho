@@ -20,7 +20,7 @@ struct DictionaryView: View {
             if dictionary.entries.isEmpty {
                 if dictionary.query.isEmpty {
                     ContentUnavailableView {
-                        Label("Your Dictionary Is Empty", systemImage: MainPage.dictionary.symbolName)
+                        Label("Words, Your Way", systemImage: MainPage.dictionary.symbolName)
                     } description: {
                         Text("Add a name like Saoirse or a term Reecho should spell your way.")
                     } actions: {

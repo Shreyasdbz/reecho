@@ -135,6 +135,21 @@ import Testing
         #expect(DockPresence.showsInDock(mainWindowOpen: false, onboardingOpen: true))
     }
 
+    @Test func restoresTheLastDestinationAndDefaultsToStudio() {
+        #expect(MainPage.restored(from: nil) == .studio)
+        #expect(MainPage.restored(from: "removed") == .studio)
+        for page in MainPage.allCases {
+            #expect(MainPage.restored(from: page.rawValue) == page)
+        }
+    }
+
+    @Test func searchesDestinationsByTitleAndSectionInSidebarOrder() {
+        #expect(MainPage.destinations(matching: "   ") == MainPage.allCases)
+        #expect(MainPage.destinations(matching: "libr") == [.studio, .history, .dictionary])
+        #expect(MainPage.destinations(matching: "HÉLP quick") == [.guide])
+        #expect(MainPage.destinations(matching: "sound storage").isEmpty)
+    }
+
     @Test func saysWhatIsStored() {
         let facts = PrivacyFact.stored + PrivacyFact.neverStored + PrivacyFact.network
         #expect(Set(facts.map(\.id)).count == facts.count)
