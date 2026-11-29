@@ -10,6 +10,7 @@ import ReechoCore
 
 actor AccessibilityBridge: InsertionTargetInspecting, FocusedElementWriting {
     private let systemWide: AXUIElement
+    private var inspectedElement: AXUIElement?
     private var streamTarget: (token: UUID, element: AXUIElement, pid: pid_t)?
 
     init() {
@@ -21,6 +22,7 @@ actor AccessibilityBridge: InsertionTargetInspecting, FocusedElementWriting {
     func currentTarget() async -> InsertionTarget {
         streamTarget = nil
         let element = focusedElement()
+        inspectedElement = element
         var pid: pid_t = 0
         if let element { AXUIElementGetPid(element, &pid) }
         let app =
@@ -40,13 +42,15 @@ actor AccessibilityBridge: InsertionTargetInspecting, FocusedElementWriting {
     }
 
     func focusedText() async -> FocusedText? {
-        focusedElement().flatMap(focusedText(of:))
+        focusedElement().flatMap { focusedText(of: $0) }
     }
 
-    private func focusedText(of element: AXUIElement) -> FocusedText? {
-        guard let value = string(kAXValueAttribute, of: element) else { return nil }
+    private func focusedText(of element: AXUIElement, until deadline: ContinuousClock.Instant? = nil) -> FocusedText? {
+        guard let value = attribute(kAXValueAttribute, of: element, until: deadline) as? String else { return nil }
         var selection: Range<Int>?
-        if let raw = attribute(kAXSelectedTextRangeAttribute, of: element), CFGetTypeID(raw) == AXValueGetTypeID() {
+        if let raw = attribute(kAXSelectedTextRangeAttribute, of: element, until: deadline),
+            CFGetTypeID(raw) == AXValueGetTypeID()
+        {
             var range = CFRange()
             if AXValueGetValue(unsafeDowncast(raw, to: AXValue.self), .cfRange, &range),
                 range.location >= 0, range.length >= 0, range.length <= Int.max - range.location
@@ -70,45 +74,63 @@ actor AccessibilityBridge: InsertionTargetInspecting, FocusedElementWriting {
 
     func streamingSelection(in bundleIdentifier: String, matching initial: FocusedText) async -> StreamingSelection? {
         guard let app = NSWorkspace.shared.frontmostApplication, app.bundleIdentifier == bundleIdentifier,
-            let element = focusedElement(), isCurrentStreamTarget(element, pid: app.processIdentifier)
-        else { return { _, _, _ in .interrupted } }
+            let element = focusedElement(), let inspectedElement, CFEqual(element, inspectedElement),
+            isCurrentStreamTarget(element, pid: app.processIdentifier)
+        else { return { _, _, _, _ in .interrupted } }
         var elementPID: pid_t = 0
         guard AXUIElementGetPid(element, &elementPID) == .success, elementPID == app.processIdentifier else {
-            return { _, _, _ in .interrupted }
+            return { _, _, _, _ in .interrupted }
         }
         guard string(kAXRoleAttribute, of: element) == kAXTextAreaRole, hasSettableSelection(element) else {
             return nil
         }
-        guard focusedText(of: element) == initial else { return { _, _, _ in .interrupted } }
+        guard focusedText(of: element) == initial else { return { _, _, _, _ in .interrupted } }
         let token = UUID()
         streamTarget = (token, element, app.processIdentifier)
-        return { text, before, after in
-            await self.writeBurst(text, before: before, after: after, token: token)
+        return { text, before, after, deadline in
+            await self.writeBurst(text, before: before, after: after, deadline: deadline, token: token)
         }
     }
 
     private func writeBurst(
-        _ text: String, before: FocusedText, after: FocusedText, token: UUID
+        _ text: String, before: FocusedText, after: FocusedText, deadline: ContinuousClock.Instant, token: UUID
     ) -> StreamingWrite {
         guard let target = streamTarget, target.token == token else { return .interrupted }
         let element = target.element
-        guard focusedText(of: element) == before, isCurrentStreamTarget(element, pid: target.pid) else {
+        guard focusedText(of: element, until: deadline) == before,
+            isCurrentStreamTarget(element, pid: target.pid, until: deadline),
+            !Task.isCancelled, setTimeout(for: element, until: deadline)
+        else {
             return .interrupted
         }
         let status = AXUIElementSetAttributeValue(element, kAXSelectedTextAttribute as CFString, text as CFString)
-        let updated = focusedText(of: element)
+        AXUIElementSetMessagingTimeout(element, 0)
+        let updated = focusedText(of: element, until: deadline)
         if updated == after { return .written }
         // A timeout or other ambiguous error could mean an edit is still arriving.
-        if status == .attributeUnsupported, updated == before, isCurrentStreamTarget(element, pid: target.pid) {
+        if status == .attributeUnsupported, updated == before,
+            isCurrentStreamTarget(element, pid: target.pid, until: deadline)
+        {
             return .unwritten
         }
         return .interrupted
     }
 
-    private func isCurrentStreamTarget(_ element: AXUIElement, pid: pid_t) -> Bool {
-        guard let focused = focusedElement(), CFEqual(focused, element),
-            string(kAXSubroleAttribute, of: focused) != kAXSecureTextFieldSubrole
+    private func isCurrentStreamTarget(
+        _ element: AXUIElement, pid: pid_t, until deadline: ContinuousClock.Instant? = nil
+    ) -> Bool {
+        let focused = deadline == nil ? focusedElement() : focusedElement(in: pid, until: deadline)
+        guard let focused, CFEqual(focused, element),
+            deadline == nil || setTimeout(for: focused, until: deadline)
         else { return false }
+        defer { if deadline != nil { AXUIElementSetMessagingTimeout(focused, 0) } }
+        var subrole: CFTypeRef?
+        switch AXUIElementCopyAttributeValue(focused, kAXSubroleAttribute as CFString, &subrole) {
+        case .success:
+            guard let role = subrole as? String, role != kAXSecureTextFieldSubrole else { return false }
+        case .noValue, .attributeUnsupported: break
+        default: return false
+        }
         return NSWorkspace.shared.frontmostApplication?.processIdentifier == pid
             && AXIsProcessTrusted() && !IsSecureEventInputEnabled()
     }
@@ -134,18 +156,33 @@ actor AccessibilityBridge: InsertionTargetInspecting, FocusedElementWriting {
         }
         // Some apps do not answer the system-wide query; ask the frontmost app directly.
         guard let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier else { return nil }
+        return focusedElement(in: pid)
+    }
+
+    private func focusedElement(in pid: pid_t, until deadline: ContinuousClock.Instant? = nil) -> AXUIElement? {
         let app = AXUIElementCreateApplication(pid)
-        AXUIElementSetMessagingTimeout(app, 1)
-        guard let element = attribute(kAXFocusedUIElementAttribute, of: app),
+        if deadline == nil { AXUIElementSetMessagingTimeout(app, 1) }
+        guard let element = attribute(kAXFocusedUIElementAttribute, of: app, until: deadline),
             CFGetTypeID(element) == AXUIElementGetTypeID()
         else { return nil }
         return unsafeDowncast(element, to: AXUIElement.self)
     }
 
-    private func attribute(_ name: String, of element: AXUIElement) -> AnyObject? {
+    private func attribute(
+        _ name: String, of element: AXUIElement, until deadline: ContinuousClock.Instant? = nil
+    ) -> AnyObject? {
+        guard deadline == nil || setTimeout(for: element, until: deadline) else { return nil }
+        defer { if deadline != nil { AXUIElementSetMessagingTimeout(element, 0) } }
         var value: CFTypeRef?
         guard AXUIElementCopyAttributeValue(element, name as CFString, &value) == .success else { return nil }
         return value
+    }
+
+    private func setTimeout(for element: AXUIElement, until deadline: ContinuousClock.Instant?) -> Bool {
+        guard let deadline else { return true }
+        let remaining = ContinuousClock.now.duration(to: deadline).components
+        let seconds = Float(remaining.seconds) + Float(remaining.attoseconds) / 1e18
+        return seconds > 0 && AXUIElementSetMessagingTimeout(element, seconds) == .success
     }
 
     private func string(_ name: String, of element: AXUIElement) -> String? {

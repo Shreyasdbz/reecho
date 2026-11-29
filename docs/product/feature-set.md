@@ -28,7 +28,7 @@ in this source tree.
 | Voice memo Studio | Explicit microphone recordings with bounded level adjustment, live on-device transcript previews and a final transcript from the saved audio; local, iCloud Drive or chosen folder |
 | Speech profiles | Fast, Balanced and Accurate with explicit model installation; Balanced preserves the original engine |
 | Reliable insertion | Per-app strategy chain, verified, with fallback |
-| Stream dictation text | General settings, off by default. Supported TextEdit documents receive single-line dictation in short bursts with one Undo. Other apps and text use their usual strategies. |
+| Stream dictation text | General settings, off by default. Supported TextEdit documents and Stickies notes receive eligible single- or multi-line dictation in short bursts with one Undo. Other editors use their usual one-shot insertion; secure fields are never written to. |
 | Rule-based formatting | Punctuation, capitalization, numbers, filler removal |
 | History | Local, searchable, "paste last" with a configurable shortcut, retention setting |
 | Onboarding | Permissions (microphone, accessibility), model download, optional hotkey practice, then the main window opens to Quick Guide |

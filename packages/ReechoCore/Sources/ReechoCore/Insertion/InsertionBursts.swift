@@ -10,12 +10,13 @@ public enum StreamingWrite: Sendable {
     case interrupted
 }
 
-/// Writes one burst only if the pinned field still matches the first snapshot, then checks the second.
-public typealias StreamingSelection = @Sendable (String, FocusedText, FocusedText) async -> StreamingWrite
+/// Writes one burst before the deadline if the pinned field still matches the first snapshot, then checks the second.
+public typealias StreamingSelection =
+    @Sendable (String, FocusedText, FocusedText, ContinuousClock.Instant) async -> StreamingWrite
 
 enum InsertionBursts {
     static func plan(for text: String) -> [String]? {
-        guard text.utf16.count <= 4096, !text.contains(where: \.isNewline) else { return nil }
+        guard text.utf16.count <= 4096, !text.contains(where: { $0.isNewline && $0 != "\n" }) else { return nil }
         let starts = text.indices.dropFirst().filter { index in
             !text[index].isWhitespace && text[text.index(before: index)].isWhitespace
         }
@@ -30,23 +31,24 @@ enum InsertionBursts {
     ) async -> StrategyResult? {
         let clock = ContinuousClock()
         let start = clock.now
+        let deadline = start.advanced(by: .milliseconds(180))
         var previous = before
         for (index, burst) in bursts.enumerated() {
             // First edit immediately. Time spent in the editor counts toward the two intervals.
             let remaining = clock.now.duration(to: start.advanced(by: .milliseconds(index * 45)))
             if remaining > .zero { await context.sleep(remaining) }
-            guard !Task.isCancelled, let selection = previous.selection,
+            guard !Task.isCancelled, clock.now < deadline, let selection = previous.selection,
                 let value = InsertionVerifier.expectedValue(inserting: burst, into: previous)
             else { return interrupted }
             let caret = selection.lowerBound + burst.utf16.count
             let expected = FocusedText(value: value, selection: caret..<caret)
-            switch await write(burst, previous, expected) {
+            switch await write(burst, previous, expected, deadline) {
             case .written: previous = expected
             case .unwritten where index == 0: return nil
             case .unwritten, .interrupted: return interrupted
             }
         }
-        return .inserted(verified: true)
+        return .streamed
     }
 
     private static let interrupted = StrategyResult.interrupted(

@@ -91,6 +91,10 @@ public struct InsertionChain: Sendable {
                 status = .inserted(by: planned.kind, verified: verified)
                 break
             }
+            if case .streamed = result {
+                status = .inserted(by: planned.kind, verified: true)
+                break
+            }
             if case .interrupted = result { break }
         }
 
