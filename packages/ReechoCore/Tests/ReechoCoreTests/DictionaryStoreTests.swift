@@ -54,6 +54,19 @@ private func date(_ seconds: Double) -> Date { Date(timeIntervalSince1970: 1_700
         #expect(DictionaryEntry.suggestedTerms(in: String(repeating: "s", count: 101)).isEmpty)
     }
 
+    @Test func suggestionsKeepTermSymbolsButNotSentencePunctuation() {
+        let transcript = "“C++”, (C#), .NET, Wi-Fi, Wi‑Fi, F#-sharp, U.S., node.js. net. Done...next!"
+        #expect(
+            DictionaryEntry.suggestedTerms(in: transcript)
+                == ["C++", "C#", ".NET", "Wi-Fi", "Wi‑Fi", "F#-sharp", "U.S.", "node.js", "net", "Done", "next"])
+        #expect(DictionaryEntry.suggestedTerms(in: "C++ and c++.", limit: 1) == ["C++"])
+        #expect(DictionaryEntry.suggestedTerms(in: "C++ and c++.") == ["C++", "and"])
+        #expect(DictionaryEntry.suggestedTerms(in: String(repeating: "s", count: 99) + "++").isEmpty)
+
+        let entries = DictionaryEntry.suggestedTerms(in: ".NET").map { DictionaryEntry(term: $0) }
+        #expect(VocabularyMatcher(entries: entries).apply(to: "Cast a net.").text == "Cast a net.")
+    }
+
     @Test func filtersByCustomizationWithoutMakingTypesMutuallyExclusive() {
         let term = DictionaryEntry(term: "Atelier")
         let sound = DictionaryEntry(term: "Saoirse", aliases: ["seer sha"])

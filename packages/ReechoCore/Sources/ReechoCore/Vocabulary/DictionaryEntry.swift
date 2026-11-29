@@ -50,15 +50,62 @@ public struct DictionaryEntry: Sendable, Equatable, Identifiable {
         guard limit > 0 else { return [] }
         var terms: [String] = []
         var seen = Set<String>()
-        transcript.enumerateSubstrings(in: transcript.startIndex..<transcript.endIndex, options: .byWords) {
-            word, _, _, stop in
-            guard let word, word.count <= maximumLength,
+        var pending: Range<String.Index>?
+        func append(_ range: Range<String.Index>) {
+            let word = suggestion(in: transcript, wordRange: range)
+            guard word.count <= maximumLength,
                 word.contains(where: { $0.isLetter }), seen.insert(folded(word)).inserted
             else { return }
             terms.append(word)
-            if terms.count == limit { stop = true }
         }
+        transcript.enumerateSubstrings(
+            in: transcript.startIndex..<transcript.endIndex, options: [.byWords, .substringNotRequired]
+        ) { _, range, _, stop in
+            if let previous = pending {
+                let gap = transcript[previous.upperBound..<range.lowerBound]
+                let connector = gap.drop(while: { "+#".contains($0) })
+                if connector == "-" || connector == "\u{2011}" || gap == "." {
+                    pending = previous.lowerBound..<range.upperBound
+                    return
+                }
+                append(previous)
+                if terms.count == limit {
+                    stop = true
+                    return
+                }
+            }
+            pending = range
+        }
+        if terms.count < limit, let pending { append(pending) }
         return terms
+    }
+
+    private static func suggestion(in text: String, wordRange: Range<String.Index>) -> String {
+        var start = wordRange.lowerBound
+        if start > text.startIndex {
+            let prefix = text.index(before: start)
+            let preceding = prefix == text.startIndex ? nil : text[text.index(before: prefix)]
+            if ".+#-".contains(text[prefix]),
+                preceding.map({ !$0.isLetter && !$0.isNumber && !".+#-".contains($0) }) ?? true
+            {
+                start = prefix
+            }
+        }
+        var end = wordRange.upperBound
+        while end < text.endIndex, "+#".contains(text[end]) {
+            end = text.index(after: end)
+        }
+        // A final period is punctuation unless it closes dotted initials (U.S.).
+        if end == wordRange.upperBound, end < text.endIndex, text[end] == "." {
+            let afterPeriod = text.index(after: end)
+            let initials = text[wordRange].split(separator: ".", omittingEmptySubsequences: false)
+            if initials.count > 1, initials.allSatisfy({ $0.count == 1 && $0.first?.isLetter == true }),
+                afterPeriod == text.endIndex || text[afterPeriod] != "."
+            {
+                end = afterPeriod
+            }
+        }
+        return String(text[start..<end])
     }
 
     /// The entry with surrounding spaces removed, empty and repeated aliases dropped, and an empty
