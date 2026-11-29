@@ -100,12 +100,11 @@ struct StudioSessionBar: View {
                         recordingBar(paused: false) {
                             Label("Recording", systemImage: "record.circle")
                                 .foregroundStyle(Color.accentColor)
-                            Text(
-                                timerInterval: started.addingTimeInterval(-accumulated)...Date.distantFuture,
-                                countsDown: false
+                            elapsedTime(
+                                Text(
+                                    timerInterval: started.addingTimeInterval(-accumulated)...Date.distantFuture,
+                                    countsDown: false)
                             )
-                            .monospacedDigit()
-                            .accessibilityLabel("Elapsed recording time")
                             if let meter = studio.liveMeter {
                                 StudioLevelView(meter: meter)
                             }
@@ -114,10 +113,8 @@ struct StudioSessionBar: View {
                         recordingBar(paused: true) {
                             Label("Paused", systemImage: "pause.circle")
                                 .foregroundStyle(.secondary)
-                            Text(MeetingOverlayState.formatElapsed(Int(accumulated)))
-                                .monospacedDigit()
+                            elapsedTime(Text(MeetingOverlayState.formatElapsed(Int(accumulated))))
                                 .foregroundStyle(.secondary)
-                                .accessibilityLabel("Elapsed recording time")
                         }
                     } else {
                         HStack(spacing: Spacing.md) {
@@ -161,6 +158,10 @@ struct StudioSessionBar: View {
                 .background(.bar)
             }
         }
+    }
+
+    private func elapsedTime(_ text: Text) -> some View {
+        text.monospacedDigit().accessibilityLabel(Text("Elapsed recording time: \(text)"))
     }
 
     private func recordingBar(paused: Bool, @ViewBuilder status: () -> some View) -> some View {
