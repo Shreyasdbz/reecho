@@ -15,6 +15,7 @@ struct OnboardingView: View {
     var body: some View {
         let step = model.onboarding.step
         let facts = model.onboardingFacts
+        let profile = model.engineHost.models.active
         let motion = Motion(reduceMotion: reduceMotion)
         VStack(spacing: 0) {
             VStack(spacing: Spacing.md) {
@@ -31,11 +32,15 @@ struct OnboardingView: View {
                         .accessibilityHidden(true)
                 }
                 Text(step.title).font(.title.weight(.semibold))
-                Text(step.explanation)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: Self.textWidth)
+                Text(
+                    step == .model
+                        ? "\(profile.title) uses \(EngineHost.size(of: profile)) on this Mac. \(step.explanation)"
+                        : step.explanation
+                )
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: Self.textWidth)
                 detail(step, facts: facts).padding(.top, Spacing.xs)
             }
             .padding(.horizontal, Spacing.xxxl)
@@ -55,10 +60,10 @@ struct OnboardingView: View {
                         .help("Finish setup and open Reecho")
                 }
                 let action = model.onboarding.action(facts: facts)
-                if !(step == .tryIt && action == .wait) {
-                    Button(action == .finish ? "Open Reecho" : action.title) { model.onboardingPrimaryAction() }
+                if action != .wait {
+                    Button(primaryTitle(for: action, step: step)) { model.onboardingPrimaryAction() }
                         .keyboardShortcut(.defaultAction)
-                        .disabled(action == .wait)
+
                 }
             }
             .controlSize(.large)
@@ -69,6 +74,15 @@ struct OnboardingView: View {
         .onChange(of: step, initial: true) {
             if step == .tryIt { practiceFocused = true }
         }
+    }
+
+    private func primaryTitle(for action: OnboardingAction, step: OnboardingStep) -> String {
+        if action == .finish { return "Open Reecho" }
+        let profile = model.engineHost.models.active
+        if step == .accessibility, action == .next, !EngineHost.installed(profile) {
+            return "Download Model (\(EngineHost.size(of: profile)))"
+        }
+        return action.title
     }
 
     /// The widest a line of explanation runs.

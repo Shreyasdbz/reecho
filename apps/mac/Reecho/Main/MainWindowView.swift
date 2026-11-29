@@ -8,13 +8,14 @@ import SwiftUI
 
 struct MainWindowView: View {
     @Bindable var model: AppModel
+    @State private var columns: NavigationSplitViewVisibility = .all
 
     var body: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columns) {
             List(selection: selection) {
-                ForEach(MainPage.groups.indices, id: \.self) { index in
-                    Section {
-                        ForEach(MainPage.groups[index]) { page in
+                ForEach(MainPage.SidebarSection.allCases, id: \.self) { section in
+                    Section(section.rawValue) {
+                        ForEach(section.pages) { page in
                             Label(page.title, systemImage: page.symbolName)
                                 .tag(page)
                                 .accessibilityIdentifier("page-\(page.rawValue)")
@@ -22,6 +23,7 @@ struct MainWindowView: View {
                     }
                 }
             }
+            .toolbar(removing: .sidebarToggle)
             .navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 260)
         } detail: {
             VStack(spacing: 0) {
@@ -29,11 +31,12 @@ struct MainWindowView: View {
             }
             .navigationTitle(model.mainPage.title)
             .toolbar {
-                // A regular toolbar item keeps the window chrome the same size
-                // when pages contribute their own search and actions.
-                ToolbarItem(placement: .primaryAction) {
-                    Button("Quick Guide", systemImage: "questionmark.circle") { model.mainPage = .guide }
-                        .help("Open the Quick Guide")
+                ToolbarItem(placement: .navigation) {
+                    Button(columns == .detailOnly ? "Show Sidebar" : "Hide Sidebar", systemImage: "sidebar.left") {
+                        columns = columns == .detailOnly ? .all : .detailOnly
+                    }
+                    .help(columns == .detailOnly ? "Show the sidebar" : "Hide the sidebar")
+                    .keyboardShortcut("s", modifiers: [.control, .command])
                 }
             }
         }
@@ -50,12 +53,17 @@ struct MainWindowView: View {
         switch page {
         case .guide: QuickGuidePage(model: model)
         case .studio:
-            StudioPage(studio: model.studio, canRecord: model.canStartMemo)
+            StudioPage(studio: model.studio, canRecord: model.canStartMemo, openStorage: { model.mainPage = .storage })
                 .onChange(of: model.libraryLocation.root) { _, _ in model.studio.refresh() }
                 .onChange(of: model.libraryLocation.revision) { _, _ in
                     if !model.studio.playing && !model.studio.isBusy { model.studio.refresh() }
                 }
         case .general: GeneralPage(model: model)
+        case .storage:
+            SettingsForm {
+                StudioLibrarySettings(location: model.libraryLocation, busy: model.isAudioBusy)
+                LibraryDictionarySettings(dictionary: model.dictionary)
+            }
         case .keys: KeysPage(model: model)
         case .dictionary: DictionaryPage(dictionary: model.dictionary)
         case .history: HistoryPage(wiring: model.history) { model.mainPage = .guide }

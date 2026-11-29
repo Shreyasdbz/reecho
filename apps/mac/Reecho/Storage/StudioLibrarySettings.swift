@@ -9,7 +9,7 @@ struct StudioLibrarySettings: View {
 
     var body: some View {
         Section {
-            LabeledContent("Save memos in") {
+            LabeledContent("Memo library") {
                 Menu(location.opening ? "Opening…" : location.locationLabel) {
                     Button("On My Mac") { location.useLocal() }
                     Button("iCloud Drive…") { location.choose(.iCloud) }
@@ -33,8 +33,8 @@ struct StudioLibrarySettings: View {
         } footer: {
             Text(
                 busy
-                    ? "Finish recording or processing audio before switching libraries."
-                    : "iCloud Drive syncs this library’s recordings and transcripts through your Apple Account. Switching folders opens a different library. Existing memos stay in their original folder."
+                    ? "Finish the current recording or transcription to change libraries."
+                    : "Existing memos stay in their folder. Choose iCloud Drive to sync new recordings and transcripts across your Macs."
             )
         }
     }

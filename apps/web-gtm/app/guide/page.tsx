@@ -24,6 +24,12 @@ export default function DictationGuide() {
         <h2>Recover a sentence or fix a spelling</h2>
         <p>If you switched apps and the text missed its destination, click the intended field and press Control–Command–V to paste the last transcript. Open History from the menu bar to find an older sentence.</p>
         <p>For names that keep coming out wrong, open Dictionary, add the spelling you want, then add the form Reecho heard under Sounds Like. Try the sentence again in Notes.</p>
+        <h2>Save a voice memo</h2>
+        <p>Open Studio and choose Record Memo. When you choose Stop &amp; Save, Reecho keeps the audio even if you stop transcription. Select a memo to play it, move through the recording, or copy its transcript.</p>
+        <h2>Choose where to keep memos</h2>
+        <p>In Storage, choose On My Mac, iCloud Drive, or a folder in Finder. Switching folders opens a different library. Earlier memos stay where you recorded them. Open the same iCloud library on another Mac to see its memos.</p>
+        <h2>Change the speech model</h2>
+        <p>Open Models to compare Fast, Balanced and Accurate. You can inspect each choice before applying it. Fast and Balanced share a download. Accurate downloads a separate model and takes longer to transcribe.</p>
         <h2>Where your words go</h2>
         <p>Reecho processes ordinary dictation on your Mac and discards its audio. Set how long to keep text in History, or delete an individual entry there.</p>
       </main>

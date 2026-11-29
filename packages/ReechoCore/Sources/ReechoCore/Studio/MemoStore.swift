@@ -1,16 +1,20 @@
 // Stores one recording per directory. Private local drafts survive a quit or unavailable library.
 
 #if os(macOS)
+    import AVFoundation
     import Foundation
 
     /// The identity and creation time travel with a voice memo to other Macs.
     public struct VoiceMemo: Codable, Identifiable, Hashable, Sendable {
         public let id: UUID
         public let createdAt: Date
+        /// Seconds of recorded audio. Older recordings acquire a duration in the player when opened.
+        public let duration: TimeInterval?
 
-        public init(id: UUID = UUID(), createdAt: Date = Date()) {
+        public init(id: UUID = UUID(), createdAt: Date = Date(), duration: TimeInterval? = nil) {
             self.id = id
             self.createdAt = createdAt
+            self.duration = duration
         }
     }
 
@@ -96,6 +100,16 @@
                     defer { try? FileManager.default.removeItem(at: replacement) }
                     let staged = replacement.appendingPathComponent(memo.id.uuidString, isDirectory: true)
                     try FileManager.default.copyItem(at: source, to: staged)
+                    // The draft is local here. Browsing a cloud library must only read metadata.
+                    let audio = try member("recording.caf", in: staged)
+                    if let file = try? AVAudioFile(forReading: audio), file.fileFormat.sampleRate > 0 {
+                        let duration = Double(file.length) / file.fileFormat.sampleRate
+                        if duration.isFinite && duration > 0 {
+                            let metadata = VoiceMemo(id: memo.id, createdAt: memo.createdAt, duration: duration)
+                            try JSONEncoder().encode(metadata).write(
+                                to: staged.appendingPathComponent("memo.json"), options: .atomic)
+                        }
+                    }
                     try FileManager.default.moveItem(at: staged, to: destination)
                 }
             }

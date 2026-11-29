@@ -86,6 +86,7 @@ and a recording in progress is cancelled; when it succeeds again the tap is
 reinstalled without a relaunch. A tap the system switched off is switched back
 on only if the same check passes. The resulting state
 (`HotkeyPermissionState`) is one of the health checks (Interface, below).
+On first setup Reecho waits for the user to request access before probing for an active tap. The probe itself can open a system prompt. Existing installations continue checking for permission changes.
 When Accessibility is missing or limited, Open leads directly to its System
 Settings pane. The pill and menu tell the user to enable Reecho or add it
 with the plus button.

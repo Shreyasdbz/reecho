@@ -14,21 +14,24 @@ struct ModelsPage: View {
 
     var body: some View {
         let models = model.engineHost.models
-        let selected = preview ?? models.active
+        let selected = preview ?? models.preparing ?? models.active
         let size = EngineHost.size(of: selected)
         let status = model.healthFacts.engine
         SettingsForm {
             Section {
-                Picker("Profile", selection: Binding(get: { selected }, set: { preview = $0 })) {
+                LabeledContent("Active profile", value: models.active.title)
+                Picker("Compare profiles", selection: Binding(get: { selected }, set: { preview = $0 })) {
                     ForEach(SpeechProfile.allCases, id: \.self) { profile in Text(profile.title).tag(profile) }
                 }
                 .pickerStyle(.segmented)
                 .disabled(models.preparing != nil)
-                LabeledContent("Model", value: selected.modelName)
-                LabeledContent("Size", value: size)
+                Text(selected.detail)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
                 if let pending = models.preparing, pending != models.active {
                     if models.waitingForIdle {
-                        Text("\(pending.title) is ready and will activate after this recording.")
+                        Text("\(pending.title) will take over when this recording finishes.")
                     } else if let progress = models.progress, progress.phase == .downloading {
                         ProgressView("Downloading \(pending.title)…", value: progress.fraction)
                     } else {
@@ -43,35 +46,38 @@ struct ModelsPage: View {
                     }
                     .disabled(model.isAudioBusy || model.isOnboardingOpen || models.preparing != nil)
                     if let error = models.switchError, error.profile == selected {
-                        Text(error.message).font(.callout).foregroundStyle(.red).textSelection(.enabled)
+                        Text(error.message).foregroundStyle(.red).textSelection(.enabled)
+                    } else if model.isAudioBusy {
+                        Text("Finish the current recording or transcription to switch profiles.").foregroundStyle(
+                            .secondary)
+                    } else if model.isOnboardingOpen {
+                        Text("Finish setup to switch profiles.").foregroundStyle(.secondary)
                     }
                 } else {
-                    LabeledContent("Status") {
-                        Text(status.description).foregroundStyle(isFailed(status) ? .red : .secondary)
-                    }
-                    if case .preparing(let progress) = status, let progress, progress.phase == .downloading {
-                        ProgressView(value: progress.fraction)
+                    if case .preparing(let progress?) = status, progress.phase == .downloading {
+                        ProgressView(status.description, value: progress.fraction)
+                    } else {
+                        LabeledContent("Status") {
+                            Text(status.description).foregroundStyle(isFailed(status) ? .red : .secondary)
+                        }
                     }
                     if isFailed(status) {
                         Button(HealthFix.retryModel.title) { model.perform(.retryModel) }
                     }
                 }
             } header: {
-                Text("Speech model")
-            } footer: {
-                Text(
-                    selected.detail
-                        + (selected != models.active
-                            ? " \(models.active.title) is active until the new model is ready." : " Runs on this Mac."))
+                Text("Dictation and voice memos")
             }
-            Section("Model files") {
-                LabeledContent("Source", value: selected.repository)
-                LabeledContent("Revision", value: String(selected.revision.prefix(8)))
-                Button("Show in Finder") { NSWorkspace.shared.open(EngineHost.modelDirectory) }
-                    .disabled(!FileManager.default.fileExists(atPath: EngineHost.modelDirectory.path))
-            }
-            Section("Acknowledgements") {
-                AcknowledgementRows()
+
+            Section {
+                DisclosureGroup("Model details") {
+                    LabeledContent("Model", value: selected.modelName)
+                    LabeledContent("Model size", value: size)
+                    LabeledContent("Source", value: selected.repository)
+                    LabeledContent("Revision", value: String(selected.revision.prefix(8)))
+                    Button("Show Models in Finder") { NSWorkspace.shared.open(EngineHost.modelDirectory) }
+                        .disabled(!FileManager.default.fileExists(atPath: EngineHost.modelDirectory.path))
+                }
             }
         }
     }

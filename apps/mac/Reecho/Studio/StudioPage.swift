@@ -1,4 +1,4 @@
-// A native voice memo library with one recording control and a readable, selectable transcript.
+// The Studio library and its selected recording share a window. Playback stays with the selection.
 
 import AppKit
 import ReechoCore
@@ -7,94 +7,88 @@ import SwiftUI
 struct StudioPage: View {
     let studio: StudioModel
     let canRecord: Bool
+    var openStorage: () -> Void = {}
     @State private var deleteCandidate: MemoEntry?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Voice Memos").font(.title2.bold())
-                    statusLine.font(.callout).foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 8)
-                if studio.isRecording {
-                    Button("Stop & Save", systemImage: "stop.fill") { studio.stop() }
-                        .buttonStyle(.borderedProminent)
-                } else if studio.phase == .transcribing {
-                    Button("Transcribe Later") { studio.cancelTranscription() }
-                        .help("Keep the recording and stop transcribing.")
-                } else {
-                    Button("Record Memo", systemImage: "mic.fill") { studio.start() }
-                        .buttonStyle(.borderedProminent)
-                        .disabled(studio.isBusy || !canRecord)
-                        .help("Save a microphone recording and transcribe it on this Mac.")
-                }
-            }
-            .padding()
-            if let notice = studio.notice {
-                HStack(alignment: .top) {
-                    Image(systemName: "exclamationmark.circle")
-                    Text(notice).font(.callout).textSelection(.enabled)
+        VStack(spacing: 0) {
+            if let notice = studio.notice, studio.libraryAvailable {
+                HStack(alignment: .firstTextBaseline) {
+                    Image(systemName: "info.circle").accessibilityHidden(true)
+                    Text(notice).textSelection(.enabled)
                     Spacer()
-                    Button("Dismiss", systemImage: "xmark") { studio.notice = nil }.labelStyle(.iconOnly)
+                    Button("Dismiss", systemImage: "xmark") { studio.notice = nil }
+                        .labelStyle(.iconOnly).buttonStyle(.borderless).help("Dismiss message")
                 }
-                .padding(.horizontal).padding(.bottom, 8)
+                .font(.callout).padding(12)
+                Divider()
             }
-            Divider()
-            if studio.entries.isEmpty {
+            if studio.isBusy {
+                recordingSession
+            } else if studio.entries.isEmpty {
                 if studio.loadingLibrary {
-                    ProgressView("Opening library…").frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else if studio.isRecording {
-                    ContentUnavailableView(
-                        "Recording your memo", systemImage: "mic.fill",
-                        description: Text("Choose Stop & Save when you’re finished."))
-                } else if studio.isBusy {
-                    ProgressView().controlSize(.regular).frame(maxWidth: .infinity, maxHeight: .infinity)
+                    ProgressView("Opening library…")
+                } else if !studio.libraryAvailable, let notice = studio.notice {
+                    ContentUnavailableView {
+                        Label("Library unavailable", systemImage: "folder.badge.questionmark")
+                    } description: {
+                        Text(notice)
+                    } actions: {
+                        Button("Storage Settings…", action: openStorage)
+                    }
                 } else {
-                    ContentUnavailableView(
-                        "No Voice Memos", systemImage: "waveform",
-                        description: Text("Record a thought. Its audio and transcript will appear together here."))
+                    ContentUnavailableView {
+                        Label("No voice memos", systemImage: "mic")
+                    } description: {
+                        if !canRecord { Text("Finish the current session to record a memo.") }
+                    } actions: {
+                        recordButton
+                    }
                 }
             } else {
-                VSplitView {
-                    List(selection: selection) {
-                        ForEach(studio.entries) { entry in
-                            HStack {
-                                Image(systemName: entry.isDraft ? "arrow.up.doc" : "waveform")
-                                    .foregroundStyle(.secondary)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(entry.preview ?? (entry.isDraft ? "Recovered recording" : "Voice memo"))
-                                        .lineLimit(1)
-                                    Text(entry.memo.createdAt.formatted(date: .abbreviated, time: .shortened))
-                                        .font(.caption).foregroundStyle(.secondary)
-                                }
-                            }
-                            .padding(.vertical, 2)
-                            .tag(entry.id)
-                        }
+                HSplitView {
+                    memoList.frame(minWidth: 140, idealWidth: 180, maxWidth: 205)
+                    if let entry = studio.selection {
+                        reader(entry).frame(minWidth: 195)
                     }
-                    .listStyle(.inset)
-                    .disabled(studio.isBusy)
-                    .frame(minHeight: 75, idealHeight: 165)
-                    detail.frame(minHeight: 140)
                 }
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear { studio.refresh() }
         .onDisappear { studio.stopPlayback() }
         .toolbar {
-            ToolbarItem {
-                Button("Refresh Library", systemImage: "arrow.clockwise") { studio.refresh() }
-                    .disabled(studio.isBusy)
-                    .help("Check the library for new or downloaded memos")
+            ToolbarItemGroup {
+                if !studio.entries.isEmpty && !studio.isBusy { recordButton }
+                Menu {
+                    Button("Refresh Library") { studio.refresh() }
+                    Button("Storage Settings…", action: openStorage)
+                } label: {
+                    Label("Library Options", systemImage: "ellipsis.circle")
+                }
+                .help("Library options").disabled(studio.isBusy)
             }
         }
-        .confirmationDialog("Delete this voice memo?", isPresented: deletion, presenting: deleteCandidate) { entry in
+        .confirmationDialog("Delete this memo?", isPresented: deletion, presenting: deleteCandidate) { entry in
             Button("Delete Memo", role: .destructive) { studio.delete(entry) }
             Button("Cancel", role: .cancel) {}
-        } message: { _ in
-            Text("This removes its recording and transcript from this library.")
+        } message: { entry in
+            Text(
+                entry.isDraft
+                    ? "The recovered recording will be deleted from this Mac."
+                    : "The audio and transcript will be deleted from this library and from Macs that sync it.")
         }
+    }
+
+    private var recordButton: some View {
+        Button {
+            studio.start()
+        } label: {
+            Label("Record Memo", systemImage: "record.circle").labelStyle(.titleAndIcon)
+        }
+        .keyboardShortcut("n", modifiers: [.command, .shift])
+        .disabled(!canRecord)
+        .help(canRecord ? "Record a voice memo" : "Finish the current session to record a memo")
     }
 
     private var deletion: Binding<Bool> {
@@ -109,72 +103,142 @@ struct StudioPage: View {
             })
     }
 
-    @ViewBuilder private var statusLine: some View {
-        switch studio.phase {
-        case .idle:
-            if !canRecord {
-                Text("Finish the current session to record a memo.")
-            } else if !studio.entries.isEmpty {
-                Text(studio.entries.count == 1 ? "1 recording" : "\(studio.entries.count) recordings")
+    private var memoList: some View {
+        List(selection: selection) {
+            ForEach(studio.entries) { entry in
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(entry.preview ?? (entry.isDraft ? "Recovered recording" : "Voice memo"))
+                        .font(.body.weight(.semibold)).lineLimit(2, reservesSpace: true)
+                    Text(entry.memo.createdAt.formatted(date: .abbreviated, time: .shortened))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 5)
+                .contextMenu {
+                    Button("Delete Memo…", role: .destructive) { deleteCandidate = entry }
+                }
+                .tag(entry.id)
             }
-        case .preparing: Text("Preparing microphone…")
-        case .recording(let start):
-            HStack(spacing: 4) {
-                Circle().fill(.red).frame(width: 7, height: 7)
-                Text("Recording")
-                Text(start, style: .timer).monospacedDigit().fixedSize()
-            }
-        case .saving: Text("Saving recording…")
-        case .transcribing: Text("Transcribing on this Mac…")
-        case .cancelling: Text("Stopping transcription…")
-        case .deleting: Text("Deleting memo…")
         }
+        .listStyle(.inset)
+        .environment(\.defaultMinListRowHeight, 62)
+        .accessibilityLabel("Voice memos")
     }
 
-    @ViewBuilder private var detail: some View {
-        if let entry = studio.selection {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Text("Transcript").font(.headline)
-                    Spacer()
-                    Button(
-                        studio.playing ? "Stop Playback" : "Play Recording",
-                        systemImage: studio.playing ? "stop.fill" : "play.fill"
-                    ) { studio.togglePlayback() }
-                    .disabled(studio.isBusy || studio.loadingAudio)
-                    if let text = studio.transcript, !text.isEmpty {
-                        Button("Copy Transcript", systemImage: "doc.on.doc") {
-                            NSPasteboard.general.clearContents()
-                            NSPasteboard.general.setString(text, forType: .string)
-                        }.labelStyle(.iconOnly).help("Copy transcript")
-                    }
-                    Button("Delete Memo", systemImage: "trash") { deleteCandidate = entry }
-                        .labelStyle(.iconOnly).disabled(studio.isBusy)
-                        .help("Delete the audio and transcript")
-                }
-                if let text = studio.transcript {
-                    if text.isEmpty {
-                        Text("No speech detected in this recording.").foregroundStyle(.secondary)
-                    } else {
-                        ScrollView {
-                            Text(text).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        .frame(minHeight: 40)
-                    }
-                } else if studio.readingText {
-                    ProgressView().controlSize(.small)
-                } else {
-                    Text(
-                        entry.isDraft
-                            ? "This recording is still on this Mac." : "The audio is saved. A transcript is pending."
-                    )
-                    .foregroundStyle(.secondary)
-                    Button(entry.isDraft ? "Save & Transcribe" : "Transcribe Recording") { studio.retry() }
-                        .disabled(studio.isBusy || !canRecord)
-                }
+    @ViewBuilder private var recordingSession: some View {
+        VStack(spacing: 16) {
+            switch studio.phase {
+            case .recording(let start):
+                Label("Recording", systemImage: "record.circle.fill")
+                    .font(.headline).foregroundStyle(.red)
+                Text(start, style: .timer).monospacedDigit().font(.largeTitle.weight(.light))
+                    .fixedSize()
+                Button("Stop & Save", systemImage: "stop.fill") { studio.stop() }
+                    .buttonStyle(.borderedProminent).controlSize(.large)
+            case .transcribing:
+                ProgressView()
+                Text("Transcribing memo…").font(.headline)
+                Button("Transcribe Later") { studio.cancelTranscription() }
+            case .preparing: ProgressView("Opening microphone…")
+            case .saving: ProgressView("Saving recording…")
+            case .cancelling: ProgressView("Stopping transcription…")
+            case .deleting: ProgressView("Deleting memo…")
+            case .idle: EmptyView()
             }
-            .padding()
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func reader(_ entry: MemoEntry) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(alignment: .center) {
+                        Text("Transcript").font(.title2.weight(.semibold))
+                            .accessibilityAddTraits(.isHeader)
+                        Spacer()
+                        if let text = studio.transcript, !text.isEmpty {
+                            Button("Copy Transcript", systemImage: "doc.on.doc") {
+                                NSPasteboard.general.clearContents()
+                                NSPasteboard.general.setString(text, forType: .string)
+                            }
+                            .labelStyle(.iconOnly).buttonStyle(.borderless).help("Copy transcript")
+                        }
+                        Menu {
+                            Button("Delete Memo…", role: .destructive) { deleteCandidate = entry }
+                        } label: {
+                            Label("Memo Actions", systemImage: "ellipsis.circle").labelStyle(.iconOnly)
+                        }
+                        .menuStyle(.borderlessButton).fixedSize().menuIndicator(.hidden).help("Memo actions")
+                    }
+                    if let text = studio.transcript {
+                        if text.isEmpty {
+                            Text("No speech detected.").foregroundStyle(.secondary)
+                        } else {
+                            Text(text).font(.body).lineSpacing(4).textSelection(.enabled)
+                        }
+                    } else if studio.readingText {
+                        ProgressView().controlSize(.small).accessibilityLabel("Loading transcript")
+                    } else {
+                        Text(
+                            entry.isDraft ? "This recording was interrupted. Its audio is on this Mac." : "Audio saved."
+                        )
+                        .foregroundStyle(.secondary)
+                        Button(entry.isDraft ? "Save & Transcribe" : "Transcribe Recording") { studio.retry() }
+                            .disabled(!canRecord)
+                    }
+                }
+                .padding(20)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            Divider()
+            MemoPlaybackBar(studio: studio)
+        }
+    }
+}
+
+private struct MemoPlaybackBar: View {
+    let studio: StudioModel
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Button {
+                studio.togglePlayback()
+            } label: {
+                Image(systemName: studio.playing ? "pause.fill" : "play.fill")
+                    .frame(width: 24, height: 24)
+            }
+            .buttonStyle(.bordered).buttonBorderShape(.circle)
+            .accessibilityLabel(studio.playing ? "Pause Recording" : "Play Recording")
+            .help(studio.playing ? "Pause recording" : "Play recording")
+            .keyboardShortcut(.space, modifiers: [])
+            .disabled(studio.loadingAudio)
+            if studio.loadingAudio {
+                ProgressView("Opening audio…").controlSize(.small)
+            } else if studio.duration > 0 {
+                TimelineView(.animation(minimumInterval: 0.2, paused: !studio.playing)) { _ in
+                    VStack(spacing: 3) {
+                        Slider(value: Binding(get: { studio.playhead }, set: studio.seek), in: 0...studio.duration) {
+                            Text("Playback position")
+                        }
+                        .labelsHidden().accessibilityValue(clock(studio.playhead))
+                        HStack {
+                            Text(clock(studio.playhead))
+                            Spacer()
+                            Text(clock(studio.duration))
+                        }
+                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                    }
+                }
+            } else {
+                Text("Play recording").foregroundStyle(.secondary)
+            }
+        }
+        .padding(.horizontal, 18).padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func clock(_ seconds: TimeInterval) -> String {
+        Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond))
     }
 }
