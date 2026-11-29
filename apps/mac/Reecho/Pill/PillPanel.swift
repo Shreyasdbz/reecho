@@ -63,6 +63,12 @@ final class PillPanel {
             ) { [weak self] _ in
                 Task { @MainActor in self?.reposition() }
             })
+        observers.append(
+            NSWorkspace.shared.notificationCenter.addObserver(
+                forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor in self?.reposition() }
+            })
         reposition()
         panel.orderFrontRegardless()
     }
@@ -100,6 +106,12 @@ final class PillPanel {
             removeEscapeMonitor()
             resetPositionForCurrentScreen(animated: !reduceMotion)
             model.playOverlayResetHaptic()
+            NSAccessibility.post(
+                element: panel, notification: .announcementRequested,
+                userInfo: [
+                    .announcement: "Overlay position reset",
+                    .priority: NSAccessibilityPriorityLevel.medium.rawValue,
+                ])
             return
         }
 

@@ -348,14 +348,18 @@ private struct MeetingPinButton: View {
 
     var body: some View {
         let pinned = model.pill.isMeetingOverlayPinned
-        OverlayActionButton(
-            symbol: pinned ? "pin" : "pin.slash",
-            tint: pinned ? Palette.pillLive : Palette.pillContentMuted,
-            label: pinned ? "Minimize overlay" : "Keep overlay expanded"
-        ) {
+        Button {
             model.pill.isMeetingOverlayPinned.toggle()
+        } label: {
+            Image(systemName: pinned ? "minus" : "chevron.up")
+                .font(.caption2.weight(.medium))
+                .foregroundStyle(Color(Palette.pillContentMuted).opacity(0.75))
+                .frame(width: PillMetrics.buttonSize, height: PillMetrics.buttonSize)
+                .contentShape(Circle())
         }
-        .help(pinned ? "Minimize overlay (hover to expand)" : "Lock overlay expanded")
+        .buttonStyle(.plain)
+        .accessibilityLabel(pinned ? "Minimize overlay" : "Keep overlay expanded")
+        .help(pinned ? "Minimize overlay (hover to expand)" : "Keep overlay expanded")
     }
 }
 
