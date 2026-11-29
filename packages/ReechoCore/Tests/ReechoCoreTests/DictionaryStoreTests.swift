@@ -46,6 +46,25 @@ private func date(_ seconds: Double) -> Date { Date(timeIntervalSince1970: 1_700
         #expect(entries[1] == email)
     }
 
+    @Test func suggestsDistinctWordsFromHistoryInReadingOrder() {
+        let transcript = "Café, CAFE! 📝 123. Atelier and Saoirse."
+        #expect(DictionaryEntry.suggestedTerms(in: transcript) == ["Café", "Atelier", "and", "Saoirse"])
+        #expect(DictionaryEntry.suggestedTerms(in: transcript, limit: 2) == ["Café", "Atelier"])
+        #expect(DictionaryEntry.suggestedTerms(in: transcript, limit: 0).isEmpty)
+        #expect(DictionaryEntry.suggestedTerms(in: String(repeating: "s", count: 101)).isEmpty)
+    }
+
+    @Test func filtersByCustomizationWithoutMakingTypesMutuallyExclusive() {
+        let term = DictionaryEntry(term: "Atelier")
+        let sound = DictionaryEntry(term: "Saoirse", aliases: ["seer sha"])
+        let replacement = DictionaryEntry(term: "work email", replacement: "sample@example.com")
+        let both = DictionaryEntry(term: "my link", aliases: ["my ink"], replacement: "example.com")
+        let entries = [term, sound, replacement, both]
+        #expect(entries.filter(DictionaryFilter.all.includes) == entries)
+        #expect(entries.filter(DictionaryFilter.alternateSpellings.includes) == [sound, both])
+        #expect(entries.filter(DictionaryFilter.replacements.includes) == [replacement, both])
+    }
+
     @Test(arguments: Engine.allCases)
     func savingAnExistingIdentifierReplacesTheEntry(engine: Engine) throws {
         let store = try store(engine)

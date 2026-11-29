@@ -226,7 +226,11 @@ and model caches remain outside the library. Dictionary sync is opt-in per libra
 
 The dictionary (ADR 0007) is a second database under the same rules,
 `~/Library/Application Support/Reecho/Dictionary/dictionary.sqlite`, behind
-`DictionaryStore`, with JSON export and JSON, CSV or plain-list import.
+`DictionaryStore`, with JSON export and JSON, CSV or plain-list import. The
+Dictionary page searches spellings, aliases, and replacements, and narrows
+results by customization. History can suggest words in the same editor from
+a selected transcript; only the entry the person saves enters the local
+dictionary. Existing per-library sync preferences still apply to saved words.
 
 History ([ADR 0005](decisions/0005-sqlite-history-store.md)) is one SQLite
 database in `~/Library/Application Support/Reecho/History/`, opened through the

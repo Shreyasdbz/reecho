@@ -11,6 +11,7 @@ struct HistoryPage: View {
     static let listLimit = 500
 
     @Bindable var wiring: HistoryWiring
+    let dictionary: DictionaryWiring
     let openGuide: () -> Void
     let reinsert: (HistoryEntry) -> Void
     let insertionBusy: Bool
@@ -19,6 +20,7 @@ struct HistoryPage: View {
     @State private var filter = HistoryFilter.all
     @State private var selection: HistoryEntry.ID?
     @State private var confirmingDeleteAll = false
+    @State private var dictionarySource: HistoryEntry?
 
     private var isRefining: Bool { !HistorySearch.terms(of: query).isEmpty || filter != .all }
 
@@ -128,6 +130,11 @@ struct HistoryPage: View {
         } message: {
             Text(wiring.reinsertionError ?? "")
         }
+        .sheet(item: $dictionarySource) { entry in
+            DictionaryEntryEditor(
+                entry: DictionaryEntry(term: ""), isNew: true,
+                suggestions: DictionaryEntry.suggestedTerms(in: entry.text), save: dictionary.save)
+        }
     }
 
     @ViewBuilder
@@ -135,6 +142,7 @@ struct HistoryPage: View {
         Button("Copy Transcript", systemImage: "doc.on.doc") { wiring.copy(entry.text) }
         Button("Re-insert Transcript", systemImage: "arrow.turn.down.left") { reinsert(entry) }
             .disabled(insertionBusy)
+        Button("Add Word to Dictionary…", systemImage: "character.book.closed") { dictionarySource = entry }
         Button("Delete", systemImage: "trash", role: .destructive) { wiring.history.delete(entry.id) }
     }
 }

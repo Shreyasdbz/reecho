@@ -45,6 +45,22 @@ public struct DictionaryEntry: Sendable, Equatable, Identifiable {
         HistorySearch.folded(text.trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
+    /// Distinct, editable word suggestions from a transcript, in reading order.
+    public static func suggestedTerms(in transcript: String, limit: Int = 24) -> [String] {
+        guard limit > 0 else { return [] }
+        var terms: [String] = []
+        var seen = Set<String>()
+        transcript.enumerateSubstrings(in: transcript.startIndex..<transcript.endIndex, options: .byWords) {
+            word, _, _, stop in
+            guard let word, word.count <= maximumLength,
+                word.contains(where: { $0.isLetter }), seen.insert(folded(word)).inserted
+            else { return }
+            terms.append(word)
+            if terms.count == limit { stop = true }
+        }
+        return terms
+    }
+
     /// The entry with surrounding spaces removed, empty and repeated aliases dropped, and an empty
     /// replacement turned into none.
     /// - Throws: `DictionaryError` when the term has no letter or digit, or a field is too long.
@@ -62,6 +78,20 @@ public struct DictionaryEntry: Sendable, Equatable, Identifiable {
             throw DictionaryError.tooLong(field)
         }
         return entry
+    }
+}
+
+/// How a dictionary entry customizes a transcript, for browsing the dictionary.
+public enum DictionaryFilter: CaseIterable, Sendable {
+    case all, alternateSpellings, replacements
+
+    /// Whether this entry has the customization selected by the filter.
+    public func includes(_ entry: DictionaryEntry) -> Bool {
+        switch self {
+        case .all: true
+        case .alternateSpellings: !entry.aliases.isEmpty
+        case .replacements: entry.replacement != nil
+        }
     }
 }
 
