@@ -7,6 +7,7 @@ import ReechoCore
 @MainActor
 final class MemoCapture: NSObject, AVAudioRecorderDelegate {
     private var recorder: AVAudioRecorder?
+    private var url: URL?
     private let onUnexpectedFinish: @MainActor (String?) -> Void
 
     init(onUnexpectedFinish: @escaping @MainActor (String?) -> Void) {
@@ -33,6 +34,7 @@ final class MemoCapture: NSObject, AVAudioRecorderDelegate {
                     guard buffer.frameLength > 0 else { throw MemoError.invalidAudio }
                     try output.write(from: buffer)
                 }
+                self.url = url
                 return
             }
         #endif
@@ -44,12 +46,16 @@ final class MemoCapture: NSObject, AVAudioRecorderDelegate {
         recorder.delegate = self
         guard recorder.prepareToRecord(), recorder.record() else { throw MemoError.cannotRecord }
         self.recorder = recorder
+        self.url = url
     }
 
-    func stop() {
+    @discardableResult
+    func stop() -> URL? {
         recorder?.delegate = nil
         recorder?.stop()
         recorder = nil
+        defer { url = nil }
+        return url
     }
 
     nonisolated func audioRecorderDidFinishRecording(_ recorder: AVAudioRecorder, successfully flag: Bool) {

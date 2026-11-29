@@ -8,6 +8,7 @@ public struct MeetingAudioTimeline {
     private var pending: [Float] = []
     private var written = 0
     private var ends: [Source: Int] = [:]
+    private var levels: [Source: StudioRecordingLevel] = [:]
 
     public init() {}
 
@@ -20,11 +21,14 @@ public struct MeetingAudioTimeline {
         let end = frame + samples.count
         let start = max(frame, written, ends[source] ?? 0)
         guard start < end else { return [] }
-        ends[source] = end
         if end > written + pending.count {
             pending.append(contentsOf: repeatElement(0, count: end - written - pending.count))
         }
-        for i in start..<end { pending[i - written] += 0.65 * samples[i - frame] }
+        var level = levels[source] ?? StudioRecordingLevel(rate: Double(Self.rate))
+        level.advanceSilence(start - (ends[source] ?? start))
+        for i in start..<end { pending[i - written] += level.apply(samples[i - frame]) }
+        levels[source] = level
+        ends[source] = end
         return drain(max(0, pending.count - Self.rate / 2))
     }
 
@@ -33,7 +37,7 @@ public struct MeetingAudioTimeline {
 
     private mutating func drain(_ count: Int) -> [Float] {
         guard count > 0 else { return [] }
-        let result = pending.prefix(count).map { min(1, max(-1, $0)) }
+        let result = pending.prefix(count).map(StudioRecordingLevel.limit)
         pending.removeFirst(count)
         written += count
         return result

@@ -251,12 +251,14 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
 
     private func stop(warning: String?) {
         guard isRecording, let active else { return }
-        capture?.stop()
+        let microphoneDraft = capture?.stop()
         capture = nil
         let callWarning = finishCall?()
         finishCall = nil
         self.active = nil
-        transcribe(memo: active.memo, needsPublishing: true, store: active.store, warning: warning ?? callWarning)
+        transcribe(
+            memo: active.memo, needsPublishing: true, store: active.store, warning: warning ?? callWarning,
+            microphoneDraft: microphoneDraft)
     }
 
     /// Flush the recorder synchronously. On relaunch the draft can be played or finished in Studio.
@@ -275,14 +277,28 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
         } catch { notice = error.localizedDescription }
     }
 
-    private func transcribe(memo: VoiceMemo, needsPublishing: Bool, store: MemoStore, warning: String?) {
+    private func transcribe(
+        memo: VoiceMemo, needsPublishing: Bool, store: MemoStore, warning: String?, microphoneDraft: URL? = nil
+    ) {
         stopPlayback()
         notice = nil
         phase = needsPublishing ? .saving : .transcribing
         transcriptionTask = Task {
             var result: String?
+            var levelWarning: String?
             do {
-                if needsPublishing { try await Task.detached { try store.publish(memo) }.value }
+                if needsPublishing {
+                    levelWarning = try await Task.detached {
+                        var warning: String?
+                        if let microphoneDraft {
+                            do { try StudioMicrophonePreparation.prepareDraft(at: microphoneDraft) } catch {
+                                warning = "Could not adjust microphone levels. The original audio was kept."
+                            }
+                        }
+                        try store.publish(memo)
+                        return warning
+                    }.value
+                }
                 phase = .transcribing
                 if try await Task.detached(operation: { try store.passages(memo.id) }).value == nil {
                     let entry = MemoEntry(memo: memo, isDraft: false)
@@ -307,7 +323,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
             }
             transcriptionTask = nil
             phase = .idle
-            let messages = [warning, result].compactMap { $0 }
+            let messages = [warning, levelWarning, result].compactMap { $0 }
             reload(prefer: memo.id, retaining: messages.isEmpty ? nil : messages.joined(separator: " "))
         }
     }
