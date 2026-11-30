@@ -92,8 +92,11 @@ export default function Home() {
               <p>Choose Memo or Meeting and read along while you talk.
                 The recording bar stays available as you browse.
                 When you save, Studio keeps the audio and makes a final transcript on your Mac.</p>
+              <p>Get a generated summary using Apple Intelligence when ready, or choose to download
+                a local Qwen model on Apple silicon. Reecho never downloads it automatically.</p>
               <div className="studio-links">
                 <a href="/blog/read-along-in-studio/">Inside Studio →</a>
+                <a href="/guide/#summarize-a-recording">Summarize a recording →</a>
                 <a href="/blog/separate-mic-and-headphones/">Record a headphone call →</a>
                 <a href="/blog/name-meeting-speakers/">Name a speaker →</a>
               </div>

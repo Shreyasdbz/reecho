@@ -14,10 +14,12 @@ export const posts: Post[] = [
     slug: "read-along-in-studio",
     title: "A new Studio for memos and meetings",
     date: "2026-11-29",
-    summary: "Reecho 0.5.0 makes recording easier to start, keeps the controls close, and gives History and Dictionary a new look.",
+    summary: "Reecho 0.5.0 makes recording easier to start, keeps the controls close, and adds on-device summaries for memos and meetings.",
     paragraphs: [
       "Open Studio and choose Memo or Meeting. Keep browsing the library, History or Dictionary while you record: the bar at the bottom stays with you, with the timer, live input level, Pause and Stop & Save. It switches to icons if the window is narrow.",
       "With your speech model ready, choose Live Transcript to read along. The preview is provisional. Stop & Save keeps the audio and transcribes the full recording on your Mac. Studio adjusts levels for new recordings; for calls, it adjusts the microphone and call app separately before mixing them.",
+      "Studio can summarize a new transcript when a summary model is ready. For a saved recording, choose Generate Summary. The summary quotes transcript passages and stays separate from the transcript and notes. Meetings can also show possible actions and decisions.",
+      "Summaries run on your Mac. Studio prefers Apple Intelligence on macOS 26 or later when ready. If Apple’s model isn’t ready on an Apple silicon Mac, you can choose to download the 1.12 GB Qwen model in Models → Studio Summaries. Reecho never downloads it automatically. Turn off Automatic summaries in General to generate only on demand.",
       "Search or filter History to find a dictation, then copy it, re-insert it, or add a word to Dictionary. Dictionary also searches sounds-like spellings and replacements. Command–K jumps to a page or starts a recording; use Find a Setting in General to search for an individual control.",
       "An optional tour after setup gives you a quick look at dictation, History and Studio. The idle menu bar offers Start Memo, Start Meeting, Open Reecho and Quit Reecho. The smaller dictation pill shows distinct listening, processing and completion states. For meetings, you can opt in to a floating overlay in General to keep recording controls visible over other apps.",
       "Turn on Stream dictation text in General to insert eligible single- or multi-line dictation in short bursts in supported TextEdit documents and Stickies notes. One Undo removes the whole insertion. Other apps keep their usual insertion behavior.",
