@@ -82,6 +82,25 @@
             #expect(!installation.hasFiles)
         }
 
+        @Test func cancellationAfterAllBytesArriveLeavesOnlyResumableData() async throws {
+            let fixture = try Fixture()
+            defer { fixture.cleanUp() }
+            let transport = Transport(data: fixture.data, cancelsAfterFetch: true)
+            let installation = fixture.installation(transport: transport)
+            await installation.checkLocalFiles()
+            await installation.install()
+            #expect(installation.state == .notInstalled)
+            #expect(installation.provider.availability == .unavailable)
+
+            let reopened = fixture.installation(transport: transport)
+            await reopened.checkLocalFiles()
+            #expect(reopened.state == .notInstalled)
+            #expect(reopened.provider.availability == .unavailable)
+            await reopened.install()
+            #expect(reopened.state == .installed)
+            #expect(await transport.requests == 1)
+        }
+
         @Test func unsupportedHardwareNeverInstallsEvenOnRequest() async throws {
             let fixture = try Fixture()
             defer { fixture.cleanUp() }
@@ -129,11 +148,13 @@
             private(set) var requests = 0
             let data: Data
             let pauses: Bool
+            let cancelsAfterFetch: Bool
             let (events, signal) = AsyncStream<Void>.makeStream()
 
-            init(data: Data, pauses: Bool = false) {
+            init(data: Data, pauses: Bool = false, cancelsAfterFetch: Bool = false) {
                 self.data = data
                 self.pauses = pauses
+                self.cancelsAfterFetch = cancelsAfterFetch
             }
 
             func started() async {
@@ -150,6 +171,7 @@
                 onBytes(Int64(bytes.count))
                 signal.yield(())
                 if pauses { try await Task.sleep(for: .seconds(60)) }
+                if cancelsAfterFetch { withUnsafeCurrentTask { $0?.cancel() } }
             }
         }
     }

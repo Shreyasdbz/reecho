@@ -137,7 +137,14 @@
                 case .success(let directory) where !Task.isCancelled:
                     readiness.update(directory.appendingPathComponent(file.path))
                     state = .installed
-                case .success, .failure(is CancellationError):
+                case .success:
+                    do {
+                        try store.remove(manifest)
+                        state = .notInstalled
+                    } catch {
+                        state = .failed("Couldn’t remove the cancelled download. Delete it in Models and try again.")
+                    }
+                case .failure(is CancellationError):
                     state = .notInstalled
                 case .failure(let error):
                     if case .checksumMismatch = error as? ModelStoreError {

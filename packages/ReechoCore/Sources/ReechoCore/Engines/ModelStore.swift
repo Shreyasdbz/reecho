@@ -194,6 +194,7 @@ public struct ModelStore: Sendable {
                 }
                 try FileManager.default.createDirectory(
                     at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try Task.checkCancellation()
                 try FileManager.default.moveItem(at: partial, to: destination)
                 return
             } catch let error as ModelStoreError {
