@@ -47,7 +47,7 @@
                 transcript: passages.map(\.text).joined(separator: " "), passages: passages,
                 memo: VoiceMemo(duration: 10, meetingTitle: "Review"))
             let provider = StubSummaryProvider(id: "mock", availability: .available) { _, _ in
-                SummarySelection(overview: [-1, 2, 4], keyPoints: [3, 99, 2], actions: [1, 4], decisions: [999])
+                SummarySelection(overview: [-1, 2, 3], keyPoints: [3, 99, 2], actions: [1, 4], decisions: [999])
             }
             let result = try await SummaryGenerator(providers: [provider]).generate(from: source)
             #expect(result.actions.map(\.id) == [1, 4])
