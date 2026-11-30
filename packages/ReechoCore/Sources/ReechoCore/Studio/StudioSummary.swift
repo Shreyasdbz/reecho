@@ -150,8 +150,10 @@
                 let normalized = String(magnitude.map { $0 == "–" || $0 == "−" ? "-" : $0 })
                 var prefix = ""
                 if let sign, sign.first != "+" {
-                    let left = text[..<match.range.lowerBound].last(where: { !$0.isWhitespace })
-                    let followsOperand = left.map { $0.isNumber || $0 == ")" || $0 == "]" } ?? false
+                    let left = text[..<match.range.lowerBound].reversed().drop {
+                        $0.isWhitespace || $0 == ")" || $0 == "]"
+                    }
+                    let followsOperand = left.first?.isNumber == true
                     if !followsOperand || sign.lowercased().hasPrefix("negative") { prefix = "-" }
                 }
                 let value = prefix + normalized

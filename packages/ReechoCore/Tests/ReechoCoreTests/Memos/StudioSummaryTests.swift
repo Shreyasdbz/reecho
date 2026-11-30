@@ -81,6 +81,8 @@
             ("minus 5", "+5", "-5"),
             ("+5", "minus 5", "5"),
             ("12 minus -5", "5", "-5"),
+            ("(after recalibration) −5", "5", "-5"),
+            ("(after recalibration) 5", "(after recalibration) −5", "+5"),
         ])
         func reversedNumericSignsTriggerRetry(_ original: String, _ reversed: String, _ equivalent: String) async throws
         {
@@ -97,7 +99,7 @@
             #expect(result.paragraph == "The reading was \(equivalent). The group discussed the result.")
         }
 
-        @Test(arguments: ["12 minus 5", "12 - 5", "12-5", "(12) − 5"])
+        @Test(arguments: ["12 minus 5", "12 - 5", "12-5", "(12) − 5", "(2 + (12 )) − 5"])
         func subtractionKeepsBothOperandsPositive(_ expression: String) async throws {
             let source = SummarySource(
                 transcript: "The team used \(expression) when working out the total during their final review.",
