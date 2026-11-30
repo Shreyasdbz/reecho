@@ -418,6 +418,14 @@ kbd {
 .pill-stop::after { content: ""; width: 6px; height: 6px; border-radius: 1px; background: white; }
 .pill-lock { width: 6px; height: 5px; margin-top: 3px; border-radius: 1px; background: #ddd; position: relative; }
 .pill-lock::before { content: ""; position: absolute; inset: -3px 1px 2px; border: 1px solid #ddd; border-radius: 3px; }
+@media (forced-colors: active) {
+  .pill-face { forced-color-adjust: none; background: Canvas; border: 1px solid CanvasText; box-shadow: none; }
+  .pill-bars i, .pill-bars i:nth-child(n+4):nth-child(-n+6), .pill-lock { background: CanvasText; }
+  .pill-lock::before { border-color: CanvasText; }
+  .pill-cancel { color: Canvas; background: CanvasText; }
+  .pill-stop { background: Highlight; }
+  .pill-stop::after { background: HighlightText; }
+}
 .scene-stage[data-phase="listening"] :is(.menu-glyph,.native-pill) .listening,
 .scene-stage[data-phase="processing"] :is(.menu-glyph,.native-pill) .processing,
 .scene-stage[data-phase="inserted"] :is(.menu-glyph,.native-pill) .inserted { opacity: 1; }

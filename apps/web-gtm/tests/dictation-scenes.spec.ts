@@ -36,6 +36,26 @@ test("reduced motion lets the reader step through hands-free dictation", async (
   await expect(scene.locator(".drafted")).toBeVisible();
 });
 
+test("forced colors preserve the hands-free waveform and stop indicator", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active", reducedMotion: "reduce" });
+  await page.goto("/");
+  const scene = page.locator(".app-prompt");
+  await scene.getByRole("button", { name: /Show recording/ }).click();
+  const colors = await scene.locator(".pill-face").evaluate(pill => ({
+    face: getComputedStyle(pill).backgroundColor,
+    border: getComputedStyle(pill).borderTopColor,
+    width: getComputedStyle(pill).borderTopWidth,
+    bars: Array.from(pill.querySelectorAll(".pill-bars i"), bar => getComputedStyle(bar).backgroundColor),
+    stop: getComputedStyle(pill.querySelector(".pill-stop")!).backgroundColor,
+    square: getComputedStyle(pill.querySelector(".pill-stop")!, "::after").backgroundColor,
+  }));
+  expect(colors.width).toBe("1px");
+  expect(colors.border).not.toBe(colors.face);
+  expect(colors.bars).not.toContain(colors.face);
+  expect(colors.stop).not.toBe(colors.face);
+  expect(colors.square).not.toBe(colors.stop);
+});
+
 test("Replay dictation moves the bars without resizing them and pauses outside the viewport", async ({ page }) => {
   await page.goto("/");
   const scene = page.locator(".app-prompt");
