@@ -1,5 +1,5 @@
 // Draws a single speech envelope behind the homepage story.
-import { demoPhrases, shortcutListeningMs, type DemoPhrase } from "./demo-phrases";
+import { demoPhrases, interpolateLevel, shortcutListeningMs, type DemoPhrase } from "./demo-phrases";
 import peaks from "./voice-envelope.json";
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
@@ -8,11 +8,11 @@ const tau = Math.PI * 2;
 const rippleTravelMs = 290;
 const rippleCycleMs = 320;
 type HoverRipple = { peak: number; started: number };
+const speechLevels = [...peaks.map(peak => Math.max(...peak)), 0];
 
 // Two seconds of speech followed by a breath. Hover and listening use the same recorded dynamics.
 function speechLevel(elapsedMs: number) {
-  const index = Math.floor((Math.max(0, elapsedMs) % 2700) * peaks.length / 2000);
-  return index < peaks.length ? Math.max(...peaks[index]) / 100 : 0;
+  return interpolateLevel(speechLevels, (Math.max(0, elapsedMs) % 2700) / 2000);
 }
 
 // Start at the pictured pill and find the closest cluster with visible ink.
@@ -55,7 +55,7 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
       element, phrase: phrase === "shortcut" ? null : demoPhrases[phrase],
       anchor: scene?.querySelector(".native-pill, .recording") ?? element,
       covers: scene?.querySelectorAll(".desktop, .specimen, .scene-copy"),
-      peak: null as number | null, started: null as number | null,
+      peak: null as number | null, started: null as number | null, elapsed: 0,
     };
   });
   const theme = matchMedia("(prefers-color-scheme: dark)");
@@ -142,15 +142,9 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
         cue.peak = exposedPeak(cue.anchor.getBoundingClientRect(), canvas.getBoundingClientRect(), covers);
       }
       const age = Math.max(0, now - cue.started);
-      let syllable: number;
-      if (cue.phrase) {
-        const { levels, listeningMs } = cue.phrase;
-        const position = Math.min(1, age / listeningMs) * (levels.length - 1);
-        const bin = Math.floor(position);
-        syllable = lerp(levels[bin], levels[Math.min(bin + 1, levels.length - 1)], position - bin) / 100;
-      } else {
-        syllable = speechLevel(age * 2000 / shortcutListeningMs);
-      }
+      const syllable = cue.phrase
+        ? interpolateLevel(cue.phrase.levels, age / cue.phrase.listeningMs)
+        : speechLevel(age * 2000 / shortcutListeningMs);
       accents.push({ peak: cue.peak, syllable });
     }
     const attack = 1 - Math.exp(-elapsed / 0.032);
@@ -242,23 +236,29 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
   resize.observe(canvas);
   const viewport = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
+    canvas.dataset.inView = String(visible);
     if (visible) {
       schedule();
     } else {
       cancelAnimationFrame(frame);
       frame = 0;
+      previousFrame = 0;
       pointer = null;
       hoveredPeak = -1;
       lastRipplePeak = -1;
       ripples = [];
       tipLevels.fill(0);
     }
-  }, { rootMargin: "100px 0px" });
+  });
   viewport.observe(canvas);
   function syncCue() {
+    const now = performance.now();
     for (const cue of cues) {
-      const started = cue.element.dataset.listening === "true"
-        ? Number(cue.element.dataset.waveStart) || cue.started || performance.now()
+      const { listening, inView, waveStart } = cue.element.dataset;
+      if (listening !== "true") cue.elapsed = 0;
+      else if (inView !== "true" && cue.started !== null) cue.elapsed = now - cue.started;
+      const started = listening === "true" && inView === "true"
+        ? (waveStart === undefined ? cue.started ?? now - cue.elapsed : Number(waveStart))
         : null;
       if (started !== cue.started) cue.peak = null;
       cue.started = started;
@@ -266,7 +266,7 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
     schedule();
   }
   const gesture = new MutationObserver(syncCue);
-  for (const cue of cues) gesture.observe(cue.element, { attributes: true, attributeFilter: ["data-listening", "data-wave-start"] });
+  for (const cue of cues) gesture.observe(cue.element, { attributes: true, attributeFilter: ["data-listening", "data-wave-start", "data-in-view"] });
   syncCue();
   function onScroll() {
     ripples = [];
@@ -292,5 +292,6 @@ export function mountSculpture(canvas: HTMLCanvasElement) {
     cancelAnimationFrame(frame);
     canvas.style.removeProperty("transform");
     delete canvas.dataset.ready;
+    delete canvas.dataset.inView;
   };
 }

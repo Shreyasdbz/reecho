@@ -16,7 +16,7 @@ type SceneProps = {
 };
 
 const phases = [
-  { state: "listening", pill: "recording", glyph: "recording", width: 75, height: 44 },
+  { state: "listening", glyph: "recording" },
   { state: "processing", pill: "processing", glyph: "processing", width: 75, height: 44 },
   { state: "inserted", pill: "inserted", glyph: "idle", width: 40, height: 37 },
 ] as const;
@@ -24,14 +24,21 @@ const phases = [
 function NativeStatus({ menuBar, handsFree }: { menuBar?: boolean; handsFree: boolean }) {
   return (
     <span className={menuBar ? "menu-glyph" : "native-pill"} aria-hidden="true">
-      {phases.map(({ state, pill, glyph, width, height }) => {
+      {phases.map(phase => {
+        const { state, glyph } = phase;
         const locked = state === "listening" && handsFree;
         return menuBar ? (
           <Image key={state} className={state} src={`/interface/menu-${locked ? "locked" : glyph}.png`}
             width={22} height={22} alt="" />
+        ) : state === "listening" ? (
+          <span key={state} className="listening pill-face">
+            {locked && <><span className="pill-cancel">×</span><span className="pill-lock" /></>}
+            <span className="pill-bars"><i /><i /><i /><i /><i /><i /><i /><i /><i /></span>
+            {locked && <span className="pill-stop" />}
+          </span>
         ) : (
-          <Image key={state} className={state} src={`/interface/${locked ? "handsFree" : pill}.webp`}
-            width={locked ? 129 : width} height={locked ? 46 : height} alt="" />
+          <Image key={state} className={state} src={`/interface/${phase.pill}.webp`}
+            width={phase.width} height={phase.height} alt="" />
         );
       })}
     </span>

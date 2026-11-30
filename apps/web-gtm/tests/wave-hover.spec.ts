@@ -35,6 +35,18 @@ test("hero hover sends one crest out to both sides and fades under a still point
   expect(await changed()).toEqual([false, false, false, false, false]);
 });
 
+test("the bottom waveform keeps breathing when the last dictation is done", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+  await expect(page.locator(".app-document .scene-stage")).toHaveAttribute("data-in-view", "true");
+  await expect(page.locator(".app-document .scene-stage")).toHaveAttribute("data-phase", "inserted");
+  const canvas = page.locator(".sculpture[data-ready]");
+  await expect(canvas).toBeInViewport();
+  const opacity = () => canvas.evaluate(el => getComputedStyle(el).opacity);
+  const first = await opacity();
+  await expect.poll(opacity).not.toBe(first);
+});
+
 for (const width of [390, 1440]) {
   test(`one waveform changes gently through the story at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 820 });

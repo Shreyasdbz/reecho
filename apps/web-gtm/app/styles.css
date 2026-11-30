@@ -167,6 +167,11 @@ h1, h2, p { margin: 0; }
   vertical-align: -.05em;
 }
 
+.voice-seat { display: inline-grid; vertical-align: middle; }
+.voice-seat > * { grid-area: 1 / 1; }
+.voice-seat .voice-mark, .specimen[data-listening="true"] .voice-seat .caret { opacity: 0; }
+.specimen[data-listening="true"] .voice-seat .voice-mark { opacity: 1; }
+
 .voice-mark {
   display: inline-flex;
   align-items: center;
@@ -201,10 +206,12 @@ h1, h2, p { margin: 0; }
 }
 
 .wave { display: inline-flex; align-items: center; gap: 2px; height: 1rem; }
-.wave i { width: 2px; height: 4px; border-radius: 2px; background: #e3a3cb; }
-.wave i:nth-child(2n) { --bar-height: 9px; }
-.wave i:nth-child(3) { --bar-height: 14px; }
-.recording[data-listening="true"] i { height: var(--bar-height, 5px); }
+.wave i { width: 2px; height: var(--peak, 6px); border-radius: 2px; background: #e3a3cb; transform: scaleY(.45); }
+.wave i:nth-child(2n) { --peak: 10px; --offset: -180ms; }
+.wave i:nth-child(3) { --peak: 14px; --offset: -320ms; }
+.wave i:nth-child(4) { --offset: -470ms; }
+.wave i:nth-child(5) { --offset: -610ms; }
+.specimen[data-listening="true"] .wave i { transform: scaleY(.8); }
 
 .shortcut {
   display: flex;
@@ -237,10 +244,25 @@ h1, h2, p { margin: 0; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .sculpture[data-ready] { animation: wave-breathe 3.8s ease-in-out infinite alternate paused; }
+  .sculpture[data-in-view="true"] { animation-play-state: running; }
+  @keyframes wave-breathe {
+    from { opacity: .78; }
+    to { opacity: 1; }
+  }
   .shortcut { transition: transform 100ms, background-color 100ms; }
-  .voice-mark i { animation: speak 420ms var(--offset, 0ms) ease-in-out infinite alternate; }
+  .specimen[data-in-view="true"] .voice-seat > * { transition: opacity 180ms ease-in-out; }
+  .specimen[data-listening="true"] :is(.wave, .voice-mark) i {
+    animation: speak 920ms var(--offset, 0ms) ease-in-out infinite paused;
+  }
+  .specimen[data-in-view="true"][data-listening="true"] :is(.wave, .voice-mark) i { animation-play-state: running; }
   .transcript .inserted { animation: ink-in 220ms ease-out both; }
-  @keyframes speak { from { transform: scaleY(.35); } to { transform: scaleY(1); } }
+  @keyframes speak {
+    0%, 100% { transform: scaleY(.38); }
+    28% { transform: scaleY(.95); }
+    48% { transform: scaleY(.54); }
+    68% { transform: scaleY(.82); }
+  }
   @keyframes ink-in { from { opacity: .25; } to { opacity: 1; } }
 }
 
@@ -381,18 +403,43 @@ kbd {
 .menu-glyph, .native-pill { display: grid; place-items: center; }
 .menu-glyph { margin-left: auto; }
 .native-pill { position: absolute; inset: auto 0 -.16rem; height: 3.6rem; pointer-events: none; }
-:is(.menu-glyph,.native-pill) img { grid-area: 1 / 1; object-fit: contain; }
-.native-pill img { max-height: 100%; height: auto; max-width: 45%; }
-:where(.scene-stage) :is(.menu-glyph,.native-pill) img { opacity: 0; }
-.scene-stage[data-phase="ready"] .menu-glyph .inserted,
-.scene-stage[data-phase="listening"] .listening,
-.scene-stage[data-phase="processing"] .processing,
-.scene-stage[data-phase="inserted"] .inserted { opacity: 1; }
-.scene-stage:not([data-phase="inserted"]) .drafted { visibility: hidden; }
+:is(.menu-glyph,.native-pill) > * { grid-area: 1 / 1; object-fit: contain; opacity: 0; }
+.native-pill img { max-height: 100%; height: auto; }
+.pill-face { display: flex; align-items: center; justify-content: center; gap: 5px; min-width: 71px; height: 24px; padding: 0 6px; border-radius: 999px; background: #242124; box-shadow: 0 5px 10px #24161f36; }
+.pill-face:has(.pill-lock) { min-width: 123px; }
+.pill-bars { display: flex; align-items: center; gap: 2px; }
+.pill-bars i { width: 2px; height: var(--peak, 7px); border-radius: 2px; background: #fff; transform: scaleY(calc(.32 + var(--voice, .75) * var(--gain, .58))); }
+.pill-bars i:nth-child(2n) { --peak: 10px; --gain: .64; }
+.pill-bars i:nth-child(4), .pill-bars i:nth-child(6) { --peak: 13px; --gain: .75; }
+.pill-bars i:nth-child(5) { --peak: 15px; --gain: .82; }
+.pill-bars i:nth-child(n+4):nth-child(-n+6) { background: #d04a9b; }
+.pill-cancel, .pill-stop { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; color: white; background: #454145; font: 14px/1 system-ui,sans-serif; }
+.pill-stop { background: #ba438b; }
+.pill-stop::after { content: ""; width: 6px; height: 6px; border-radius: 1px; background: white; }
+.pill-lock { width: 6px; height: 5px; margin-top: 3px; border-radius: 1px; background: #ddd; position: relative; }
+.pill-lock::before { content: ""; position: absolute; inset: -3px 1px 2px; border: 1px solid #ddd; border-radius: 3px; }
+@media (forced-colors: active) {
+  .pill-face { forced-color-adjust: none; background: Canvas; border: 1px solid CanvasText; box-shadow: none; }
+  .pill-bars i, .pill-bars i:nth-child(n+4):nth-child(-n+6), .pill-lock { background: CanvasText; }
+  .pill-lock::before { border-color: CanvasText; }
+  .pill-cancel { color: Canvas; background: CanvasText; }
+  .pill-stop { background: Highlight; }
+  .pill-stop::after { background: HighlightText; }
+}
+.scene-stage[data-phase="listening"] :is(.menu-glyph,.native-pill) .listening,
+.scene-stage[data-phase="processing"] :is(.menu-glyph,.native-pill) .processing,
+.scene-stage[data-phase="inserted"] :is(.menu-glyph,.native-pill) .inserted { opacity: 1; }
+.scene-stage:not([data-phase="inserted"]) .drafted { opacity: 0; visibility: hidden; }
 /* These coordinates cover the dictated lines in the original editor captures. */
-.scene-stage:not([data-phase="inserted"]) .screen-capture::after { content: ""; position: absolute; pointer-events: none; }
+.scene-stage .screen-capture::after { content: ""; position: absolute; pointer-events: none; }
+.scene-stage[data-phase="inserted"] .screen-capture::after { opacity: 0; }
 .app-code .screen-capture::after { inset: 31% 1% 55% 12%; background: #1f1f1f; }
 .app-document .screen-capture::after { inset: 65% 10% 28% .6%; background: white; }
+@media (prefers-reduced-motion: no-preference) {
+  .scene-stage[data-in-view="true"] :is(.menu-glyph,.native-pill) > *,
+  .scene-stage[data-in-view="true"] .screen-capture::after { transition: opacity 180ms ease-in-out; }
+  .scene-stage[data-in-view="true"] .drafted { transition: opacity 180ms ease-in-out, visibility 180ms; }
+}
 .scene-replay { display: block; position: relative; margin: .55rem 0 0 auto; padding: .28rem .65rem; border: 1px solid var(--rule); border-radius: 2rem; font-size: .78rem; color: var(--ink); background: var(--background); cursor: pointer; }
 .scene-replay:hover { border-color: var(--accent); color: var(--accent); }
 .shortcut-guide > p { margin-block-start: 1rem; color: var(--muted); }

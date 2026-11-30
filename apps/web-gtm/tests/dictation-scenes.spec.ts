@@ -24,6 +24,7 @@ for (const width of [390, 1440]) {
 test("reduced motion lets the reader step through hands-free dictation", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
+  await expect(page.locator(".wave-track")).toBeHidden();
   const scene = page.locator(".app-prompt");
   for (const [label, phase] of [
     ["Show recording", "listening"], ["Show transcription", "processing"], ["Show inserted text", "inserted"],
@@ -33,6 +34,81 @@ test("reduced motion lets the reader step through hands-free dictation", async (
     await expect(scene.locator(`.menu-glyph .${phase}`)).toHaveCSS("opacity", "1");
   }
   await expect(scene.locator(".drafted")).toBeVisible();
+});
+
+test("forced colors preserve the hands-free waveform and stop indicator", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active", reducedMotion: "reduce" });
+  await page.goto("/");
+  const scene = page.locator(".app-prompt");
+  await scene.getByRole("button", { name: /Show recording/ }).click();
+  const colors = await scene.locator(".pill-face").evaluate(pill => ({
+    face: getComputedStyle(pill).backgroundColor,
+    border: getComputedStyle(pill).borderTopColor,
+    width: getComputedStyle(pill).borderTopWidth,
+    bars: Array.from(pill.querySelectorAll(".pill-bars i"), bar => getComputedStyle(bar).backgroundColor),
+    stop: getComputedStyle(pill.querySelector(".pill-stop")!).backgroundColor,
+    square: getComputedStyle(pill.querySelector(".pill-stop")!, "::after").backgroundColor,
+  }));
+  expect(colors.width).toBe("1px");
+  expect(colors.border).not.toBe(colors.face);
+  expect(colors.bars).not.toContain(colors.face);
+  expect(colors.stop).not.toBe(colors.face);
+  expect(colors.square).not.toBe(colors.stop);
+});
+
+test("Replay dictation moves the bars without resizing them and pauses outside the viewport", async ({ page }) => {
+  await page.goto("/");
+  const scene = page.locator(".app-prompt");
+  const stage = scene.locator(".scene-stage");
+  const bar = scene.locator(".pill-bars i").nth(4);
+  const pill = scene.locator(".native-pill");
+  await pill.scrollIntoViewIfNeeded();
+  await expect(stage).toHaveAttribute("data-in-view", "true");
+  await scene.getByRole("button", { name: /Replay dictation/ }).click();
+  const read = () => bar.evaluate(el => {
+    const { height, transform } = getComputedStyle(el);
+    return { height, transform };
+  });
+  await expect(pill.locator(".listening")).toHaveCSS("opacity", "1");
+  const initial = await read();
+  await expect.poll(async () => (await read()).transform).not.toBe(initial.transform);
+  expect((await read()).height).toBe(initial.height);
+
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await expect(stage).toHaveAttribute("data-in-view", "false");
+  const paused = await read();
+  await page.clock.install();
+  await page.clock.fastForward(3000);
+  await expect(stage).toHaveAttribute("data-phase", "listening");
+  expect(await read()).toEqual(paused);
+
+  await pill.scrollIntoViewIfNeeded();
+  await expect(stage).toHaveAttribute("data-in-view", "true");
+  await expect.poll(async () => (await read()).transform).not.toBe(paused.transform);
+});
+
+test("Replay dictation starts even when the pill is partly above the viewport", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const scene = page.locator(".app-prompt");
+  const stage = scene.locator(".scene-stage");
+  const pill = scene.locator(".native-pill");
+  const replay = scene.getByRole("button", { name: /Replay dictation/ });
+  await expect(replay).toBeAttached();
+  await pill.scrollIntoViewIfNeeded();
+  await expect(stage).toHaveAttribute("data-phase", "listening");
+  await expect(stage).toHaveAttribute("data-phase", "inserted");
+  await pill.evaluate(el => {
+    const { bottom, height } = el.getBoundingClientRect();
+    window.scrollBy({ top: bottom - height * 0.55, behavior: "instant" });
+  });
+  await expect(pill).toBeInViewport();
+  await expect(pill).not.toBeInViewport({ ratio: 0.6 });
+  await expect(replay).toBeInViewport({ ratio: 1 });
+  await replay.click();
+  await expect(stage).toHaveAttribute("data-phase", "listening");
+  await expect(stage).toHaveAttribute("data-phase", "processing");
+  await expect(stage).toHaveAttribute("data-phase", "inserted");
 });
 
 for (const width of [390, 1280]) {

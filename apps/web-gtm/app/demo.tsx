@@ -10,47 +10,48 @@ const sample = "Can we move tomorrow’s call to ten?";
 export function DictationDemo() {
   const controls = useRef<HTMLDivElement>(null);
   const spaceHeld = useRef(false);
+  const previewRemaining = useRef(shortcutListeningMs);
+  const [visible, setVisible] = useState(false);
   const [phase, setPhase] = useState<"ready" | "preview" | "listening" | "inserted" | "cancelled">("ready");
   const listening = phase === "preview" || phase === "listening";
   const inserted = phase === "inserted";
 
-  const previewAvailable = phase === "ready" || phase === "preview";
   useEffect(() => {
-    if (!previewAvailable || !controls.current ||
-        !("IntersectionObserver" in window)) return;
-
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.intersectionRatio >= 0.95 && !motion.matches) {
-        setPhase(current => current === "ready" ? "preview" : current);
-      } else {
-        setPhase(current => current === "preview" ? "ready" : current);
-      }
-    }, { threshold: 0.95 });
     const target = controls.current;
-    function observe() {
-      observer.disconnect();
-      if (motion.matches) {
-        setPhase(current => current === "preview" ? "ready" : current);
-      } else {
-        observer.observe(target);
+    if (!target || !("IntersectionObserver" in window)) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      const inView = entry.intersectionRatio >= 0.6;
+      setVisible(inView);
+      if (inView && !motion.matches) {
+        setPhase(current => current === "ready" ? "preview" : current);
       }
-    }
+    }, { threshold: 0.6 });
+    const observe = () => {
+      observer.disconnect();
+      if (motion.matches) setPhase(current => current === "preview" ? "ready" : current);
+      observer.observe(target);
+    };
     observe();
     motion.addEventListener("change", observe);
     return () => {
       observer.disconnect();
       motion.removeEventListener("change", observe);
     };
-  }, [previewAvailable]);
+  }, []);
 
   useEffect(() => {
-    if (phase !== "preview") return;
+    if (phase === "ready") previewRemaining.current = shortcutListeningMs;
+    if (phase !== "preview" || !visible) return;
+    const began = performance.now();
     const release = window.setTimeout(() => {
       setPhase(current => current === "preview" ? "inserted" : current);
-    }, shortcutListeningMs);
-    return () => window.clearTimeout(release);
-  }, [phase]);
+    }, previewRemaining.current);
+    return () => {
+      window.clearTimeout(release);
+      previewRemaining.current = Math.max(0, previewRemaining.current - (performance.now() - began));
+    };
+  }, [phase, visible]);
 
   function start() { setPhase("listening"); }
   function insert() { setPhase("inserted"); }
@@ -60,7 +61,8 @@ export function DictationDemo() {
   }
 
   return (
-    <section className="specimen" aria-labelledby="demo" aria-describedby="demo-note">
+    <section className="specimen" data-in-view={visible} data-listening={listening}
+      aria-labelledby="demo" aria-describedby="demo-note">
       <header className="specimen-header">
         <h2 id="demo">Try it here</h2>
         <p id="demo-note">Sample text</p>
@@ -72,10 +74,11 @@ export function DictationDemo() {
         <p className="transcript" aria-hidden="true">
           Hey!{" "}
           {inserted && <span className="inserted">{sample}</span>}
-          {listening ? (
-            <span className="voice-mark"><i /><i /><i /><i /><i /></span>
-          ) : (
-            <span className="caret" />
+          {!inserted && (
+            <span className="voice-seat">
+              <span className="voice-mark"><i /><i /><i /><i /><i /></span>
+              <span className="caret" />
+            </span>
           )}
         </p>
       </div>
@@ -87,6 +90,7 @@ export function DictationDemo() {
         <button
           className="shortcut"
           data-wave-phrase="shortcut"
+          data-in-view={visible}
           data-listening={listening}
           type="button"
           aria-describedby="demo-note"
