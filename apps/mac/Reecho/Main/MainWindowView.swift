@@ -22,16 +22,17 @@ struct MainWindowView: View {
                 ForEach(MainPage.SidebarSection.allCases, id: \.self) { section in
                     Section(section.rawValue) {
                         ForEach(section.pages) { page in
-                            SidebarDestination(page: page, selected: model.mainPage == page)
+                            Label(page.title, systemImage: page.symbolName)
                                 .tag(page)
                                 .accessibilityIdentifier("page-\(page.rawValue)")
                         }
                     }
                 }
             }
+            .listStyle(.sidebar)
             .safeAreaInset(edge: .top, spacing: 0) {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
-                    Label("Reecho", systemImage: "waveform")
+                    Text("Reecho")
                         .font(.callout.weight(.medium)).foregroundStyle(Color.accentColor)
                         .accessibilityAddTraits(.isHeader)
                     Button {
@@ -224,33 +225,5 @@ struct MainWindowView: View {
         case .privacy: PrivacyPage(model: model)
         case .about: AboutPage(model: model)
         }
-    }
-}
-
-private struct SidebarDestination: View {
-    let page: MainPage
-    let selected: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var hovered = false
-
-    var body: some View {
-        Label {
-            Text(page.title)
-        } icon: {
-            Image(systemName: page.symbolName)
-                .scaleEffect(selected && !reduceMotion ? 1.1 : 1)
-                .animation(reduceMotion ? nil : .spring(response: 0.26, dampingFraction: 0.73), value: selected)
-        }
-        .labelStyle(.titleAndIcon)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(Rectangle())
-        .background {
-            RoundedRectangle(cornerRadius: 6)
-                .fill(Color.accentColor.opacity(hovered && !selected ? 0.09 : 0))
-                .padding(.horizontal, -4)
-                .padding(.vertical, -3)
-                .animation(reduceMotion ? nil : .easeOut(duration: 0.14), value: hovered)
-        }
-        .onHover { hovered = $0 }
     }
 }
