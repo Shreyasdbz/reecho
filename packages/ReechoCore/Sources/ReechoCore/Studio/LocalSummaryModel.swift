@@ -3,7 +3,7 @@
     import Observation
 
     public protocol LocalSummaryRuntime: Sendable {
-        func select(model: URL, from excerpts: [SummaryExcerpt], meeting: Bool) async throws -> SummarySelection
+        func summarize(model: URL, request: SummaryRequest) async throws -> String
     }
 
     public enum SummaryModelArtifact {
@@ -33,9 +33,9 @@
 
         public var availability: SummaryAvailability { readiness.file == nil ? .unavailable : .available }
 
-        public func select(from excerpts: [SummaryExcerpt], meeting: Bool) async throws -> SummarySelection {
+        public func summarize(_ request: SummaryRequest) async throws -> String {
             guard let file = readiness.file else { throw SummaryError.unavailable }
-            return try await runtime.select(model: file, from: excerpts, meeting: meeting)
+            return try await runtime.summarize(model: file, request: request)
         }
     }
 

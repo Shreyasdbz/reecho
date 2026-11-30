@@ -44,17 +44,18 @@
             let memo = VoiceMemo(meetingTitle: "Map review")
             _ = try env.record(memo)
             try env.store.publish(memo)
-            try env.store.saveTranscript("Bring the map to the review.", for: memo.id)
+            try env.store.saveTranscript(summaryFixtureText, for: memo.id)
             try env.store.saveMeetingNotes("Keep this note.", replacing: "", for: memo.id)
-            let provider = StubSummaryProvider(id: "mock", availability: .available) { excerpts, _ in
-                SummarySelection(overview: excerpts.map(\.id), keyPoints: [])
-            }
+            let provider = StubSummaryProvider(id: "mock", availability: .available) { _ in summaryFixtureOutput }
             let generator = SummaryGenerator(providers: [provider])
+            #expect(try env.store.summary(memo.id) == nil)
+            try Data(#"{"version":1,"providerID":"legacy","createdAt":0,"sourceHash":"legacy","selection":{}}"#.utf8)
+                .write(to: env.folder(memo).appendingPathComponent("summary.json"))
             #expect(try env.store.summary(memo.id) == nil)
             let first = try #require(
                 await env.store.generateSummary(
                     for: memo.id, using: generator, replacingExisting: false))
-            #expect(try env.store.summary(memo.id)?.overview == first.overview)
+            #expect(try env.store.summary(memo.id)?.paragraph == first.paragraph)
             #expect(try env.store.summary(memo.id)?.createdAt == first.createdAt)
             let kept = try await env.store.generateSummary(for: memo.id, using: generator, replacingExisting: false)
             #expect(kept?.createdAt == first.createdAt)
@@ -73,11 +74,11 @@
             let memo = VoiceMemo()
             _ = try env.record(memo)
             try env.store.publish(memo)
-            try env.store.saveTranscript("Bring the map.", for: memo.id)
+            try env.store.saveTranscript(summaryFixtureText, for: memo.id)
             let transcript = env.folder(memo).appendingPathComponent("transcript.txt")
-            let provider = StubSummaryProvider(id: "mock", availability: .available) { excerpts, _ in
+            let provider = StubSummaryProvider(id: "mock", availability: .available) { _ in
                 try Data("Leave the map here.".utf8).write(to: transcript, options: .atomic)
-                return SummarySelection(overview: excerpts.map(\.id), keyPoints: [])
+                return summaryFixtureOutput
             }
             await #expect(throws: SummaryError.sourceChanged) {
                 try await env.store.generateSummary(

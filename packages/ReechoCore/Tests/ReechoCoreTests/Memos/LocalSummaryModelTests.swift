@@ -22,17 +22,15 @@
             #expect(installation.state == .installed)
             #expect(installation.hasFiles)
             #expect(await transport.requests == 1)
-            let source = try SummarySource(transcript: "Bring the blueprints.", passages: nil, memo: VoiceMemo())
-            let unavailable = StubSummaryProvider(id: "apple", availability: .modelNotReady) { _, _ in
+            let source = SummarySource(transcript: summaryFixtureText, memo: VoiceMemo())
+            let unavailable = StubSummaryProvider(id: "apple", availability: .modelNotReady) { _ in
                 throw SummaryError.unavailable
             }
             let fallback = try await SummaryGenerator(providers: [unavailable, installation.provider])
                 .generate(from: source)
             #expect(fallback.providerID == fixture.id)
-            #expect(fallback.overview.map(\.text) == ["Bring the blueprints."])
-            let apple = StubSummaryProvider(id: "apple", availability: .available) { excerpts, _ in
-                SummarySelection(overview: excerpts.map(\.id), keyPoints: [])
-            }
+            #expect(fallback.paragraph == summaryFixtureOutput)
+            let apple = StubSummaryProvider(id: "apple", availability: .available) { _ in summaryFixtureOutput }
             let preferred = try await SummaryGenerator(providers: [apple, installation.provider]).generate(from: source)
             #expect(preferred.providerID == apple.id)
 
@@ -160,9 +158,9 @@
         private struct Runtime: LocalSummaryRuntime {
             let expected: Data
 
-            func select(model: URL, from excerpts: [SummaryExcerpt], meeting: Bool) async throws -> SummarySelection {
+            func summarize(model: URL, request: SummaryRequest) async throws -> String {
                 #expect(try Data(contentsOf: model) == expected)
-                return SummarySelection(overview: excerpts.map(\.id), keyPoints: [999])
+                return summaryFixtureOutput
             }
         }
 

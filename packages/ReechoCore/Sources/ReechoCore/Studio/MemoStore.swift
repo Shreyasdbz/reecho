@@ -278,7 +278,7 @@
             }
         }
 
-        /// Restores only excerpts that still belong to the current transcript revision.
+        /// Restores only summaries that still belong to the current transcript revision.
         public func summary(_ id: UUID) throws -> StudioSummary? {
             let directory = try publishedDirectory(id)
             guard let sidecar = try summarySidecar(in: directory),
@@ -294,7 +294,9 @@
             let directory = try publishedDirectory(id)
             let previous = try summarySidecar(in: directory)
             guard let source = try summarySource(id, directory: directory) else { return nil }
-            if let previous, !replacingExisting { return StudioSummary(sidecar: previous, source: source) }
+            if let previous, !replacingExisting, let summary = StudioSummary(sidecar: previous, source: source) {
+                return summary
+            }
             let summary = try await generator.generate(from: source)
             try verifyLibrary()
             return try LibraryFileAccess.write(at: directory) { folder in
@@ -345,10 +347,7 @@
                 try JSONDecoder().decode(VoiceMemo.self, from: Data(contentsOf: $0))
             }
             guard let memo, memo.id == id else { throw MemoError.invalidMemo }
-            let timings = try summaryFile("passages.json", in: directory, coordinated: coordinated) {
-                try JSONDecoder().decode([MemoPassage].self, from: Data(contentsOf: $0))
-            }
-            return try SummarySource(transcript: text, passages: timings, memo: memo)
+            return SummarySource(transcript: text, memo: memo)
         }
 
         private func summaryFile<T>(

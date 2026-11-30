@@ -1,4 +1,4 @@
-// Renders sourced excerpts separately from Studio's transcript and notes.
+// Renders generated summaries separately from Studio's transcript and notes.
 import AppKit
 import ReechoCore
 import SwiftUI
@@ -34,6 +34,12 @@ struct StudioSummarySection: View {
                         .accessibilityLabel("Generated summary")
                         .accessibilityAddTraits(.isHeader)
                         .help("Generated from this recording’s transcript")
+                    if summaries.summary != nil {
+                        Text("Generated")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .accessibilityHidden(true)
+                    }
                     Spacer()
                     if summaries.summary != nil { actions }
                 }
@@ -51,7 +57,7 @@ struct StudioSummarySection: View {
                     if expanded {
                         Text(summary.paragraph).font(.callout).textSelection(.enabled)
                     }
-                } else if !busy {
+                } else if !busy && !summaries.insufficientContent {
                     if summaries.availability == .available {
                         Button("Generate Summary") {
                             expanded = true

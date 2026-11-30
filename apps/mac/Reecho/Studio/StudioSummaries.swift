@@ -28,6 +28,7 @@ final class StudioSummaries {
 
     private(set) var summary: StudioSummary?
     private(set) var message: String?
+    private(set) var insufficientContent = false
     private(set) var loading = false
     private(set) var deleting = false
     private(set) var appleAvailability: SummaryAvailability = .unavailable
@@ -60,6 +61,7 @@ final class StudioSummaries {
         if selected != recording {
             summary = nil
             message = nil
+            insufficientContent = false
             deleting = false
         }
         selected = recording
@@ -145,6 +147,10 @@ final class StudioSummaries {
                 loading = false
                 summary = saved
             } catch is CancellationError {
+            } catch SummaryError.insufficientContent {
+                guard selected == job.recording else { return }
+                insufficientContent = true
+                message = SummaryError.insufficientContent.localizedDescription
             } catch {
                 guard selected == job.recording else { return }
                 message =
@@ -164,10 +170,11 @@ final class StudioSummaries {
             let id = "debug.fixture"
             let availability = SummaryAvailability.available
 
-            func select(from excerpts: [SummaryExcerpt], meeting: Bool) async throws -> SummarySelection {
+            func summarize(_ request: SummaryRequest) async throws -> String {
                 try await Task.sleep(for: .seconds(3))
-                let ids = excerpts.map(\.id)
-                return SummarySelection(paragraph: Array(ids.prefix(3)))
+                return request.meeting
+                    ? "The group discussed the recording topic. They considered what to do next."
+                    : "The speaker outlined the topic. The recording describes what they plan to do."
             }
         }
     #endif
