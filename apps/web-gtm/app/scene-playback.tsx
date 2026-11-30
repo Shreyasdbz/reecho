@@ -3,7 +3,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { demoPhrases, type DemoPhrase } from "./demo-phrases";
+import { demoPhrases, interpolateLevel, type DemoPhrase } from "./demo-phrases";
 
 type Phase = "listening" | "processing" | "inserted";
 const nextPhase: Record<Phase, Phase> = {
@@ -15,64 +15,102 @@ const stepLabel: Record<Phase, string> = {
 
 export function ScenePlayback({ children, name, phrase }: { children: ReactNode; name: string; phrase: DemoPhrase }) {
   const stage = useRef<HTMLDivElement>(null);
-  const timers = useRef<number[]>([]);
+  const replay = useRef<() => void>(() => {});
   const [startedAt, setStartedAt] = useState(0);
-  const [phase, setPhase] = useState<Phase | "ready">("inserted");
+  const [phase, setPhase] = useState<Phase>("inserted");
   const [reduced, setReduced] = useState<boolean | null>(null);
-
-  function stop() {
-    timers.current.forEach(timer => window.clearTimeout(timer));
-    timers.current = [];
-  }
-
-  function play() {
-    stop();
-    setStartedAt(performance.now());
-    setPhase("listening");
-    const { listeningMs } = demoPhrases[phrase];
-    timers.current = [
-      window.setTimeout(() => setPhase("processing"), listeningMs),
-      window.setTimeout(() => setPhase("inserted"), listeningMs + 550),
-    ];
-  }
+  const [visible, setVisible] = useState(false);
 
   useEffect(() => {
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
-    const pill = stage.current?.querySelector(".native-pill");
+    const pill = stage.current?.querySelector<HTMLElement>(".native-pill");
+    const { listeningMs, levels } = demoPhrases[phrase];
+    const duration = listeningMs + 550;
+    let inView = false;
+    let elapsed = duration;
+    let started = 0;
+    let frame = 0;
+    let currentPhase: Phase = "inserted";
     let observer: IntersectionObserver | undefined;
+
+    function show(next: Phase) {
+      if (currentPhase === next) return;
+      currentPhase = next;
+      setPhase(next);
+    }
+
+    function tick(now: number) {
+      frame = 0;
+      elapsed = now - started;
+      const next = elapsed < listeningMs ? "listening" : elapsed < duration ? "processing" : "inserted";
+      if (next === "listening" || currentPhase === "listening") {
+        pill?.style.setProperty("--voice", String(interpolateLevel(levels, elapsed / listeningMs)));
+      }
+      show(next);
+      if (elapsed < duration) frame = requestAnimationFrame(tick);
+    }
+
+    function resume() {
+      cancelAnimationFrame(frame);
+      started = performance.now() - elapsed;
+      setStartedAt(started);
+      tick(performance.now());
+    }
+
+    replay.current = () => {
+      elapsed = 0;
+      show("listening");
+      if (inView) resume();
+    };
+
     function configure() {
-      stop();
+      cancelAnimationFrame(frame);
       observer?.disconnect();
+      inView = false;
+      setVisible(false);
       setReduced(motion.matches);
-      setPhase("inserted");
-      if (motion.matches || !pill || !("IntersectionObserver" in window)) return;
+      elapsed = duration;
+      pill?.style.removeProperty("--voice");
+      currentPhase = "inserted";
+      setPhase(currentPhase);
+      if (motion.matches || !pill) return;
+      if (!("IntersectionObserver" in window)) {
+        inView = true;
+        setVisible(true);
+        return;
+      }
       observer = new IntersectionObserver(([entry]) => {
-        if (entry.intersectionRatio >= 0.9) play();
-        else {
-          stop();
-          setPhase("ready");
+        const next = entry.intersectionRatio >= 0.6;
+        if (next === inView) return;
+        inView = next;
+        setVisible(next);
+        if (next) {
+          if (elapsed >= duration) replay.current();
+          else resume();
+        } else {
+          cancelAnimationFrame(frame);
+          frame = 0;
         }
-      }, { threshold: 0.9 });
+      }, { threshold: 0.6 });
       observer.observe(pill);
     }
     configure();
     motion.addEventListener("change", configure);
     return () => {
-      stop();
+      cancelAnimationFrame(frame);
       observer?.disconnect();
       motion.removeEventListener("change", configure);
     };
   }, [phrase]);
 
-  const displayPhase = phase === "ready" ? "listening" : phase;
-  const label = reduced ? stepLabel[displayPhase] : "Replay dictation";
+  const label = reduced ? stepLabel[phase] : "Replay dictation";
   return (
     <div ref={stage} className="scene-stage" data-phase={phase}
-      data-wave-phrase={phrase} data-wave-start={startedAt} data-listening={phase === "listening"}>
+      data-wave-phrase={phrase} data-wave-start={startedAt} data-in-view={visible} data-listening={phase === "listening"}>
       {children}
       {reduced !== null && (
         <button className="scene-replay" type="button" aria-label={label + " · " + name}
-          onClick={() => reduced ? setPhase(nextPhase[displayPhase]) : play()}>
+          onClick={() => reduced ? setPhase(nextPhase[phase]) : replay.current()}>
           <span aria-hidden="true">{reduced ? "→" : "↻"}</span> {label}
         </button>
       )}

@@ -45,3 +45,9 @@ export const demoPhrases = {
 };
 
 export type DemoPhrase = keyof typeof demoPhrases;
+
+export function interpolateLevel(levels: readonly number[], progress: number) {
+  const position = Math.max(0, Math.min(1, progress)) * (levels.length - 1);
+  const index = Math.floor(position);
+  return (levels[index] + (levels[Math.min(index + 1, levels.length - 1)] - levels[index]) * (position - index)) / 100;
+}

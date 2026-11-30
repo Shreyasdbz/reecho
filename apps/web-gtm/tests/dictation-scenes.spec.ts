@@ -24,6 +24,7 @@ for (const width of [390, 1440]) {
 test("reduced motion lets the reader step through hands-free dictation", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
+  await expect(page.locator(".wave-track")).toBeHidden();
   const scene = page.locator(".app-prompt");
   for (const [label, phase] of [
     ["Show recording", "listening"], ["Show transcription", "processing"], ["Show inserted text", "inserted"],
@@ -33,6 +34,37 @@ test("reduced motion lets the reader step through hands-free dictation", async (
     await expect(scene.locator(`.menu-glyph .${phase}`)).toHaveCSS("opacity", "1");
   }
   await expect(scene.locator(".drafted")).toBeVisible();
+});
+
+test("Replay dictation moves the bars without resizing them and pauses outside the viewport", async ({ page }) => {
+  await page.goto("/");
+  const scene = page.locator(".app-prompt");
+  const stage = scene.locator(".scene-stage");
+  const bar = scene.locator(".pill-bars i").nth(4);
+  const pill = scene.locator(".native-pill");
+  await pill.scrollIntoViewIfNeeded();
+  await expect(stage).toHaveAttribute("data-in-view", "true");
+  await scene.getByRole("button", { name: /Replay dictation/ }).click();
+  const read = () => bar.evaluate(el => {
+    const { height, transform } = getComputedStyle(el);
+    return { height, transform };
+  });
+  await expect(pill.locator(".listening")).toHaveCSS("opacity", "1");
+  const initial = await read();
+  await expect.poll(async () => (await read()).transform).not.toBe(initial.transform);
+  expect((await read()).height).toBe(initial.height);
+
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await expect(stage).toHaveAttribute("data-in-view", "false");
+  const paused = await read();
+  await page.clock.install();
+  await page.clock.fastForward(3000);
+  await expect(stage).toHaveAttribute("data-phase", "listening");
+  expect(await read()).toEqual(paused);
+
+  await pill.scrollIntoViewIfNeeded();
+  await expect(stage).toHaveAttribute("data-in-view", "true");
+  await expect.poll(async () => (await read()).transform).not.toBe(paused.transform);
 });
 
 for (const width of [390, 1280]) {
