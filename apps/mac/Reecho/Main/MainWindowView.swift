@@ -119,12 +119,15 @@ struct MainWindowView: View {
         }
         .sheet(isPresented: $showsCommandBar, onDismiss: startPendingCapture) {
             MainCommandBar(
-                current: model.mainPage, canCapture: canCapture, hotkeys: model.settings.hotkeyConfiguration,
+                current: model.mainPage, canCapture: canCapture, pinTarget: model.studio.selectedPinTarget,
+                hotkeys: model.settings.hotkeyConfiguration,
                 commandKeyLabels: model.settings.commandKeyLabels
             ) { destination in
                 switch destination {
                 case .page(let page): model.mainPage = page
                 case .capture(let action): pendingCapture = action
+                case .pin(let id, _):
+                    if let entry = model.studio.selectedPinTarget, entry.id == id { model.studio.togglePin(entry) }
                 }
             }
         }

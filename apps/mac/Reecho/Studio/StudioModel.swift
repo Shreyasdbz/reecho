@@ -585,6 +585,35 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
         editRecording(memo.id) { try $0.rename(memo, to: title) }
     }
 
+    var selectedPinTarget: MemoEntry? {
+        guard libraryAvailable, !isBusy, let selection, !selection.isDraft else { return nil }
+        return selection
+    }
+
+    func togglePin(_ entry: MemoEntry) {
+        guard libraryAvailable, !isBusy, !entry.isDraft else { return }
+        editRecording(entry.id) { try $0.setPinned(!entry.memo.isPinned, for: entry.id) }
+    }
+
+    func shareTranscript(_ entry: MemoEntry) {
+        guard !entry.isDraft, !isBusy, let anchor = NSApp.keyWindow?.contentView else { return }
+        do {
+            let store = try store()
+            Task {
+                do {
+                    let text = try await Task.detached { try store.transcript(entry.id) }.value
+                    guard anchor.window?.isKeyWindow == true else { return }
+                    guard let text, !text.isEmpty else {
+                        notice = "There is no transcript to share yet."
+                        return
+                    }
+                    NSSharingServicePicker(items: [text]).show(
+                        relativeTo: anchor.bounds, of: anchor, preferredEdge: .maxY)
+                } catch { notice = error.localizedDescription }
+            }
+        } catch { notice = error.localizedDescription }
+    }
+
     func editRecording(_ id: UUID, change: @escaping @Sendable (MemoStore) throws -> Void) {
         do {
             let store = try store()

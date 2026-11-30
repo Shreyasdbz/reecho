@@ -58,6 +58,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             item.keyEquivalentModifierMask = action == .memo ? [.shift, .command] : [.option, .command]
             studio.addItem(item)
         }
+        studio.addItem(.separator())
+        let pin = NSMenuItem(title: "Pin Recording", action: #selector(toggleStudioPin), keyEquivalent: "")
+        pin.target = self
+        studio.addItem(pin)
         let item = NSMenuItem(title: "Studio", action: nil, keyEquivalent: "")
         item.identifier = NSUserInterfaceItemIdentifier("studioCaptureMenu")
         item.submenu = studio
@@ -68,7 +72,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
-        canStartStudioCapture && captureAction(for: item) != nil
+        if item.action == #selector(toggleStudioPin) {
+            let target = studioPinTarget
+            item.title = target?.memo.isPinned == true ? "Unpin Recording" : "Pin Recording"
+            return target != nil
+        }
+        return canStartStudioCapture && captureAction(for: item) != nil
+    }
+
+    private var studioPinTarget: MemoEntry? {
+        guard mainWindowIsKey, !model.showsMeetingSetup else { return nil }
+        return model.studio.selectedPinTarget
+    }
+
+    @objc private func toggleStudioPin() {
+        if let entry = studioPinTarget { model.studio.togglePin(entry) }
     }
 
     private var mainWindowIsKey: Bool {

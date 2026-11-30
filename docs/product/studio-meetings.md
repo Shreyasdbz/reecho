@@ -10,6 +10,8 @@ Search recordings with **Command–F**. Search checks titles and the start of do
 
 If a new recording would be hidden by the current filter, Studio switches to **All** to show it. Otherwise it keeps the filter.
 
+Swipe a recording to the right to **Pin** or **Unpin** it, or swipe left for **Delete** and confirm before removing it. Right-click a row to pin, rename, share its transcript, or delete it. The Delete key also asks for confirmation. For the selected recording, **Pin Recording** or **Unpin Recording** is available in the **Studio** menu and **Command–K**. Pins are saved in the library and sync with it. The **Pinned** section respects search and filters, and Studio sorts pinned and unpinned recordings separately.
+
 ## Record a conversation
 
 Let everyone know before you record. The microphone hears people in the room. For a headphone call on macOS 15 or later, turn on **Include audio from a call app**, then choose **Choose App & Record…**. In the macOS picker select the app playing the call. Studio saves its audio together with your selected microphone. A browser can play sound from several tabs, so pause other tabs in that browser first.

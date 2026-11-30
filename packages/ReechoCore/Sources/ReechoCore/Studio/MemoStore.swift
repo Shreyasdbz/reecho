@@ -21,6 +21,10 @@
             meetingOrigin != nil && (sharingOverride ?? (meetingOrigin == .recorded))
         }
         public fileprivate(set) var customTitle: String?
+        fileprivate var pinned: Bool?
+
+        /// Whether this recording is kept at the top of Studio. Older manifests are unpinned.
+        public var isPinned: Bool { pinned ?? false }
 
         /// An unnamed recording follows the user’s current locale and time zone.
         public var displayTitle: String {
@@ -433,6 +437,11 @@
                 guard saved.meetingOrigin != nil else { throw MemoError.invalidMemo }
                 saved.sharingOverride = allowed
             }
+        }
+
+        /// Updates the published recording's pin without overwriting other manifest fields.
+        public func setPinned(_ pinned: Bool, for id: UUID) throws {
+            try updateMetadata(id) { $0.pinned = pinned ? true : nil }
         }
 
         private func updateMetadata(_ id: UUID, edit: (inout VoiceMemo) throws -> Void) throws {

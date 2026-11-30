@@ -45,4 +45,16 @@
             return self == .oldest ? left < right : left > right
         }
     }
+
+    /// The visible sections of Studio’s library. Each section follows the same sort order.
+    public struct RecordingSections {
+        public let pinned: [MemoEntry]
+        public let unpinned: [MemoEntry]
+
+        public init(_ entries: [MemoEntry], filter: RecordingFilter, sort: RecordingSort, query: String) {
+            let matching = entries.filter { filter.includes($0) && $0.matchesSearch(query) }.sorted(by: sort.orders)
+            pinned = matching.filter { !$0.isDraft && $0.memo.isPinned }
+            unpinned = matching.filter { $0.isDraft || !$0.memo.isPinned }
+        }
+    }
 #endif
