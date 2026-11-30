@@ -35,6 +35,13 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
     }
     private(set) var entries: [MemoEntry] = []
     private(set) var selection: MemoEntry?
+    var recordingFilter =
+        UserDefaults.standard.string(forKey: "studio.recordings.filter")
+        .flatMap(RecordingFilter.init(rawValue:)) ?? .all
+    {
+        didSet { UserDefaults.standard.set(recordingFilter.rawValue, forKey: "studio.recordings.filter") }
+    }
+    var recordingQuery = ""
     private(set) var lastPublishedRecordingID: UUID?
     private(set) var speakerLabels: [String?] = []
     private(set) var passages: [MemoPassage]?
@@ -586,7 +593,9 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
     }
 
     var selectedPinTarget: MemoEntry? {
-        guard libraryAvailable, !isBusy, let selection, !selection.isDraft else { return nil }
+        guard libraryAvailable, !isBusy, let selection, !selection.isDraft,
+            recordingFilter.includes(selection, matching: recordingQuery)
+        else { return nil }
         return selection
     }
 

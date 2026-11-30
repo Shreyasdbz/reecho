@@ -14,7 +14,6 @@ struct MainWindowView: View {
     @State private var showsLive = false
     @State private var pendingCapture: StudioCaptureAction?
     @AppStorage("studio.detectSpeakersInMemos") private var detectSpeakers = false
-    @AppStorage("studio.recordings.filter") private var recordingFilter = RecordingFilter.all
 
     var body: some View {
         NavigationSplitView(columnVisibility: $columns) {
@@ -119,7 +118,7 @@ struct MainWindowView: View {
         }
         .sheet(isPresented: $showsCommandBar, onDismiss: startPendingCapture) {
             MainCommandBar(
-                current: model.mainPage, canCapture: canCapture, pinTarget: model.studio.selectedPinTarget,
+                current: model.mainPage, canCapture: canCapture, pinTarget: pinTarget,
                 hotkeys: model.settings.hotkeyConfiguration,
                 commandKeyLabels: model.settings.commandKeyLabels
             ) { destination in
@@ -127,7 +126,7 @@ struct MainWindowView: View {
                 case .page(let page): model.mainPage = page
                 case .capture(let action): pendingCapture = action
                 case .pin(let id, _):
-                    if let entry = model.studio.selectedPinTarget, entry.id == id { model.studio.togglePin(entry) }
+                    if let entry = pinTarget, entry.id == id { model.studio.togglePin(entry) }
                 }
             }
         }
@@ -154,8 +153,9 @@ struct MainWindowView: View {
         .onChange(of: model.libraryLocation.root) { model.studio.refresh() }
         .onChange(of: model.studio.lastPublishedRecordingID) { _, id in
             guard let id, let entry = model.studio.entries.first(where: { $0.id == id }) else { return }
-            let next = recordingFilter.revealing(entry)
-            if next != recordingFilter { recordingFilter = next }
+            let filter = model.studio.recordingFilter
+            let next = filter.revealing(entry)
+            if next != filter { model.studio.recordingFilter = next }
         }
         .onChange(of: model.libraryLocation.revision) {
             if model.mainPage == .studio && !model.studio.playing && !model.studio.isBusy { model.studio.refresh() }
@@ -176,6 +176,10 @@ struct MainWindowView: View {
 
     private var canCapture: Bool {
         model.canStartStudioFromMenu && model.studio.libraryAvailable
+    }
+
+    private var pinTarget: MemoEntry? {
+        model.mainPage == .studio && !showsLive ? model.studio.selectedPinTarget : nil
     }
 
     private func startPendingCapture() {
@@ -209,7 +213,7 @@ struct MainWindowView: View {
                 studio: model.studio, canRecord: canCapture, showsLive: showsLive,
                 automaticSummaries: model.settings.values.automaticSummaries,
                 start: start, detectSpeakers: $detectSpeakers, openStorage: { model.mainPage = .storage },
-                openModels: { model.mainPage = .models }, filter: $recordingFilter)
+                openModels: { model.mainPage = .models })
         case .general: GeneralPage(model: model)
         case .storage:
             SettingsForm(page: .storage) {

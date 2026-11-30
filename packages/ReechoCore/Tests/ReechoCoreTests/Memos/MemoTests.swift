@@ -154,6 +154,14 @@
             #expect(RecordingFilter.hasSummary.revealing(memo) == .all)
         }
 
+        @Test func recordingVisibilityRequiresBothFilterAndSearchToMatch() {
+            let meeting = MemoEntry(memo: VoiceMemo(meetingTitle: "Quarterly review"), isDraft: false)
+
+            #expect(RecordingFilter.meetings.includes(meeting, matching: "quarterly"))
+            #expect(!RecordingFilter.memos.includes(meeting, matching: "quarterly"))
+            #expect(!RecordingFilter.meetings.includes(meeting, matching: "annual"))
+        }
+
         @Test func longestSortMeasuresResidentLegacyAudioWithoutRewritingMetadata() throws {
             let env = try MemoFixture(tmp)
             let legacy = VoiceMemo(createdAt: Date(timeIntervalSince1970: 1))

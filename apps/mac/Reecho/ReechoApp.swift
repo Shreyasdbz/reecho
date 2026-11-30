@@ -81,7 +81,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     private var studioPinTarget: MemoEntry? {
-        guard mainWindowIsKey, !model.showsMeetingSetup else { return nil }
+        guard mainWindowIsKey, model.mainPage == .studio, !model.showsMeetingSetup else { return nil }
         return model.studio.selectedPinTarget
     }
 

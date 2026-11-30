@@ -5,7 +5,7 @@ import ReechoCore
 import SwiftUI
 
 struct StudioPage: View {
-    let studio: StudioModel
+    @Bindable var studio: StudioModel
     let canRecord: Bool
     let showsLive: Bool
     let automaticSummaries: Bool
@@ -19,9 +19,7 @@ struct StudioPage: View {
     @State private var renameCandidate: MemoEntry?
     @State private var name = ""
     @State private var deleteCandidate: MemoEntry?
-    @State private var query = ""
     @AppStorage("studio.recordings.sort") private var sort = RecordingSort.newest
-    @Binding var filter: RecordingFilter
     @FocusState private var searching: Bool
 
     var body: some View {
@@ -44,12 +42,15 @@ struct StudioPage: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .onDisappear { studio.stopPlayback() }
+        .onDisappear {
+            studio.recordingQuery = ""
+            studio.stopPlayback()
+        }
         .onChange(of: visibleSelection?.id) { _, id in
             if id == nil { studio.stopPlayback() }
         }
         .onChange(of: studio.lastPublishedRecordingID) {
-            query = ""
+            studio.recordingQuery = ""
         }
         .background {
             if !showsLive, !studio.isBusy, let entry = visibleSelection, !entry.isDraft {
@@ -118,7 +119,7 @@ struct StudioPage: View {
     }
 
     private var recordingSections: RecordingSections {
-        RecordingSections(studio.entries, filter: filter, sort: sort, query: query)
+        RecordingSections(studio.entries, filter: studio.recordingFilter, sort: sort, query: studio.recordingQuery)
     }
 
     private var visibleSelection: MemoEntry? {
@@ -258,34 +259,34 @@ struct StudioPage: View {
                         Picker("Sort by", selection: $sort) {
                             ForEach(RecordingSort.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                         }
-                        Picker("Filter", selection: $filter) {
+                        Picker("Filter", selection: $studio.recordingFilter) {
                             ForEach(RecordingFilter.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                         }
                     } label: {
                         Image(
-                            systemName: filter == .all
+                            systemName: studio.recordingFilter == .all
                                 ? "line.3.horizontal.decrease" : "line.3.horizontal.decrease.circle.fill")
                     }
                     .menuStyle(.borderlessButton)
                     .fixedSize()
                     .accessibilityLabel("Sort and filter recordings")
-                    .help("Sort: \(sort.rawValue) · Filter: \(filter.rawValue)")
+                    .help("Sort: \(sort.rawValue) · Filter: \(studio.recordingFilter.rawValue)")
                 }
                 HStack(spacing: Spacing.xs) {
                     Button("Focus recording search", systemImage: "magnifyingglass") { searching = true }
                         .labelStyle(.iconOnly).buttonStyle(.borderless).keyboardShortcut("f")
                         .help("Find a recording (⌘F)")
-                    TextField("Search recordings", text: $query)
+                    TextField("Search recordings", text: $studio.recordingQuery)
                         .textFieldStyle(.plain)
                         .focused($searching)
-                        .onExitCommand { query = "" }
+                        .onExitCommand { studio.recordingQuery = "" }
                         .onSubmit {
                             if let entry = visibleSelection ?? matchingEntries.first, entry.id != studio.selection?.id {
                                 studio.select(entry)
                             }
                         }
-                    if !query.isEmpty {
-                        Button("Clear Search", systemImage: "xmark.circle.fill") { query = "" }
+                    if !studio.recordingQuery.isEmpty {
+                        Button("Clear Search", systemImage: "xmark.circle.fill") { studio.recordingQuery = "" }
                             .labelStyle(.iconOnly).buttonStyle(.borderless)
                     }
                 }
@@ -362,8 +363,8 @@ struct StudioPage: View {
                 title: "No matching recordings", symbol: "magnifyingglass",
                 message: "Try another search or change the recording filter."
             ) {
-                if !query.isEmpty { Button("Clear Search") { query = "" } }
-                if filter != .all { Button("Show All Recordings") { filter = .all } }
+                if !studio.recordingQuery.isEmpty { Button("Clear Search") { studio.recordingQuery = "" } }
+                if studio.recordingFilter != .all { Button("Show All Recordings") { studio.recordingFilter = .all } }
             }
         } else {
             LibraryEmptyState(title: "Select a recording", symbol: "waveform")
