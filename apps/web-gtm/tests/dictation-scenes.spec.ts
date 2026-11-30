@@ -67,6 +67,30 @@ test("Replay dictation moves the bars without resizing them and pauses outside t
   await expect.poll(async () => (await read()).transform).not.toBe(paused.transform);
 });
 
+test("Replay dictation starts even when the pill is partly above the viewport", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const scene = page.locator(".app-prompt");
+  const stage = scene.locator(".scene-stage");
+  const pill = scene.locator(".native-pill");
+  const replay = scene.getByRole("button", { name: /Replay dictation/ });
+  await expect(replay).toBeAttached();
+  await pill.scrollIntoViewIfNeeded();
+  await expect(stage).toHaveAttribute("data-phase", "listening");
+  await expect(stage).toHaveAttribute("data-phase", "inserted");
+  await pill.evaluate(el => {
+    const { bottom, height } = el.getBoundingClientRect();
+    window.scrollBy({ top: bottom - height * 0.55, behavior: "instant" });
+  });
+  await expect(pill).toBeInViewport();
+  await expect(pill).not.toBeInViewport({ ratio: 0.6 });
+  await expect(replay).toBeInViewport({ ratio: 1 });
+  await replay.click();
+  await expect(stage).toHaveAttribute("data-phase", "listening");
+  await expect(stage).toHaveAttribute("data-phase", "processing");
+  await expect(stage).toHaveAttribute("data-phase", "inserted");
+});
+
 for (const width of [390, 1280]) {
   for (const name of ["code", "review", "prompt", "document"]) {
     test(`${name} pulses next to the window and settles on insertion at ${width}px`, async ({ page }) => {

@@ -27,6 +27,8 @@ export function ScenePlayback({ children, name, phrase }: { children: ReactNode;
     const { listeningMs, levels } = demoPhrases[phrase];
     const duration = listeningMs + 550;
     let inView = false;
+    let manual = false;
+    let visibleRatio = 0;
     let elapsed = duration;
     let started = 0;
     let frame = 0;
@@ -57,16 +59,26 @@ export function ScenePlayback({ children, name, phrase }: { children: ReactNode;
       tick(performance.now());
     }
 
-    replay.current = () => {
+    function play() {
       elapsed = 0;
-      show("listening");
-      if (inView) resume();
+      resume();
+    }
+
+    replay.current = () => {
+      manual = true;
+      if (visibleRatio >= 0.01) {
+        inView = true;
+        setVisible(true);
+      }
+      play();
     };
 
     function configure() {
       cancelAnimationFrame(frame);
       observer?.disconnect();
       inView = false;
+      manual = false;
+      visibleRatio = 0;
       setVisible(false);
       setReduced(motion.matches);
       elapsed = duration;
@@ -80,18 +92,20 @@ export function ScenePlayback({ children, name, phrase }: { children: ReactNode;
         return;
       }
       observer = new IntersectionObserver(([entry]) => {
-        const next = entry.intersectionRatio >= 0.6;
+        visibleRatio = entry.intersectionRatio;
+        const next = visibleRatio >= (manual ? 0.01 : 0.6);
         if (next === inView) return;
         inView = next;
         setVisible(next);
         if (next) {
-          if (elapsed >= duration) replay.current();
-          else resume();
+          if (elapsed >= duration) play();
+          else if (!frame) resume();
         } else {
+          if (elapsed >= duration) manual = false;
           cancelAnimationFrame(frame);
           frame = 0;
         }
-      }, { threshold: 0.6 });
+      }, { threshold: [0.01, 0.6] });
       observer.observe(pill);
     }
     configure();
