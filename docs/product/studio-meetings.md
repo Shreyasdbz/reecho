@@ -8,6 +8,8 @@ From any page in the Reecho window, choose **Start Memo** or **Start Meeting…*
 
 Search recordings with **Command–F**. Search checks titles and the start of downloaded transcripts and notes, and does not download files. Recording rows preview the saved summary when available, or the start of the transcript otherwise. Use the menu beside **Recordings** to sort by newest, oldest, longest, or title and filter to All, Memos, Meetings, or Has summary. Reecho remembers both choices. An untitled recording takes its date and time as its name. Open the recording’s actions to rename or delete it. Choose **Share Transcript** or **Notes & Speakers → Share Saved Notes** to send a copy through the macOS share menu. Neither action gives an assistant access to the recording.
 
+If a new recording would be hidden by the current filter, Studio switches to **All** to show it. Otherwise it keeps the filter.
+
 ## Record a conversation
 
 Let everyone know before you record. The microphone hears people in the room. For a headphone call on macOS 15 or later, turn on **Include audio from a call app**, then choose **Choose App & Record…**. In the macOS picker select the app playing the call. Studio saves its audio together with your selected microphone. A browser can play sound from several tabs, so pause other tabs in that browser first.
@@ -20,7 +22,7 @@ Choose **Use Calendar** to pick a title from upcoming events on this Mac. You ca
 
 ## Summarize a recording
 
-When an on-device model is ready, Studio creates a generated **Summary** after Stop & Save and transcription. For an older recording, choose **Generate Summary** in its reader. The model describes the recording in its own words, including explicit decisions or next steps when present. Short recordings may not have enough content. Check the transcript to verify details.
+When an on-device model is ready, Studio creates a generated **Summary** after Stop & Save and transcription. For an older recording, choose **Generate Summary** in its reader, including to replace a 0.5.0 excerpt-based summary. The model describes the recording in its own words in one paragraph, including explicit decisions or next steps when present. Short recordings may show “Not enough to summarise.” Check the transcript to verify details.
 
 The **Summary actions** menu lets you hide, regenerate or delete the summary without changing the audio, transcript or notes. To stop generating summaries automatically, turn off **Automatic summaries** in **General**. You can still generate one on demand when a local model is available.
 

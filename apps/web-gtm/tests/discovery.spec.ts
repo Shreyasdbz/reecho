@@ -90,13 +90,24 @@ test("the 0.5.0 update and guide explain where the new features work", async ({p
   await expect(page.getByText(/Command–K in the Reecho window/)).toBeVisible();
   await expect(page.getByRole("img", {name: /History open while a Studio memo is recording/})).toBeVisible();
   await expect(page.locator("#summarize-a-recording")).toHaveText("Summarize a recording");
-  await expect(page.getByRole("img", {name: /generated meeting summary in one short paragraph/})).toBeVisible();
-  await expect(page.getByText(/selects excerpts for one short paragraph/)).toBeVisible();
+  await expect(page.getByRole("img", {name: /Recordings menu is open with Sort by and Filter/})).toBeVisible();
+  await expect(page.getByText(/decisions or next steps in a short, generated paragraph/)).toBeVisible();
   await expect(page.getByText(/Studio prefers Apple Intelligence/)).toContainText("Models → Studio Summaries");
   await page.goto("/privacy/");
   await expect(page.getByText(/optional Qwen model/)).toContainText("fetched only when you choose Download Summary Model");
   await page.goto("/");
   await expect(page.getByText(/short bursts in supported TextEdit documents and Stickies notes/)).toBeVisible();
+});
+
+test("the 0.5.1 update and guide show Studio browsing and shortcuts", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "What’s new in Studio" }).click();
+  await expect(page).toHaveURL(/\/blog\/studio-summaries-and-shortcuts\/$/);
+  await expect(page.getByRole("link", { name: "Reecho 0.5.1 on GitHub" })).toHaveAttribute("href", /releases\/tag\/v0\.5\.1$/);
+  await expect(page.getByText(/falls back to the transcript opening/)).toBeVisible();
+  await page.goto("/guide/");
+  await expect(page.getByRole("img", { name: /command palette shows Record Memo with ⇧⌘N and Record Meeting with ⌥⌘N/ })).toBeVisible();
+  await expect(page.getByText(/sort by Newest, Oldest, Longest or Title/)).toContainText("Has summary");
 });
 
 test("the meetings guide links to the regular Studio release", async ({page, request}) => {

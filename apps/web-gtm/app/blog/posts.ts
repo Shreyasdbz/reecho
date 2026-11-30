@@ -11,6 +11,20 @@ export interface Post {
 
 export const posts: Post[] = [
   {
+    slug: "studio-summaries-and-shortcuts",
+    title: "Skim your recordings in Studio",
+    date: "2026-11-30",
+    summary: "Reecho 0.5.1 adds summaries in their own words, new ways to browse saved recordings, and keyboard shortcuts for Memo and Meeting.",
+    paragraphs: [
+      "Sometimes you want the gist of a recording before you decide whether to play it back. Studio now writes a short, generated paragraph about what came up and any explicit decisions or next steps. The original transcript and notes stay as they were. Check the transcript for important details, and use Generate Summary to replace an older excerpt-based summary.",
+      "The Recordings list uses saved summaries as subtitles and falls back to the transcript opening. Use the menu next to Recordings to sort by newest, oldest, longest or title, or narrow the list to memos, meetings or recordings with a summary. Studio remembers your choices.",
+      "With the Reecho window active, press ⇧⌘N for Start Memo or ⌥⌘N for Start Meeting. Find these commands in the Studio menu and ⌘K. Your global hotkeys take precedence if they overlap.",
+      "Summaries run on your Mac. Studio prefers Apple Intelligence on macOS 26 or later when ready. On Apple silicon, you can choose to download the Qwen model in Models → Studio Summaries when Apple’s model isn’t ready. Reecho never downloads it automatically.",
+    ],
+    release: "0.5.1",
+    image: { src: "/interface/studio-library-0.5.1.webp", alt: "Studio showing summary subtitles in the library and a short generated recap above the unchanged transcript.", width: 780, height: 560 },
+  },
+  {
     slug: "read-along-in-studio",
     title: "A new Studio for memos and meetings",
     date: "2026-11-30",

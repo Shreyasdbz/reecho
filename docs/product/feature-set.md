@@ -4,8 +4,7 @@ This inventory includes released features and planned work. The [roadmap](roadma
 tracks the active tier and its exit checks. The personal dictionary, Studio
 meetings and selected-folder storage already ship while Tier 0 validation continues.
 
-See the [Reecho 0.5.0 release notes](releases/0.5.0.md) for what's shipping
-in the regular update channel.
+See the [Reecho 0.5.1 release notes](releases/0.5.1.md) for this update.
 
 ## Principles
 
@@ -62,6 +61,7 @@ The [release website](../architecture/decisions/0008-direct-release-website.md),
 | AI notes | Dictate into a notes window; structure, summarize, action items; model selectable |
 | Video memos and captions | Studio milestone [#83](https://github.com/Shreyasdbz/reecho/issues/83). Select screen and/or camera, export timed captions as a file or render them into video |
 | Studio meetings (beta) | Choose Memo or Meeting in one library. Optional local calendar title, microphone, selected call app audio (macOS 15+) or file import, live transcript previews during recording, editable and shareable notes, timed playback and per-recording speaker estimates that users can recheck, name or clear. New memos can opt in to automatic classification. [Beta guide](studio-meetings.md) |
+| Studio library controls | Summary subtitles with transcript fallback, saved sort and filter options, and in-window ⇧⌘N (Memo) and ⌥⌘N (Meeting) shortcuts when they do not conflict with global keys. [Studio guide](studio-meetings.md) |
 | Meeting overlay (opt-in) | General settings toggle, off by default. Extends the floating pill to stay visible across Spaces and full-screen apps during Studio meetings with elapsed time, live input level, glanceable last transcript line, and Pause, Stop, and Open Note controls. [Interaction spec](../design/meeting-overlay.md) |
 | Local Studio summaries | Studio uses Apple Intelligence on macOS 26 or later when ready, or an optional local model installed by the user on Apple silicon. A ready model paraphrases the discussion and explicit next steps in one short, generated paragraph. Summaries run after Stop & Save and can also be generated from the reader. Automatic summaries can be turned off; the audio, transcript and notes are unchanged. [ADR 0015](../architecture/decisions/0015-local-studio-summaries.md) |
 | Bring your own model | Local server or remote endpoint, user-supplied key, clearly marked as leaving the device |
