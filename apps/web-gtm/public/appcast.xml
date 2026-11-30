@@ -7,6 +7,19 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
         <sparkle:bundleIdentifier>app.reecho.mac</sparkle:bundleIdentifier>
         <title>Reecho</title>
         <item>
+            <title>0.5.1</title>
+            <pubDate>Mon, 30 Nov 2026 11:12:04 -0500</pubDate>
+            <link>https://reechovoice.com/</link>
+            <sparkle:version>12</sparkle:version>
+            <sparkle:shortVersionString>0.5.1</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="plain-text"><![CDATA[Studio summaries now describe the discussion and any explicit decisions or next steps in a short generated paragraph. Review details against the unchanged transcript. You can regenerate older excerpt-based summaries. Generation runs on your Mac, with Apple Intelligence when ready or an optional Qwen download on Apple silicon.
+
+Saved summaries appear as recording subtitles when available. Use the Recordings menu to sort or filter the list; Studio remembers your choices. In the Reecho window, press ⇧⌘N to start a memo or ⌥⌘N to set up a meeting when the shortcut is not already used by a global binding.
+]]></description>
+            <enclosure url="https://reechovoice.com/downloads/Reecho-0.5.1-macOS.zip" length="19261542" type="application/octet-stream" sparkle:edSignature="HtDD3b+pUEYX5uNypAqTngo5R6rTvFlZie1AZ1WtfoSXApI+D//xvvXKtBXsE/g6oOqFDun3Ao8FD6j4NZW+Bg=="/>
+        </item>
+        <item>
             <title>0.5.0</title>
             <pubDate>Mon, 30 Nov 2026 09:20:44 -0500</pubDate>
             <link>https://reechovoice.com/</link>
@@ -35,6 +48,6 @@ Search or filter the redesigned History and Dictionary, and add a Dictionary wor
     </channel>
 </rss>
 <!-- sparkle-signatures:
-edSignature: lt9jVJcHIywnNGU+fw6NwYJAc2XOdq6pYlztHR8Ue2Mpseoygvc/CcGBbSuHNUwYcXaMogaD473NfKMh1XcEBg==
-length: 3143
+edSignature: ivgALzCRwc+RAXYtlAwLr6gBSQxRtsRZXn/wAcCkwV+ex7MdkcQG20+jxDZBtUerNdqUMsmJGskeYc7GwvVWAw==
+length: 4468
 -->
