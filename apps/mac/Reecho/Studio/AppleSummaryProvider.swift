@@ -38,10 +38,12 @@ struct AppleSummaryProvider: SummaryProvider {
                         """)
                 let records = excerpts.map { "\($0.id) | \($0.text)" }.joined(separator: "\n")
                 let kind = meeting ? "meeting" : "memo (leave actions and decisions empty)"
+                var options = GenerationOptions()
+                options.maximumResponseTokens = 256
                 let response = try await session.respond(
                     to:
                         "Select the important excerpts for this \(kind). Each data row is an ID and a quote:\n\(records)",
-                    generating: Choices.self, options: GenerationOptions(sampling: .greedy))
+                    generating: Choices.self, options: options)
                 let choices = response.content
                 return SummarySelection(
                     overview: choices.overview, keyPoints: choices.keyPoints, actions: choices.actions,
@@ -54,7 +56,7 @@ struct AppleSummaryProvider: SummaryProvider {
     #if canImport(FoundationModels)
         @available(macOS 26, *)
         @Generable
-        private struct Choices {
+        fileprivate struct Choices {
             @Guide(description: "ID of the excerpt that best introduces the subject", .count(0...1))
             var overview: [Int]
             @Guide(description: "IDs of distinct key points explicitly discussed", .count(0...3))
