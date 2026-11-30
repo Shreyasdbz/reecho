@@ -13,6 +13,16 @@ public enum StudioCaptureAction: String, Sendable, CaseIterable, Identifiable {
     public var title: String { self == .memo ? "Memo" : "Meeting" }
     public var commandTitle: String { "Record \(title)" + (self == .meeting ? "…" : "") }
     public var symbol: String { self == .memo ? "mic" : "person.2" }
+    public var startTitle: String { "Start \(title)" + (self == .meeting ? "…" : "") }
+    public var shortcutLabel: String { self == .memo ? "⇧⌘N" : "⌥⌘N" }
+
+    /// A user-configured global shortcut takes precedence over the in-window command.
+    public func shortcutAvailable(with configuration: HotkeyConfiguration) -> Bool {
+        let modifiers: HotkeyModifiers = self == .memo ? [.shift, .command] : [.option, .command]
+        let shortcut = HotkeyTrigger.key(code: 45, modifiers: modifiers)
+        return configuration.pasteLast != shortcut
+            && !configuration.triggers.contains { $0.conflicts(withPasteLast: shortcut) }
+    }
 
     /// Search each capture action by its name, kind, or Studio.
     public static func matching(_ query: String) -> [Self] {

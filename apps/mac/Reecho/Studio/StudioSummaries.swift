@@ -23,6 +23,7 @@ final class StudioSummaries {
     private var selected: Recording?
     private var pending: [Job] = []
     private var active: Job?
+    @ObservationIgnored var onSavedSummaryChange: ((MemoStore) -> Void)?
     @ObservationIgnored private var worker: Task<StudioSummary?, Error>?
     @ObservationIgnored private var reader: Task<Void, Never>?
 
@@ -112,6 +113,7 @@ final class StudioSummaries {
             defer { if self.selected == selected { deleting = false } }
             do {
                 try await work.value
+                onSavedSummaryChange?(selected.store)
                 guard self.selected == selected else { return }
                 reader?.cancel()
                 loading = false
@@ -142,6 +144,7 @@ final class StudioSummaries {
             }
             do {
                 let saved = try await work.value
+                if saved != nil { onSavedSummaryChange?(job.recording.store) }
                 guard selected == job.recording else { return }
                 reader?.cancel()
                 loading = false

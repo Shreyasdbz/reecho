@@ -166,6 +166,16 @@ import Testing
         #expect(StudioCaptureAction.matching("record dictionary").isEmpty)
     }
 
+    @Test func studioShortcutsYieldToConfiguredGlobalBindings() {
+        let defaults = HotkeyConfiguration()
+        #expect(StudioCaptureAction.allCases.allSatisfy { $0.shortcutAvailable(with: defaults) })
+        let memoPaste = HotkeyConfiguration(pasteLast: .key(code: 45, modifiers: [.command, .shift]))
+        #expect(!StudioCaptureAction.memo.shortcutAvailable(with: memoPaste))
+        #expect(StudioCaptureAction.meeting.shortcutAvailable(with: memoPaste))
+        let optionCommand = HotkeyConfiguration(triggers: [.modifiers([.option, .command])])
+        #expect(!StudioCaptureAction.meeting.shortcutAvailable(with: optionCommand))
+    }
+
     @Test func saysWhatIsStored() {
         let facts = PrivacyFact.stored + PrivacyFact.neverStored + PrivacyFact.network
         #expect(Set(facts.map(\.id)).count == facts.count)

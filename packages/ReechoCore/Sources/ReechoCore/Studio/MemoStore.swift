@@ -46,13 +46,22 @@
         public let isDraft: Bool
         public let preview: String?
         public let notesPreview: String?
+        public let summaryPreview: String?
         public var id: UUID { memo.id }
 
-        public init(memo: VoiceMemo, isDraft: Bool, preview: String? = nil, notesPreview: String? = nil) {
+        public init(
+            memo: VoiceMemo, isDraft: Bool, preview: String? = nil, notesPreview: String? = nil,
+            summaryPreview: String? = nil
+        ) {
             self.memo = memo
             self.isDraft = isDraft
             self.preview = preview
             self.notesPreview = notesPreview
+            self.summaryPreview = summaryPreview
+        }
+
+        public var subtitle: String {
+            summaryPreview ?? preview ?? (isDraft ? "Recovered recording" : "Audio recording")
         }
 
         /// Matches all query words against the title and downloaded excerpts, without opening the recording.
@@ -197,8 +206,11 @@
                         let notesPreview =
                             includePreviews
                             ? localPreview(at: directory.appendingPathComponent("notes.txt"), limit: 256) : nil
+                        let summaryPreview = includePreviews ? localSummaryPreview(in: directory, memo: memo) : nil
                         catalog.entries.append(
-                            MemoEntry(memo: memo, isDraft: isDraft, preview: preview, notesPreview: notesPreview))
+                            MemoEntry(
+                                memo: memo, isDraft: isDraft, preview: preview, notesPreview: notesPreview,
+                                summaryPreview: summaryPreview))
                     } catch {
                         catalog.warnings.append(error.localizedDescription)
                     }
@@ -285,6 +297,21 @@
                 let source = try summarySource(id, directory: directory)
             else { return nil }
             return StudioSummary(sidecar: sidecar, source: source)
+        }
+
+        private func localSummaryPreview(in directory: URL, memo: VoiceMemo) -> String? {
+            withLocalFileAccess {
+                guard let sidecar = try? summarySidecar(in: directory, coordinated: false),
+                    sidecar.version == StudioSummary.Sidecar.currentVersion,
+                    let text = try? summaryFile(
+                        "transcript.txt", in: directory, coordinated: false,
+                        read: {
+                            try String(contentsOf: $0, encoding: .utf8)
+                        }),
+                    let summary = StudioSummary(sidecar: sidecar, source: SummarySource(transcript: text, memo: memo))
+                else { return nil }
+                return String(summary.paragraph.prefix(96))
+            }
         }
 
         /// Runs inference without holding file coordination, then compares both files before publishing.
@@ -551,6 +578,10 @@
 
         /// Read only the opening text of resident documents without hydrating remote files.
         private func localPreview(at url: URL, limit: Int) -> String? {
+            withLocalFileAccess { readLocalPreview(at: url, limit: limit) }
+        }
+
+        private func withLocalFileAccess<T>(_ read: () -> T?) -> T? {
             let policy = IOPOL_TYPE_VFS_MATERIALIZE_DATALESS_FILES
             let scope = IOPOL_SCOPE_THREAD
             let previous = getiopolicy_np(policy, scope)
@@ -558,6 +589,10 @@
                 return nil
             }
             defer { _ = setiopolicy_np(policy, scope, previous) }
+            return read()
+        }
+
+        private func readLocalPreview(at url: URL, limit: Int) -> String? {
             guard
                 let info = try? url.resourceValues(forKeys: [.isUbiquitousItemKey, .ubiquitousItemDownloadingStatusKey]
                 ),

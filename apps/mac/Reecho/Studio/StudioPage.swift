@@ -20,6 +20,8 @@ struct StudioPage: View {
     @State private var name = ""
     @State private var deleteCandidate: MemoEntry?
     @State private var query = ""
+    @AppStorage("studio.recordings.sort") private var sort = RecordingSort.newest
+    @AppStorage("studio.recordings.filter") private var filter = RecordingFilter.all
     @FocusState private var searching: Bool
 
     var body: some View {
@@ -110,10 +112,13 @@ struct StudioPage: View {
         Binding(get: { deleteCandidate != nil }, set: { if !$0 { deleteCandidate = nil } })
     }
 
-    private var matchingEntries: [MemoEntry] { studio.entries.filter { $0.matchesSearch(query) } }
+    private var matchingEntries: [MemoEntry] {
+        studio.entries.filter { filter.includes($0) && $0.matchesSearch(query) }.sorted(by: sort.orders)
+    }
 
     private var visibleSelection: MemoEntry? {
-        studio.selection.flatMap { $0.matchesSearch(query) ? $0 : nil }
+        guard let id = studio.selection?.id else { return nil }
+        return matchingEntries.first { $0.id == id }
     }
 
     private var selection: Binding<UUID?> {
@@ -241,7 +246,26 @@ struct StudioPage: View {
     private var memoList: some View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: Spacing.sm) {
-                Text("Recordings").font(.headline).accessibilityAddTraits(.isHeader)
+                HStack {
+                    Text("Recordings").font(.headline).accessibilityAddTraits(.isHeader)
+                    Spacer()
+                    Menu {
+                        Picker("Sort by", selection: $sort) {
+                            ForEach(RecordingSort.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                        }
+                        Picker("Filter", selection: $filter) {
+                            ForEach(RecordingFilter.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                        }
+                    } label: {
+                        Image(
+                            systemName: filter == .all
+                                ? "line.3.horizontal.decrease" : "line.3.horizontal.decrease.circle.fill")
+                    }
+                    .menuStyle(.borderlessButton)
+                    .fixedSize()
+                    .accessibilityLabel("Sort and filter recordings")
+                    .help("Sort: \(sort.rawValue) · Filter: \(filter.rawValue)")
+                }
                 HStack(spacing: Spacing.xs) {
                     Button("Focus recording search", systemImage: "magnifyingglass") { searching = true }
                         .labelStyle(.iconOnly).buttonStyle(.borderless).keyboardShortcut("f")
@@ -277,7 +301,7 @@ struct StudioPage: View {
                             .accessibilityLabel(entry.memo.meetingOrigin == nil ? "Memo" : "Meeting")
                         VStack(alignment: .leading, spacing: Spacing.xs) {
                             Text(entry.memo.displayTitle).font(.callout.weight(.medium)).lineLimit(2)
-                            Text(entry.preview ?? (entry.isDraft ? "Recovered recording" : "Audio recording"))
+                            Text(entry.subtitle)
                                 .lineLimit(1)
                                 .font(.caption).foregroundStyle(.secondary)
                         }
@@ -307,9 +331,10 @@ struct StudioPage: View {
         } else if matchingEntries.isEmpty {
             LibraryEmptyState(
                 title: "No matching recordings", symbol: "magnifyingglass",
-                message: "Try another title or a few words you remember."
+                message: "Try another search or change the recording filter."
             ) {
-                Button("Clear Search") { query = "" }
+                if !query.isEmpty { Button("Clear Search") { query = "" } }
+                if filter != .all { Button("Show All Recordings") { filter = .all } }
             }
         } else {
             LibraryEmptyState(title: "Select a recording", symbol: "waveform")

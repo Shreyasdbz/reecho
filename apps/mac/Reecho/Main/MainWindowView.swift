@@ -91,7 +91,10 @@ struct MainWindowView: View {
                             Button(action.title, systemImage: action.symbol) { start(action) }
                                 .labelStyle(.titleAndIcon)
                                 .accessibilityLabel(action.commandTitle)
-                                .help(action == .memo ? "Start Memo (⇧⌘N)" : "Start Meeting (⌥⌘N)")
+                                .help(
+                                    action.shortcutAvailable(with: model.settings.hotkeyConfiguration)
+                                        ? "\(action.startTitle) (\(action.shortcutLabel))" : action.startTitle
+                                )
                                 .disabled(!canCapture)
                         }
                     }
@@ -105,19 +108,15 @@ struct MainWindowView: View {
                     Button(page.title) { model.mainPage = page }
                         .keyboardShortcut(KeyEquivalent(Character(String(index + 1))))
                 }
-                Button("Record Memo") { start(.memo) }
-                    .keyboardShortcut("n", modifiers: [.command, .shift])
-                    .disabled(!canCapture)
-                Button("Record Meeting") { start(.meeting) }
-                    .keyboardShortcut("n", modifiers: [.command, .option])
-                    .disabled(!canCapture)
             }
             .frame(width: 0, height: 0)
             .opacity(0)
             .accessibilityHidden(true)
         }
         .sheet(isPresented: $showsCommandBar, onDismiss: startPendingCapture) {
-            MainCommandBar(current: model.mainPage, canCapture: canCapture) { destination in
+            MainCommandBar(
+                current: model.mainPage, canCapture: canCapture, hotkeys: model.settings.hotkeyConfiguration
+            ) { destination in
                 switch destination {
                 case .page(let page): model.mainPage = page
                 case .capture(let action): pendingCapture = action
