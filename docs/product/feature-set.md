@@ -4,8 +4,8 @@ This inventory includes released features and planned work. The [roadmap](roadma
 tracks the active tier and its exit checks. The personal dictionary, Studio
 meetings and selected-folder storage already ship while Tier 0 validation continues.
 
-See the [Reecho 0.5.0 release notes](releases/0.5.0.md) for the latest changes
-in this source tree.
+See the [Reecho 0.5.0 release notes](releases/0.5.0.md) for what's shipping
+in the regular update channel.
 
 ## Principles
 

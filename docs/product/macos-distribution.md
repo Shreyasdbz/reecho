@@ -219,12 +219,10 @@ Re-download and verify the published files. Test with an updater-enabled
 build whose build number is lower. Existing versions through 0.1.1 require
 one manual download to get the updater.
 
-Older updater-enabled builds still poll
-`https://reecho-production.up.railway.app/appcast.xml`. Keep the Railway
-hostname attached to the same service so those builds can fetch the feed
-and the older signed enclosure URLs still work. Keep the existing signed
-feed unchanged for a site-only migration; the next signed feed can use the
-canonical domain without breaking older clients.
+Reecho 0.5.0 uses `https://reechovoice.com/appcast.xml`. Older updater-enabled
+builds still poll `https://reecho-production.up.railway.app/appcast.xml`.
+Serve the same signed feed on both hosts and keep the Railway hostname attached
+so existing installs can update and older signed enclosure URLs still work.
 
 The private signing key is stored in the owner's login Keychain under the
 Sparkle account `app.reecho.mac.updates`. Keep key backups in owner-controlled

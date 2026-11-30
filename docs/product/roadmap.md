@@ -26,7 +26,9 @@ the recording and transcription core. Ordinary dictation keeps its existing
 privacy and persistence behavior. [Video memos and timed captions](https://github.com/Shreyasdbz/reecho/issues/83)
 follow a separate capture and export evaluation.
 
-Reecho 0.4.3 ships on the regular updater. The [Studio meetings beta](studio-meetings.md) adds a second recording option to Studio and preserves a single library. Studio can capture a selected call app with the microphone on macOS 15 or later. Users can name speakers in Studio and read their names in shared transcripts. [Speaker evaluation](../../testing/meetings/speaker-evaluation-0.4.3.md) covers eight new meetings and eighteen one-minute excerpts. Brief overlapping replies still need work. The next checks cover brief third speakers, sparse conversations, and a sustained headphone call with physical reconnects in [#94](https://github.com/Shreyasdbz/reecho/issues/94).
+[Reecho 0.5.0](https://github.com/Shreyasdbz/reecho/releases/tag/v0.5.0) ships on the regular updater. Memos and [Studio meetings](studio-meetings.md) share a library and now offer a live transcript preview and on-device summaries. The meeting overlay is optional. Studio can capture a selected call app with the microphone on macOS 15 or later.
+
+Meeting capture and speaker estimates remain beta. The [0.4.3 speaker evaluation](../../testing/meetings/speaker-evaluation-0.4.3.md) identified short and overlapping replies as follow-up cases. Brief third speakers, sparse conversations and a sustained headphone call with physical reconnects are tracked in [#94](https://github.com/Shreyasdbz/reecho/issues/94).
 
 The [0.3.0 interface review](https://github.com/Shreyasdbz/reecho/issues/87) covers finding and playing a memo, choosing storage, and first-run permission prompts. The clean guest inserted the test phrase in TextEdit. [Two-physical-Mac iCloud delivery](https://github.com/Shreyasdbz/reecho/issues/85) and the [scheduled installation and History checks](https://github.com/Shreyasdbz/reecho/issues/51) remain open.
 
