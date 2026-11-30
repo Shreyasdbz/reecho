@@ -11,7 +11,7 @@
     public struct VoiceMemo: Codable, Identifiable, Hashable, Sendable {
         public let id: UUID
         public let createdAt: Date
-        /// Seconds of recorded audio. Older recordings acquire a duration in the player when opened.
+        /// Seconds of recorded audio, if saved at publication or measured from a local copy.
         public fileprivate(set) var duration: TimeInterval?
         public let speakerAnalysisRequested: Bool?
         public fileprivate(set) var meetingOrigin: MeetingOrigin?
@@ -46,13 +46,22 @@
         public let isDraft: Bool
         public let preview: String?
         public let notesPreview: String?
+        public let summaryPreview: String?
         public var id: UUID { memo.id }
 
-        public init(memo: VoiceMemo, isDraft: Bool, preview: String? = nil, notesPreview: String? = nil) {
+        public init(
+            memo: VoiceMemo, isDraft: Bool, preview: String? = nil, notesPreview: String? = nil,
+            summaryPreview: String? = nil
+        ) {
             self.memo = memo
             self.isDraft = isDraft
             self.preview = preview
             self.notesPreview = notesPreview
+            self.summaryPreview = summaryPreview
+        }
+
+        public var subtitle: String {
+            summaryPreview ?? preview ?? (isDraft ? "Recovered recording" : "Audio recording")
         }
 
         /// Matches all query words against the title and downloaded excerpts, without opening the recording.
@@ -133,16 +142,12 @@
                     defer { try? FileManager.default.removeItem(at: replacement) }
                     let staged = replacement.appendingPathComponent(memo.id.uuidString, isDirectory: true)
                     try FileManager.default.copyItem(at: source, to: staged)
-                    // The draft is local here. Browsing a cloud library must only read metadata.
                     let audio = try member("recording.caf", in: staged)
-                    if let file = try? AVAudioFile(forReading: audio), file.fileFormat.sampleRate > 0 {
-                        let duration = Double(file.length) / file.fileFormat.sampleRate
-                        if duration.isFinite && duration > 0 {
-                            var metadata = memo
-                            metadata.duration = duration
-                            try JSONEncoder().encode(metadata).write(
-                                to: staged.appendingPathComponent("memo.json"), options: .atomic)
-                        }
+                    if let duration = audioDuration(at: audio) {
+                        var metadata = memo
+                        metadata.duration = duration
+                        try JSONEncoder().encode(metadata).write(
+                            to: staged.appendingPathComponent("memo.json"), options: .atomic)
                     }
                     try FileManager.default.moveItem(at: staged, to: destination)
                 }
@@ -150,7 +155,7 @@
             try FileManager.default.removeItem(at: source)
         }
 
-        /// Reads lightweight manifests only. A failed publication appears as a recoverable local draft.
+        /// Reads manifests and resident previews without fetching audio. Failed publications appear as local drafts.
         public func catalog() throws -> MemoCatalog {
             try catalog(publishedMeetingsOnly: false)
         }
@@ -182,7 +187,7 @@
                     do {
                         try requireDirectory(directory)
                         let metadata = directory.appendingPathComponent("memo.json")
-                        let memo = try LibraryFileAccess.read(at: metadata) { url in
+                        var memo = try LibraryFileAccess.read(at: metadata) { url in
                             try requireRegularFile(url)
                             return try JSONDecoder().decode(VoiceMemo.self, from: Data(contentsOf: url))
                         }
@@ -191,14 +196,20 @@
                         // Prefer the draft on a publish conflict so its original audio remains actionable.
                         if isDraft { catalog.entries.removeAll { $0.id == id } }
                         let includePreviews = !isDraft && !publishedMeetingsOnly
+                        if includePreviews && memo.duration == nil {
+                            memo.duration = localAudioDuration(at: directory.appendingPathComponent("recording.caf"))
+                        }
                         let preview =
                             includePreviews
                             ? localPreview(at: directory.appendingPathComponent("transcript.txt"), limit: 64) : nil
                         let notesPreview =
                             includePreviews
                             ? localPreview(at: directory.appendingPathComponent("notes.txt"), limit: 256) : nil
+                        let summaryPreview = includePreviews ? localSummaryPreview(in: directory, memo: memo) : nil
                         catalog.entries.append(
-                            MemoEntry(memo: memo, isDraft: isDraft, preview: preview, notesPreview: notesPreview))
+                            MemoEntry(
+                                memo: memo, isDraft: isDraft, preview: preview, notesPreview: notesPreview,
+                                summaryPreview: summaryPreview))
                     } catch {
                         catalog.warnings.append(error.localizedDescription)
                     }
@@ -285,6 +296,21 @@
                 let source = try summarySource(id, directory: directory)
             else { return nil }
             return StudioSummary(sidecar: sidecar, source: source)
+        }
+
+        private func localSummaryPreview(in directory: URL, memo: VoiceMemo) -> String? {
+            withLocalFileAccess {
+                guard let sidecar = try? summarySidecar(in: directory, coordinated: false),
+                    sidecar.version == StudioSummary.Sidecar.currentVersion,
+                    let text = try? summaryFile(
+                        "transcript.txt", in: directory, coordinated: false,
+                        read: {
+                            try String(contentsOf: $0, encoding: .utf8)
+                        }),
+                    let summary = StudioSummary(sidecar: sidecar, source: SummarySource(transcript: text, memo: memo))
+                else { return nil }
+                return String(summary.paragraph.prefix(96))
+            }
         }
 
         /// Runs inference without holding file coordination, then compares both files before publishing.
@@ -551,6 +577,27 @@
 
         /// Read only the opening text of resident documents without hydrating remote files.
         private func localPreview(at url: URL, limit: Int) -> String? {
+            withLocalFileAccess { readLocalPreview(at: url, limit: limit) }
+        }
+
+        private func localAudioDuration(at url: URL) -> TimeInterval? {
+            withLocalFileAccess {
+                guard canPreview(at: url) else { return nil }
+                var file = stat()
+                let status = url.withUnsafeFileSystemRepresentation { $0.map { lstat($0, &file) } ?? -1 }
+                guard status == 0, file.st_mode & S_IFMT == S_IFREG, Self.hasLocalContents(flags: file.st_flags)
+                else { return nil }
+                return audioDuration(at: url)
+            }
+        }
+
+        private func audioDuration(at url: URL) -> TimeInterval? {
+            guard let file = try? AVAudioFile(forReading: url), file.fileFormat.sampleRate > 0 else { return nil }
+            let duration = Double(file.length) / file.fileFormat.sampleRate
+            return duration.isFinite && duration > 0 ? duration : nil
+        }
+
+        private func withLocalFileAccess<T>(_ read: () -> T?) -> T? {
             let policy = IOPOL_TYPE_VFS_MATERIALIZE_DATALESS_FILES
             let scope = IOPOL_SCOPE_THREAD
             let previous = getiopolicy_np(policy, scope)
@@ -558,11 +605,11 @@
                 return nil
             }
             defer { _ = setiopolicy_np(policy, scope, previous) }
-            guard
-                let info = try? url.resourceValues(forKeys: [.isUbiquitousItemKey, .ubiquitousItemDownloadingStatusKey]
-                ),
-                Self.canPreview(ubiquitous: info.isUbiquitousItem == true, status: info.ubiquitousItemDownloadingStatus)
-            else { return nil }
+            return read()
+        }
+
+        private func readLocalPreview(at url: URL, limit: Int) -> String? {
+            guard canPreview(at: url) else { return nil }
 
             // Read the atomically replaced file directly; coordinated reads can request a download.
             let descriptor = url.withUnsafeFileSystemRepresentation { path in
@@ -579,6 +626,14 @@
             let excerpt = String(decoding: data, as: UTF8.self).prefix(limit)
                 .split(whereSeparator: \.isWhitespace).joined(separator: " ")
             return excerpt.isEmpty ? nil : excerpt
+        }
+
+        private func canPreview(at url: URL) -> Bool {
+            guard
+                let info = try? url.resourceValues(forKeys: [.isUbiquitousItemKey, .ubiquitousItemDownloadingStatusKey])
+            else { return false }
+            return Self.canPreview(
+                ubiquitous: info.isUbiquitousItem == true, status: info.ubiquitousItemDownloadingStatus)
         }
 
         static func canPreview(ubiquitous: Bool, status: URLUbiquitousItemDownloadingStatus?) -> Bool {

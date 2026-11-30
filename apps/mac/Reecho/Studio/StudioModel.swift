@@ -23,6 +23,12 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
             if isBusy {
                 viewRevision += 1
                 loadingLibrary = false
+            } else if needsSummaryRefresh {
+                needsSummaryRefresh = false
+                Task { [weak self] in
+                    guard let self, !isBusy, !loadingLibrary else { return }
+                    refresh()
+                }
             }
             onBusyChange?()
         }
@@ -106,6 +112,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
     @ObservationIgnored private var viewRevision = 0
     @ObservationIgnored private var playbackRevision = 0
     @ObservationIgnored private var textRevision = 0
+    @ObservationIgnored private var needsSummaryRefresh = false
     private var currentLibrary: LibraryFolder?
     var libraryFolder: LibraryFolder? { currentLibrary }
     var libraryAvailable: Bool { currentLibrary != nil }
@@ -120,6 +127,15 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
         self.makesAutomaticSummaries = makesAutomaticSummaries
         liveTranscriber = transcriber
         pipeline = MemoTranscription(transcriber: transcriber)
+        super.init()
+        summaries.onSavedSummaryChange = { [weak self] source in
+            guard let self, (try? store()) == source else { return }
+            if isBusy {
+                needsSummaryRefresh = true
+            } else {
+                refresh()
+            }
+        }
     }
 
     func store() throws -> MemoStore {

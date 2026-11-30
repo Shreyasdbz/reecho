@@ -27,11 +27,70 @@ struct ReechoApp: App {
 }
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     let model = AppModel(engineHost: EngineHost())
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         model.start()
+    }
+
+    func applicationDidUpdate(_ notification: Notification) {
+        guard mainWindowIsKey, let menu = NSApplication.shared.mainMenu else { return }
+        let studio =
+            menu.items.first { $0.identifier?.rawValue == "studioCaptureMenu" }?.submenu
+            ?? installStudioMenu(in: menu)
+        for item in studio.items {
+            guard let action = captureAction(for: item) else { continue }
+            let available = action.shortcutAvailable(
+                with: model.settings.hotkeyConfiguration, commandKeyLabels: model.settings.commandKeyLabels)
+            let key = available ? "n" : ""
+            if item.keyEquivalent != key { item.keyEquivalent = key }
+        }
+    }
+
+    private func installStudioMenu(in mainMenu: NSMenu) -> NSMenu {
+        let studio = NSMenu(title: "Studio")
+        for action in StudioCaptureAction.allCases {
+            let item = NSMenuItem(
+                title: action.startTitle, action: #selector(startStudioCapture(_:)), keyEquivalent: "n")
+            item.target = self
+            item.representedObject = action.rawValue
+            item.keyEquivalentModifierMask = action == .memo ? [.shift, .command] : [.option, .command]
+            studio.addItem(item)
+        }
+        let item = NSMenuItem(title: "Studio", action: nil, keyEquivalent: "")
+        item.identifier = NSUserInterfaceItemIdentifier("studioCaptureMenu")
+        item.submenu = studio
+        let index =
+            mainMenu.items.firstIndex { $0.submenu === NSApplication.shared.windowsMenu } ?? mainMenu.items.count
+        mainMenu.insertItem(item, at: index)
+        return studio
+    }
+
+    func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        canStartStudioCapture && captureAction(for: item) != nil
+    }
+
+    private var mainWindowIsKey: Bool {
+        NSApplication.shared.keyWindow?.identifier?.rawValue == WindowPresenter.Kind.main.rawValue
+    }
+
+    private var canStartStudioCapture: Bool {
+        mainWindowIsKey && model.canStartStudioFromMenu && model.studio.libraryAvailable && !model.showsMeetingSetup
+    }
+
+    private func captureAction(for item: NSMenuItem) -> StudioCaptureAction? {
+        (item.representedObject as? String).flatMap(StudioCaptureAction.init(rawValue:))
+    }
+
+    @objc private func startStudioCapture(_ item: NSMenuItem) {
+        guard canStartStudioCapture, let action = captureAction(for: item) else { return }
+        switch action {
+        case .memo:
+            model.startMemoFromMenu(speakers: UserDefaults.standard.bool(forKey: "studio.detectSpeakersInMemos"))
+        case .meeting:
+            model.openMeetingSetup()
+        }
     }
 
     /// A click on the Dock icon, or opening the app again from Finder or Spotlight, opens the main window.

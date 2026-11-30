@@ -25,6 +25,8 @@ struct MainCommandBar: View {
 
     let current: MainPage
     let canCapture: Bool
+    let hotkeys: HotkeyConfiguration
+    let commandKeyLabels: [UInt16: String]
     let open: (Destination) -> Void
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -79,6 +81,10 @@ struct MainCommandBar: View {
                                         Spacer()
                                         if page == .page(current) {
                                             Text("Current page").font(.caption).foregroundStyle(.secondary)
+                                        } else if case .capture(let action) = page,
+                                            action.shortcutAvailable(with: hotkeys, commandKeyLabels: commandKeyLabels)
+                                        {
+                                            Text(action.shortcutLabel).font(.caption).foregroundStyle(.secondary)
                                         }
                                     }
                                     .padding(Spacing.sm)

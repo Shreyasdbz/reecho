@@ -14,6 +14,7 @@ struct MainWindowView: View {
     @State private var showsLive = false
     @State private var pendingCapture: StudioCaptureAction?
     @AppStorage("studio.detectSpeakersInMemos") private var detectSpeakers = false
+    @AppStorage("studio.recordings.filter") private var recordingFilter = RecordingFilter.all
 
     var body: some View {
         NavigationSplitView(columnVisibility: $columns) {
@@ -91,7 +92,12 @@ struct MainWindowView: View {
                             Button(action.title, systemImage: action.symbol) { start(action) }
                                 .labelStyle(.titleAndIcon)
                                 .accessibilityLabel(action.commandTitle)
-                                .help(action == .memo ? "Start Memo (⇧⌘N)" : "Start Meeting (⌥⌘N)")
+                                .help(
+                                    action.shortcutAvailable(
+                                        with: model.settings.hotkeyConfiguration,
+                                        commandKeyLabels: model.settings.commandKeyLabels)
+                                        ? "\(action.startTitle) (\(action.shortcutLabel))" : action.startTitle
+                                )
                                 .disabled(!canCapture)
                         }
                     }
@@ -105,19 +111,16 @@ struct MainWindowView: View {
                     Button(page.title) { model.mainPage = page }
                         .keyboardShortcut(KeyEquivalent(Character(String(index + 1))))
                 }
-                Button("Record Memo") { start(.memo) }
-                    .keyboardShortcut("n", modifiers: [.command, .shift])
-                    .disabled(!canCapture)
-                Button("Record Meeting") { start(.meeting) }
-                    .keyboardShortcut("n", modifiers: [.command, .option])
-                    .disabled(!canCapture)
             }
             .frame(width: 0, height: 0)
             .opacity(0)
             .accessibilityHidden(true)
         }
         .sheet(isPresented: $showsCommandBar, onDismiss: startPendingCapture) {
-            MainCommandBar(current: model.mainPage, canCapture: canCapture) { destination in
+            MainCommandBar(
+                current: model.mainPage, canCapture: canCapture, hotkeys: model.settings.hotkeyConfiguration,
+                commandKeyLabels: model.settings.commandKeyLabels
+            ) { destination in
                 switch destination {
                 case .page(let page): model.mainPage = page
                 case .capture(let action): pendingCapture = action
@@ -145,6 +148,11 @@ struct MainWindowView: View {
             model.openLiveStudioRequested = false
         }
         .onChange(of: model.libraryLocation.root) { model.studio.refresh() }
+        .onChange(of: model.studio.lastPublishedRecordingID) { _, id in
+            guard let id, let entry = model.studio.entries.first(where: { $0.id == id }) else { return }
+            let next = recordingFilter.revealing(entry)
+            if next != recordingFilter { recordingFilter = next }
+        }
         .onChange(of: model.libraryLocation.revision) {
             if model.mainPage == .studio && !model.studio.playing && !model.studio.isBusy { model.studio.refresh() }
         }
@@ -197,7 +205,7 @@ struct MainWindowView: View {
                 studio: model.studio, canRecord: canCapture, showsLive: showsLive,
                 automaticSummaries: model.settings.values.automaticSummaries,
                 start: start, detectSpeakers: $detectSpeakers, openStorage: { model.mainPage = .storage },
-                openModels: { model.mainPage = .models })
+                openModels: { model.mainPage = .models }, filter: $recordingFilter)
         case .general: GeneralPage(model: model)
         case .storage:
             SettingsForm(page: .storage) {

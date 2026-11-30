@@ -56,17 +56,81 @@
                 await env.store.generateSummary(
                     for: memo.id, using: generator, replacingExisting: false))
             #expect(try env.store.summary(memo.id)?.paragraph == first.paragraph)
+            let summarized = try #require(try env.store.catalog().entries.first)
+            #expect(summarized.subtitle == summaryFixtureOutput)
+            #expect(RecordingFilter.hasSummary.includes(summarized))
+            #expect(try env.store.publishedMeetings() == [summarized.memo])
             #expect(try env.store.summary(memo.id)?.createdAt == first.createdAt)
             let kept = try await env.store.generateSummary(for: memo.id, using: generator, replacingExisting: false)
             #expect(kept?.createdAt == first.createdAt)
             try env.store.deleteSummary(first, for: memo.id)
             #expect(try env.store.summary(memo.id) == nil)
+            let unsummarized = try #require(try env.store.catalog().entries.first)
+            #expect(unsummarized.subtitle == unsummarized.preview)
+            #expect(!RecordingFilter.hasSummary.includes(unsummarized))
             _ = try await env.store.generateSummary(for: memo.id, using: generator, replacingExisting: true)
             try Data("The plan changed.".utf8).write(
                 to: env.folder(memo).appendingPathComponent("transcript.txt"), options: .atomic)
             #expect(try env.store.summary(memo.id) == nil)
+            #expect(try env.store.catalog().entries.first?.summaryPreview == nil)
             #expect(try env.store.meetingNotes(memo.id) == "Keep this note.")
             #expect(try env.store.transcript(memo.id) == "The plan changed.")
+        }
+
+        @Test func recordingListSortsAndFiltersBySavedMetadata() {
+            let newest = MemoEntry(
+                memo: VoiceMemo(createdAt: Date(timeIntervalSince1970: 3), duration: 3, meetingTitle: "Review 2"),
+                isDraft: false)
+            let longest = MemoEntry(
+                memo: VoiceMemo(createdAt: Date(timeIntervalSince1970: 2), duration: 10, meetingTitle: "Review 10"),
+                isDraft: false, summaryPreview: "Summary")
+            let oldest = MemoEntry(memo: VoiceMemo(createdAt: Date(timeIntervalSince1970: 1)), isDraft: true)
+            let entries = [longest, oldest, newest]
+            #expect(entries.sorted(by: RecordingSort.newest.orders) == [newest, longest, oldest])
+            #expect(entries.sorted(by: RecordingSort.oldest.orders) == [oldest, longest, newest])
+            #expect(entries.sorted(by: RecordingSort.longest.orders) == [longest, newest, oldest])
+            #expect([longest, newest].sorted(by: RecordingSort.title.orders) == [newest, longest])
+            #expect(entries.filter(RecordingFilter.all.includes) == entries)
+            #expect(entries.filter(RecordingFilter.memos.includes) == [oldest])
+            #expect(entries.filter(RecordingFilter.meetings.includes) == [longest, newest])
+            #expect(entries.filter(RecordingFilter.hasSummary.includes) == [longest])
+        }
+
+        @Test func revealingPublishedRecordingOnlyResetsFiltersThatHideIt() {
+            let memo = MemoEntry(memo: VoiceMemo(), isDraft: false)
+            let meeting = MemoEntry(memo: VoiceMemo(meetingTitle: "Review"), isDraft: false)
+            let summarized = MemoEntry(memo: VoiceMemo(), isDraft: false, summaryPreview: "Summary")
+
+            #expect(RecordingFilter.all.revealing(memo) == .all)
+            #expect(RecordingFilter.memos.revealing(memo) == .memos)
+            #expect(RecordingFilter.meetings.revealing(meeting) == .meetings)
+            #expect(RecordingFilter.hasSummary.revealing(summarized) == .hasSummary)
+            #expect(RecordingFilter.meetings.revealing(memo) == .all)
+            #expect(RecordingFilter.memos.revealing(meeting) == .all)
+            #expect(RecordingFilter.hasSummary.revealing(memo) == .all)
+        }
+
+        @Test func longestSortMeasuresResidentLegacyAudioWithoutRewritingMetadata() throws {
+            let env = try MemoFixture(tmp)
+            let legacy = VoiceMemo(createdAt: Date(timeIntervalSince1970: 1))
+            let newer = VoiceMemo(createdAt: Date(timeIntervalSince1970: 2))
+            _ = try env.record(legacy, frames: 16_000)
+            _ = try env.record(newer)
+            try env.store.publish(legacy)
+            try env.store.publish(newer)
+            let metadata = env.folder(legacy).appendingPathComponent("memo.json")
+            let original = try JSONEncoder().encode(legacy)
+            try original.write(to: metadata)
+
+            let entries = try env.store.catalog().entries.sorted(by: RecordingSort.longest.orders)
+            #expect(entries.map(\.id) == [legacy.id, newer.id])
+            #expect(entries.first?.memo.duration == 1)
+            #expect(try Data(contentsOf: metadata) == original)
+
+            try FileManager.default.removeItem(at: env.folder(legacy).appendingPathComponent("recording.caf"))
+            let unavailable = try env.store.catalog().entries.sorted(by: RecordingSort.longest.orders)
+            #expect(unavailable.map(\.id) == [newer.id, legacy.id])
+            #expect(unavailable.last?.memo.duration == nil)
         }
 
         @Test func summaryCannotOverwriteACaptureRevisionChangedDuringInference() async throws {
