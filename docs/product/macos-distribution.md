@@ -221,7 +221,7 @@ Re-download and verify the published files. Test with an updater-enabled
 build whose build number is lower. Existing versions through 0.1.1 require
 one manual download to get the updater.
 
-Reecho 0.5.0 uses `https://reechovoice.com/appcast.xml`. Older updater-enabled
+Reecho 0.5.0 and later use `https://reechovoice.com/appcast.xml`. Earlier updater-enabled
 builds still poll `https://reecho-production.up.railway.app/appcast.xml`.
 Serve the same signed feed on both hosts and keep the Railway hostname attached
 so existing installs can update and older signed enclosure URLs still work.
