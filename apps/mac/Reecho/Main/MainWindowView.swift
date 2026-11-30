@@ -93,7 +93,9 @@ struct MainWindowView: View {
                                 .labelStyle(.titleAndIcon)
                                 .accessibilityLabel(action.commandTitle)
                                 .help(
-                                    action.shortcutAvailable(with: model.settings.hotkeyConfiguration)
+                                    action.shortcutAvailable(
+                                        with: model.settings.hotkeyConfiguration,
+                                        commandKeyLabels: model.settings.commandKeyLabels)
                                         ? "\(action.startTitle) (\(action.shortcutLabel))" : action.startTitle
                                 )
                                 .disabled(!canCapture)
@@ -116,7 +118,8 @@ struct MainWindowView: View {
         }
         .sheet(isPresented: $showsCommandBar, onDismiss: startPendingCapture) {
             MainCommandBar(
-                current: model.mainPage, canCapture: canCapture, hotkeys: model.settings.hotkeyConfiguration
+                current: model.mainPage, canCapture: canCapture, hotkeys: model.settings.hotkeyConfiguration,
+                commandKeyLabels: model.settings.commandKeyLabels
             ) { destination in
                 switch destination {
                 case .page(let page): model.mainPage = page

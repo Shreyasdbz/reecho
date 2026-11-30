@@ -50,6 +50,7 @@ final class AppSettings {
 
     /// Printable keycaps on the user's current keyboard, shared by all shortcut labels.
     private(set) var keyLabels = KeyboardLayout.keyLabels()
+    private(set) var commandKeyLabels = KeyboardLayout.keyLabels(holdingCommand: true)
     @ObservationIgnored private var inputSourceObservation: AnyCancellable?
 
     init(defaults: UserDefaults = .standard) {
@@ -58,7 +59,10 @@ final class AppSettings {
         launchesAtLogin = SMAppService.mainApp.status == .enabled
         let changed = Notification.Name(kTISNotifySelectedKeyboardInputSourceChanged as String)
         inputSourceObservation = DistributedNotificationCenter.default().publisher(for: changed).sink { [weak self] _ in
-            Task { @MainActor in self?.keyLabels = KeyboardLayout.keyLabels() }
+            Task { @MainActor in
+                self?.keyLabels = KeyboardLayout.keyLabels()
+                self?.commandKeyLabels = KeyboardLayout.keyLabels(holdingCommand: true)
+            }
         }
     }
 

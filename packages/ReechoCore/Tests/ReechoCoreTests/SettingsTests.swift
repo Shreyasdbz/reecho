@@ -168,12 +168,18 @@ import Testing
 
     @Test func studioShortcutsYieldToConfiguredGlobalBindings() {
         let defaults = HotkeyConfiguration()
-        #expect(StudioCaptureAction.allCases.allSatisfy { $0.shortcutAvailable(with: defaults) })
+        let us: [UInt16: String] = [45: "N", 37: "L"]
+        #expect(StudioCaptureAction.allCases.allSatisfy { $0.shortcutAvailable(with: defaults, commandKeyLabels: us) })
         let memoPaste = HotkeyConfiguration(pasteLast: .key(code: 45, modifiers: [.command, .shift]))
-        #expect(!StudioCaptureAction.memo.shortcutAvailable(with: memoPaste))
-        #expect(StudioCaptureAction.meeting.shortcutAvailable(with: memoPaste))
+        #expect(!StudioCaptureAction.memo.shortcutAvailable(with: memoPaste, commandKeyLabels: us))
+        #expect(StudioCaptureAction.meeting.shortcutAvailable(with: memoPaste, commandKeyLabels: us))
         let optionCommand = HotkeyConfiguration(triggers: [.modifiers([.option, .command])])
-        #expect(!StudioCaptureAction.meeting.shortcutAvailable(with: optionCommand))
+        #expect(!StudioCaptureAction.meeting.shortcutAvailable(with: optionCommand, commandKeyLabels: us))
+        let dvorak: [UInt16: String] = [45: "B", 37: "N"]
+        #expect(StudioCaptureAction.memo.shortcutAvailable(with: memoPaste, commandKeyLabels: dvorak))
+        let dvorakMemo = HotkeyConfiguration(pasteLast: .key(code: 37, modifiers: [.command, .shift]))
+        #expect(!StudioCaptureAction.memo.shortcutAvailable(with: dvorakMemo, commandKeyLabels: dvorak))
+        #expect(StudioCaptureAction.memo.shortcutAvailable(with: dvorakMemo, commandKeyLabels: us))
     }
 
     @Test func saysWhatIsStored() {

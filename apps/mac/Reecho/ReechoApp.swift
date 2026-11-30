@@ -41,7 +41,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             ?? installStudioMenu(in: menu)
         for item in studio.items {
             guard let action = captureAction(for: item) else { continue }
-            let key = action.shortcutAvailable(with: model.settings.hotkeyConfiguration) ? "n" : ""
+            let available = action.shortcutAvailable(
+                with: model.settings.hotkeyConfiguration, commandKeyLabels: model.settings.commandKeyLabels)
+            let key = available ? "n" : ""
             if item.keyEquivalent != key { item.keyEquivalent = key }
         }
     }
