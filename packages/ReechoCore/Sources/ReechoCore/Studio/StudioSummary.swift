@@ -144,9 +144,21 @@
         }
 
         private static func numbers(_ text: String) -> [String] {
-            text.matches(of: /([+−-]\s*|\b(?i:minus|negative)\s+)?(\p{N}+(?:[.,:\/-]\p{N}+)*)/).map {
-                let (_, sign, magnitude) = $0.output
-                return (sign == nil || sign?.first == "+" ? "" : "-") + magnitude
+            let tokens =
+                #/
+                ([+−-]\s*|\b(?i:minus|negative)\s+)?
+                (
+                    (?:\p{N}{4}-\p{N}{1,2}-\p{N}{1,2}|\p{N}{1,2}-\p{N}{1,2}-\p{N}{4})(?![\p{N}-])
+                    | \p{N}+(?:[.,:\/]\p{N}+)*
+                )
+                /#
+            return text.matches(of: tokens).map { match in
+                let (_, sign, magnitude) = match.output
+                guard let sign, sign.first != "+" else { return String(magnitude) }
+                let left = text[..<match.range.lowerBound].last(where: { !$0.isWhitespace })
+                let followsOperand = left.map { $0.isNumber || $0 == ")" || $0 == "]" } ?? false
+                let isSubtraction = followsOperand && !sign.lowercased().hasPrefix("negative")
+                return isSubtraction ? String(magnitude) : "-" + magnitude
             }
         }
 

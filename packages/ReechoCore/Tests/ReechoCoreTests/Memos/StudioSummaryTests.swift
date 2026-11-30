@@ -80,6 +80,7 @@
             ("5", "−5", "+5"),
             ("minus 5", "+5", "-5"),
             ("+5", "minus 5", "5"),
+            ("12 minus -5", "5", "-5"),
         ])
         func reversedNumericSignsTriggerRetry(_ original: String, _ reversed: String, _ equivalent: String) async throws
         {
@@ -94,6 +95,35 @@
             let result = try await SummaryGenerator(providers: [provider]).generate(from: source)
             #expect(await requests.calls.map(\.retrying) == [false, true])
             #expect(result.paragraph == "The reading was \(equivalent). The group discussed the result.")
+        }
+
+        @Test(arguments: ["12 minus 5", "12 - 5", "12-5", "(12) − 5"])
+        func subtractionKeepsBothOperandsPositive(_ expression: String) async throws {
+            let source = SummarySource(
+                transcript: "The team used \(expression) when working out the total during their final review.",
+                memo: VoiceMemo())
+            let requests = Requests()
+            let accurate = "The group discussed the calculation. They subtracted 5 from 12."
+            let provider = StubSummaryProvider(id: "mock", availability: .available) { request in
+                await requests.append(request)
+                return request.retrying ? accurate : "The group discussed the calculation. They subtracted −5 from 12."
+            }
+            let result = try await SummaryGenerator(providers: [provider]).generate(from: source)
+            #expect(await requests.calls.map(\.retrying) == [false, true])
+            #expect(result.paragraph == accurate)
+        }
+
+        @Test func hyphenatedDateCannotBeReassembledFromGroundedNumbers() async throws {
+            let source = SummarySource(
+                transcript:
+                    "The team compared the 2026-04-08 deadline with 2026-05-12 during the final calendar review.",
+                memo: VoiceMemo())
+            let provider = StubSummaryProvider(id: "mock", availability: .available) { _ in
+                "The group discussed the schedule. The deadline was 2026-04-12."
+            }
+            await #expect(throws: SummaryError.ungrounded) {
+                try await SummaryGenerator(providers: [provider]).generate(from: source)
+            }
         }
 
         @Test func repeatedInvalidOutputIsNotSaved() async throws {
