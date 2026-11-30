@@ -111,7 +111,15 @@
             return FileManager.default.fileExists(atPath: store.directory(for: manifest).path)
         }
 
+        /// Forget an installed model that was removed outside the app.
+        public func refreshLocalFiles() {
+            guard state == .installed, readiness.file == nil else { return }
+            readiness.update(nil)
+            state = .notInstalled
+        }
+
         public func install() async {
+            refreshLocalFiles()
             guard work == nil else { return }
             switch state {
             case .notInstalled, .failed: break

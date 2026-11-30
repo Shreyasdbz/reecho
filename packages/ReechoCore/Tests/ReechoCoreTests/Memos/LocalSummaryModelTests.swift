@@ -101,6 +101,28 @@
             #expect(await transport.requests == 1)
         }
 
+        @Test func externalDeletionAllowsReinstallWithoutRestart() async throws {
+            let fixture = try Fixture()
+            defer { fixture.cleanUp() }
+            let transport = Transport(data: fixture.data)
+            let installation = fixture.installation(transport: transport)
+            await installation.checkLocalFiles()
+            await installation.install()
+            #expect(installation.state == .installed)
+
+            try FileManager.default.removeItem(at: fixture.directory.appendingPathComponent(fixture.id))
+            #expect(installation.provider.availability == .unavailable)
+            installation.refreshLocalFiles()
+            #expect(installation.state == .notInstalled)
+            #expect(!installation.hasFiles)
+            #expect(await transport.requests == 1)
+
+            await installation.install()
+            #expect(installation.state == .installed)
+            #expect(installation.provider.availability == .available)
+            #expect(await transport.requests == 2)
+        }
+
         @Test func unsupportedHardwareNeverInstallsEvenOnRequest() async throws {
             let fixture = try Fixture()
             defer { fixture.cleanUp() }

@@ -50,7 +50,10 @@ final class StudioSummaries {
         Task { await fallback.checkLocalFiles() }
     }
 
-    func refreshAvailability() { appleAvailability = AppleSummaryProvider().availability }
+    func refreshAvailability() {
+        appleAvailability = AppleSummaryProvider().availability
+        fallback.refreshLocalFiles()
+    }
 
     func select(_ recording: Recording?) {
         reader?.cancel()
