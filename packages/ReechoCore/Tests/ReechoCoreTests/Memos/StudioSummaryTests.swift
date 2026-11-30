@@ -74,6 +74,32 @@
                     == "Bring a map. Use the south door. Take notes.")
         }
 
+        @Test func paragraphMarksOmissionsAndCutOffSentences() async throws {
+            let fragment = String(repeating: "After discussion ", count: 10) + "we did not"
+            let source = try SummarySource(
+                transcript: "\(fragment) approve the budget and The vendor was approved.",
+                passages: nil, memo: VoiceMemo())
+            #expect(source.excerpts.map(\.text) == [fragment, "approve the budget and The vendor was approved."])
+
+            let final = MemoPassage(start: 1, end: 2, text: "The vendor was approved.")
+            let first = MemoPassage(start: 0, end: 1, text: "\(fragment) approve the budget.")
+            let timedSource = try SummarySource(
+                transcript: "\(first.text) \(final.text)", passages: [first, final], memo: VoiceMemo())
+            #expect(timedSource.excerpts.map(\.text) == [fragment, "approve the budget.", final.text])
+            for (ids, expected) in [
+                ([1, 3], "\(fragment) … The vendor was approved."),
+                ([1], "\(fragment) …"),
+                ([2], "… approve the budget."),
+                ([1, 2, 3], "\(first.text) \(final.text)"),
+            ] {
+                let provider = StubSummaryProvider(id: "mock", availability: .available) { _, _ in
+                    SummarySelection(paragraph: ids)
+                }
+                let result = try await SummaryGenerator(providers: [provider]).generate(from: timedSource)
+                #expect(result.paragraph == expected)
+            }
+        }
+
         @Test func unavailableProvidersNeverReceiveTextAndInstalledFallbackWins() async throws {
             let source = try SummarySource(transcript: "A note.", passages: nil, memo: VoiceMemo())
             for reason in [

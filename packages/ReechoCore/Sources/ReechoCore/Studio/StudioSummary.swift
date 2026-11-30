@@ -160,7 +160,23 @@
             keyPoints = excerpts(choices.keyPoints)
             actions = excerpts(choices.actions)
             decisions = excerpts(choices.decisions)
-            paragraph = excerpts(Array(choices.ids.prefix(3)).sorted()).map(\.text).joined(separator: " ")
+            paragraph = Self.renderParagraph(
+                excerpts(Array(choices.ids.prefix(3)).sorted()), in: source.excerpts)
+        }
+
+        private static func renderParagraph(_ selected: [SummaryExcerpt], in source: [SummaryExcerpt]) -> String {
+            guard let first = selected.first, let last = selected.last else { return "" }
+            func endsSentence(_ excerpt: SummaryExcerpt) -> Bool {
+                let text = excerpt.text.trimmingCharacters(in: CharacterSet(charactersIn: "\"'”’»」』）)]"))
+                return text.last.map { ".!?…。！？؟।".contains($0) } ?? false
+            }
+
+            var paragraph = first.id > 1 && !endsSentence(source[first.id - 2]) ? "… \(first.text)" : first.text
+            for (previous, next) in zip(selected, selected.dropFirst()) {
+                paragraph += (next.id == previous.id + 1 ? " " : " … ") + next.text
+            }
+            if last.id < source.count && !endsSentence(last) { paragraph += " …" }
+            return paragraph
         }
 
         static func validated(
