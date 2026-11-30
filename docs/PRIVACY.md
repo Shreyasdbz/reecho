@@ -55,7 +55,7 @@ Links on the Privacy and About pages open in your web browser.
 
 ## Studio summaries
 
-Studio can select transcript excerpts for a summary using Apple's on-device model when ready. On Apple silicon, if Apple's model isn't ready, you can explicitly download a verified fallback model from `huggingface.co` and its file servers. The download carries no transcript data and never starts automatically. Both models run on the Mac without sending transcript text to a server. Turn off **Automatic summaries** in **General** to stop summarizing new recordings automatically. Summaries are separate files alongside the recording, so they sync if your chosen library syncs. Deleting a summary keeps the recording, transcript and notes. Studio does not make summaries available to authorized assistants.
+Studio can generate a short paraphrase of a transcript using Apple's on-device model when ready. On Apple silicon, if Apple's model isn't ready, you can explicitly download the verified Qwen fallback from `huggingface.co` and its file servers. The download carries no transcript data and never starts automatically. Both models run on the Mac without sending transcript text to a server. Turn off **Automatic summaries** in **General** to stop summarizing new recordings automatically. Saved summaries can appear as recording subtitles. They are stored separately alongside the recording and sync if your chosen library syncs. Deleting a summary keeps the recording, transcript and notes. Studio does not make summaries available to authorized assistants.
 
 ## Studio meetings beta
 
