@@ -47,7 +47,9 @@ download and signed feed live until the replacement ZIP and feed are ready.
   Markdown notes and the exact signed ZIP and checksum.
 - [ ] Stage the signed XML unchanged and seed the same ZIP and checksum
   into the [Railway release volume](../../apps/web-gtm/README.md#download-link).
-  Keep older files and the volume mount. Set the build-time
+  Keep older files and the volume mount. Check the volume has room for the
+  new ZIP and checksum before deploying. Startup copies the files before
+  the website can serve traffic. Set the build-time
   `REECHO_DOWNLOAD_URL` to the new enclosure URL and deploy the matching
   feed, blog, homepage and guide together. Do not trigger a separate deploy
   when setting the variable.
