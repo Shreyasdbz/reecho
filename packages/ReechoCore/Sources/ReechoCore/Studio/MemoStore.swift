@@ -72,7 +72,7 @@
     }
 
     /// File operations run off the main actor; sync-provider coordination never blocks the recorder.
-    public struct MemoStore: Sendable {
+    public struct MemoStore: Equatable, Sendable {
         private let library: URL
         private let libraryID: UUID
         private let drafts: URL
@@ -276,6 +276,104 @@
                 guard !FileManager.default.fileExists(atPath: url.path) else { return }
                 try JSONEncoder().encode(passages).write(to: url, options: .atomic)
             }
+        }
+
+        /// Restores only excerpts that still belong to the current transcript revision.
+        public func summary(_ id: UUID) throws -> StudioSummary? {
+            let directory = try publishedDirectory(id)
+            guard let sidecar = try summarySidecar(in: directory),
+                let source = try summarySource(id, directory: directory)
+            else { return nil }
+            return StudioSummary(sidecar: sidecar, source: source)
+        }
+
+        /// Runs inference without holding file coordination, then compares both files before publishing.
+        public func generateSummary(
+            for id: UUID, using generator: SummaryGenerator, replacingExisting: Bool
+        ) async throws -> StudioSummary? {
+            let directory = try publishedDirectory(id)
+            let previous = try summarySidecar(in: directory)
+            guard let source = try summarySource(id, directory: directory) else { return nil }
+            if let previous, !replacingExisting { return StudioSummary(sidecar: previous, source: source) }
+            let summary = try await generator.generate(from: source)
+            try verifyLibrary()
+            return try LibraryFileAccess.write(at: directory) { folder in
+                try Task.checkCancellation()
+                try requireDirectory(folder)
+                guard try summarySource(id, directory: folder, coordinated: false)?.hash == source.hash else {
+                    throw SummaryError.sourceChanged
+                }
+                guard try summarySidecar(in: folder, coordinated: false) == previous else {
+                    throw SummaryError.summaryChanged
+                }
+                try JSONEncoder().encode(summary.sidecar)
+                    .write(to: folder.appendingPathComponent("summary.json"), options: .atomic)
+                return summary
+            }
+        }
+
+        /// Removes only the currently displayed sidecar, without touching transcript or notes.
+        public func deleteSummary(_ summary: StudioSummary, for id: UUID) throws {
+            let directory = try publishedDirectory(id)
+            try LibraryFileAccess.write(at: directory) { folder in
+                guard try summarySidecar(in: folder, coordinated: false) == summary.sidecar else {
+                    throw SummaryError.summaryChanged
+                }
+                try FileManager.default.removeItem(at: folder.appendingPathComponent("summary.json"))
+            }
+        }
+
+        private func summarySidecar(
+            in directory: URL, coordinated: Bool = true
+        ) throws -> StudioSummary.Sidecar? {
+            try summaryFile("summary.json", in: directory, coordinated: coordinated) {
+                try JSONDecoder().decode(StudioSummary.Sidecar.self, from: Data(contentsOf: $0))
+            }
+        }
+
+        private func summarySource(
+            _ id: UUID, directory: URL, coordinated: Bool = true
+        ) throws -> SummarySource? {
+            guard
+                let text = try summaryFile(
+                    "transcript.txt", in: directory, coordinated: coordinated,
+                    read: {
+                        try String(contentsOf: $0, encoding: .utf8)
+                    }), !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            else { return nil }
+            let memo = try summaryFile("memo.json", in: directory, coordinated: coordinated) {
+                try JSONDecoder().decode(VoiceMemo.self, from: Data(contentsOf: $0))
+            }
+            guard let memo, memo.id == id else { throw MemoError.invalidMemo }
+            let timings = try summaryFile("passages.json", in: directory, coordinated: coordinated) {
+                try JSONDecoder().decode([MemoPassage].self, from: Data(contentsOf: $0))
+            }
+            return try SummarySource(transcript: text, passages: timings, memo: memo)
+        }
+
+        private func summaryFile<T>(
+            _ name: String, in directory: URL, coordinated: Bool, read: (URL) throws -> T
+        ) throws -> T? {
+            let url = directory.appendingPathComponent(name)
+            let placeholder = FileManager.default.fileExists(
+                atPath: directory.appendingPathComponent(".\(name).icloud").path)
+            guard placeholder || FileManager.default.fileExists(atPath: url.path) else { return nil }
+            func checkedRead(_ file: URL) throws -> T {
+                try requireRegularFile(file)
+                return try read(file)
+            }
+            if coordinated { return try LibraryFileAccess.read(at: url, checkedRead) }
+            if placeholder { throw LibraryFolderError.waitingForDownload }
+            if FileManager.default.isUbiquitousItem(at: url) {
+                let values = try url.resourceValues(forKeys: [
+                    .ubiquitousItemDownloadingStatusKey, .ubiquitousItemHasUnresolvedConflictsKey,
+                ])
+                try LibraryFileAccess.ensureResident(
+                    status: values.ubiquitousItemDownloadingStatus,
+                    conflict: values.ubiquitousItemHasUnresolvedConflicts == true
+                ) { throw LibraryFolderError.waitingForDownload }
+            }
+            return try checkedRead(url)
         }
 
         private func publishedDirectory(_ id: UUID) throws -> URL {

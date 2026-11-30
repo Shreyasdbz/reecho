@@ -184,6 +184,7 @@ struct MainWindowView: View {
         case .studio:
             StudioPage(
                 studio: model.studio, canRecord: canCapture, showsLive: showsLive,
+                automaticSummaries: model.settings.values.automaticSummaries,
                 start: start, detectSpeakers: $detectSpeakers, openStorage: { model.mainPage = .storage })
         case .general: GeneralPage(model: model)
         case .storage:

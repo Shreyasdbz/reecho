@@ -18,6 +18,12 @@ On macOS 14, or if you already have a call recording, choose **Import Audio**. S
 
 Choose **Use Calendar** to pick a title from upcoming events on this Mac. You can skip Calendar or disconnect it in the event menu. Only the title you choose is copied into the recording.
 
+## Summarize a recording
+
+On macOS 26 or later, when Apple Intelligence is ready, Studio creates a **Generated summary** after saving a new transcript. For an older recording, choose **Generate Summary** in its reader. The overview and key points quote the transcript; a meeting can also show possible action items and decisions. Use a timestamp to hear the supporting passage and check it against the transcript.
+
+The **Summary actions** menu lets you hide, regenerate or delete the summary without changing the audio, transcript or notes. To stop generating summaries automatically, turn off **Automatic summaries** in **General**. You can still generate one on demand when a local model is available. If Apple Intelligence is off or unavailable, Studio shows why and keeps the transcript usable. Reecho never downloads a summary model for you.
+
 ## Find a speaker or a passage
 
 **Find speakers after transcription** estimates who spoke when. The first check with 0.4.3 downloads about 22 MB of speaker models. The analysis runs on your Mac. Numbers identify voices within one recording. Select a turn under **Notes & Speakers → Speaker estimates** to seek to it. Play or scrub to follow the highlighted passage. For older recordings choose **Generate Playback Timings** to keep the original transcript and add timed passages.

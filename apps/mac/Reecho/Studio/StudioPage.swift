@@ -8,6 +8,7 @@ struct StudioPage: View {
     let studio: StudioModel
     let canRecord: Bool
     let showsLive: Bool
+    let automaticSummaries: Bool
     let start: (StudioCaptureAction) -> Void
     @State private var assistantAccess = false
     @Binding var detectSpeakers: Bool
@@ -327,6 +328,9 @@ struct StudioPage: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: Spacing.md) {
+                        if let text = studio.transcript, !text.isEmpty, !entry.isDraft {
+                            StudioSummarySection(studio: studio, automatic: automaticSummaries)
+                        }
                         Text("Transcript").font(.headline).accessibilityAddTraits(.isHeader)
                         if let text = studio.transcript {
                             if text.isEmpty {

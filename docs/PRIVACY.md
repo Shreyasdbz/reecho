@@ -52,6 +52,10 @@ profile. Automatic checks and installation are off by default.
 
 Links on the Privacy and About pages open in your web browser.
 
+## Studio summaries
+
+On a Mac with Apple Intelligence ready, Studio can select transcript excerpts for a summary using Apple's on-device model. Reecho does not download a model or send transcript text to a server for this. Turn off **Automatic summaries** in **General** to stop summarizing new recordings automatically. Summaries are separate files alongside the recording, so they sync if your chosen library syncs. Deleting a summary keeps the recording, transcript and notes. Studio does not make summaries available to authorized assistants.
+
 ## Studio meetings beta
 
 A meeting uses the same Studio folder as a memo. Its audio, transcript, notes and optional speaker numbers, names you enter and timestamps follow the storage location you selected. Speaker detection downloads verified model files on first use and runs locally. Reecho saves no voiceprints. Calendar access is optional. Selecting an event copies its title.
