@@ -76,13 +76,13 @@
         private let sourceWords: [String]
         private let sourceTerms: Set<String>
         private let sourceGrams: Set<[String]>
-        private let sourceNumbers: Set<String>
+        private let sourceNumbers: Set<NumericFact>
 
         init(_ source: String) {
             sourceWords = Self.words(source)
             sourceTerms = Set(sourceWords)
             sourceGrams = Set(Self.grams(sourceWords))
-            sourceNumbers = Set(Self.numbers(source, includingDashOperands: true))
+            sourceNumbers = Self.numbers(source, includingParts: true)
         }
 
         static func validate(_ output: String, against source: String) -> String? {
@@ -109,7 +109,7 @@
                 words.count < 5 || Array(words.prefix(5)) != Array(sourceWords.prefix(5))
             else { return nil }
 
-            guard Self.numbers(text).allSatisfy(sourceNumbers.contains) else { return nil }
+            guard Self.numbers(text).isSubset(of: sourceNumbers) else { return nil }
 
             let starts = Set(ranges.map(\.lowerBound))
             let tagger = NLTagger(tagSchemes: [.nameTypeOrLexicalClass])
@@ -143,9 +143,27 @@
             return tokenizer.tokens(for: text.startIndex..<text.endIndex).map { text[$0].lowercased() }
         }
 
-        private static func numbers(_ text: String, includingDashOperands: Bool = false) -> [String] {
-            let tokens = /([+−-]\s*|\b(?i:minus|negative)\s+)?(\p{N}+(?:[.,:\/–−-]\p{N}+)*)/
-            return text.matches(of: tokens).flatMap { match -> [String] in
+        private enum NumericFact: Hashable {
+            case value(String)
+            case range(String, String)
+            case compound(String)
+
+            var parts: [Self] {
+                switch self {
+                case .value: []
+                case .range(let start, let end): [.value(start), .value(end)]
+                case .compound(let compound):
+                    (compound.first == "-" ? compound.dropFirst() : compound[...])
+                        .split(whereSeparator: { $0 == "-" || $0 == "/" })
+                        .enumerated()
+                        .map { index, part in .value((index == 0 && compound.first == "-" ? "-" : "") + part) }
+                }
+            }
+        }
+
+        private static func numbers(_ text: String, includingParts: Bool = false) -> Set<NumericFact> {
+            let pattern = /([+−-]\s*|\b(?i:minus|negative)\s+)?(\p{N}+(?:[.,:\/–−-]\p{N}+)*)/
+            let tokens = text.matches(of: pattern).map { match -> (span: Range<String.Index>, fact: NumericFact) in
                 let (_, sign, magnitude) = match.output
                 let normalized = String(magnitude.map { $0 == "–" || $0 == "−" ? "-" : $0 })
                 var prefix = ""
@@ -156,14 +174,29 @@
                     let followsOperand = left.first?.isNumber == true
                     if !followsOperand || sign.lowercased().hasPrefix("negative") { prefix = "-" }
                 }
-                let value = prefix + normalized
-                if includingDashOperands, !normalized.contains("/"), !normalized.contains(":") {
-                    let operands = normalized.split(separator: "-")
-                    // A two-part dash token can also be compact subtraction.
-                    if operands.count == 2 { return [value, prefix + operands[0], String(operands[1])] }
+                let endpoints = normalized.split(separator: "-")
+                if endpoints.count == 2, !normalized.contains("/") {
+                    return (match.range, .range(prefix + endpoints[0], String(endpoints[1])))
                 }
-                return [value]
+                if endpoints.count > 1 || normalized.contains("/") {
+                    return (match.range, .compound(prefix + normalized))
+                }
+                return (match.range, .value(prefix + normalized))
             }
+
+            var facts = Set(tokens.map(\.fact))
+            for (left, right) in zip(tokens, tokens.dropFirst()) {
+                guard case .value(let start) = left.fact, case .value(let end) = right.fact else { continue }
+                let connector = text[left.span.upperBound..<right.span.lowerBound]
+                if connector.wholeMatch(of: /\s+(?i:to|through)\s+/) != nil
+                    || (connector.wholeMatch(of: /\s+(?i:and)\s+/) != nil
+                        && text[..<left.span.lowerBound].firstMatch(of: /\b(?i:between)\s+$/) != nil)
+                {
+                    facts.insert(.range(start, end))
+                }
+            }
+            if includingParts { facts.formUnion(tokens.flatMap { $0.fact.parts }) }
+            return facts
         }
 
         private static func grams(_ words: [String]) -> [[String]] {

@@ -131,6 +131,8 @@
         @Test(arguments: [
             ("3-5 and 7–9", "3-9", "7-9"),
             ("3–5 and 7-9", "3–9", "3-5"),
+            ("3 to 5 and 7 through 9", "3–9", "3–5"),
+            ("3–5 and 7–9", "between 3 and 9", "between 7 and 9"),
             ("4-08-26 and 5-12-26", "4-12-26", "5–12–26"),
             ("4/08/26 and 5/12/26", "4/12/26", "5/12/26"),
         ])
@@ -147,6 +149,30 @@
             let result = try await SummaryGenerator(providers: [provider]).generate(from: source)
             #expect(await requests.calls.map(\.retrying) == [false, true])
             #expect(result.paragraph == "The group reviewed the entries. The recorded value was \(known).")
+        }
+
+        @Test(arguments: [
+            ("3 to 5", "3–5"),
+            ("3 through 5", "3–5"),
+            ("from 3 to 5", "3–5"),
+            ("between 3 and 5", "3–5"),
+            ("10:15–11:45", "10:15"),
+            ("10:15–11:45", "11:45"),
+            ("10:15 through 11:45", "10:15–11:45"),
+        ])
+        func groundedRangesCanBeReformattedOrSummarizedByEndpoint(_ original: String, _ reported: String) async throws {
+            let source = SummarySource(
+                transcript: "During the final review, the team recorded \(original) and documented it for later.",
+                memo: VoiceMemo())
+            let accurate = "The group reviewed the entries. The recorded value was \(reported)."
+            let requests = Requests()
+            let provider = StubSummaryProvider(id: "mock", availability: .available) { request in
+                await requests.append(request)
+                return accurate
+            }
+            let result = try await SummaryGenerator(providers: [provider]).generate(from: source)
+            #expect(await requests.calls.map(\.retrying) == [false])
+            #expect(result.paragraph == accurate)
         }
 
         @Test func repeatedInvalidOutputIsNotSaved() async throws {
