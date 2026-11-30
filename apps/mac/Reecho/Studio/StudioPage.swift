@@ -38,10 +38,6 @@ struct StudioPage: View {
             if showsLive, studio.liveTitle != nil {
                 StudioRecordingView(studio: studio)
             } else {
-                if !studio.isBusy, !studio.entries.isEmpty {
-                    launchpad
-                    Divider()
-                }
                 library.frame(maxHeight: .infinity, alignment: .top)
             }
         }
@@ -132,12 +128,10 @@ struct StudioPage: View {
 
     private var launchpad: some View {
         VStack(spacing: Spacing.md) {
-            if studio.entries.isEmpty {
-                Text("A quick thought or a whole conversation?")
-                    .font(.title2.weight(.regular))
-                    .multilineTextAlignment(.center)
-                    .accessibilityAddTraits(.isHeader)
-            }
+            Text("A quick thought or a whole conversation?")
+                .font(.title2.weight(.regular))
+                .multilineTextAlignment(.center)
+                .accessibilityAddTraits(.isHeader)
             HStack(spacing: Spacing.md) {
                 ForEach(StudioCaptureAction.allCases) { action in
                     let shortcut = action == .memo ? "⇧⌘N" : "⌥⌘N"
@@ -175,7 +169,7 @@ struct StudioPage: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
-        .frame(maxWidth: studio.entries.isEmpty ? 520 : .infinity)
+        .frame(maxWidth: 520)
         .padding(.horizontal, Spacing.xl)
         .padding(.vertical, Spacing.md)
         .frame(maxWidth: .infinity)
