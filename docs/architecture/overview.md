@@ -299,7 +299,8 @@ in `ReechoCore/Design`.
   [speaker evaluation](../../testing/meetings/speaker-evaluation-0.4.3.md).
   Studio summaries build on [ADR 0013](decisions/0013-grounded-local-meeting-analysis.md).
   An optional background job selects excerpts through a local provider, starting
-  with Apple Foundation Models when available. Core bounds each request, validates
+  with Apple Foundation Models when ready, or with a verified model the user
+  explicitly installed on Apple silicon. Core bounds each request, validates
   the returned IDs against the source, and writes a revision-bound `summary.json`
   next to the transcript. Summary work does not hold the Studio capture state
   busy and never changes transcript or notes. See

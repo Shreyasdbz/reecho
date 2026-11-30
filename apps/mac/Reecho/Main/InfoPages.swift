@@ -71,6 +71,8 @@ struct ModelsPage: View {
                 Text("Speech Profiles")
             }
 
+            SummaryModelSettings(summaries: model.studio.summaries)
+
             Section {
                 SettingsDisclosure(title: "Model details", anchor: .modelDetails) {
                     LabeledContent("Model", value: selected.modelName)

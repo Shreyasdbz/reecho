@@ -2,6 +2,7 @@
 import Foundation
 import Observation
 import ReechoCore
+import ReechoLlama
 
 @MainActor
 @Observable
@@ -17,7 +18,8 @@ final class StudioSummaries {
         let generator: SummaryGenerator
     }
 
-    private let generator = SummaryGenerator(providers: [AppleSummaryProvider()])
+    let fallback: SummaryModelInstallation
+    private let generator: SummaryGenerator
     private var selected: Recording?
     private var pending: [Job] = []
     private var active: Job?
@@ -28,15 +30,27 @@ final class StudioSummaries {
     private(set) var message: String?
     private(set) var loading = false
     private(set) var deleting = false
-    private(set) var availability: SummaryAvailability = .unavailable
+    private(set) var appleAvailability: SummaryAvailability = .unavailable
+    var availability: SummaryAvailability {
+        if fallback.state == .installed, fallback.provider.availability == .available { return .available }
+        return appleAvailability
+    }
+    var hasWork: Bool { active != nil || !pending.isEmpty }
     var generating: Bool {
         guard let selected else { return false }
         return active?.recording == selected || pending.contains { $0.recording == selected }
     }
 
-    init() { refreshAvailability() }
+    init() {
+        let fallback = SummaryModelInstallation(
+            supported: LlamaSummaryRuntime.isSupported, runtime: LlamaSummaryRuntime())
+        self.fallback = fallback
+        generator = SummaryGenerator(providers: [AppleSummaryProvider(), fallback.provider])
+        refreshAvailability()
+        Task { await fallback.checkLocalFiles() }
+    }
 
-    func refreshAvailability() { availability = generator.availability }
+    func refreshAvailability() { appleAvailability = AppleSummaryProvider().availability }
 
     func select(_ recording: Recording?) {
         reader?.cancel()

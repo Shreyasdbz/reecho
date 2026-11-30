@@ -17,6 +17,8 @@ packages:
     exactVersion: "2.10.1"
   ReechoCore:
     path: ../../packages/ReechoCore
+  ReechoLlama:
+    path: ../../packages/ReechoLlama
   ReechoParakeet:
     path: ../../packages/ReechoParakeet
 targets:
@@ -32,6 +34,7 @@ targets:
           destination: executables
       - package: Sparkle
       - package: ReechoCore
+      - package: ReechoLlama
       - package: ReechoParakeet
         product: ReechoParakeet
     info:

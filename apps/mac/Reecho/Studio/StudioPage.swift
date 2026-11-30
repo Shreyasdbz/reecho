@@ -14,6 +14,7 @@ struct StudioPage: View {
     @Binding var detectSpeakers: Bool
     @State private var confirmDetection = false
     var openStorage: () -> Void = {}
+    var openModels: () -> Void = {}
     @State private var meetingDetails: MemoEntry?
     @State private var renameCandidate: MemoEntry?
     @State private var name = ""
@@ -329,7 +330,7 @@ struct StudioPage: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: Spacing.md) {
                         if let text = studio.transcript, !text.isEmpty, !entry.isDraft {
-                            StudioSummarySection(studio: studio, automatic: automaticSummaries)
+                            StudioSummarySection(studio: studio, automatic: automaticSummaries, openModels: openModels)
                         }
                         Text("Transcript").font(.headline).accessibilityAddTraits(.isHeader)
                         if let text = studio.transcript {
