@@ -156,7 +156,10 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
 
     func dismissCaptureNotice() { captureNotice = nil }
 
-    private func reload(prefer id: UUID?, retaining message: String? = nil, revealPublishedRecording: Bool = false) {
+    private func reload(
+        prefer id: UUID?, retaining message: String? = nil, revealPublishedRecording: Bool = false,
+        keepSelection: Bool = false
+    ) {
         guard !isBusy else { return }
         viewRevision += 1
         let revision = viewRevision
@@ -173,7 +176,8 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
                     entries = catalog.entries
                     loadingLibrary = false
                     notice = message ?? catalog.warnings.first
-                    let next = entries.first { $0.id == id } ?? entries.first
+                    let preferredID = keepSelection ? selection?.id : id
+                    let next = entries.first { $0.id == preferredID } ?? (keepSelection ? nil : entries.first)
                     select(next, preservePlayback: selection?.id == next?.id)
                     if revealPublishedRecording, let next, next.id == id, !next.isDraft {
                         lastPublishedRecordingID = next.id
@@ -601,7 +605,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
 
     func togglePin(_ entry: MemoEntry) {
         guard libraryAvailable, !isBusy, !entry.isDraft else { return }
-        editRecording(entry.id) { try $0.setPinned(!entry.memo.isPinned, for: entry.id) }
+        editRecording(entry.id, keepSelection: true) { try $0.setPinned(!entry.memo.isPinned, for: entry.id) }
     }
 
     func shareTranscript(_ entry: MemoEntry) {
@@ -623,13 +627,14 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
         } catch { notice = error.localizedDescription }
     }
 
-    func editRecording(_ id: UUID, change: @escaping @Sendable (MemoStore) throws -> Void) {
+    func editRecording(_ id: UUID, keepSelection: Bool = false, change: @escaping @Sendable (MemoStore) throws -> Void)
+    {
         do {
             let store = try store()
             Task {
                 do {
                     try await Task.detached { try change(store) }.value
-                    reload(prefer: id)
+                    reload(prefer: id, keepSelection: keepSelection)
                 } catch { notice = error.localizedDescription }
             }
         } catch { notice = error.localizedDescription }
