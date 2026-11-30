@@ -35,6 +35,25 @@
             #expect(result.providerID == "mock")
         }
 
+        @Test func shortClosingDecisionReachesMapAndReduce() async throws {
+            let filler = String(repeating: summaryFixtureText + " ", count: 20)
+            let padding = String(repeating: "okay ", count: (2400 - filler.utf8.count) / 5)
+            let source = SummarySource(
+                transcript: filler + padding + "Decision: release approved.", memo: VoiceMemo(meetingTitle: "Review"))
+            let decision = "The group discussed the maps. The release was approved."
+            let requests = Requests()
+            let provider = StubSummaryProvider(id: "mock", availability: .available) { request in
+                await requests.append(request)
+                return request.text.contains("release") ? decision : summaryFixtureOutput
+            }
+            let result = try await SummaryGenerator(providers: [provider]).generate(from: source)
+            let mapCalls = await requests.calls.filter { !$0.reducing }
+            #expect(mapCalls.count == 2)
+            #expect(mapCalls.allSatisfy { $0.text.utf8.count <= 2400 })
+            #expect(mapCalls.last?.text.hasSuffix("Decision: release approved.") == true)
+            #expect(result.paragraph == decision)
+        }
+
         @Test(arguments: [
             "The group discussed where to leave the maps. Morgan will deliver them on Monday.",
             "The group discussed where to leave the maps. Elena will deliver 50 on Monday.",

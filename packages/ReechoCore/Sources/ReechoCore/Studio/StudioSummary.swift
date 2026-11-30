@@ -86,13 +86,14 @@
         }
 
         static func validate(_ output: String, against source: String) -> String? {
-            Self(source).validate(output)
+            let guardrail = Self(source)
+            return guardrail.hasEnoughContent ? guardrail.validate(output) : nil
         }
 
         var hasEnoughContent: Bool { sourceWords.count >= 12 && sourceTerms.count >= 7 }
 
         func validate(_ output: String) -> String? {
-            guard hasEnoughContent, output.utf8.count <= 640 else { return nil }
+            guard output.utf8.count <= 640 else { return nil }
             let text = output.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !text.contains(where: \.isNewline), !text.isEmpty else { return nil }
             let sentences = NLTokenizer(unit: .sentence)
@@ -179,10 +180,11 @@
                 throw SummaryError.ungrounded
             }
 
+            let chunkLimit = 2400
             var chunks: [String] = []
             var chunk = ""
             for character in source.text.unicodeScalars {
-                if chunk.utf8.count + character.utf8.count > 2400 {
+                if chunk.utf8.count + character.utf8.count > chunkLimit {
                     if let space = chunk.lastIndex(of: " "), chunk[space...].utf8.count < 320 {
                         chunks.append(String(chunk[..<space]))
                         chunk = String(chunk[chunk.index(after: space)...])
@@ -193,9 +195,19 @@
                 }
                 chunk.unicodeScalars.append(character)
             }
+            if !chunk.isEmpty, !SummaryGuard(chunk).hasEnoughContent, let previous = chunks.last {
+                if previous.utf8.count + 1 + chunk.utf8.count <= chunkLimit {
+                    chunk = chunks.removeLast() + " " + chunk
+                } else if let split = previous[..<previous.index(previous.startIndex, offsetBy: previous.count / 2)]
+                    .lastIndex(of: " "), previous[split...].utf8.count + chunk.utf8.count <= chunkLimit
+                {
+                    chunks[chunks.count - 1] = String(previous[..<split])
+                    chunk = previous[previous.index(after: split)...] + " " + chunk
+                }
+            }
             if !chunk.isEmpty { chunks.append(chunk) }
             var summaries: [String] = []
-            for chunk in chunks where SummaryGuard(chunk).hasEnoughContent {
+            for chunk in chunks {
                 summaries.append(try await summarize(chunk, reducing: false))
             }
             while summaries.count > 1 {
