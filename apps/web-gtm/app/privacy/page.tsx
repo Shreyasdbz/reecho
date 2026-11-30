@@ -16,6 +16,7 @@ export default function Privacy() {
         <p>When you stop and save a voice memo, Reecho keeps its audio in your Studio library. Reecho adds the transcript when recognition finishes. The default is on your Mac. Choosing iCloud Drive lets Apple sync those files under your Apple Account. A custom folder may also be shared or managed by another provider. You can opt into syncing dictionary entries separately. Ordinary dictation history stays on the Mac.</p>
         <h2>Model download</h2>
         <p>Reecho downloads its speech model from Hugging Face and its file servers on first setup, when you select an additional speech model, or when a model file is missing or damaged. Those servers receive ordinary connection details such as your IP address. The model download carries no audio or transcript text.</p>
+        <p>The optional Qwen model uses the same download hosts and is fetched only when you choose Download Summary Model. Summary generation runs on your Mac with either model. Generated summaries are kept beside the recording and sync if your chosen library syncs.</p>
         <h2>Software updates</h2>
         <p>Reecho connects to this site when you check for updates or choose scheduled checks. The requests carry ordinary connection details, such as your IP address and the updater’s HTTP user agent. Update requests contain no audio, transcripts, dictionary entries or system profile.</p>
         <h2>System permissions</h2>
