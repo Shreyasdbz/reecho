@@ -4,7 +4,7 @@ This inventory includes released features and planned work. The [roadmap](roadma
 tracks the active tier and its exit checks. The personal dictionary, Studio
 meetings and selected-folder storage already ship while Tier 0 validation continues.
 
-See the [Reecho 0.5.1 release notes](releases/0.5.1.md) for this update.
+See the [Reecho 0.5.2 release notes](releases/0.5.2.md) for this update.
 
 ## Principles
 
@@ -80,6 +80,10 @@ The [release website](../architecture/decisions/0008-direct-release-website.md),
 ## Post-ship
 
 - [Processing spinner near the insertion target](https://github.com/Shreyasdbz/reecho/issues/104). Explore after dictation ships and the Tier 0 release checks pass.
+
+## Long-term roadmap (post-1.0)
+
+- [On-device TTS with a custom personal voice](https://github.com/Shreyasdbz/reecho/issues/146) (ElevenLabs-style), consent-gated and local-only; needs an ADR.
 
 ## Out of scope for now
 
