@@ -24,19 +24,29 @@
 
     /// The provider's proposed choices, still untrusted.
     public struct SummarySelection: Codable, Equatable, Sendable {
+        public let paragraph: [Int]?
         public let overview: [Int]
         public let keyPoints: [Int]
         public let actions: [Int]
         public let decisions: [Int]
 
         public init(overview: [Int], keyPoints: [Int], actions: [Int] = [], decisions: [Int] = []) {
+            paragraph = nil
             self.overview = overview
             self.keyPoints = keyPoints
             self.actions = actions
             self.decisions = decisions
         }
 
-        fileprivate var ids: [Int] { overview + keyPoints + actions + decisions }
+        public init(paragraph: [Int]) {
+            self.paragraph = paragraph
+            overview = []
+            keyPoints = []
+            actions = []
+            decisions = []
+        }
+
+        fileprivate var ids: [Int] { paragraph ?? (overview + keyPoints + actions + decisions) }
     }
 
     /// The source snapshot used to validate both generation and later reads.
@@ -127,6 +137,7 @@
         public let keyPoints: [SummaryExcerpt]
         public let actions: [SummaryExcerpt]
         public let decisions: [SummaryExcerpt]
+        public let paragraph: String
         let sidecar: Sidecar
 
         struct Sidecar: Codable, Equatable, Sendable {
@@ -149,6 +160,23 @@
             keyPoints = excerpts(choices.keyPoints)
             actions = excerpts(choices.actions)
             decisions = excerpts(choices.decisions)
+            paragraph = Self.renderParagraph(
+                excerpts(Array(choices.ids.prefix(3)).sorted()), in: source.excerpts)
+        }
+
+        private static func renderParagraph(_ selected: [SummaryExcerpt], in source: [SummaryExcerpt]) -> String {
+            guard let first = selected.first, let last = selected.last else { return "" }
+            func endsSentence(_ excerpt: SummaryExcerpt) -> Bool {
+                let text = excerpt.text.trimmingCharacters(in: CharacterSet(charactersIn: "\"'”’»」』）)]"))
+                return text.last.map { ".!?…。！？؟।".contains($0) } ?? false
+            }
+
+            var paragraph = first.id > 1 && !endsSentence(source[first.id - 2]) ? "… \(first.text)" : first.text
+            for (previous, next) in zip(selected, selected.dropFirst()) {
+                paragraph += (next.id == previous.id + 1 ? " " : " … ") + next.text
+            }
+            if last.id < source.count && !endsSentence(last) { paragraph += " …" }
+            return paragraph
         }
 
         static func validated(
@@ -164,6 +192,9 @@
                     if result.count == limit { break }
                 }
                 return result.sorted()
+            }
+            if let paragraph = choices.paragraph {
+                return SummarySelection(paragraph: take(paragraph, limit: 3))
             }
             let actions = meeting ? take(choices.actions, limit: 2) : []
             let decisions = meeting ? take(choices.decisions, limit: 2) : []

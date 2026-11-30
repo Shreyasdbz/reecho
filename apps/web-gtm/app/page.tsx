@@ -92,7 +92,7 @@ export default function Home() {
               <p>Choose Memo or Meeting and read along while you talk.
                 The recording bar stays available as you browse.
                 When you save, Studio keeps the audio and makes a final transcript on your Mac.</p>
-              <p>Get a generated summary using Apple Intelligence when ready, or choose to download
+              <p>Get a short, one-paragraph summary using Apple Intelligence when ready, or choose to download
                 a local Qwen model on Apple silicon. Reecho never downloads it automatically.</p>
               <div className="studio-links">
                 <a href="/blog/read-along-in-studio/">Inside Studio →</a>
@@ -103,9 +103,9 @@ export default function Home() {
             </div>
             <a className="screen-capture studio-capture" href="/interface/studio-0.5.0.webp"
               aria-label="View the Studio screenshot at full size">
-              <Image src="/interface/studio-0.5.0.webp" width={1050} height={690}
+              <Image src="/interface/studio-0.5.0.webp" width={780} height={560}
                 sizes="(max-width: 44rem) calc(100vw - 2rem), (max-width: 72rem) 57vw, 40rem"
-                alt="Reecho Studio with Memo and Meeting cards above a searchable library and a saved transcript." />
+                alt="Reecho Studio with Memo and Meeting in the toolbar beside a searchable library and a saved transcript." />
             </a>
             <div className="studio-settings">
               <div>

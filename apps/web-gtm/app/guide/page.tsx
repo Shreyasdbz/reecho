@@ -27,7 +27,7 @@ export default function DictationGuide() {
         <p>If you switched apps and the text missed its destination, click the intended field and press Control–Command–V to paste the last transcript. For an older sentence, choose Open Reecho from the menu bar, then History. Search or filter by insertion status, then use History Actions to copy, re-insert, or add a word to Dictionary.</p>
         <p>For names that keep coming out wrong, search Dictionary or add the spelling you want, then put the form Reecho heard under Sounds Like. Try the sentence again in Notes.</p>
         <h2>Record a memo or meeting in Studio</h2>
-        <p>Choose Memo or Meeting in Studio, or choose Start Memo or Start Meeting from the menu bar. With your speech model ready, a provisional transcript appears in passages in Live Transcript. Use the recording bar to pause, return to Live Transcript, or Stop &amp; Save while you browse. Hover over the icons to see their names in a narrow window.</p>
+        <p>Choose Memo or Meeting in an empty Studio or from the toolbar above saved recordings. You can also start from the menu bar. With your speech model ready, a provisional transcript appears in passages in Live Transcript. Use the recording bar to pause, return to Live Transcript, or Stop &amp; Save while you browse. Hover over the icons to see their names in a narrow window.</p>
         <Image src="/interface/recording-from-history-0.5.0.webp" width={1050} height={690}
           className="article-image" sizes="(max-width: 44rem) calc(100vw - 2rem), 42rem"
           alt="History open while a Studio memo is recording. The recording bar remains at the bottom of the window." />
@@ -36,10 +36,10 @@ export default function DictationGuide() {
         <p>For a headphone call on macOS 15 or later, choose Meeting, turn on Include audio from a call app, then pick the app playing the call. For people in the room, leave it off. Turn on Meeting overlay in General if you want floating recording controls while another app is in front.</p>
         <p>Studio adjusts levels for new microphone recordings and adjusts call audio separately before mixing. If your voice is still hard to hear, check the input in macOS Sound settings and move closer to the microphone.</p>
         <h2 id="summarize-a-recording">Summarize a recording</h2>
-        <p>When a summary model is ready, Studio can create a <strong>Generated summary</strong> after Stop &amp; Save. For a saved memo or meeting, choose <strong>Generate Summary</strong> in the reader. Use a timestamp to hear the supporting passage. The generated excerpts are separate from the transcript and notes.</p>
+        <p>When a summary model is ready, Studio can create a <strong>Summary</strong> after Stop &amp; Save. For a saved memo or meeting, choose <strong>Generate Summary</strong> in the reader. The model selects excerpts for one short paragraph, separate from the transcript and notes.</p>
         <Image src="/interface/studio-summary-0.5.0.webp" width={780} height={560}
           className="article-image" sizes="(max-width: 44rem) calc(100vw - 2rem), 42rem"
-          alt="Studio shows a generated meeting summary with a timestamp linking to the supporting audio." />
+          alt="Studio shows a generated meeting summary in one short paragraph above the transcript." />
         <p>Studio prefers Apple Intelligence on macOS 26 or later when ready. If it isn’t ready on an Apple silicon Mac, enable Apple Intelligence in System Settings if supported, or choose <strong>Download Summary Model</strong> (1.12 GB) under <strong>Models → Studio Summaries</strong> to install the Qwen model. Reecho never downloads it automatically, and both models run on your Mac.</p>
         <p>Turn off <strong>Automatic summaries</strong> in <strong>General</strong> to generate only on demand. Use the summary’s menu to regenerate, hide or delete it without changing the transcript.</p>
         <h2>Name a speaker in a meeting</h2>
