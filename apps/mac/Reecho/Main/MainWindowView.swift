@@ -14,6 +14,7 @@ struct MainWindowView: View {
     @State private var showsLive = false
     @State private var pendingCapture: StudioCaptureAction?
     @AppStorage("studio.detectSpeakersInMemos") private var detectSpeakers = false
+    @AppStorage("studio.recordings.filter") private var recordingFilter = RecordingFilter.all
 
     var body: some View {
         NavigationSplitView(columnVisibility: $columns) {
@@ -144,6 +145,7 @@ struct MainWindowView: View {
             model.openLiveStudioRequested = false
         }
         .onChange(of: model.libraryLocation.root) { model.studio.refresh() }
+        .onChange(of: model.studio.lastPublishedRecordingID) { recordingFilter = .all }
         .onChange(of: model.libraryLocation.revision) {
             if model.mainPage == .studio && !model.studio.playing && !model.studio.isBusy { model.studio.refresh() }
         }
@@ -196,7 +198,7 @@ struct MainWindowView: View {
                 studio: model.studio, canRecord: canCapture, showsLive: showsLive,
                 automaticSummaries: model.settings.values.automaticSummaries,
                 start: start, detectSpeakers: $detectSpeakers, openStorage: { model.mainPage = .storage },
-                openModels: { model.mainPage = .models })
+                openModels: { model.mainPage = .models }, filter: $recordingFilter)
         case .general: GeneralPage(model: model)
         case .storage:
             SettingsForm(page: .storage) {

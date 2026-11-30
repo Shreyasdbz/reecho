@@ -21,7 +21,7 @@ struct StudioPage: View {
     @State private var deleteCandidate: MemoEntry?
     @State private var query = ""
     @AppStorage("studio.recordings.sort") private var sort = RecordingSort.newest
-    @AppStorage("studio.recordings.filter") private var filter = RecordingFilter.all
+    @Binding var filter: RecordingFilter
     @FocusState private var searching: Bool
 
     var body: some View {
