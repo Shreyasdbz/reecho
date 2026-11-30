@@ -13,7 +13,7 @@ export const posts: Post[] = [
   {
     slug: "read-along-in-studio",
     title: "A new Studio for memos and meetings",
-    date: "2026-11-29",
+    date: "2026-11-30",
     summary: "Reecho 0.5.0 makes recording easier to start, keeps the controls close, and adds on-device summaries for memos and meetings.",
     paragraphs: [
       "Open Studio and choose Memo or Meeting from the empty library or the toolbar above saved recordings. Keep browsing the library, History or Dictionary while you record: the bar at the bottom stays with you, with the timer, live input level, Pause and Stop & Save. It switches to icons if the window is narrow.",
