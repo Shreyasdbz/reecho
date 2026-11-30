@@ -35,6 +35,13 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
     }
     private(set) var entries: [MemoEntry] = []
     private(set) var selection: MemoEntry?
+    var recordingFilter =
+        UserDefaults.standard.string(forKey: "studio.recordings.filter")
+        .flatMap(RecordingFilter.init(rawValue:)) ?? .all
+    {
+        didSet { UserDefaults.standard.set(recordingFilter.rawValue, forKey: "studio.recordings.filter") }
+    }
+    var recordingQuery = ""
     private(set) var lastPublishedRecordingID: UUID?
     private(set) var speakerLabels: [String?] = []
     private(set) var passages: [MemoPassage]?
@@ -149,7 +156,10 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
 
     func dismissCaptureNotice() { captureNotice = nil }
 
-    private func reload(prefer id: UUID?, retaining message: String? = nil, revealPublishedRecording: Bool = false) {
+    private func reload(
+        prefer id: UUID?, retaining message: String? = nil, revealPublishedRecording: Bool = false,
+        keepSelection: Bool = false
+    ) {
         guard !isBusy else { return }
         viewRevision += 1
         let revision = viewRevision
@@ -166,7 +176,8 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
                     entries = catalog.entries
                     loadingLibrary = false
                     notice = message ?? catalog.warnings.first
-                    let next = entries.first { $0.id == id } ?? entries.first
+                    let preferredID = keepSelection ? selection?.id : id
+                    let next = entries.first { $0.id == preferredID } ?? (keepSelection ? nil : entries.first)
                     select(next, preservePlayback: selection?.id == next?.id)
                     if revealPublishedRecording, let next, next.id == id, !next.isDraft {
                         lastPublishedRecordingID = next.id
@@ -585,13 +596,45 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
         editRecording(memo.id) { try $0.rename(memo, to: title) }
     }
 
-    func editRecording(_ id: UUID, change: @escaping @Sendable (MemoStore) throws -> Void) {
+    var selectedPinTarget: MemoEntry? {
+        guard libraryAvailable, !isBusy, let selection, !selection.isDraft,
+            recordingFilter.includes(selection, matching: recordingQuery)
+        else { return nil }
+        return selection
+    }
+
+    func togglePin(_ entry: MemoEntry) {
+        guard libraryAvailable, !isBusy, !entry.isDraft else { return }
+        editRecording(entry.id, keepSelection: true) { try $0.setPinned(!entry.memo.isPinned, for: entry.id) }
+    }
+
+    func shareTranscript(_ entry: MemoEntry) {
+        guard !entry.isDraft, !isBusy, let anchor = NSApp.keyWindow?.contentView else { return }
+        do {
+            let store = try store()
+            Task {
+                do {
+                    let text = try await Task.detached { try store.transcript(entry.id) }.value
+                    guard anchor.window?.isKeyWindow == true else { return }
+                    guard let text, !text.isEmpty else {
+                        notice = "There is no transcript to share yet."
+                        return
+                    }
+                    NSSharingServicePicker(items: [text]).show(
+                        relativeTo: anchor.bounds, of: anchor, preferredEdge: .maxY)
+                } catch { notice = error.localizedDescription }
+            }
+        } catch { notice = error.localizedDescription }
+    }
+
+    func editRecording(_ id: UUID, keepSelection: Bool = false, change: @escaping @Sendable (MemoStore) throws -> Void)
+    {
         do {
             let store = try store()
             Task {
                 do {
                     try await Task.detached { try change(store) }.value
-                    reload(prefer: id)
+                    reload(prefer: id, keepSelection: keepSelection)
                 } catch { notice = error.localizedDescription }
             }
         } catch { notice = error.localizedDescription }

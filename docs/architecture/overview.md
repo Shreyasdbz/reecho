@@ -219,7 +219,8 @@ Secure targets are always refused.
 ### Storage
 
 History and the local dictionary use SQLite. Studio uses one directory per memo
-in the selected library, with separate private capture drafts. See
+in the selected library, with separate private capture drafts. Recording pins
+live in the published `memo.json` alongside title and classification. See
 [ADR 0010](decisions/0010-studio-library-folders.md) for folder selection,
 document coordination, unavailable volumes and iCloud Drive. Device preferences
 and model caches remain outside the library. Dictionary sync is opt-in per library. The dictation pipeline reads a local copy while coordinated file updates run in the background.

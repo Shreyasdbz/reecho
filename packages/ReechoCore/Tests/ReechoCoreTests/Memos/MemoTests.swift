@@ -96,6 +96,50 @@
             #expect(entries.filter(RecordingFilter.hasSummary.includes) == [longest])
         }
 
+        @Test func pinPersistsInPublishedManifestAndKeepsOtherMetadata() throws {
+            let env = try MemoFixture(tmp)
+            let memo = VoiceMemo(meetingTitle: "Pin review")
+            _ = try env.record(memo)
+            try env.store.publish(memo)
+            #expect(try env.store.catalog().entries.first?.memo.isPinned == false)
+            try env.store.setPinned(true, for: memo.id)
+            try env.store.rename(memo, to: "Pinned review")
+            let reloaded = try MemoStore(library: env.library, drafts: env.drafts)
+            let entry = try #require(reloaded.catalog().entries.first)
+            #expect(entry.memo.isPinned)
+            #expect(entry.memo.displayTitle == "Pinned review")
+            #expect(entry.memo.meetingOrigin == .recorded)
+            try reloaded.setPinned(false, for: memo.id)
+            #expect(try env.store.catalog().entries.first?.memo.isPinned == false)
+        }
+
+        @Test func pinnedSectionsUseTheActiveFilterSearchAndSort() throws {
+            let env = try MemoFixture(tmp)
+            let recordings = (1...4).map { index in
+                VoiceMemo(
+                    createdAt: Date(timeIntervalSince1970: Double(index)),
+                    meetingTitle: index % 2 == 0 ? "Quarterly review" : nil)
+            }
+            for memo in recordings {
+                _ = try env.record(memo)
+                try env.store.publish(memo)
+            }
+            for memo in recordings.prefix(2) { try env.store.setPinned(true, for: memo.id) }
+            let entries = try env.store.catalog().entries
+            let newest = RecordingSections(entries, filter: .all, sort: .newest, query: "")
+            #expect(newest.pinned.map(\.id) == [recordings[1].id, recordings[0].id])
+            #expect(newest.unpinned.map(\.id) == [recordings[3].id, recordings[2].id])
+            let oldest = RecordingSections(entries, filter: .all, sort: .oldest, query: "")
+            #expect(oldest.pinned.map(\.id) == [recordings[0].id, recordings[1].id])
+            #expect(oldest.unpinned.map(\.id) == [recordings[2].id, recordings[3].id])
+            let meetings = RecordingSections(entries, filter: .meetings, sort: .newest, query: "")
+            #expect(meetings.pinned.map(\.id) == [recordings[1].id])
+            #expect(meetings.unpinned.map(\.id) == [recordings[3].id])
+            let search = RecordingSections(entries, filter: .all, sort: .newest, query: "quarterly")
+            #expect(search.pinned == meetings.pinned)
+            #expect(search.unpinned == meetings.unpinned)
+        }
+
         @Test func revealingPublishedRecordingOnlyResetsFiltersThatHideIt() {
             let memo = MemoEntry(memo: VoiceMemo(), isDraft: false)
             let meeting = MemoEntry(memo: VoiceMemo(meetingTitle: "Review"), isDraft: false)
@@ -108,6 +152,14 @@
             #expect(RecordingFilter.meetings.revealing(memo) == .all)
             #expect(RecordingFilter.memos.revealing(meeting) == .all)
             #expect(RecordingFilter.hasSummary.revealing(memo) == .all)
+        }
+
+        @Test func recordingVisibilityRequiresBothFilterAndSearchToMatch() {
+            let meeting = MemoEntry(memo: VoiceMemo(meetingTitle: "Quarterly review"), isDraft: false)
+
+            #expect(RecordingFilter.meetings.includes(meeting, matching: "quarterly"))
+            #expect(!RecordingFilter.memos.includes(meeting, matching: "quarterly"))
+            #expect(!RecordingFilter.meetings.includes(meeting, matching: "annual"))
         }
 
         @Test func longestSortMeasuresResidentLegacyAudioWithoutRewritingMetadata() throws {

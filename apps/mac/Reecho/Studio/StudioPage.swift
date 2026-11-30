@@ -5,7 +5,7 @@ import ReechoCore
 import SwiftUI
 
 struct StudioPage: View {
-    let studio: StudioModel
+    @Bindable var studio: StudioModel
     let canRecord: Bool
     let showsLive: Bool
     let automaticSummaries: Bool
@@ -19,9 +19,7 @@ struct StudioPage: View {
     @State private var renameCandidate: MemoEntry?
     @State private var name = ""
     @State private var deleteCandidate: MemoEntry?
-    @State private var query = ""
     @AppStorage("studio.recordings.sort") private var sort = RecordingSort.newest
-    @Binding var filter: RecordingFilter
     @FocusState private var searching: Bool
 
     var body: some View {
@@ -44,12 +42,15 @@ struct StudioPage: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .onDisappear { studio.stopPlayback() }
+        .onDisappear {
+            studio.recordingQuery = ""
+            studio.stopPlayback()
+        }
         .onChange(of: visibleSelection?.id) { _, id in
             if id == nil { studio.stopPlayback() }
         }
         .onChange(of: studio.lastPublishedRecordingID) {
-            query = ""
+            studio.recordingQuery = ""
         }
         .background {
             if !showsLive, !studio.isBusy, let entry = visibleSelection, !entry.isDraft {
@@ -113,7 +114,12 @@ struct StudioPage: View {
     }
 
     private var matchingEntries: [MemoEntry] {
-        studio.entries.filter { filter.includes($0) && $0.matchesSearch(query) }.sorted(by: sort.orders)
+        let sections = recordingSections
+        return sections.pinned + sections.unpinned
+    }
+
+    private var recordingSections: RecordingSections {
+        RecordingSections(studio.entries, filter: studio.recordingFilter, sort: sort, query: studio.recordingQuery)
     }
 
     private var visibleSelection: MemoEntry? {
@@ -253,34 +259,34 @@ struct StudioPage: View {
                         Picker("Sort by", selection: $sort) {
                             ForEach(RecordingSort.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                         }
-                        Picker("Filter", selection: $filter) {
+                        Picker("Filter", selection: $studio.recordingFilter) {
                             ForEach(RecordingFilter.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                         }
                     } label: {
                         Image(
-                            systemName: filter == .all
+                            systemName: studio.recordingFilter == .all
                                 ? "line.3.horizontal.decrease" : "line.3.horizontal.decrease.circle.fill")
                     }
                     .menuStyle(.borderlessButton)
                     .fixedSize()
                     .accessibilityLabel("Sort and filter recordings")
-                    .help("Sort: \(sort.rawValue) · Filter: \(filter.rawValue)")
+                    .help("Sort: \(sort.rawValue) · Filter: \(studio.recordingFilter.rawValue)")
                 }
                 HStack(spacing: Spacing.xs) {
                     Button("Focus recording search", systemImage: "magnifyingglass") { searching = true }
                         .labelStyle(.iconOnly).buttonStyle(.borderless).keyboardShortcut("f")
                         .help("Find a recording (⌘F)")
-                    TextField("Search recordings", text: $query)
+                    TextField("Search recordings", text: $studio.recordingQuery)
                         .textFieldStyle(.plain)
                         .focused($searching)
-                        .onExitCommand { query = "" }
+                        .onExitCommand { studio.recordingQuery = "" }
                         .onSubmit {
                             if let entry = visibleSelection ?? matchingEntries.first, entry.id != studio.selection?.id {
                                 studio.select(entry)
                             }
                         }
-                    if !query.isEmpty {
-                        Button("Clear Search", systemImage: "xmark.circle.fill") { query = "" }
+                    if !studio.recordingQuery.isEmpty {
+                        Button("Clear Search", systemImage: "xmark.circle.fill") { studio.recordingQuery = "" }
                             .labelStyle(.iconOnly).buttonStyle(.borderless)
                     }
                 }
@@ -293,28 +299,18 @@ struct StudioPage: View {
             .background(.bar)
             Divider()
             List(selection: selection) {
-                ForEach(matchingEntries) { entry in
-                    HStack(alignment: .top, spacing: Spacing.sm) {
-                        Image(systemName: entry.memo.meetingOrigin == nil ? "waveform" : "person.2")
-                            .frame(width: 19)
-                            .foregroundStyle(.secondary)
-                            .accessibilityLabel(entry.memo.meetingOrigin == nil ? "Memo" : "Meeting")
-                        VStack(alignment: .leading, spacing: Spacing.xs) {
-                            Text(entry.memo.displayTitle).font(.callout.weight(.medium)).lineLimit(2)
-                            Text(entry.subtitle)
-                                .lineLimit(1)
-                                .font(.caption).foregroundStyle(.secondary)
-                        }
+                let sections = recordingSections
+                if !sections.pinned.isEmpty {
+                    Section("Pinned") {
+                        ForEach(sections.pinned, content: recordingRow)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.vertical, Spacing.sm)
-                    .contextMenu {
-                        if !studio.isBusy {
-                            renameButton(entry)
-                            Button("Delete Recording…", role: .destructive) { deleteCandidate = entry }
-                        }
+                }
+                if sections.pinned.isEmpty {
+                    ForEach(sections.unpinned, content: recordingRow)
+                } else if !sections.unpinned.isEmpty {
+                    Section("Recordings") {
+                        ForEach(sections.unpinned, content: recordingRow)
                     }
-                    .tag(entry.id)
                 }
             }
             .listStyle(.inset)
@@ -325,6 +321,40 @@ struct StudioPage: View {
         }
     }
 
+    private func recordingRow(_ entry: MemoEntry) -> some View {
+        let meeting = entry.memo.meetingOrigin != nil
+        return Label {
+            VStack(alignment: .leading) {
+                HStack {
+                    Text(entry.memo.displayTitle).lineLimit(2)
+                    if entry.memo.isPinned && !entry.isDraft {
+                        Image(systemName: "pin.fill").foregroundStyle(.secondary).accessibilityLabel("Pinned")
+                    }
+                }
+                .font(.callout.weight(.medium))
+                Text(entry.subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            }
+        } icon: {
+            Image(systemName: meeting ? "person.2" : "waveform")
+                .foregroundStyle(.secondary)
+                .accessibilityLabel(meeting ? "Meeting" : "Memo")
+        }
+        .swipeActions(edge: .leading) {
+            if !entry.isDraft, !studio.isBusy {
+                pinButton(entry).tint(Color.accentColor)
+            }
+        }
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            if !studio.isBusy {
+                Button("Delete", systemImage: "trash", role: .destructive) { deleteCandidate = entry }
+            }
+        }
+        .contextMenu {
+            if !studio.isBusy { recordingActionItems(entry) }
+        }
+        .tag(entry.id)
+    }
+
     @ViewBuilder private var recordingDetail: some View {
         if let entry = visibleSelection {
             reader(entry)
@@ -333,8 +363,8 @@ struct StudioPage: View {
                 title: "No matching recordings", symbol: "magnifyingglass",
                 message: "Try another search or change the recording filter."
             ) {
-                if !query.isEmpty { Button("Clear Search") { query = "" } }
-                if filter != .all { Button("Show All Recordings") { filter = .all } }
+                if !studio.recordingQuery.isEmpty { Button("Clear Search") { studio.recordingQuery = "" } }
+                if studio.recordingFilter != .all { Button("Show All Recordings") { studio.recordingFilter = .all } }
             }
         } else {
             LibraryEmptyState(title: "Select a recording", symbol: "waveform")
@@ -437,30 +467,44 @@ struct StudioPage: View {
 
     private func recordingActions(_ entry: MemoEntry) -> some View {
         Menu {
-            if !entry.isDraft {
-                Button(entry.memo.meetingOrigin == nil ? "Mark as Meeting" : "Mark as Voice Memo") {
-                    studio.editRecording(entry.id) {
-                        try $0.classifyAsMeeting(entry.memo.meetingOrigin == nil, for: entry.id)
-                    }
-                }
-                if entry.memo.meetingOrigin != nil {
-                    Toggle(
-                        "Include in Assistant Access",
-                        isOn: Binding(
-                            get: { entry.memo.sharedWithAuthorizedAssistants },
-                            set: { value in
-                                studio.editRecording(entry.id) {
-                                    try $0.setAssistantSharing(value, for: entry.id)
-                                }
-                            }))
-                }
-            }
-            renameButton(entry)
-            Button("Delete Recording…", role: .destructive) { deleteCandidate = entry }
+            recordingActionItems(entry)
         } label: {
             Label("Recording Actions", systemImage: "ellipsis.circle").labelStyle(.iconOnly)
         }
         .menuStyle(.borderlessButton).fixedSize().menuIndicator(.hidden).help("Recording actions")
+    }
+
+    private func pinButton(_ entry: MemoEntry) -> some View {
+        Button(entry.memo.isPinned ? "Unpin" : "Pin", systemImage: entry.memo.isPinned ? "pin.slash" : "pin") {
+            studio.togglePin(entry)
+        }
+    }
+
+    @ViewBuilder private func recordingActionItems(_ entry: MemoEntry) -> some View {
+        if !entry.isDraft {
+            pinButton(entry)
+        }
+        renameButton(entry)
+        if !entry.isDraft {
+            Button("Share Transcript", systemImage: "square.and.arrow.up") { studio.shareTranscript(entry) }
+            Button(entry.memo.meetingOrigin == nil ? "Mark as Meeting" : "Mark as Voice Memo") {
+                studio.editRecording(entry.id) {
+                    try $0.classifyAsMeeting(entry.memo.meetingOrigin == nil, for: entry.id)
+                }
+            }
+            if entry.memo.meetingOrigin != nil {
+                Toggle(
+                    "Include in Assistant Access",
+                    isOn: Binding(
+                        get: { entry.memo.sharedWithAuthorizedAssistants },
+                        set: { value in
+                            studio.editRecording(entry.id) {
+                                try $0.setAssistantSharing(value, for: entry.id)
+                            }
+                        }))
+            }
+        }
+        Button("Delete Recording…", role: .destructive) { deleteCandidate = entry }
     }
 }
 

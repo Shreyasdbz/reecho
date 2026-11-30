@@ -20,6 +20,11 @@
         public func revealing(_ entry: MemoEntry) -> Self {
             includes(entry) ? self : .all
         }
+
+        /// Whether a recording appears with the active filter and search text.
+        public func includes(_ entry: MemoEntry, matching query: String) -> Bool {
+            includes(entry) && entry.matchesSearch(query)
+        }
     }
 
     public enum RecordingSort: String, CaseIterable {
@@ -43,6 +48,18 @@
             let left = (lhs.memo.createdAt, lhs.id.uuidString)
             let right = (rhs.memo.createdAt, rhs.id.uuidString)
             return self == .oldest ? left < right : left > right
+        }
+    }
+
+    /// The visible sections of Studio’s library. Each section follows the same sort order.
+    public struct RecordingSections {
+        public let pinned: [MemoEntry]
+        public let unpinned: [MemoEntry]
+
+        public init(_ entries: [MemoEntry], filter: RecordingFilter, sort: RecordingSort, query: String) {
+            let matching = entries.filter { filter.includes($0, matching: query) }.sorted(by: sort.orders)
+            pinned = matching.filter { !$0.isDraft && $0.memo.isPinned }
+            unpinned = matching.filter { $0.isDraft || !$0.memo.isPinned }
         }
     }
 #endif

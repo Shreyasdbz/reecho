@@ -7,11 +7,13 @@ struct MainCommandBar: View {
     enum Destination: Hashable {
         case page(MainPage)
         case capture(StudioCaptureAction)
+        case pin(UUID, pinned: Bool)
 
         var title: String {
             switch self {
             case .page(let page): page.title
             case .capture(let action): action.commandTitle
+            case .pin(_, let pinned): pinned ? "Unpin Recording" : "Pin Recording"
             }
         }
 
@@ -19,12 +21,14 @@ struct MainCommandBar: View {
             switch self {
             case .page(let page): page.symbolName
             case .capture(let action): action.symbol
+            case .pin(_, let pinned): pinned ? "pin.slash" : "pin"
             }
         }
     }
 
     let current: MainPage
     let canCapture: Bool
+    let pinTarget: MemoEntry?
     let hotkeys: HotkeyConfiguration
     let commandKeyLabels: [UInt16: String]
     let open: (Destination) -> Void
@@ -37,7 +41,12 @@ struct MainCommandBar: View {
     private var results: [Destination] {
         let pages = MainPage.destinations(matching: query).map { Destination.page($0) }
         let actions = canCapture ? StudioCaptureAction.matching(query).map { Destination.capture($0) } : []
-        return pages + actions
+        guard let pinTarget else { return pages + actions }
+        let pin = Destination.pin(pinTarget.id, pinned: pinTarget.memo.isPinned)
+        let matches = query.split(whereSeparator: \.isWhitespace).allSatisfy {
+            pin.title.localizedCaseInsensitiveContains(String($0))
+        }
+        return pages + actions + (matches ? [pin] : [])
     }
     private var active: Destination? {
         if let highlighted, results.contains(highlighted) { return highlighted }
