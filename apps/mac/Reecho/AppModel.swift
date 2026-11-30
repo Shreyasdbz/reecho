@@ -89,9 +89,12 @@ final class AppModel {
         let libraryLocation = StudioLibraryLocation()
         dictionary.attachLibrary(libraryLocation)
         self.libraryLocation = libraryLocation
-        self.studio = StudioModel(
+        let studio = StudioModel(
             transcriber: transcriber, canPreview: { engineHost.status == .ready },
+            makesAutomaticSummaries: { settings.values.automaticSummaries },
             library: { try libraryLocation.requireLibrary() })
+        self.studio = studio
+        settings.onAutomaticSummariesDisabled = { [weak studio] in studio?.summaries.cancelAutomatic() }
         let controller = DictationController(
             capture: capture,
             transcriber: transcriber,

@@ -34,6 +34,7 @@ final class AppSettings {
                 onHotkeyChange?(values.hotkeyConfiguration)
             }
             if values.appearance != oldValue.appearance { applyAppearance() }
+            if oldValue.automaticSummaries && !values.automaticSummaries { onAutomaticSummariesDisabled?() }
         }
     }
 
@@ -44,6 +45,7 @@ final class AppSettings {
 
     /// Passes a new key choice, mode or paste-last shortcut to the hotkey listener.
     @ObservationIgnored var onHotkeyChange: ((HotkeyConfiguration) -> Void)?
+    @ObservationIgnored var onAutomaticSummariesDisabled: (() -> Void)?
     @ObservationIgnored private let defaults: UserDefaults
 
     /// Printable keycaps on the user's current keyboard, shared by all shortcut labels.

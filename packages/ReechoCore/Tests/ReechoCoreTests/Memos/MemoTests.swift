@@ -39,6 +39,53 @@
     @Suite struct MemoTests {
         private let tmp = TemporaryDatabase()
 
+        @Test func summarySidecarTracksTheTranscriptAndNeverChangesMeetingNotes() async throws {
+            let env = try MemoFixture(tmp)
+            let memo = VoiceMemo(meetingTitle: "Map review")
+            _ = try env.record(memo)
+            try env.store.publish(memo)
+            try env.store.saveTranscript("Bring the map to the review.", for: memo.id)
+            try env.store.saveMeetingNotes("Keep this note.", replacing: "", for: memo.id)
+            let provider = StubSummaryProvider(id: "mock", availability: .available) { excerpts, _ in
+                SummarySelection(overview: excerpts.map(\.id), keyPoints: [])
+            }
+            let generator = SummaryGenerator(providers: [provider])
+            #expect(try env.store.summary(memo.id) == nil)
+            let first = try #require(
+                await env.store.generateSummary(
+                    for: memo.id, using: generator, replacingExisting: false))
+            #expect(try env.store.summary(memo.id)?.overview == first.overview)
+            #expect(try env.store.summary(memo.id)?.createdAt == first.createdAt)
+            let kept = try await env.store.generateSummary(for: memo.id, using: generator, replacingExisting: false)
+            #expect(kept?.createdAt == first.createdAt)
+            try env.store.deleteSummary(first, for: memo.id)
+            #expect(try env.store.summary(memo.id) == nil)
+            _ = try await env.store.generateSummary(for: memo.id, using: generator, replacingExisting: true)
+            try Data("The plan changed.".utf8).write(
+                to: env.folder(memo).appendingPathComponent("transcript.txt"), options: .atomic)
+            #expect(try env.store.summary(memo.id) == nil)
+            #expect(try env.store.meetingNotes(memo.id) == "Keep this note.")
+            #expect(try env.store.transcript(memo.id) == "The plan changed.")
+        }
+
+        @Test func summaryCannotOverwriteACaptureRevisionChangedDuringInference() async throws {
+            let env = try MemoFixture(tmp)
+            let memo = VoiceMemo()
+            _ = try env.record(memo)
+            try env.store.publish(memo)
+            try env.store.saveTranscript("Bring the map.", for: memo.id)
+            let transcript = env.folder(memo).appendingPathComponent("transcript.txt")
+            let provider = StubSummaryProvider(id: "mock", availability: .available) { excerpts, _ in
+                try Data("Leave the map here.".utf8).write(to: transcript, options: .atomic)
+                return SummarySelection(overview: excerpts.map(\.id), keyPoints: [])
+            }
+            await #expect(throws: SummaryError.sourceChanged) {
+                try await env.store.generateSummary(
+                    for: memo.id, using: SummaryGenerator(providers: [provider]), replacingExisting: true)
+            }
+            #expect(try env.store.summary(memo.id) == nil)
+        }
+
         @Test func meetingAccessExcludesMemosAndDraftsAndUsesStableIDsAcrossRenameAndDeletion() throws {
             let env = try MemoFixture(tmp)
             let ordinary = VoiceMemo()

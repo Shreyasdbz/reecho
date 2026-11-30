@@ -50,6 +50,8 @@ public struct ReechoSettings: Sendable, Equatable {
     public var pillVisibility = PillVisibility.always
     /// Whether the floating overlay stays visible during Studio meetings and memos.
     public var meetingOverlayEnabled = false
+    /// Whether Studio requests a summary for new transcripts when an installed model is available.
+    public var automaticSummaries = true
     /// Custom per-display positions for the floating overlay.
     public var overlayPositions = OverlayPositionStore()
     /// Whether supported editors insert a finished transcript in short bursts.
@@ -76,6 +78,7 @@ public struct ReechoSettings: Sendable, Equatable {
         public static let doublePressLocks = "doublePressLocks"
         public static let pillVisibility = "pillVisibility"
         public static let meetingOverlayEnabled = "meetingOverlayEnabled"
+        public static let automaticSummaries = "automaticSummaries"
         public static let overlayPositions = "overlayPositions"
         public static let streamDictation = "streamDictation"
         public static let dictationKey = "dictationKey"
@@ -95,6 +98,7 @@ public struct ReechoSettings: Sendable, Equatable {
         doublePressLocks = storage.bool(forKey: Key.doublePressLocks) ?? true
         pillVisibility = PillVisibility(storedValue: storage.string(forKey: Key.pillVisibility))
         meetingOverlayEnabled = storage.bool(forKey: Key.meetingOverlayEnabled) ?? false
+        automaticSummaries = storage.bool(forKey: Key.automaticSummaries) ?? true
         overlayPositions = OverlayPositionStore(storedValue: storage.string(forKey: Key.overlayPositions))
         streamDictation = storage.bool(forKey: Key.streamDictation) ?? false
         dictationKey = Self.readDictationKey(storage.string(forKey: Key.dictationKey))
@@ -119,6 +123,7 @@ public struct ReechoSettings: Sendable, Equatable {
         storage.set(doublePressLocks, forKey: Key.doublePressLocks)
         storage.set(pillVisibility.storedValue, forKey: Key.pillVisibility)
         storage.set(meetingOverlayEnabled, forKey: Key.meetingOverlayEnabled)
+        storage.set(automaticSummaries, forKey: Key.automaticSummaries)
         storage.set(overlayPositions.storedValue, forKey: Key.overlayPositions)
         storage.set(streamDictation, forKey: Key.streamDictation)
         storage.set(dictationKey?.storedValue, forKey: Key.dictationKey)

@@ -3,6 +3,7 @@
 Proposed. This records a design, not a shipping feature or a model selection.
 Polish capture and complete the [Studio beta checks](https://github.com/Shreyasdbz/reecho/issues/94) before enabling new analysis.
 [ADR 0012](0012-local-meetings-beta.md) still governs capture consent, storage and sharing.
+[ADR 0015](0015-local-studio-summaries.md) adopts the extractive guard for Studio summaries and records the initial Apple model choice.
 
 ## Decision
 

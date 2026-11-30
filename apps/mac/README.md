@@ -39,6 +39,7 @@ scripts/debug-interface.sh reduceMotion=1               # pill as with Reduce Mo
 scripts/debug-interface.sh window=main page=keys        # open the main window at a page; window=close
 scripts/debug-interface.sh appearance=dark              # light, dark or system
 scripts/debug-interface.sh history="Some text"          # add a transcript to the history
+scripts/debug-interface.sh summary=fixture              # write a fixture summary for the selected recording
 ```
 
 To run real dictations on a Mac with no microphone, start the debug build with
@@ -49,6 +50,9 @@ engine and insertion all run as usual; only the samples come from the file.
 say -o /tmp/speech.aiff "Reecho types what I say."
 open -n --env REECHO_DEBUG_AUDIO=/tmp/speech.aiff path/to/Reecho.app
 ```
+
+Use a disposable Studio library with invented transcripts for `summary=fixture`.
+It exercises the reader and sidecar without using Apple Intelligence.
 
 The same audio fixture works in Studio. Open it with
 `scripts/debug-interface.sh window=main page=studio`, choose **Record Memo**,

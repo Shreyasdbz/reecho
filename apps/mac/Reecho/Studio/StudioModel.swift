@@ -33,6 +33,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
     private(set) var speakerLabels: [String?] = []
     private(set) var passages: [MemoPassage]?
     private(set) var transcript: String?
+    let summaries = StudioSummaries()
     private(set) var livePassages: [String] = []
     private(set) var liveTitle: String?
     private(set) var liveUnavailable = false
@@ -92,6 +93,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
     @ObservationIgnored private let pipeline: MemoTranscription
     @ObservationIgnored private let liveTranscriber: any DictationTranscribing
     @ObservationIgnored private let canPreview: @MainActor () -> Bool
+    @ObservationIgnored private let makesAutomaticSummaries: @MainActor () -> Bool
     @ObservationIgnored private var liveInput: StudioLiveTranscription?
     @ObservationIgnored private var liveTask: Task<Void, Never>?
     @ObservationIgnored private var liveID: UUID?
@@ -110,10 +112,12 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
 
     init(
         transcriber: any DictationTranscribing, canPreview: @escaping @MainActor () -> Bool,
+        makesAutomaticSummaries: @escaping @MainActor () -> Bool,
         library: @escaping @MainActor () throws -> LibraryFolder
     ) {
         self.library = library
         self.canPreview = canPreview
+        self.makesAutomaticSummaries = makesAutomaticSummaries
         liveTranscriber = transcriber
         pipeline = MemoTranscription(transcriber: transcriber)
     }
@@ -170,6 +174,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
         speakerLabels = []
         passages = nil
         transcript = nil
+        summaries.select(nil)
         textRevision += 1
         readingText = false
         loadingLibrary = false
@@ -189,9 +194,13 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
         passages = nil
         transcript = nil
         readingText = false
-        guard let entry, !entry.isDraft else { return }
+        guard let entry, !entry.isDraft else {
+            summaries.select(nil)
+            return
+        }
         do {
             let store = try store()
+            summaries.select(.init(id: entry.id, store: store))
             readingText = true
             Task {
                 do {
@@ -216,8 +225,23 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
                 }
                 readingText = false
             }
-        } catch { notice = error.localizedDescription }
+        } catch {
+            summaries.select(nil)
+            notice = error.localizedDescription
+        }
     }
+
+    func generateSummary() {
+        guard let selection, !selection.isDraft, let store = try? store() else { return }
+        summaries.enqueue(.init(id: selection.id, store: store), automatic: false)
+    }
+
+    #if DEBUG
+        func generateFixtureSummary() {
+            guard let selection, !selection.isDraft, let store = try? store() else { return }
+            summaries.generateFixture(for: .init(id: selection.id, store: store))
+        }
+    #endif
 
     func start(meetingTitle: String? = nil, speakers: Bool = false, callAudio: Bool = false) {
         guard !isBusy else { return }
@@ -416,6 +440,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
             var result: String?
             var levelWarning: String?
             var published = false
+            var savedTranscript = false
             do {
                 if needsPublishing {
                     levelWarning = try await Task.detached {
@@ -441,6 +466,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
                         try store.saveTranscript(cues.map(\.text).joined(separator: " "), for: memo.id)
                         try store.savePassages(cues, for: memo.id)
                     }.value
+                    savedTranscript = cues.contains { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
                 }
                 if memo.speakerAnalysisRequested == true {
                     try Task.checkCancellation()
@@ -462,6 +488,9 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
             captureNotice = messages.isEmpty ? nil : messages.joined(separator: " ")
             phase = .idle
             reload(prefer: memo.id, revealPublishedRecording: published)
+            if savedTranscript, !Task.isCancelled, makesAutomaticSummaries() {
+                summaries.enqueue(.init(id: memo.id, store: store), automatic: true)
+            }
         }
     }
 

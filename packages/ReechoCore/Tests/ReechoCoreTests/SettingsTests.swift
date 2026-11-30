@@ -16,6 +16,7 @@ import Testing
         #expect(settings.appearance == .system && settings.historyRetention == .days(30))
         #expect(!settings.streamDictation)
         #expect(!settings.meetingOverlayEnabled)
+        #expect(settings.automaticSummaries)
         #expect(!settings.overlayPositions.hasCustomPositions)
         #expect(settings.dictationLanguage == nil && settings.onboarding == OnboardingProgress())
     }
@@ -26,6 +27,7 @@ import Testing
         settings.doublePressLocks = false
         settings.pillVisibility = .whileDictating
         settings.meetingOverlayEnabled = true
+        settings.automaticSummaries = false
         settings.overlayPositions.setPosition(OverlayNormalizedPoint(x: 0.75, y: 0.25), for: "main-display")
         settings.streamDictation = true
         settings.setShortcut(.modifiers([.control, .option]), for: .dictation)

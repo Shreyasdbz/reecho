@@ -28,6 +28,7 @@
         /// - "mode": "pushToTalk" or "toggle".
         /// - "pillVisibility": "always" or "whileDictating".
         /// - "doublePress": "1" or "0" switches the double-press lock on or off.
+        /// - "summary": "fixture" generates a summary for the selected recording without Apple Intelligence.
         static let notification = Notification.Name("app.reecho.mac.debug.interface")
 
         private var observer: (any NSObjectProtocol)?
@@ -87,6 +88,7 @@
                 model.windows.close(.onboarding)
             default: break
             }
+            if info["summary"] == "fixture" { model.studio.generateFixtureSummary() }
             switch info["session"] {
             case "start":
                 model.controller.handle(.reset)

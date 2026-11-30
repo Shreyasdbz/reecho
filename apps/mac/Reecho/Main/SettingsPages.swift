@@ -58,6 +58,14 @@ struct GeneralPage: View {
                 Text("Streaming shows text in short bursts in supported editors.")
                 Text("Formatting language sets how Reecho writes numbers and punctuation.")
             }
+            Section {
+                Toggle("Automatic summaries", isOn: $settings.values.automaticSummaries)
+                    .settingAnchor(.automaticSummaries)
+            } header: {
+                Text("Studio")
+            } footer: {
+                Text("Summarize new transcripts only when an on-device model is already available.")
+            }
             Section("Microphone") {
                 // The test transcribes, which would fetch the model before setup has said so.
                 MicrophoneTest(check: model.microphoneCheck)

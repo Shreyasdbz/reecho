@@ -297,8 +297,13 @@ in `ReechoCore/Design`.
   library grant and only shared meetings are eligible. See the
   [meeting decision](decisions/0012-local-meetings-beta.md) and
   [speaker evaluation](../../testing/meetings/speaker-evaluation-0.4.3.md).
-  [ADR 0013](decisions/0013-grounded-local-meeting-analysis.md) proposes a
-  separate, extractive analysis view.
+  Studio summaries build on [ADR 0013](decisions/0013-grounded-local-meeting-analysis.md).
+  An optional background job selects excerpts through a local provider, starting
+  with Apple Foundation Models when available. Core bounds each request, validates
+  the returned IDs against the source, and writes a revision-bound `summary.json`
+  next to the transcript. Summary work does not hold the Studio capture state
+  busy and never changes transcript or notes. See
+  [ADR 0015](decisions/0015-local-studio-summaries.md).
 - **Main window.** `MainPage` lists the sidebar pages, including Quick Guide,
   Studio, Dictionary, History and Models, and matches titles and sections for
   the keyboard command bar, which also offers Memo and Meeting actions when
