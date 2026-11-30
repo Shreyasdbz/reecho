@@ -33,15 +33,13 @@ download and signed feed live until the replacement ZIP and feed are ready.
 
 ### Sign and validate — owner's Mac
 
-- [ ] Archive the tested release source, then sign with the owner's
-  Developer ID, notarize, staple, and [package](#sign-and-package). Supply
-  the ZIP and its SHA-256 sidecar; do not share signing credentials.
-- [ ] Install that ZIP on a clean Mac and follow the
-  [release test](#test-and-publish). Generate and verify the
-  [Sparkle appcast](#publish-a-software-update) with the pinned tool version,
-  the owner's Keychain signing key, and the `reechovoice.com` enclosure URL.
-  Test installation from the previous signed build and check its in-app
-  release notes. Hand off only the public ZIP, checksum, and signed XML.
+- [ ] Complete the [one-time setup](#one-time-setup), then run the
+  [release command](#per-release-one-command) on the tested commit. It signs,
+  notarizes, staples, packages, and verifies the update.
+- [ ] Install the output ZIP on a clean Mac and follow the
+  [release test](#test-and-publish). Test installation from the previous
+  signed build and check its in-app release notes. Hand off only the public
+  ZIP, checksum, signed XML, and release notes; do not share credentials.
 
 ### Publish and verify — release maintainer
 
@@ -75,6 +73,65 @@ is for local preflight. The archive uses the bundle ID and version settings in
 [`apps/mac/project.yml`](../../apps/mac/project.yml).
 
 ## Sign and package
+
+### One-time setup
+
+1. Install full Xcode, select it in Xcode → Settings → Locations, open it to
+   finish setup, and run `brew install xcodegen`.
+2. Install your **Developer ID Application** certificate and private key in
+   your login Keychain. Confirm `security find-identity -v -p codesigning`
+   lists it. If there are multiple Developer ID Application identities, use
+   `--identity SHA1` or `REECHO_DEVELOPER_IDENTITY` to pick the correct team.
+3. Store the notarization credentials in Keychain. The command prompts for
+   credentials; use an app-specific password for your Apple ID, not your
+   normal password. Confirm the profile works:
+
+   ```sh
+   xcrun notarytool store-credentials reecho-notary
+   xcrun notarytool history --keychain-profile reecho-notary
+   ```
+
+4. Download the official Sparkle **2.10.1** tools, matching the app's pin:
+
+   ```sh
+   tools_dir="$HOME/.local/share/reecho/Sparkle-2.10.1"
+   mkdir -p "$tools_dir"
+   curl -fL https://github.com/sparkle-project/Sparkle/releases/download/2.10.1/Sparkle-2.10.1.tar.xz |
+     tar -xJ -C "$tools_dir"
+   "$tools_dir/bin/generate_keys" --account app.reecho.mac.updates -p
+   ```
+
+   Restore the **existing** Sparkle private key to your login Keychain under
+   `app.reecho.mac.updates` if it isn't present. Use `generate_keys --account
+   app.reecho.mac.updates -f /secure/path/to/key-backup` if you have a Sparkle
+   key backup. Do not generate a replacement: the app requires the public
+   key already in `apps/mac/project.yml`. Never store the backup in the repo.
+
+### Per release: one command
+
+From a clean checkout of the tested release commit, run:
+
+```sh
+scripts/release-sign.sh 0.5.0
+```
+
+The default requires `HEAD` to match current `origin/main`. To sign an
+explicitly approved commit instead, check it out first and pass
+`--sha FULL_TESTED_COMMIT_SHA`. Use `--dry-run` to check prerequisites
+(including Keychain credentials and the remote tag) without building,
+submitting for notarization, or writing output. Use `--notary-profile NAME`
+or `REECHO_NOTARY_PROFILE` for a different profile, and `--sparkle-tools DIR`
+or `REECHO_SPARKLE_TOOLS` for a different directory containing the pinned
+tools.
+
+On success, `dist/0.5.0/` contains `Reecho-0.5.0-macOS.zip`,
+`Reecho-0.5.0-macOS.zip.sha256`, `Reecho-0.5.0-macOS.txt`, and `appcast.xml`.
+Keep these together, test before publishing, and tag the printed source
+commit after validation. The script does not create a tag, upload a release,
+or deploy the website. If the existing team uses only cloud-managed
+certificates, use the manual Xcode flow below.
+
+### Manual fallback
 
 1. Build the release archive in Xcode using the owner's personal Apple
    Developer team and `app.reecho.mac`. In Organizer, distribute using

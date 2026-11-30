@@ -20,6 +20,7 @@ testing/corpus/work/
 
 # Local Xcode release archives.
 *.xcarchive/
+/dist/
 
 # Local release signing material.
 *.p12
