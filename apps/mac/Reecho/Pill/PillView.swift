@@ -39,7 +39,11 @@ struct PillView: View {
                             .onEnded { _ in model.dragOverlayEnded() }
                     )
                     .contextMenu {
-                        if phase.isMeeting {
+                        if case .meetingRecording = phase {
+                            Button("Minimize to Edge Indicator") {
+                                model.minimizeMeetingOverlay()
+                            }
+                        } else if case .meetingPaused = phase {
                             Button("Minimize to Edge Indicator") {
                                 model.minimizeMeetingOverlay()
                             }
@@ -327,13 +331,10 @@ private struct MeetingSavingRow: View {
                 .foregroundStyle(Color(Palette.pillContent))
                 .lineLimit(1)
             Spacer(minLength: Spacing.xs)
-            HStack(spacing: Spacing.xs) {
-                RoundButton(
-                    symbol: "arrow.up.forward", fill: Color(Palette.pillContentMuted).opacity(0.28), label: "Open Note"
-                ) {
-                    model.openStudioFromOverlay()
-                }
-                MeetingPinButton(model: model)
+            RoundButton(
+                symbol: "arrow.up.forward", fill: Color(Palette.pillContentMuted).opacity(0.28), label: "Open Note"
+            ) {
+                model.openStudioFromOverlay()
             }
         }
         .padding(.horizontal, Spacing.sm + 2)

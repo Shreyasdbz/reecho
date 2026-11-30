@@ -266,9 +266,12 @@ but scoped strictly to an active overlay drag:
   - All audio, live preview text, and position preferences stay strictly on the
     device. Zero network calls.
   - **Screen capture exclusion:** the right-edge live recording indicator sets
-    `NSWindow.sharingType = .none` so macOS excludes it from screenshots and
-    screen-sharing streams wherever supported, and hides itself the instant
-    recording stops (`.saving` or `.inactive`).
+    `NSWindow.sharingType = .none` so macOS excludes it from standard
+    screenshots and window shares wherever supported, and hides itself the
+    instant recording stops (`.saving` or `.inactive`). Note: on modern macOS,
+    ScreenCaptureKit full-display shares intentionally ignore `sharingType`;
+    users sharing an entire display who want no on-screen badge can turn off
+    **Show recording indicator** in **Settings › General › Studio**.
 
 ## Right-edge live recording indicator (default on)
 
