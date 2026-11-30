@@ -150,7 +150,7 @@ public struct PrivacyFact: Sendable, Equatable, Identifiable {
             detail: "iCloud Drive syncs the memos in your chosen library. Sharing its dictionary is a separate choice."),
         PrivacyFact(
             title: "Model download",
-            detail: "Files come from huggingface.co. The request carries no dictation data."),
+            detail: "Speech files and the optional summary model come from huggingface.co. No transcript data is sent."),
         PrivacyFact(
             title: "Software updates",
             detail: "Check Now and optional scheduled checks connect to the Reecho website. No system profile is sent."),

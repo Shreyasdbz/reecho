@@ -12,7 +12,7 @@ public enum SettingsSearch {
         case checkForUpdates, installUpdatesAutomatically, checkNow
         case dictationKey, dictationMode, doublePress, pasteLast, cancelDictation, restoreShortcuts
         case activeProfile, compareProfiles, modelDetails
-        case modelName, modelSize, modelSource, modelRevision, showModelsInFinder
+        case modelName, modelSize, modelSource, modelRevision, showModelsInFinder, summaryModel
         case memoLibrary, syncDictionary
         case playSounds, volume, previewSounds, hapticFeedback, previewHaptics
         case storedData, neverStored, network, manageHistory, privacyPolicy
@@ -114,6 +114,7 @@ public enum SettingsSearch {
         (Result(id: .modelName, title: "Model", page: .models), "name model details"),
         (Result(id: .modelSize, title: "Model size", page: .models), "disk space model details"),
         (Result(id: .modelSource, title: "Source", page: .models), "repository model details"),
+        (Result(id: .summaryModel, title: "Studio Summaries", page: .models), "download local summary model qwen"),
         (Result(id: .modelRevision, title: "Revision", page: .models), "version model details"),
         (Result(id: .showModelsInFinder, title: "Show Models in Finder", page: .models), "folder files model details"),
         (

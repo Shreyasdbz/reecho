@@ -112,6 +112,12 @@ public struct ModelStore: Sendable {
         return manifest.files.allSatisfy { Self.size(of: root.appendingPathComponent($0.path)) == $0.byteCount }
     }
 
+    /// Checks a local file without downloading or changing anything.
+    public func verifiedFile(_ file: ModelFile, in manifest: ModelManifest) -> URL? {
+        let url = directory(for: manifest).appendingPathComponent(file.path)
+        return isVerified(url, as: file) ? url : nil
+    }
+
     /// Makes sure every file of `manifest` is on disk with the pinned SHA-256, downloading what is
     /// missing or damaged.
     /// - Returns: The directory that holds the verified files.
@@ -188,6 +194,7 @@ public struct ModelStore: Sendable {
                 }
                 try FileManager.default.createDirectory(
                     at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try Task.checkCancellation()
                 try FileManager.default.moveItem(at: partial, to: destination)
                 return
             } catch let error as ModelStoreError {

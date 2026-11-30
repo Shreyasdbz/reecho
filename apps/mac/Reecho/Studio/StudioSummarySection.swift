@@ -6,6 +6,7 @@ import SwiftUI
 struct StudioSummarySection: View {
     let studio: StudioModel
     let automatic: Bool
+    let openModels: () -> Void
     @State private var expanded = true
     @State private var confirmsDeletion = false
 
@@ -47,6 +48,9 @@ struct StudioSummarySection: View {
                         }
                     } else if automatic {
                         Text(unavailableMessage).font(.callout).foregroundStyle(.secondary)
+                        if summaries.fallback.state != .unsupported {
+                            Button("Download Summary Model…", action: openModels)
+                        }
                     }
                 }
                 Divider().padding(.top, Spacing.xs)
@@ -113,7 +117,7 @@ struct StudioSummarySection: View {
         case .deviceNotEligible: "This Mac doesn’t support Apple Intelligence. Your transcript is still available."
         case .appleIntelligenceNotEnabled: "Turn on Apple Intelligence in System Settings to generate summaries."
         case .modelNotReady: "Apple Intelligence isn’t ready yet. Try again when it finishes setting up."
-        case .unavailable: "Summaries require Apple Intelligence on macOS 26 or later."
+        case .unavailable: "Apple Intelligence for summaries requires macOS 26 or later."
         }
     }
 }

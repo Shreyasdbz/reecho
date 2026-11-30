@@ -20,9 +20,11 @@ Choose **Use Calendar** to pick a title from upcoming events on this Mac. You ca
 
 ## Summarize a recording
 
-On macOS 26 or later, when Apple Intelligence is ready, Studio creates a **Generated summary** after saving a new transcript. For an older recording, choose **Generate Summary** in its reader. The overview and key points quote the transcript; a meeting can also show possible action items and decisions. Use a timestamp to hear the supporting passage and check it against the transcript.
+When an on-device model is ready, Studio creates a **Generated summary** after Stop & Save and transcription. For an older recording, choose **Generate Summary** in its reader. The overview and key points quote the transcript; a meeting can also show possible action items and decisions. Use a timestamp to hear the supporting passage and check it against the transcript.
 
-The **Summary actions** menu lets you hide, regenerate or delete the summary without changing the audio, transcript or notes. To stop generating summaries automatically, turn off **Automatic summaries** in **General**. You can still generate one on demand when a local model is available. If Apple Intelligence is off or unavailable, Studio shows why and keeps the transcript usable. Reecho never downloads a summary model for you.
+The **Summary actions** menu lets you hide, regenerate or delete the summary without changing the audio, transcript or notes. To stop generating summaries automatically, turn off **Automatic summaries** in **General**. You can still generate one on demand when a local model is available.
+
+Studio prefers Apple Intelligence on macOS 26 or later. If it is not ready on an Apple silicon Mac, open **Models → Studio Summaries** and choose **Download Summary Model** (1.12 GB), or enable Apple Intelligence in System Settings if supported. You can cancel and resume the download or delete the model from the same page. Reecho never downloads a summary model automatically, and inference runs on your Mac.
 
 ## Find a speaker or a passage
 

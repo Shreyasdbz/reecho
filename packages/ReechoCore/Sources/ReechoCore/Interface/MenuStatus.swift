@@ -258,6 +258,14 @@ public struct Acknowledgement: Sendable, Equatable, Identifiable {
             credit: "Local Whisper inference by the ggml community.",
             link: "https://github.com/ggml-org/whisper.cpp"),
         Acknowledgement(
+            name: "llama.cpp", licence: "MIT",
+            credit: "Local summary inference by the ggml community.",
+            link: "https://github.com/ggml-org/llama.cpp"),
+        Acknowledgement(
+            name: "Qwen2.5-1.5B-Instruct", licence: "Apache-2.0",
+            credit: "By Qwen. Reecho offers the official Q4_K_M GGUF model as an optional download.",
+            link: "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF"),
+        Acknowledgement(
             name: "FluidAudio",
             licence: "Apache-2.0",
             credit: "By FluidInference. Runs the speech model on Core ML. Includes fastcluster (BSD 2-Clause) "

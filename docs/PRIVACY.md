@@ -12,6 +12,7 @@ difference, please use the
 | Transcripts: the text of each dictation, when it was made, whether it was inserted (and if not, why), and the bundle identifier of the app it was meant for | `~/Library/Application Support/Reecho/History/history.sqlite` | As long as the History page says: 30 days by default; you can choose 1, 7 or 90 days, forever, or nothing. With nothing, a transcript is removed once it is inserted; one that could not be inserted is kept until it is pasted, deleted or replaced by the next dictation, so it is not lost. You can delete single entries or everything there. |
 | Settings: your choices in the app and how far setup got | The app's preferences (`UserDefaults`, domain `app.reecho.mac`) | Until you change them or remove the app's preferences |
 | The speech model | `~/Library/Application Support/Reecho/Models` | Until you delete the folder |
+| Optional Studio summary model | `~/Library/Application Support/Reecho/Models` | Until you delete it in Models |
 
 Your personal dictionary is a separate database in Application Support/Reecho/Dictionary.
 Studio stores an audio file and a transcript for each memo you explicitly record.
@@ -54,7 +55,7 @@ Links on the Privacy and About pages open in your web browser.
 
 ## Studio summaries
 
-On a Mac with Apple Intelligence ready, Studio can select transcript excerpts for a summary using Apple's on-device model. Reecho does not download a model or send transcript text to a server for this. Turn off **Automatic summaries** in **General** to stop summarizing new recordings automatically. Summaries are separate files alongside the recording, so they sync if your chosen library syncs. Deleting a summary keeps the recording, transcript and notes. Studio does not make summaries available to authorized assistants.
+Studio can select transcript excerpts for a summary using Apple's on-device model when ready. On Apple silicon, if Apple's model isn't ready, you can explicitly download a verified fallback model from `huggingface.co` and its file servers. The download carries no transcript data and never starts automatically. Both models run on the Mac without sending transcript text to a server. Turn off **Automatic summaries** in **General** to stop summarizing new recordings automatically. Summaries are separate files alongside the recording, so they sync if your chosen library syncs. Deleting a summary keeps the recording, transcript and notes. Studio does not make summaries available to authorized assistants.
 
 ## Studio meetings beta
 
