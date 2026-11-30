@@ -1,4 +1,5 @@
 // Crawlable instructions for the public Mac release.
+import Image from "next/image";
 import { pageMetadata, repository } from "../site";
 
 export const metadata = pageMetadata("/guide/", "How to dictate offline on Mac with Reecho",
@@ -15,7 +16,7 @@ export default function DictationGuide() {
         <ol>
           <li><a href="/">Download Reecho for Mac</a>, unzip it, and drag Reecho into Applications. Open the app to start setup. Reecho requires macOS 14 or later.</li>
           <li>Allow Microphone so Reecho can hear you. In System Settings → Privacy &amp; Security → Accessibility, enable Reecho so it can handle the shortcut and insert text.</li>
-          <li>Download the speech model in setup. Once it is ready, dictation works offline. Try the practice field or move straight to Notes.</li>
+          <li>Download the speech model in setup. Once it is ready, dictation works offline. Take the optional Quick Guide tour, try the practice field, or move straight to Notes.</li>
         </ol>
         <h2>Write a sentence with your voice</h2>
         <p>Click in a note. Hold <kbd>fn</kbd>, say “Meet me at the library at ten,” then release. The pill pulses while Reecho transcribes and stays still with Reduce Motion. Your words appear at the cursor. On a keyboard without fn, hold Control and Option together.</p>
@@ -23,12 +24,16 @@ export default function DictationGuide() {
         <h2>Record hands-free</h2>
         <p>In Hold to Talk mode, enable double-press to lock in Keys. Press the dictation shortcut twice, speak, then press it again to finish. Escape cancels a recording.</p>
         <h2>Recover a sentence or fix a spelling</h2>
-        <p>If you switched apps and the text missed its destination, click the intended field and press Control–Command–V to paste the last transcript. Open History from the menu bar to find an older sentence.</p>
-        <p>For names that keep coming out wrong, open Dictionary, add the spelling you want, then add the form Reecho heard under Sounds Like. Try the sentence again in Notes.</p>
-        <h2>Save a voice memo</h2>
-        <p>Open Studio and choose Record Memo. With your speech model ready, a provisional transcript appears in passages while you record a memo or meeting. Choose Stop &amp; Save to keep the audio. Reecho transcribes the full recording on your Mac and saves the final text instead of the preview.</p>
+        <p>If you switched apps and the text missed its destination, click the intended field and press Control–Command–V to paste the last transcript. For an older sentence, choose Open Reecho from the menu bar, then History. Search or filter by insertion status, then use History Actions to copy, re-insert, or add a word to Dictionary.</p>
+        <p>For names that keep coming out wrong, search Dictionary or add the spelling you want, then put the form Reecho heard under Sounds Like. Try the sentence again in Notes.</p>
+        <h2>Record a memo or meeting in Studio</h2>
+        <p>Choose Memo or Meeting in Studio, or choose Start Memo or Start Meeting from the menu bar. With your speech model ready, a provisional transcript appears in passages in Live Transcript. Use the recording bar to pause, return to Live Transcript, or Stop &amp; Save while you browse. Hover over the icons to see their names in a narrow window.</p>
+        <Image src="/interface/recording-from-history-0.5.0.webp" width={1050} height={690}
+          className="article-image" sizes="(max-width: 44rem) calc(100vw - 2rem), 42rem"
+          alt="History open while a Studio memo is recording. The recording bar remains at the bottom of the window." />
+        <p>Stop &amp; Save keeps the audio. Reecho transcribes the full recording on your Mac and saves the final text instead of the preview.</p>
         <p>You can still play the saved audio if you stop transcription. Select a memo to move through the recording or copy its transcript.</p>
-        <p>Using the <a href="/blog/meetings-in-studio-beta/">meetings beta</a>? For a headphone call on macOS 15 or later, choose Record Meeting, turn on Include audio from a call app, then pick the app playing the call. For people in the room, leave it off. Play a recording to follow its transcript.</p>
+        <p>For a headphone call on macOS 15 or later, choose Meeting, turn on Include audio from a call app, then pick the app playing the call. For people in the room, leave it off. Turn on Meeting overlay in General if you want floating recording controls while another app is in front.</p>
         <p>Studio adjusts levels for new microphone recordings and adjusts call audio separately before mixing. If your voice is still hard to hear, check the input in macOS Sound settings and move closer to the microphone.</p>
         <h2>Name a speaker in a meeting</h2>
         <p>Open Notes &amp; Speakers and choose Speaker estimates. Click a turn to listen. Choose Rename Speaker, pick the number and type a name. Clear the name to use the number again. If one person has several numbers in an older recording, choose Recheck Speakers before naming anyone. <a href="/blog/name-meeting-speakers/">See the speaker controls in Studio.</a></p>
@@ -37,6 +42,8 @@ export default function DictationGuide() {
         <p>In Storage, choose On My Mac, iCloud Drive, or a folder in Finder. Switching folders opens a different library. Earlier memos stay where you recorded them. Open the same iCloud library on another Mac to see its memos.</p>
         <h2>Change the speech model</h2>
         <p>Open Models to compare Fast, Balanced and Accurate. You can inspect each choice before applying it. Fast and Balanced share a download. Accurate downloads a separate model and takes longer to transcribe.</p>
+        <h2>Find a page or setting</h2>
+        <p>Press Command–K in the Reecho window to jump to a page or start a recording. In General, choose Find a Setting (Command–F) to find a specific control, such as Meeting overlay or Check Now.</p>
         <h2>Where your words go</h2>
         <p>Reecho processes ordinary dictation on your Mac and discards its audio. Set how long to keep text in History, or delete an individual entry there.</p>
       </main>

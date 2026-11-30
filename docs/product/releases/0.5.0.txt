@@ -1,3 +1,3 @@
-Studio shows a live transcript preview while you record a memo or meeting. Stop & Save keeps the audio and transcribes the full recording on your Mac. New Studio recordings adjust levels to help keep quiet voices audible.
+Start with Memo or Meeting in the new Studio, then browse other pages without stopping. The recording bar keeps the timer, live transcript and Stop & Save within reach. Studio adjusts new recording levels and transcribes the saved audio on your Mac. An optional Meeting overlay puts recording controls above other apps.
 
-The dictation pill now pulses while processing. Turn on Stream dictation text in General for short bursts and one Undo in supported TextEdit documents and Stickies notes, including eligible multi-line dictation.
+Search or filter the redesigned History and Dictionary, and add a Dictionary word directly from a transcript. Command–K jumps to a page or capture action; Settings has its own search. The quick tour and simpler menu bar help you get started. Dictation uses a smaller pill; Stream dictation text is opt-in for supported TextEdit documents and Stickies notes.

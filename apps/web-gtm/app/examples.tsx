@@ -16,9 +16,9 @@ type SceneProps = {
 };
 
 const phases = [
-  { state: "listening", pill: "recording", glyph: "recording", width: 222, height: 126 },
-  { state: "processing", pill: "processing", glyph: "processing", width: 222, height: 126 },
-  { state: "inserted", pill: "inserted", glyph: "idle", width: 143, height: 121 },
+  { state: "listening", pill: "recording", glyph: "recording", width: 75, height: 44 },
+  { state: "processing", pill: "processing", glyph: "processing", width: 75, height: 44 },
+  { state: "inserted", pill: "inserted", glyph: "idle", width: 40, height: 37 },
 ] as const;
 
 function NativeStatus({ menuBar, handsFree }: { menuBar?: boolean; handsFree: boolean }) {
@@ -31,7 +31,7 @@ function NativeStatus({ menuBar, handsFree }: { menuBar?: boolean; handsFree: bo
             width={22} height={22} alt="" />
         ) : (
           <Image key={state} className={state} src={`/interface/${locked ? "handsFree" : pill}.webp`}
-            width={(locked ? 357 : width) / 2} height={height / 2} alt="" />
+            width={locked ? 129 : width} height={locked ? 46 : height} alt="" />
         );
       })}
     </span>

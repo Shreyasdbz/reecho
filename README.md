@@ -17,7 +17,7 @@ covers setup, hands-free recording and recovering text.
 2. Click into a text field. Hold **fn** (or **Control–Option**), speak, and release. The pill shows when Reecho is listening and when the text has landed.
 3. For a longer thought, double-press the shortcut to lock recording hands-free. Press it again to finish. **Escape** cancels.
 
-Open **Quick Guide** from Reecho’s menu bar to practice. You can change the shortcut in **Keys**.
+Choose **Open Reecho** from the menu bar, then select **Quick Guide** in the sidebar to practice. You can change the shortcut in **Keys**.
 
 <details>
 <summary>See the Quick Guide in Reecho</summary>
@@ -37,8 +37,9 @@ Speech recognition runs on your Mac. Reecho connects to download models and chec
 
 ## Voice memos and speech profiles
 
-In the main window, press **Command–K** to jump to any page or **Command–1**,
-**Command–2** or **Command–3** for Studio, History or Dictionary.
+In the main window, press **Command–K** to jump to a page or start a recording, or
+**Command–1**, **Command–2** or **Command–3** for Studio, History or Dictionary.
+Choose **Find a Setting** in **General** to find a specific control.
 
 Open **Studio** and choose **Memo** or **Meeting**. The recording bar stays
 available while you browse the library or switch pages. Find a recording with
@@ -51,7 +52,7 @@ you apply a change.
 
 The [Studio meetings beta](docs/product/studio-meetings.md) records a room or a headphone call, estimates speaker turns locally, and highlights the transcript during playback. Give a speaker a name in Studio to use it throughout that recording and its shared transcript. Live call audio requires macOS 15 or later.
 
-<img src="docs/images/voice-memo-studio.webp" width="720" alt="A saved Studio voice memo, with its recording, transcript, playback and copy controls.">
+<img src="apps/web-gtm/public/interface/studio-0.5.0.webp" width="720" alt="Studio’s Memo and Meeting cards above a searchable library and a saved transcript.">
 
 ## Build from source
 
