@@ -90,7 +90,7 @@ test("the 0.5.0 update and guide explain where the new features work", async ({p
   await expect(page.getByText(/Command–K in the Reecho window/)).toBeVisible();
   await expect(page.getByRole("img", {name: /History open while a Studio memo is recording/})).toBeVisible();
   await expect(page.locator("#summarize-a-recording")).toHaveText("Summarize a recording");
-  await expect(page.getByRole("img", {name: /Recordings menu is open with Sort by and Filter/})).toBeVisible();
+  await expect(page.getByText(/Open the menu next to Recordings to sort by/)).toContainText("or filter by All");
   await expect(page.getByText(/decisions or next steps in a short, generated paragraph/)).toBeVisible();
   await expect(page.getByText(/Studio prefers Apple Intelligence/)).toContainText("Models → Studio Summaries");
   await page.goto("/privacy/");
