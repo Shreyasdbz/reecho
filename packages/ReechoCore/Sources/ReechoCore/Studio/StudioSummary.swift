@@ -24,19 +24,29 @@
 
     /// The provider's proposed choices, still untrusted.
     public struct SummarySelection: Codable, Equatable, Sendable {
+        public let paragraph: [Int]?
         public let overview: [Int]
         public let keyPoints: [Int]
         public let actions: [Int]
         public let decisions: [Int]
 
         public init(overview: [Int], keyPoints: [Int], actions: [Int] = [], decisions: [Int] = []) {
+            paragraph = nil
             self.overview = overview
             self.keyPoints = keyPoints
             self.actions = actions
             self.decisions = decisions
         }
 
-        fileprivate var ids: [Int] { overview + keyPoints + actions + decisions }
+        public init(paragraph: [Int]) {
+            self.paragraph = paragraph
+            overview = []
+            keyPoints = []
+            actions = []
+            decisions = []
+        }
+
+        fileprivate var ids: [Int] { paragraph ?? (overview + keyPoints + actions + decisions) }
     }
 
     /// The source snapshot used to validate both generation and later reads.
@@ -127,6 +137,7 @@
         public let keyPoints: [SummaryExcerpt]
         public let actions: [SummaryExcerpt]
         public let decisions: [SummaryExcerpt]
+        public let paragraph: String
         let sidecar: Sidecar
 
         struct Sidecar: Codable, Equatable, Sendable {
@@ -149,6 +160,7 @@
             keyPoints = excerpts(choices.keyPoints)
             actions = excerpts(choices.actions)
             decisions = excerpts(choices.decisions)
+            paragraph = excerpts(Array(choices.ids.prefix(3)).sorted()).map(\.text).joined(separator: " ")
         }
 
         static func validated(
@@ -164,6 +176,9 @@
                     if result.count == limit { break }
                 }
                 return result.sorted()
+            }
+            if let paragraph = choices.paragraph {
+                return SummarySelection(paragraph: take(paragraph, limit: 3))
             }
             let actions = meeting ? take(choices.actions, limit: 2) : []
             let decisions = meeting ? take(choices.decisions, limit: 2) : []

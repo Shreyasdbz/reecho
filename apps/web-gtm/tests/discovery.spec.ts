@@ -90,7 +90,8 @@ test("the 0.5.0 update and guide explain where the new features work", async ({p
   await expect(page.getByText(/Command–K in the Reecho window/)).toBeVisible();
   await expect(page.getByRole("img", {name: /History open while a Studio memo is recording/})).toBeVisible();
   await expect(page.locator("#summarize-a-recording")).toHaveText("Summarize a recording");
-  await expect(page.getByRole("img", {name: /Studio shows a generated meeting summary/})).toBeVisible();
+  await expect(page.getByRole("img", {name: /generated meeting summary in one short paragraph/})).toBeVisible();
+  await expect(page.getByText(/selects excerpts for one short paragraph/)).toBeVisible();
   await expect(page.getByText(/Studio prefers Apple Intelligence/)).toContainText("Models → Studio Summaries");
   await page.goto("/privacy/");
   await expect(page.getByText(/optional Qwen model/)).toContainText("fetched only when you choose Download Summary Model");

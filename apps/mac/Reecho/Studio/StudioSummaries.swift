@@ -167,9 +167,7 @@ final class StudioSummaries {
             func select(from excerpts: [SummaryExcerpt], meeting: Bool) async throws -> SummarySelection {
                 try await Task.sleep(for: .seconds(3))
                 let ids = excerpts.map(\.id)
-                return SummarySelection(
-                    overview: Array(ids.prefix(1)), keyPoints: Array(ids.dropFirst().prefix(2)),
-                    actions: Array(ids.dropFirst(3).prefix(1)), decisions: Array(ids.dropFirst(4).prefix(1)))
+                return SummarySelection(paragraph: Array(ids.prefix(3)))
             }
         }
     #endif

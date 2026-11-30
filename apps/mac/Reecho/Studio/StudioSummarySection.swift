@@ -16,8 +16,24 @@ struct StudioSummarySection: View {
     var body: some View {
         if automatic || summaries.summary != nil || summaries.availability == .available || busy {
             VStack(alignment: .leading, spacing: Spacing.sm) {
-                HStack {
-                    Text("Summary").font(.headline).accessibilityAddTraits(.isHeader)
+                HStack(spacing: Spacing.xs) {
+                    Image(systemName: "sparkle")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 18, height: 18)
+                        .overlay {
+                            Circle().strokeBorder(
+                                AngularGradient(
+                                    colors: [Color.blue, .purple, .pink, .orange, .blue].map { $0.opacity(0.42) },
+                                    center: .center),
+                                lineWidth: 1)
+                        }
+                        .accessibilityHidden(true)
+                    Text("Summary")
+                        .font(.subheadline.weight(.semibold))
+                        .accessibilityLabel("Generated summary")
+                        .accessibilityAddTraits(.isHeader)
+                        .help("Generated from this recording’s transcript")
                     Spacer()
                     if summaries.summary != nil { actions }
                 }
@@ -33,12 +49,7 @@ struct StudioSummarySection: View {
                 }
                 if let summary = summaries.summary {
                     if expanded {
-                        Text("Generated summary · Check these excerpts against the transcript.")
-                            .font(.caption).foregroundStyle(.secondary)
-                        excerpts("Overview", summary.overview)
-                        excerpts("Key points", summary.keyPoints)
-                        excerpts("Possible action items", summary.actions)
-                        excerpts("Possible decisions", summary.decisions)
+                        Text(summary.paragraph).font(.callout).textSelection(.enabled)
                     }
                 } else if !busy {
                     if summaries.availability == .available {
@@ -85,30 +96,6 @@ struct StudioSummarySection: View {
         .accessibilityLabel("Summary actions")
         .help("Summary actions")
         .fixedSize()
-    }
-
-    @ViewBuilder private func excerpts(_ title: String, _ values: [SummaryExcerpt]) -> some View {
-        if !values.isEmpty {
-            VStack(alignment: .leading, spacing: Spacing.xs) {
-                Text(title).font(.subheadline.weight(.semibold)).accessibilityAddTraits(.isHeader)
-                ForEach(values, id: \.id) { excerpt in
-                    HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
-                        if let seconds = excerpt.start, studio.duration > 0 {
-                            let time = Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond))
-                            Button(time) {
-                                studio.seek(to: seconds)
-                                if !studio.playing { studio.togglePlayback() }
-                            }
-                            .buttonStyle(.link)
-                            .font(.caption.monospacedDigit())
-                            .accessibilityLabel("Play supporting passage at \(time)")
-                            .disabled(studio.isBusy || studio.loadingAudio)
-                        }
-                        Text(excerpt.text).font(.callout).textSelection(.enabled)
-                    }
-                }
-            }
-        }
     }
 
     private var unavailableMessage: String {

@@ -58,6 +58,22 @@
             #expect(result.decisions.isEmpty)
         }
 
+        @Test func paragraphContainsAtMostThreeDistinctCanonicalExcerptsInTranscriptOrder() async throws {
+            let passages = ["Bring a map.", "Bring a map.", "Use the south door.", "Take notes.", "Call tomorrow."]
+                .enumerated().map { MemoPassage(start: Double($0), end: Double($0 + 1), text: $1) }
+            let source = try SummarySource(
+                transcript: passages.map(\.text).joined(separator: " "), passages: passages, memo: VoiceMemo())
+            let provider = StubSummaryProvider(id: "mock", availability: .available) { _, _ in
+                SummarySelection(paragraph: [99, 4, 2, 1, 3, 5])
+            }
+            let generated = try await SummaryGenerator(providers: [provider]).generate(from: source)
+            let persisted = try JSONEncoder().encode(generated.sidecar)
+            let decoded = try JSONDecoder().decode(StudioSummary.Sidecar.self, from: persisted)
+            #expect(
+                StudioSummary(sidecar: decoded, source: source)?.paragraph
+                    == "Bring a map. Use the south door. Take notes.")
+        }
+
         @Test func unavailableProvidersNeverReceiveTextAndInstalledFallbackWins() async throws {
             let source = try SummarySource(transcript: "A note.", passages: nil, memo: VoiceMemo())
             for reason in [
