@@ -151,15 +151,19 @@ public struct PillPresenter: Sendable, Equatable {
     ///   - time: Monotonic timestamp in seconds.
     public func phase(
         state: DictationState, health: [HealthIssue] = [], meeting: MeetingOverlayState = .inactive,
-        meetingOverlayEnabled: Bool = false, at time: Double
+        meetingOverlayEnabled: Bool = false, meetingOverlayMinimized: Bool = false, at time: Double
     ) -> PillPhase {
         if meetingOverlayEnabled {
             switch meeting {
             case .inactive: break
             case .recording(let elapsed, let preview):
-                return .meetingRecording(elapsedSeconds: elapsed, livePreview: preview)
+                if !meetingOverlayMinimized {
+                    return .meetingRecording(elapsedSeconds: elapsed, livePreview: preview)
+                }
             case .paused(let elapsed):
-                return .meetingPaused(elapsedSeconds: elapsed)
+                if !meetingOverlayMinimized {
+                    return .meetingPaused(elapsedSeconds: elapsed)
+                }
             case .saving(let status):
                 return .meetingSaving(status: status)
             }
@@ -186,12 +190,22 @@ public struct PillPresenter: Sendable, Equatable {
     /// Shown only while dictating, the pill is there during a session and for `timing.linger`
     /// after it ends, and whenever it has something to say: a failure until it times out, a
     /// blocking health issue for as long as it lasts, and an active Studio meeting when the
-    /// meeting overlay is enabled.
+    /// meeting overlay is enabled and not minimized to the edge indicator.
     public func isVisible(
         _ visibility: PillVisibility, state: DictationState, health: [HealthIssue] = [],
-        meeting: MeetingOverlayState = .inactive, meetingOverlayEnabled: Bool = false, at time: Double
+        meeting: MeetingOverlayState = .inactive, meetingOverlayEnabled: Bool = false,
+        meetingOverlayMinimized: Bool = false, at time: Double
     ) -> Bool {
-        if meetingOverlayEnabled, meeting != .inactive { return true }
+        if meetingOverlayEnabled, meeting != .inactive {
+            switch meeting {
+            case .recording, .paused:
+                if !meetingOverlayMinimized { return true }
+            case .saving:
+                return true
+            case .inactive:
+                break
+            }
+        }
         return switch visibility {
         case .always: true
         case .whileDictating:

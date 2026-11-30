@@ -52,11 +52,36 @@
                 model.settings.pillVisibility = PillVisibility(storedValue: visibility)
             }
             if let doublePress = info["doublePress"] { model.settings.doublePressLocks = doublePress == "1" }
+            if let indicator = info["studioIndicator"] {
+                model.settings.values.studioRecordingIndicatorEnabled = indicator == "1"
+            }
             if let meetingOverlay = info["meetingOverlay"] {
                 model.settings.values.meetingOverlayEnabled = meetingOverlay == "1"
             }
-            if let pinned = info["meetingPinned"] {
-                model.pill.isMeetingOverlayPinned = pinned == "1"
+            if let minimized = info["meetingMinimized"] {
+                model.pill.isMeetingOverlayMinimized = minimized == "1"
+            }
+            if let live = info["liveIndicator"] {
+                switch live {
+                case "recording":
+                    model.pill.forcedLiveIndicator = .recording
+                    model.pill.forcedLiveIndicatorHover = false
+                case "hover":
+                    model.pill.forcedLiveIndicator = .recording
+                    model.pill.forcedLiveIndicatorHover = true
+                case "paused":
+                    model.pill.forcedLiveIndicator = .paused
+                    model.pill.forcedLiveIndicatorHover = false
+                case "pausedHover":
+                    model.pill.forcedLiveIndicator = .paused
+                    model.pill.forcedLiveIndicatorHover = true
+                default:
+                    model.pill.forcedLiveIndicator = nil
+                    model.pill.forcedLiveIndicatorHover = false
+                }
+            }
+            if let capturable = info["captureIndicator"] {
+                model.setLiveIndicatorDebugCapturable(capturable == "1")
             }
             if info["overlayPosition"] == "reset" { model.resetOverlayPosition() }
             if let health = info["health"] { model.forcedHealth = facts(health) }

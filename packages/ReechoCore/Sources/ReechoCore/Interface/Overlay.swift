@@ -302,3 +302,210 @@ public struct DragShakeDetector: Sendable, Equatable {
         return false
     }
 }
+
+/// Action performed when the user clicks the right-edge live recording indicator.
+public enum LiveIndicatorClickAction: Sendable, Equatable {
+    /// Open the active note in Studio.
+    case openStudio
+    /// Restore the expanded floating meeting overlay that was minimized to the indicator.
+    case restoreMeetingOverlay
+}
+
+/// Visibility and live state of the minimal right-edge recording indicator.
+///
+/// Shown by default whenever a Studio recording or meeting is active (`recording`
+/// or `paused`), replaced by the richer Meeting overlay when enabled, and shown
+/// again whenever the Meeting overlay is minimized. Disappears the instant
+/// recording stops (`.saving` or `.inactive`).
+public enum StudioRecordingIndicatorState: Sendable, Equatable {
+    case hidden
+    case recording
+    case paused
+
+    /// Resolves whether and how the right-edge live indicator should appear.
+    public static func resolve(
+        meeting: MeetingOverlayState,
+        indicatorEnabled: Bool,
+        meetingOverlayEnabled: Bool,
+        meetingOverlayMinimized: Bool = false
+    ) -> StudioRecordingIndicatorState {
+        let activeState: StudioRecordingIndicatorState
+        switch meeting {
+        case .recording: activeState = .recording
+        case .paused: activeState = .paused
+        case .inactive, .saving: return .hidden
+        }
+        if meetingOverlayEnabled {
+            return meetingOverlayMinimized ? activeState : .hidden
+        }
+        return indicatorEnabled ? activeState : .hidden
+    }
+
+    /// Resolves what clicking the right-edge indicator should do.
+    public static func clickAction(
+        meetingOverlayEnabled: Bool,
+        meetingOverlayMinimized: Bool
+    ) -> LiveIndicatorClickAction {
+        if meetingOverlayEnabled && meetingOverlayMinimized {
+            return .restoreMeetingOverlay
+        }
+        return .openStudio
+    }
+
+    /// Three normalized dot intensities (`0...1`) for the live-level dots inside the capsule.
+    /// Static when `reduceMotion` is `true` or when paused.
+    public static func dotLevels(
+        state: StudioRecordingIndicatorState,
+        level: Float,
+        tick: Int,
+        reduceMotion: Bool
+    ) -> [Double] {
+        guard state == .recording else {
+            return [0.35, 0.35, 0.35]
+        }
+        let clamped = Double(min(1, max(0, level)))
+        if reduceMotion {
+            return [0.75, 0.95, 0.75]
+        }
+        let base = 0.62 + clamped * 0.38
+        let phase = Double(tick) * 0.55
+        let d0 = min(1, max(0.52, base * (0.76 + 0.24 * sin(phase))))
+        let d1 = min(1, max(0.58, base * (0.82 + 0.18 * sin(phase + 1.1))))
+        let d2 = min(1, max(0.52, base * (0.76 + 0.24 * sin(phase + 2.2))))
+        return [d0, d1, d2]
+    }
+}
+
+/// Docks the minimal live recording indicator vertically along the right edge of
+/// a display's usable frame and remembers its vertical position per display.
+public enum EdgeIndicatorPlacement {
+    /// Distance from the right edge of `visibleFrame` to the indicator capsule.
+    public static let rightEdgeInset = 10.0
+    /// Minimum vertical inset from the top and bottom of `visibleFrame`.
+    public static let verticalInset = 16.0
+    /// Default vertical fraction (`0.5` = vertically centred along the right edge).
+    public static let defaultNormalizedY = 0.5
+    /// Standard size of the docked vertical capsule (resting, unhovered).
+    public static let capsuleSize = PillSize(width: 34, height: 58)
+    /// Size of the panel's hover-expanded footprint (adds quick Stop/Pause controls to the left).
+    public static let expandedWidth = 108.0
+
+    /// Returns the panel origin docked to the right edge at `normalizedY` (default `0.5`).
+    public static func panelOrigin(
+        for normalizedY: Double?,
+        in visibleFrame: OverlayRect,
+        panelSize: PillSize,
+        margin: Double,
+        rightInset: Double = rightEdgeInset,
+        verticalInset: Double = verticalInset
+    ) -> OverlayPoint {
+        let fraction = clampFraction(normalizedY ?? defaultNormalizedY)
+        let x = rightAlignedX(in: visibleFrame, panelSize: panelSize, margin: margin, rightInset: rightInset)
+        let yBounds = verticalBounds(
+            in: visibleFrame, panelSize: panelSize, margin: margin, verticalInset: verticalInset)
+        let y = yBounds.minY + fraction * yBounds.height
+        return OverlayPoint(x: x.rounded(), y: y.rounded())
+    }
+
+    /// Clamps a dragged origin so the indicator remains locked to the right edge and inside `visibleFrame`.
+    public static func clampedOrigin(
+        _ origin: OverlayPoint,
+        in visibleFrame: OverlayRect,
+        panelSize: PillSize,
+        margin: Double,
+        rightInset: Double = rightEdgeInset,
+        verticalInset: Double = verticalInset
+    ) -> OverlayPoint {
+        let x = rightAlignedX(in: visibleFrame, panelSize: panelSize, margin: margin, rightInset: rightInset)
+        let yBounds = verticalBounds(
+            in: visibleFrame, panelSize: panelSize, margin: margin, verticalInset: verticalInset)
+        let y = min(yBounds.maxY, max(yBounds.minY, origin.y))
+        return OverlayPoint(x: x.rounded(), y: y.rounded())
+    }
+
+    /// Converts a panel origin into a `0...1` vertical fraction within `visibleFrame`.
+    public static func normalizedY(
+        from origin: OverlayPoint,
+        in visibleFrame: OverlayRect,
+        panelSize: PillSize,
+        margin: Double,
+        verticalInset: Double = verticalInset
+    ) -> Double {
+        let yBounds = verticalBounds(
+            in: visibleFrame, panelSize: panelSize, margin: margin, verticalInset: verticalInset)
+        guard yBounds.height > 0 else { return defaultNormalizedY }
+        return clampFraction((origin.y - yBounds.minY) / yBounds.height)
+    }
+
+    private static func rightAlignedX(
+        in visibleFrame: OverlayRect,
+        panelSize: PillSize,
+        margin: Double,
+        rightInset: Double
+    ) -> Double {
+        visibleFrame.maxX - rightInset + margin - panelSize.width
+    }
+
+    private static func verticalBounds(
+        in visibleFrame: OverlayRect,
+        panelSize: PillSize,
+        margin: Double,
+        verticalInset: Double
+    ) -> OverlayRect {
+        let minY = visibleFrame.minY + verticalInset - margin
+        let maxY = max(minY, visibleFrame.maxY - verticalInset + margin - panelSize.height)
+        return OverlayRect(minX: 0, minY: minY, width: 0, height: maxY - minY)
+    }
+
+    private static func clampFraction(_ value: Double) -> Double {
+        guard value.isFinite else { return defaultNormalizedY }
+        return min(1, max(0, value))
+    }
+}
+
+/// Remembers the right-edge indicator's vertical position (`0...1`) keyed by display identifier.
+public struct EdgeIndicatorPositionStore: Sendable, Equatable {
+    public private(set) var positions: [String: Double]
+
+    public var hasCustomPositions: Bool { !positions.isEmpty }
+
+    public init(positions: [String: Double] = [:]) {
+        self.positions = positions.mapValues { Self.clamp($0) }
+    }
+
+    public init(storedValue: String?) {
+        guard let storedValue, let data = storedValue.data(using: .utf8),
+            let decoded = try? JSONDecoder().decode([String: Double].self, from: data)
+        else {
+            positions = [:]
+            return
+        }
+        positions = decoded.mapValues { Self.clamp($0) }
+    }
+
+    public var storedValue: String? {
+        guard !positions.isEmpty else { return nil }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        guard let data = try? encoder.encode(positions) else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
+    public func normalizedY(for displayID: String) -> Double? {
+        positions[displayID]
+    }
+
+    public mutating func setNormalizedY(_ value: Double, for displayID: String) {
+        guard !displayID.isEmpty else { return }
+        positions[displayID] = Self.clamp(value)
+    }
+
+    public mutating func resetAll() {
+        positions.removeAll()
+    }
+
+    private static func clamp(_ value: Double) -> Double {
+        guard value.isFinite else { return EdgeIndicatorPlacement.defaultNormalizedY }
+        return min(1, max(0, value))
+    }
+}

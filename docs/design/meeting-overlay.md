@@ -265,3 +265,36 @@ but scoped strictly to an active overlay drag:
     transcription immediately — no hidden capture while paused.
   - All audio, live preview text, and position preferences stay strictly on the
     device. Zero network calls.
+  - **Screen capture exclusion:** the right-edge live recording indicator sets
+    `NSWindow.sharingType = .none` so macOS excludes it from screenshots and
+    screen-sharing streams wherever supported, and hides itself the instant
+    recording stops (`.saving` or `.inactive`).
+
+## Right-edge live recording indicator (default on)
+
+Because **Meeting overlay** is opt-in and off by default, Studio recordings
+(meetings and voice memos) show a minimal, Granola-inspired **right-edge live
+recording indicator** by default (`Show recording indicator` in **Settings ›
+General › Studio**, default `true`):
+
+- **Form:** a small vertical dark capsule (`34 × 58` pt) docked to the right
+  edge of the display's `visibleFrame` (`10` pt inset), showing the Reecho
+  glyph above three live-level dots in `Palette.pillLive` (dimmed
+  `Palette.pillWarning` when paused; static under Reduce Motion).
+- **Presence & privacy:** joins all Spaces and floats over full-screen apps
+  (`canJoinAllSpaces`, `fullScreenAuxiliary`, `level = .statusBar`), sets
+  `sharingType = .none` so it stays out of screenshots and shared screens, and
+  disappears the instant recording stops.
+- **Interaction (first-click without focus):** hosted in `FirstMouseHostingView`
+  (`acceptsFirstMouse(for:) -> true`), so both the indicator and every button on
+  the expanded Meeting overlay fire on the first click without stealing focus.
+  - **Click:** opens the active note in Studio — or, if the user minimized the
+    expanded Meeting overlay (`–`), restores the expanded Meeting overlay.
+  - **Hover:** reveals quick **Pause/Resume** and **Stop and Save** buttons to
+    the left of the docked capsule.
+  - **Vertical drag:** slides vertically along the right edge within
+    `visibleFrame`, remembering the normalized vertical position per display.
+- **Relationship to Meeting overlay:** when **Meeting overlay** is enabled in
+  General Settings, the richer movable bar replaces the right-edge indicator.
+  Clicking `–` on the Meeting overlay collapses it immediately to the
+  right-edge indicator, and clicking the indicator restores it.

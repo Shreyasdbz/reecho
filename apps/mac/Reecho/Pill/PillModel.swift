@@ -18,8 +18,8 @@ final class PillModel {
     private(set) var errors = 0
     /// Whether the pointer is over the pill.
     var isHovered = false
-    /// Whether the meeting overlay stays expanded when the pointer leaves; toggling minimizes to a small pill.
-    var isMeetingOverlayPinned = true
+    /// Whether the expanded meeting overlay was minimized to the right-edge live indicator.
+    var isMeetingOverlayMinimized = false
 
     private var presenter = PillPresenter()
     private var time = ProcessInfo.processInfo.systemUptime
@@ -30,6 +30,8 @@ final class PillModel {
         /// Set by the debug hook to show a phase without a dictation.
         var forcedPhase: PillPhase?
         var forcedReduceMotion: Bool?
+        var forcedLiveIndicator: StudioRecordingIndicatorState?
+        var forcedLiveIndicatorHover = false
     #endif
 
     func phase(
@@ -40,7 +42,8 @@ final class PillModel {
             if let forcedPhase { return forcedPhase }
         #endif
         return presenter.phase(
-            state: state, health: health, meeting: meeting, meetingOverlayEnabled: meetingOverlayEnabled, at: time)
+            state: state, health: health, meeting: meeting, meetingOverlayEnabled: meetingOverlayEnabled,
+            meetingOverlayMinimized: isMeetingOverlayMinimized, at: time)
     }
 
     func apply(_ transition: DictationTransition, mode: HotkeyMode, capturesAudio: Bool) {
@@ -72,7 +75,7 @@ final class PillModel {
         #endif
         return presenter.isVisible(
             visibility, state: state, health: health, meeting: meeting, meetingOverlayEnabled: meetingOverlayEnabled,
-            at: time)
+            meetingOverlayMinimized: isMeetingOverlayMinimized, at: time)
     }
 
     func dismiss() {
