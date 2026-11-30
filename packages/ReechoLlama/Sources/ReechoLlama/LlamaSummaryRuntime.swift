@@ -35,16 +35,16 @@ public struct LlamaSummaryRuntime: LocalSummaryRuntime {
         private static let maxOutputTokens = 192
         private static let grammar = #"""
             root ::= "{" ws "\"overview\"" ws ":" ws overview ws "," ws "\"keyPoints\"" ws ":" ws keys ws "," ws "\"actions\"" ws ":" ws extra ws "," ws "\"decisions\"" ws ":" ws extra ws "}"
-            overview ::= "[" ws number? ws "]"
+            overview ::= "[" ws number ws "]"
             keys ::= "[" ws (number (ws "," ws number){0,2})? ws "]"
             extra ::= "[" ws (number (ws "," ws number)?)? ws "]"
-            number ::= [1-9] [0-9]{0,9}
             ws ::= [ \t\n]{0,4}
             """#
 
         private static func generate(model url: URL, excerpts: [SummaryExcerpt], meeting: Bool) throws
             -> SummarySelection
         {
+            guard !excerpts.isEmpty else { throw SummaryError.noExcerpts }
             _ = backendInitialized
             var modelParams = llama_model_default_params()
             modelParams.n_gpu_layers = 99
@@ -70,7 +70,9 @@ public struct LlamaSummaryRuntime: LocalSummaryRuntime {
                 throw InferenceError.grammar
             }
             defer { llama_sampler_free(sampler) }
-            guard let constraint = llama_sampler_init_grammar(vocab, grammar, "root") else {
+            let ids = excerpts.map { "\"\($0.id)\"" }.joined(separator: " | ")
+            let constrainedGrammar = grammar + "\nnumber ::= \(ids)\n"
+            guard let constraint = llama_sampler_init_grammar(vocab, constrainedGrammar, "root") else {
                 throw InferenceError.grammar
             }
             llama_sampler_chain_add(sampler, constraint)
