@@ -96,6 +96,20 @@
             #expect(entries.filter(RecordingFilter.hasSummary.includes) == [longest])
         }
 
+        @Test func revealingPublishedRecordingOnlyResetsFiltersThatHideIt() {
+            let memo = MemoEntry(memo: VoiceMemo(), isDraft: false)
+            let meeting = MemoEntry(memo: VoiceMemo(meetingTitle: "Review"), isDraft: false)
+            let summarized = MemoEntry(memo: VoiceMemo(), isDraft: false, summaryPreview: "Summary")
+
+            #expect(RecordingFilter.all.revealing(memo) == .all)
+            #expect(RecordingFilter.memos.revealing(memo) == .memos)
+            #expect(RecordingFilter.meetings.revealing(meeting) == .meetings)
+            #expect(RecordingFilter.hasSummary.revealing(summarized) == .hasSummary)
+            #expect(RecordingFilter.meetings.revealing(memo) == .all)
+            #expect(RecordingFilter.memos.revealing(meeting) == .all)
+            #expect(RecordingFilter.hasSummary.revealing(memo) == .all)
+        }
+
         @Test func longestSortMeasuresResidentLegacyAudioWithoutRewritingMetadata() throws {
             let env = try MemoFixture(tmp)
             let legacy = VoiceMemo(createdAt: Date(timeIntervalSince1970: 1))

@@ -148,7 +148,11 @@ struct MainWindowView: View {
             model.openLiveStudioRequested = false
         }
         .onChange(of: model.libraryLocation.root) { model.studio.refresh() }
-        .onChange(of: model.studio.lastPublishedRecordingID) { recordingFilter = .all }
+        .onChange(of: model.studio.lastPublishedRecordingID) { _, id in
+            guard let id, let entry = model.studio.entries.first(where: { $0.id == id }) else { return }
+            let next = recordingFilter.revealing(entry)
+            if next != recordingFilter { recordingFilter = next }
+        }
         .onChange(of: model.libraryLocation.revision) {
             if model.mainPage == .studio && !model.studio.playing && !model.studio.isBusy { model.studio.refresh() }
         }

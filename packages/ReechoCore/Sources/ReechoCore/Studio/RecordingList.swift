@@ -16,6 +16,10 @@
             case .hasSummary: entry.summaryPreview != nil
             }
         }
+
+        public func revealing(_ entry: MemoEntry) -> Self {
+            includes(entry) ? self : .all
+        }
     }
 
     public enum RecordingSort: String, CaseIterable {
