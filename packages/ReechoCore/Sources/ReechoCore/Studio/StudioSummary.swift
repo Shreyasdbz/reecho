@@ -82,7 +82,7 @@
             sourceWords = Self.words(source)
             sourceTerms = Set(sourceWords)
             sourceGrams = Set(Self.grams(sourceWords))
-            sourceNumbers = Set(Self.numbers(source))
+            sourceNumbers = Set(Self.numbers(source, includingDashOperands: true))
         }
 
         static func validate(_ output: String, against source: String) -> String? {
@@ -143,22 +143,24 @@
             return tokenizer.tokens(for: text.startIndex..<text.endIndex).map { text[$0].lowercased() }
         }
 
-        private static func numbers(_ text: String) -> [String] {
-            let tokens =
-                #/
-                ([+−-]\s*|\b(?i:minus|negative)\s+)?
-                (
-                    (?:\p{N}{4}-\p{N}{1,2}-\p{N}{1,2}|\p{N}{1,2}-\p{N}{1,2}-\p{N}{4})(?![\p{N}-])
-                    | \p{N}+(?:[.,:\/]\p{N}+)*
-                )
-                /#
-            return text.matches(of: tokens).map { match in
+        private static func numbers(_ text: String, includingDashOperands: Bool = false) -> [String] {
+            let tokens = /([+−-]\s*|\b(?i:minus|negative)\s+)?(\p{N}+(?:[.,:\/–−-]\p{N}+)*)/
+            return text.matches(of: tokens).flatMap { match -> [String] in
                 let (_, sign, magnitude) = match.output
-                guard let sign, sign.first != "+" else { return String(magnitude) }
-                let left = text[..<match.range.lowerBound].last(where: { !$0.isWhitespace })
-                let followsOperand = left.map { $0.isNumber || $0 == ")" || $0 == "]" } ?? false
-                let isSubtraction = followsOperand && !sign.lowercased().hasPrefix("negative")
-                return isSubtraction ? String(magnitude) : "-" + magnitude
+                let normalized = String(magnitude.map { $0 == "–" || $0 == "−" ? "-" : $0 })
+                var prefix = ""
+                if let sign, sign.first != "+" {
+                    let left = text[..<match.range.lowerBound].last(where: { !$0.isWhitespace })
+                    let followsOperand = left.map { $0.isNumber || $0 == ")" || $0 == "]" } ?? false
+                    if !followsOperand || sign.lowercased().hasPrefix("negative") { prefix = "-" }
+                }
+                let value = prefix + normalized
+                if includingDashOperands, !normalized.contains("/"), !normalized.contains(":") {
+                    let operands = normalized.split(separator: "-")
+                    // A two-part dash token can also be compact subtraction.
+                    if operands.count == 2 { return [value, prefix + operands[0], String(operands[1])] }
+                }
+                return [value]
             }
         }
 

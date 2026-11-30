@@ -126,6 +126,27 @@
             }
         }
 
+        @Test(arguments: [
+            ("3-5 and 7–9", "3-9", "7-9"),
+            ("3–5 and 7-9", "3–9", "3-5"),
+            ("4-08-26 and 5-12-26", "4-12-26", "5–12–26"),
+            ("4/08/26 and 5/12/26", "4/12/26", "5/12/26"),
+        ])
+        func numericCompoundsMustMatchWhole(_ original: String, _ invented: String, _ known: String) async throws {
+            let source = SummarySource(
+                transcript:
+                    "During the final review, the team compared \(original) and recorded both values for later.",
+                memo: VoiceMemo())
+            let requests = Requests()
+            let provider = StubSummaryProvider(id: "mock", availability: .available) { request in
+                await requests.append(request)
+                return "The group reviewed the entries. The recorded value was \(request.retrying ? known : invented)."
+            }
+            let result = try await SummaryGenerator(providers: [provider]).generate(from: source)
+            #expect(await requests.calls.map(\.retrying) == [false, true])
+            #expect(result.paragraph == "The group reviewed the entries. The recorded value was \(known).")
+        }
+
         @Test func repeatedInvalidOutputIsNotSaved() async throws {
             let source = SummarySource(transcript: summaryFixtureText, memo: VoiceMemo())
             let provider = StubSummaryProvider(id: "mock", availability: .available) { _ in
