@@ -107,6 +107,10 @@ is for local preflight. The archive uses the bundle ID and version settings in
    key backup. Do not generate a replacement: the app requires the public
    key already in `apps/mac/project.yml`. Never store the backup in the repo.
 
+For cloud-managed Developer ID, sign in to the owner's personal team in
+Xcode → Settings → Accounts. Xcode signs and submits the archive using that
+account, so steps 2 and 3 are only needed for local Developer ID signing.
+
 ### Per release: one command
 
 From a clean checkout of the tested release commit, run:
@@ -114,6 +118,11 @@ From a clean checkout of the tested release commit, run:
 ```sh
 scripts/release-sign.sh 0.5.0
 ```
+
+For the same cloud-managed Developer ID used by previous releases, pass
+`--cloud-team TEAM_ID`. Use the team ID from `codesign -dv /path/to/previous/Reecho.app`
+and confirm Xcode has access to that team. The cloud dry run checks the shared
+prerequisites. Xcode checks account access when export begins.
 
 The default requires `HEAD` to match current `origin/main`. To sign an
 explicitly approved commit instead, check it out first and pass
@@ -124,12 +133,15 @@ or `REECHO_NOTARY_PROFILE` for a different profile, and `--sparkle-tools DIR`
 or `REECHO_SPARKLE_TOOLS` for a different directory containing the pinned
 tools.
 
+If release tooling is reviewed separately from the app commit, invoke the
+reviewed script with `--source-dir /path/to/clean/checkout` and the approved
+`--sha`. The archive and its release inputs come from that checkout.
+
 On success, `dist/0.5.0/` contains `Reecho-0.5.0-macOS.zip`,
 `Reecho-0.5.0-macOS.zip.sha256`, `Reecho-0.5.0-macOS.txt`, and `appcast.xml`.
 Keep these together, test before publishing, and tag the printed source
 commit after validation. The script does not create a tag, upload a release,
-or deploy the website. If the existing team uses only cloud-managed
-certificates, use the manual Xcode flow below.
+or deploy the website.
 
 ### Manual fallback
 
@@ -184,19 +196,20 @@ strictly greater than the previous release. Use the same Developer ID team
 and Sparkle public key. After packaging and passing Gatekeeper, place the
 ZIP in a release staging directory and copy `releases/<version>.txt` from
 beside this guide to `Reecho-<version>-macOS.txt` next to the ZIP. Run Sparkle's
-`generate_appcast` from the same pinned version as the app:
+`generate_appcast` from the same pinned version as the app. Copy the current
+signed feed into staging first so Sparkle keeps the existing items and URLs:
 
 ```sh
-generate_appcast --account app.reecho.mac.updates --maximum-deltas 0 --embed-release-notes \
+cp apps/web-gtm/public/appcast.xml /path/to/release-staging/appcast.xml
+sign_update --account app.reecho.mac.updates --verify /path/to/release-staging/appcast.xml
+generate_appcast --account app.reecho.mac.updates --maximum-versions 0 --maximum-deltas 0 --embed-release-notes \
   --download-url-prefix https://reechovoice.com/downloads/ \
   --link https://reechovoice.com/ /path/to/release-staging
-# Add <sparkle:bundleIdentifier>app.reecho.mac</sparkle:bundleIdentifier>
-# directly inside the generated <channel>, then sign again.
-sign_update --account app.reecho.mac.updates /path/to/release-staging/appcast.xml
 sign_update --account app.reecho.mac.updates --verify /path/to/release-staging/appcast.xml
 ```
 
-The generated feed and archive already have signatures. Keep that XML
+Check that the channel retains `<sparkle:bundleIdentifier>app.reecho.mac</sparkle:bundleIdentifier>`
+and the previous signed items. The generated feed and archive already have signatures. Keep that XML
 byte-for-byte as `apps/web-gtm/public/appcast.xml`. Check that the previous
 app displays the notes in the install dialog. Regenerate the signature
 if the feed or release notes change. Ship the feed with the website build

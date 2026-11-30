@@ -2,13 +2,15 @@
 set -euo pipefail
 
 usage() {
-    echo "Usage: $0 VERSION [--dry-run] [--sha COMMIT] [--notary-profile NAME] [--identity SHA1] [--sparkle-tools DIR]"
+    echo "Usage: $0 VERSION [--dry-run] [--sha COMMIT] [--source-dir DIR] [--notary-profile NAME] [--identity SHA1 | --cloud-team TEAM_ID] [--sparkle-tools DIR]"
 }
 
 die() { printf 'release-sign: %s\n' "$*" >&2; exit 1; }
 
 version=
 expected_sha=
+source_dir=
+cloud_team=
 dry_run=false
 profile=${REECHO_NOTARY_PROFILE:-reecho-notary}
 identity=${REECHO_DEVELOPER_IDENTITY:-}
@@ -17,12 +19,14 @@ while (( $# )); do
     case "$1" in
         -h|--help) usage; exit 0 ;;
         --dry-run) dry_run=true; shift ;;
-        --sha|--notary-profile|--identity|--sparkle-tools)
+        --sha|--source-dir|--notary-profile|--identity|--cloud-team|--sparkle-tools)
             (( $# >= 2 )) && [[ -n $2 && $2 != --* ]] || die "$1 needs a value."
             case "$1" in
                 --sha) expected_sha=$2 ;;
+                --source-dir) source_dir=$2 ;;
                 --notary-profile) profile=$2 ;;
                 --identity) identity=$2 ;;
+                --cloud-team) cloud_team=$2 ;;
                 --sparkle-tools) tools=$2 ;;
             esac
             shift 2 ;;
@@ -33,7 +37,7 @@ while (( $# )); do
 done
 if [[ ! $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then usage >&2; exit 2; fi
 
-root=$(cd "$(dirname "$0")/.." && pwd -P)
+root=$(cd "${source_dir:-$(dirname "$0")/..}" && pwd -P)
 tools=$(cd "$tools" 2>/dev/null && pwd -P) ||
     die "Sparkle 2.10.1 tools not found. Install the official tools or pass --sparkle-tools /path/to/bin."
 cd "$root"
@@ -98,19 +102,27 @@ verify_tool generate_appcast cdc53c1da293c5f89648929678df2072f72a9f18d91744a06fc
 verify_tool sign_update 43c249771bafc3aa581228abae00731a012d324691b8292860896635050be76b
 verify_tool generate_keys c37679f98d9121981cf7b2d18592fdc8b44931bffa604acf10c9e11791b6222e
 
-identities=$(security find-identity -v -p codesigning) ||
-    die "Could not inspect signing identities. Unlock your keychain and retry."
-matches=$(awk -v wanted="$identity" '/"Developer ID Application:/ && (wanted == "" || toupper($2) == toupper(wanted))' <<< "$identities")
-[[ -n $matches ]] ||
-    die "No matching Developer ID Application identity with private key. Import it into your unlocked keychain."
-[[ $matches != *$'\n'* ]] ||
-    die "Multiple Developer ID Application identities found. Use --identity with a SHA-1 from security find-identity -v -p codesigning."
-identity=$(awk '{print $2}' <<< "$matches")
-[[ $matches =~ \(([A-Z0-9]{10})\)\"$ ]] ||
-    die "Could not determine the Developer ID team from the identity name."
-team=${BASH_REMATCH[1]}
-xcrun notarytool history --keychain-profile "$profile" >/dev/null 2>&1 ||
-    die "Notary profile '$profile' did not authenticate. Check network access and run xcrun notarytool store-credentials '$profile'."
+if [[ -n $cloud_team ]]; then
+    [[ -z $identity ]] || die "Choose either --cloud-team or a local signing identity."
+    [[ $cloud_team =~ ^[A-Z0-9]{10}$ ]] || die "Pass the existing 10-character Apple team ID to --cloud-team."
+    team=$cloud_team
+    archive_signing=(CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=)
+else
+    identities=$(security find-identity -v -p codesigning) ||
+        die "Could not inspect signing identities. Unlock your keychain and retry."
+    matches=$(awk -v wanted="$identity" '/"Developer ID Application:/ && (wanted == "" || toupper($2) == toupper(wanted))' <<< "$identities")
+    [[ -n $matches ]] ||
+        die "No matching local Developer ID Application identity. Import it or use --cloud-team with the existing team."
+    [[ $matches != *$'\n'* ]] ||
+        die "Multiple Developer ID Application identities found. Use --identity with a SHA-1 from security find-identity -v -p codesigning."
+    identity=$(awk '{print $2}' <<< "$matches")
+    [[ $matches =~ \(([A-Z0-9]{10})\)\"$ ]] ||
+        die "Could not determine the Developer ID team from the identity name."
+    team=${BASH_REMATCH[1]}
+    archive_signing=("DEVELOPMENT_TEAM=$team" CODE_SIGN_STYLE=Manual "CODE_SIGN_IDENTITY=$identity")
+    xcrun notarytool history --keychain-profile "$profile" >/dev/null 2>&1 ||
+        die "Notary profile '$profile' did not authenticate. Check network access and run xcrun notarytool store-credentials '$profile'."
+fi
 public_key=$("$tools/generate_keys" --account "$account" -p 2>/dev/null) ||
     die "No usable Sparkle key for $account. Restore the existing release key; do not generate a replacement."
 expected_key=$(awk '$1 == "SUPublicEDKey:" {print $2}' "$project")
@@ -118,7 +130,11 @@ expected_key=$(awk '$1 == "SUPublicEDKey:" {print $2}' "$project")
     die "The Sparkle key in Keychain does not match SUPublicEDKey. Restore the existing release key."
 
 echo "Preflights passed for Reecho $version (build $build), commit $head, team $team."
-if "$dry_run"; then echo "Dry run: no archive, notarization, output, or tag created."; exit 0; fi
+if "$dry_run"; then
+    if [[ -n $cloud_team ]]; then echo "Xcode checks cloud signing access at export."; fi
+    echo "Dry run: no archive, notarization, output, or tag created."
+    exit 0
+fi
 
 mkdir -p "$root/dist"
 work=$(mktemp -d "$root/dist/.release-$version.XXXXXX")
@@ -131,16 +147,25 @@ git archive --format=tar "$head" | tar -xf - -C "$work/source"
     xcodegen --quiet
     xcodebuild archive -project Reecho.xcodeproj -scheme Reecho -configuration Release \
         -destination 'generic/platform=macOS' -archivePath "$work/Reecho.xcarchive" \
-        "DEVELOPMENT_TEAM=$team" CODE_SIGN_STYLE=Manual "CODE_SIGN_IDENTITY=$identity"
+        "${archive_signing[@]}"
 )
 options="$work/ExportOptions.plist"
 /usr/bin/plutil -create xml1 "$options"
 /usr/bin/plutil -insert method -string developer-id "$options"
-/usr/bin/plutil -insert signingStyle -string manual "$options"
-/usr/bin/plutil -insert signingCertificate -string "$identity" "$options"
 /usr/bin/plutil -insert teamID -string "$team" "$options"
-xcodebuild -exportArchive -archivePath "$work/Reecho.xcarchive" \
-    -exportOptionsPlist "$options" -exportPath "$work/export"
+export_args=(-exportArchive -archivePath "$work/Reecho.xcarchive" -exportOptionsPlist "$options")
+if [[ -n $cloud_team ]]; then
+    /usr/bin/plutil -insert signingStyle -string automatic "$options"
+    /usr/bin/plutil -insert manageAppVersionAndBuildNumber -bool false "$options"
+    /usr/bin/plutil -insert destination -string upload "$options"
+    xcodebuild "${export_args[@]}" -exportPath "$work/upload" -allowProvisioningUpdates
+    /usr/bin/plutil -replace destination -string export "$options"
+    xcodebuild "${export_args[@]}" -exportPath "$work/export" -allowProvisioningUpdates
+else
+    /usr/bin/plutil -insert signingStyle -string manual "$options"
+    /usr/bin/plutil -insert signingCertificate -string "$identity" "$options"
+    xcodebuild "${export_args[@]}" -exportPath "$work/export"
+fi
 
 app="$work/export/Reecho.app"
 plist="$app/Contents/Info.plist"
@@ -148,9 +173,11 @@ plist="$app/Contents/Info.plist"
     $(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$plist") == "$build" &&
     $(/usr/libexec/PlistBuddy -c 'Print SUPublicEDKey' "$plist") == "$public_key" ]] ||
     die "The exported app does not match the prepared version, build, or Sparkle key."
-/usr/bin/ditto -c -k --sequesterRsrc --keepParent "$app" "$work/notarization.zip"
-xcrun notarytool submit "$work/notarization.zip" --keychain-profile "$profile" --wait ||
-    die "Notarization failed. Use the submission ID above with xcrun notarytool log."
+if [[ -z $cloud_team ]]; then
+    /usr/bin/ditto -c -k --sequesterRsrc --keepParent "$app" "$work/notarization.zip"
+    xcrun notarytool submit "$work/notarization.zip" --keychain-profile "$profile" --wait ||
+        die "Notarization failed. Use the submission ID above with xcrun notarytool log."
+fi
 xcrun stapler staple "$app"
 xcrun stapler validate "$app"
 /usr/sbin/spctl -a -vvv --type execute "$app"
@@ -163,17 +190,26 @@ base="Reecho-$version-macOS"
 )
 cp "$work/source/docs/product/releases/$version.txt" "$stage/$base.txt"
 prefix=https://reechovoice.com/downloads/
-"$tools/generate_appcast" --account "$account" --maximum-deltas 0 --embed-release-notes \
-    --download-url-prefix "$prefix" --link https://reechovoice.com/ "$stage"
 feed="$stage/appcast.xml"
+previous_feed="$work/source/$published"
+cp "$previous_feed" "$feed"
+"$tools/sign_update" --account "$account" --verify "$feed"
+"$tools/generate_appcast" --account "$account" --maximum-versions 0 --maximum-deltas 0 \
+    --embed-release-notes --download-url-prefix "$prefix" --link https://reechovoice.com/ "$stage"
 [[ $(/usr/bin/xmllint --xpath 'count(/rss/channel)' "$feed") == 1 ]] ||
     die "Sparkle did not generate a valid appcast with one channel."
-/usr/bin/perl -pi -e 's{<channel>}{<channel>\n        <sparkle:bundleIdentifier>app.reecho.mac</sparkle:bundleIdentifier>}' "$feed"
-[[ $(/usr/bin/xmllint --xpath "string(/rss/channel/*[local-name()='bundleIdentifier'])" "$feed") == app.reecho.mac ]] ||
-    die "Could not insert the appcast bundle identifier."
+bundle_node="/rss/channel/*[local-name()='bundleIdentifier']"
+[[ $(/usr/bin/xmllint --xpath "count($bundle_node)" "$feed") == 1 &&
+    $(/usr/bin/xmllint --xpath "string($bundle_node)" "$feed") == app.reecho.mac ]] ||
+    die "The appcast did not preserve the Reecho bundle identifier."
+older_items="/rss/channel/item[*[local-name()='version'][number(.) < $build]]"
+old_entries=$(/usr/bin/xmllint --noblanks --xpath "$older_items" "$previous_feed")
+preserved_entries=$(/usr/bin/xmllint --noblanks --xpath "$older_items" "$feed")
+[[ $preserved_entries == "$old_entries" ]] ||
+    die "The appcast did not preserve the previous signed update entries."
 "$tools/sign_update" --account "$account" "$feed"
 "$tools/sign_update" --account "$account" --verify "$feed"
-enclosure="/rss/channel/item/enclosure[@url='$prefix$base.zip']"
+enclosure="/rss/channel/item[*[local-name()='version']='$build']/enclosure[@url='$prefix$base.zip']"
 signature=$(/usr/bin/xmllint --xpath "string($enclosure/@*[local-name()='edSignature'])" "$feed")
 [[ -n $signature ]] || die "No signed enclosure found for $prefix$base.zip."
 "$tools/sign_update" --account "$account" --verify "$stage/$base.zip" "$signature"
