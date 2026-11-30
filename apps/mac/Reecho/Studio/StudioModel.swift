@@ -394,9 +394,9 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
         phase = .recording(started: Date(), accumulated: accumulated)
     }
 
-    func stop() { stop(warning: nil) }
+    func stop() { stop(warning: nil, summarizeAfterSave: true) }
 
-    private func stop(warning: String?) {
+    private func stop(warning: String?, summarizeAfterSave: Bool = false) {
         guard isRecordingOrPaused, let active else { return }
         let preview = endLivePreview()
         let microphoneDraft = capture?.stop()
@@ -407,7 +407,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
         self.active = nil
         transcribe(
             memo: active.memo, needsPublishing: true, store: active.store, warning: warning ?? callWarning,
-            microphoneDraft: microphoneDraft, afterPreview: preview)
+            microphoneDraft: microphoneDraft, afterPreview: preview, summarizeAfterSave: summarizeAfterSave)
     }
 
     /// Flush the recorder synchronously. On relaunch the draft can be played or finished in Studio.
@@ -430,7 +430,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
 
     private func transcribe(
         memo: VoiceMemo, needsPublishing: Bool, store: MemoStore, warning: String?, microphoneDraft: URL? = nil,
-        afterPreview: Task<Void, Never>? = nil
+        afterPreview: Task<Void, Never>? = nil, summarizeAfterSave: Bool = false
     ) {
         stopPlayback()
         notice = nil
@@ -488,7 +488,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
             captureNotice = messages.isEmpty ? nil : messages.joined(separator: " ")
             phase = .idle
             reload(prefer: memo.id, revealPublishedRecording: published)
-            if savedTranscript, !Task.isCancelled, makesAutomaticSummaries() {
+            if summarizeAfterSave, savedTranscript, !Task.isCancelled, makesAutomaticSummaries() {
                 summaries.enqueue(.init(id: memo.id, store: store), automatic: true)
             }
         }
