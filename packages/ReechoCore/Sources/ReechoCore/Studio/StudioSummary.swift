@@ -144,7 +144,10 @@
         }
 
         private static func numbers(_ text: String) -> [String] {
-            text.matches(of: /\p{N}+(?:[.,:\/-]\p{N}+)*/).map { String($0.0) }
+            text.matches(of: /([+−-]\s*|\b(?i:minus|negative)\s+)?(\p{N}+(?:[.,:\/-]\p{N}+)*)/).map {
+                let (_, sign, magnitude) = $0.output
+                return (sign == nil || sign?.first == "+" ? "" : "-") + magnitude
+            }
         }
 
         private static func grams(_ words: [String]) -> [[String]] {

@@ -75,6 +75,27 @@
             #expect(generated.paragraph == summaryFixtureOutput)
         }
 
+        @Test(arguments: [
+            ("-5", "5", "−5"),
+            ("5", "−5", "+5"),
+            ("minus 5", "+5", "-5"),
+            ("+5", "minus 5", "5"),
+        ])
+        func reversedNumericSignsTriggerRetry(_ original: String, _ reversed: String, _ equivalent: String) async throws
+        {
+            let source = SummarySource(
+                transcript: "The gauge showed \(original) during the final check so the team talked about the reading.",
+                memo: VoiceMemo())
+            let requests = Requests()
+            let provider = StubSummaryProvider(id: "mock", availability: .available) { request in
+                await requests.append(request)
+                return "The reading was \(request.retrying ? equivalent : reversed). The group discussed the result."
+            }
+            let result = try await SummaryGenerator(providers: [provider]).generate(from: source)
+            #expect(await requests.calls.map(\.retrying) == [false, true])
+            #expect(result.paragraph == "The reading was \(equivalent). The group discussed the result.")
+        }
+
         @Test func repeatedInvalidOutputIsNotSaved() async throws {
             let source = SummarySource(transcript: summaryFixtureText, memo: VoiceMemo())
             let provider = StubSummaryProvider(id: "mock", availability: .available) { _ in
