@@ -70,7 +70,7 @@ export default function Home() {
             <div className="hero-intro">
               <p className="lead">
                 Hold a key to dictate into your Mac apps. Or open Studio to save
-                a voice memo. Both work offline after setup.
+                a voice memo or meeting. Both work offline after setup.
               </p>
               {download && (
                 <a className="download" href={download}>
@@ -88,21 +88,21 @@ export default function Home() {
           <section className="studio-feature" id="studio" aria-labelledby="studio-heading">
             <div className="scene-copy studio-intro">
               <p className="app-name">Studio</p>
-              <h2 id="studio-heading">Save a voice memo.</h2>
-              <p>Choose Record Memo and read along while you talk. When you save,
-                Studio keeps the audio and makes a final transcript on your Mac.
-                Play back a phrase or copy the words into a draft.</p>
+              <h2 id="studio-heading">Record a memo or meeting.</h2>
+              <p>Choose Memo or Meeting and read along while you talk.
+                The recording bar stays available as you browse.
+                When you save, Studio keeps the audio and makes a final transcript on your Mac.</p>
               <div className="studio-links">
-                <a href="/blog/voice-memos-on-mac/">Inside Studio →</a>
+                <a href="/blog/read-along-in-studio/">Inside Studio →</a>
                 <a href="/blog/separate-mic-and-headphones/">Record a headphone call →</a>
                 <a href="/blog/name-meeting-speakers/">Name a speaker →</a>
               </div>
             </div>
-            <a className="screen-capture studio-capture" href="/blog/studio-0.3.0.webp"
+            <a className="screen-capture studio-capture" href="/interface/studio-0.5.0.webp"
               aria-label="View the Studio screenshot at full size">
-              <Image src="/blog/studio-0.3.0.webp" width={1400} height={1005}
+              <Image src="/interface/studio-0.5.0.webp" width={1050} height={690}
                 sizes="(max-width: 44rem) calc(100vw - 2rem), (max-width: 72rem) 57vw, 40rem"
-                alt="The selected voice memo in Reecho Studio, with its seven-second recording and a transcript about meeting at the footpath." />
+                alt="Reecho Studio with Memo and Meeting cards above a searchable library and a saved transcript." />
             </a>
             <div className="studio-settings">
               <div>

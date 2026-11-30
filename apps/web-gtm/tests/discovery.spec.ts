@@ -59,9 +59,10 @@ test("read a product update from the homepage and return to the archive", async 
 test("Studio, storage and speech models are discoverable without JavaScript", async ({ page, request }) => {
   await page.goto("/");
   await page.getByRole("navigation").getByRole("link", { name: "Studio", exact: true }).click();
-  const studio = page.getByRole("region", { name: "Save a voice memo." });
+  const studio = page.getByRole("region", { name: "Record a memo or meeting." });
   await expect(studio.getByRole("heading", { level: 2 })).toBeInViewport();
   await expect(studio.getByText(/read along while you talk/)).toBeVisible();
+  await expect(studio.getByText(/recording bar stays available/)).toBeVisible();
   await expect(studio.getByText(/Memos start on your Mac/)).toContainText("iCloud Drive");
   await expect(studio.getByText(/Balanced is the default/)).toContainText("Accurate");
   const image = studio.getByRole("link", { name: /full size/ });
@@ -69,19 +70,22 @@ test("Studio, storage and speech models are discoverable without JavaScript", as
   expect(capture.status()).toBe(200);
   expect(capture.headers()["content-type"]).toContain("image/webp");
   await studio.getByRole("link", { name: /Inside Studio/ }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("A place to keep your voice memos");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("A new Studio for memos and meetings");
 });
 
 test("the 0.5.0 update and guide explain where the new features work", async ({page}) => {
   await page.goto("/blog/");
-  await page.getByRole("link", {name: "Read along while you record in Studio"}).click();
+  await page.getByRole("link", {name: "A new Studio for memos and meetings"}).click();
   await expect(page).toHaveURL(/\/blog\/read-along-in-studio\/$/);
   await expect(page.getByRole("link", {name: "Reecho 0.5.0 on GitHub"})).toHaveAttribute("href", /releases\/tag\/v0\.5\.0$/);
   await expect(page.getByText(/short bursts in supported TextEdit documents and Stickies notes/)).toBeVisible();
+  await expect(page.getByRole("img", {name: /History in Reecho with the Studio recording bar/})).toBeVisible();
   await page.goto("/guide/");
   await expect(page.getByText(/works for eligible single- or multi-line dictation in supported TextEdit documents and Stickies notes/)).toBeVisible();
   await expect(page.getByText(/a provisional transcript appears in passages/)).toBeVisible();
   await expect(page.getByText(/adjusts call audio separately before mixing/)).toBeVisible();
+  await expect(page.getByText(/Command–K in the Reecho window/)).toBeVisible();
+  await expect(page.getByRole("img", {name: /History open while a Studio memo is recording/})).toBeVisible();
   await page.goto("/");
   await expect(page.getByText(/short bursts in supported TextEdit documents and Stickies notes/)).toBeVisible();
 });

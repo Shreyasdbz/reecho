@@ -19,19 +19,19 @@ in this source tree.
 
 | Feature | Notes |
 | --- | --- |
-| Menu bar app | No dock icon unless the main window is open; launch at login |
-| Main window | Stable sidebar with Library, Settings and Help, subtle selection and hover feedback, last-page restoration, ⌘K to jump to a page and ⌘1–3 for Studio, History and Dictionary |
+| Menu bar app | Start Memo, Start Meeting, Open Reecho and Quit Reecho when idle and ready; recording controls during a session. No Dock icon unless a Reecho window is open; launch at login |
+| Main window | Stable sidebar with Library, Settings and Help, subtle selection and hover feedback, and last-page restoration. ⌘K jumps to pages or capture actions; ⌘1–3 opens Studio, History and Dictionary. Search Settings by control name or common terms |
 | Design system | Tokens for colour, type, spacing, motion, sound and haptics; original icon and glyphs ([design system](../design/design-system.md)) |
 | Push-to-talk and toggle hotkeys | Record a modifier-only key or key combination; `fn` and Control-Option by default |
-| Recording indicator | Floating pill with live level and a distinct processing pulse. Reduce Motion holds the processing dots still. Draggable anywhere on screen with per-display position memory and shake-to-reset to bottom centre. |
+| Recording indicator | Compact floating pill with live level and distinct listening, processing and completion states. Reduce Motion holds the processing dots still. Draggable anywhere on screen with per-display position memory and shake-to-reset to bottom centre. |
 | Local transcription | Parakeet v3 default, Whisper optional; model kept warm |
-| Voice memo Studio | Dedicated Memo and Meeting cards in the empty Studio and above the library when idle. A persistent recording bar with input level, elapsed time, live transcript and Stop & Save remains available while you browse. Search the local, iCloud Drive or chosen library by title or downloaded excerpts, then play or share a transcript |
+| Voice memo Studio | Dedicated Memo and Meeting cards in the empty Studio and above the library when idle. A one-line recording bar with input level, elapsed time, live transcript and Stop & Save remains available while you browse, using icons when space is tight. Search the local, iCloud Drive or chosen library by title or downloaded excerpts, then play or share a transcript |
 | Speech profiles | Fast, Balanced and Accurate with explicit model installation; Balanced preserves the original engine |
 | Reliable insertion | Per-app strategy chain, verified, with fallback |
 | Stream dictation text | General settings, off by default. Supported TextEdit documents and Stickies notes receive eligible single- or multi-line dictation in short bursts with one Undo. Other editors use their usual one-shot insertion; secure fields are never written to. |
 | Rule-based formatting | Punctuation, capitalization, numbers, filler removal |
 | History | Local transcripts with app icons, relative time, word counts, text search and delivery filters; copy, re-insert, or add a Dictionary word from a selected transcript; configurable Paste Last shortcut and retention |
-| Onboarding | Permissions (microphone, accessibility), model download, optional hotkey practice, then the main window opens to Quick Guide |
+| Onboarding | Permissions (microphone, accessibility), model download, optional hotkey practice, then the main window opens to Quick Guide with a skippable tour that can take you into Studio |
 | Sound and motion | Start, stop, error cues; pill transitions |
 | Software updates | Manual checks by default, optional daily or weekly checks and automatic installation. Signed appcast and release packages. |
 | Health surface | Permission loss with a direct link to Accessibility settings, missing model, secure input field |

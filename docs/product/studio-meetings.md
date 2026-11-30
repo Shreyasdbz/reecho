@@ -4,6 +4,8 @@ In Studio, choose **Memo** (Shift–Command–N) to start recording a thought or
 
 In a narrow window, the recording bar stays on one line and switches to icons. Hover over a control to see its name. If a recording needs attention, its notice appears below the current page, even if you left Studio. You can return to Studio without dismissing the notice.
 
+From the menu bar, choose **Start Memo** or **Start Meeting…**. You can also find either action by pressing **Command–K** in the Reecho window. To keep controls visible outside that window during a meeting, turn on **Meeting overlay** in **General**. The overlay is off by default. It shows the elapsed time, input level and latest preview line when available; use it to pause, stop and save, or open the recording in Studio.
+
 Search recordings with **Command–F**. Search checks titles and the start of downloaded transcripts and notes, and does not download files. An untitled recording takes its date and time as its name. Open the recording’s actions to rename or delete it. Choose **Share Transcript** or **Notes & Speakers → Share Saved Notes** to send a copy through the macOS share menu. Neither action gives an assistant access to the recording.
 
 ## Record a conversation
