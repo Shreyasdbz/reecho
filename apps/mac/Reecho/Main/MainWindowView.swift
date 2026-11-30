@@ -85,6 +85,17 @@ struct MainWindowView: View {
                             .help("Open the command bar (⌘K)")
                     }
                 }
+                ToolbarItemGroup(placement: .primaryAction) {
+                    if model.mainPage == .studio, !model.studio.entries.isEmpty, !model.studio.isBusy {
+                        ForEach(StudioCaptureAction.allCases) { action in
+                            Button(action.title, systemImage: action.symbol) { start(action) }
+                                .labelStyle(.titleAndIcon)
+                                .accessibilityLabel(action.commandTitle)
+                                .help(action == .memo ? "Start Memo (⇧⌘N)" : "Start Meeting (⌥⌘N)")
+                                .disabled(!canCapture)
+                        }
+                    }
+                }
             }
         }
         .frame(minWidth: Layout.mainWindowMinimum.width, minHeight: Layout.mainWindowMinimum.height)

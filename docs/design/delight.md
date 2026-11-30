@@ -15,9 +15,10 @@ workbench: open it, know where you are, and pick up where you left off.
 
 ## Studio capture layouts considered
 
-- **Chosen: launchpad above the library, with a persistent session bar.** Memo
+- **Chosen: empty-state launchpad and a persistent session bar.** Memo
   starts immediately; Meeting opens setup. The cards sit at the center of an
-  empty Studio and give the library their space during recording. The live
+  empty Studio; with recordings, the same actions move to the window toolbar.
+  The capture actions make room for the recording bar during a session. The live
   transcript gets its own view without taking away the library or the sidebar.
   The bar returns you to the transcript, or stops and saves without switching
   pages.
