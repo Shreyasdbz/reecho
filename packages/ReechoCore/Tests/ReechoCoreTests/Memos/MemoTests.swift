@@ -96,6 +96,29 @@
             #expect(entries.filter(RecordingFilter.hasSummary.includes) == [longest])
         }
 
+        @Test func longestSortMeasuresResidentLegacyAudioWithoutRewritingMetadata() throws {
+            let env = try MemoFixture(tmp)
+            let legacy = VoiceMemo(createdAt: Date(timeIntervalSince1970: 1))
+            let newer = VoiceMemo(createdAt: Date(timeIntervalSince1970: 2))
+            _ = try env.record(legacy, frames: 16_000)
+            _ = try env.record(newer)
+            try env.store.publish(legacy)
+            try env.store.publish(newer)
+            let metadata = env.folder(legacy).appendingPathComponent("memo.json")
+            let original = try JSONEncoder().encode(legacy)
+            try original.write(to: metadata)
+
+            let entries = try env.store.catalog().entries.sorted(by: RecordingSort.longest.orders)
+            #expect(entries.map(\.id) == [legacy.id, newer.id])
+            #expect(entries.first?.memo.duration == 1)
+            #expect(try Data(contentsOf: metadata) == original)
+
+            try FileManager.default.removeItem(at: env.folder(legacy).appendingPathComponent("recording.caf"))
+            let unavailable = try env.store.catalog().entries.sorted(by: RecordingSort.longest.orders)
+            #expect(unavailable.map(\.id) == [newer.id, legacy.id])
+            #expect(unavailable.last?.memo.duration == nil)
+        }
+
         @Test func summaryCannotOverwriteACaptureRevisionChangedDuringInference() async throws {
             let env = try MemoFixture(tmp)
             let memo = VoiceMemo()
