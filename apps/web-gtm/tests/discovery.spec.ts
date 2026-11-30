@@ -63,6 +63,8 @@ test("Studio, storage and speech models are discoverable without JavaScript", as
   await expect(studio.getByRole("heading", { level: 2 })).toBeInViewport();
   await expect(studio.getByText(/read along while you talk/)).toBeVisible();
   await expect(studio.getByText(/recording bar stays available/)).toBeVisible();
+  await expect(studio.getByText(/Reecho never downloads it automatically/)).toBeVisible();
+  await expect(studio.getByRole("link", { name: /Summarize a recording/ })).toHaveAttribute("href", "/guide/#summarize-a-recording");
   await expect(studio.getByText(/Memos start on your Mac/)).toContainText("iCloud Drive");
   await expect(studio.getByText(/Balanced is the default/)).toContainText("Accurate");
   const image = studio.getByRole("link", { name: /full size/ });
@@ -79,6 +81,7 @@ test("the 0.5.0 update and guide explain where the new features work", async ({p
   await expect(page).toHaveURL(/\/blog\/read-along-in-studio\/$/);
   await expect(page.getByRole("link", {name: "Reecho 0.5.0 on GitHub"})).toHaveAttribute("href", /releases\/tag\/v0\.5\.0$/);
   await expect(page.getByText(/short bursts in supported TextEdit documents and Stickies notes/)).toBeVisible();
+  await expect(page.getByText(/choose to download the 1\.12 GB Qwen model/)).toContainText("Reecho never downloads it automatically");
   await expect(page.getByRole("img", {name: /History in Reecho with the Studio recording bar/})).toBeVisible();
   await page.goto("/guide/");
   await expect(page.getByText(/works for eligible single- or multi-line dictation in supported TextEdit documents and Stickies notes/)).toBeVisible();
@@ -86,6 +89,11 @@ test("the 0.5.0 update and guide explain where the new features work", async ({p
   await expect(page.getByText(/adjusts call audio separately before mixing/)).toBeVisible();
   await expect(page.getByText(/Command–K in the Reecho window/)).toBeVisible();
   await expect(page.getByRole("img", {name: /History open while a Studio memo is recording/})).toBeVisible();
+  await expect(page.locator("#summarize-a-recording")).toHaveText("Summarize a recording");
+  await expect(page.getByRole("img", {name: /Studio shows a generated meeting summary/})).toBeVisible();
+  await expect(page.getByText(/Studio prefers Apple Intelligence/)).toContainText("Models → Studio Summaries");
+  await page.goto("/privacy/");
+  await expect(page.getByText(/optional Qwen model/)).toContainText("fetched only when you choose Download Summary Model");
   await page.goto("/");
   await expect(page.getByText(/short bursts in supported TextEdit documents and Stickies notes/)).toBeVisible();
 });

@@ -1,3 +1,5 @@
 Start with Memo or Meeting in the new Studio, then browse other pages without stopping. The recording bar keeps the timer, live transcript and Stop & Save within reach. Studio adjusts new recording levels and transcribes the saved audio on your Mac. An optional Meeting overlay puts recording controls above other apps.
 
+Studio can summarize recordings on your Mac when a model is ready. It prefers Apple Intelligence on macOS 26 or later. On Apple silicon, if Apple's model isn't ready, you can choose to download the 1.12 GB Qwen model in Models. It never downloads automatically. Turn off Automatic summaries in General to generate only on demand.
+
 Search or filter the redesigned History and Dictionary, and add a Dictionary word directly from a transcript. Command–K jumps to a page or capture action; Settings has its own search. The quick tour and simpler menu bar help you get started. Dictation uses a smaller pill; Stream dictation text is opt-in for supported TextEdit documents and Stickies notes.
