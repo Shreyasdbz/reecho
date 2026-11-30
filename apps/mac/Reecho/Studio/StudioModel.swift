@@ -440,6 +440,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
             var result: String?
             var levelWarning: String?
             var published = false
+            var savedTranscript = false
             do {
                 if needsPublishing {
                     levelWarning = try await Task.detached {
@@ -465,11 +466,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
                         try store.saveTranscript(cues.map(\.text).joined(separator: " "), for: memo.id)
                         try store.savePassages(cues, for: memo.id)
                     }.value
-                    if summarizeAfterSave, makesAutomaticSummaries(),
-                        cues.contains(where: { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty })
-                    {
-                        summaries.enqueue(.init(id: memo.id, store: store), automatic: true)
-                    }
+                    savedTranscript = cues.contains { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
                 }
                 if memo.speakerAnalysisRequested == true {
                     try Task.checkCancellation()
@@ -491,6 +488,9 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
             captureNotice = messages.isEmpty ? nil : messages.joined(separator: " ")
             phase = .idle
             reload(prefer: memo.id, revealPublishedRecording: published)
+            if summarizeAfterSave, savedTranscript, makesAutomaticSummaries() {
+                summaries.enqueue(.init(id: memo.id, store: store), automatic: true)
+            }
         }
     }
 
