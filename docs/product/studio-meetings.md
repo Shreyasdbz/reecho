@@ -20,7 +20,7 @@ Choose **Use Calendar** to pick a title from upcoming events on this Mac. You ca
 
 ## Summarize a recording
 
-When an on-device model is ready, Studio creates a **Summary** after Stop & Save and transcription. For an older recording, choose **Generate Summary** in its reader. The model selects excerpts for one short paragraph. Check the transcript for context.
+When an on-device model is ready, Studio creates a generated **Summary** after Stop & Save and transcription. For an older recording, choose **Generate Summary** in its reader. The model describes the recording in its own words, including explicit decisions or next steps when present. Short recordings may not have enough content. Check the transcript to verify details.
 
 The **Summary actions** menu lets you hide, regenerate or delete the summary without changing the audio, transcript or notes. To stop generating summaries automatically, turn off **Automatic summaries** in **General**. You can still generate one on demand when a local model is available.
 

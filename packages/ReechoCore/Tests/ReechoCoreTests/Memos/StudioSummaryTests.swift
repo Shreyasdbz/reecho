@@ -1,150 +1,224 @@
-// Exercises summary provider selection, chunk boundaries and grounded output.
+// Exercises local provider selection, chunking, and rejection of ungrounded summaries.
 #if os(macOS)
     import Foundation
     import Testing
 
     @testable import ReechoCore
 
+    let summaryFixtureText =
+        "Okay before everyone heads out please put the maps on the table by the door. Elena said she will bring them Monday."
+    let summaryFixtureOutput = "The group discussed where to leave the maps. Elena will deliver them on Monday."
+
     struct StubSummaryProvider: SummaryProvider {
         let id: String
         let availability: SummaryAvailability
-        var choose: @Sendable ([SummaryExcerpt], Bool) async throws -> SummarySelection
+        var choose: @Sendable (SummaryRequest) async throws -> String
 
-        func select(from excerpts: [SummaryExcerpt], meeting: Bool) async throws -> SummarySelection {
-            try await choose(excerpts, meeting)
-        }
+        func summarize(_ request: SummaryRequest) async throws -> String { try await choose(request) }
     }
 
     @Suite struct StudioSummaryTests {
-        @Test func mapAndReduceStayBoundedAndKeepCanonicalText() async throws {
-            let passages = (0..<39).map {
-                MemoPassage(start: Double($0), end: Double($0 + 1), text: "Point \($0)")
-            }
-            let source = try SummarySource(
-                transcript: passages.map(\.text).joined(separator: " "), passages: passages,
-                memo: VoiceMemo(duration: 39))
+        @Test func mapAndReduceStayBounded() async throws {
+            let source = SummarySource(
+                transcript: String(repeating: summaryFixtureText + " ", count: 48),
+                memo: VoiceMemo(meetingTitle: "Map review"))
             let requests = Requests()
-            let provider = StubSummaryProvider(id: "mock", availability: .available) { excerpts, _ in
-                await requests.append(excerpts.count)
-                return SummarySelection(overview: Array(excerpts.map(\.id).prefix(1)), keyPoints: [])
+            let provider = StubSummaryProvider(id: "mock", availability: .available) { request in
+                await requests.append(request)
+                return summaryFixtureOutput
             }
             let result = try await SummaryGenerator(providers: [provider]).generate(from: source)
-            #expect(await requests.counts == [16, 16, 7, 2, 2])
-            #expect(result.overview.map(\.text) == ["Point 0"])
-            #expect(result.overview.first?.start == 0)
+            let calls = await requests.calls
+            #expect(calls.map(\.reducing) == [false, false, false, true, true])
+            #expect(calls.allSatisfy { $0.meeting && $0.text.utf8.count <= 2400 })
+            #expect(result.paragraph == summaryFixtureOutput)
             #expect(result.providerID == "mock")
         }
 
-        @Test func dropsUnknownIDsDuplicatesAndInvalidPlaybackAddresses() async throws {
-            let passages = [
-                MemoPassage(start: 0, end: 1, text: "   "),
-                MemoPassage(start: 1, end: 2, text: "Bring a map."),
-                MemoPassage(start: 2, end: 3, text: "Bring a map."),
-                MemoPassage(start: 50, end: 51, text: "Use the side door."),
-                MemoPassage(start: -.infinity, end: 4, text: "Take notes."),
-            ]
-            let source = try SummarySource(
-                transcript: passages.map(\.text).joined(separator: " "), passages: passages,
-                memo: VoiceMemo(duration: 10, meetingTitle: "Review"))
-            let provider = StubSummaryProvider(id: "mock", availability: .available) { _, _ in
-                SummarySelection(overview: [-1, 2, 3], keyPoints: [3, 99, 2], actions: [1, 4], decisions: [999])
+        @Test func shortClosingDecisionReachesMapAndReduce() async throws {
+            let filler = String(repeating: summaryFixtureText + " ", count: 20)
+            let padding = String(repeating: "okay ", count: (2400 - filler.utf8.count) / 5)
+            let source = SummarySource(
+                transcript: filler + padding + "Decision: release approved.", memo: VoiceMemo(meetingTitle: "Review"))
+            let decision = "The group discussed the maps. The release was approved."
+            let requests = Requests()
+            let provider = StubSummaryProvider(id: "mock", availability: .available) { request in
+                await requests.append(request)
+                return request.text.contains("release") ? decision : summaryFixtureOutput
             }
             let result = try await SummaryGenerator(providers: [provider]).generate(from: source)
-            #expect(result.actions.map(\.id) == [1, 4])
-            #expect(result.actions.map(\.start) == [1, nil])
-            #expect(result.overview.map(\.text) == ["Use the side door."])
-            #expect(result.overview.first?.start == nil)
-            #expect(result.keyPoints.isEmpty)
-            #expect(result.decisions.isEmpty)
+            let mapCalls = await requests.calls.filter { !$0.reducing }
+            #expect(mapCalls.count == 2)
+            #expect(mapCalls.allSatisfy { $0.text.utf8.count <= 2400 })
+            #expect(mapCalls.last?.text.hasSuffix("Decision: release approved.") == true)
+            #expect(result.paragraph == decision)
         }
 
-        @Test func paragraphContainsAtMostThreeDistinctCanonicalExcerptsInTranscriptOrder() async throws {
-            let passages = ["Bring a map.", "Bring a map.", "Use the south door.", "Take notes.", "Call tomorrow."]
-                .enumerated().map { MemoPassage(start: Double($0), end: Double($0 + 1), text: $1) }
-            let source = try SummarySource(
-                transcript: passages.map(\.text).joined(separator: " "), passages: passages, memo: VoiceMemo())
-            let provider = StubSummaryProvider(id: "mock", availability: .available) { _, _ in
-                SummarySelection(paragraph: [99, 4, 2, 1, 3, 5])
+        @Test(arguments: [
+            "The group discussed where to leave the maps. Morgan will deliver them on Monday.",
+            "The group discussed where to leave the maps. Elena will deliver 50 on Monday.",
+            "The group discussed where to leave the maps. Elena will deliver them on Friday.",
+            "The group discussed where to leave the maps. Elena will deliver them to Berlin.",
+            summaryFixtureText,
+            "We discussed where to leave the maps. Elena will deliver them on Monday.",
+            "Maps were discussed.",
+        ])
+        func rejectsUnsupportedOrExtractiveOutputThenRetries(_ bad: String) async throws {
+            let source = SummarySource(transcript: summaryFixtureText, memo: VoiceMemo())
+            let requests = Requests()
+            let provider = StubSummaryProvider(id: "mock", availability: .available) { request in
+                await requests.append(request)
+                return request.retrying ? summaryFixtureOutput : bad
             }
             let generated = try await SummaryGenerator(providers: [provider]).generate(from: source)
-            let persisted = try JSONEncoder().encode(generated.sidecar)
-            let decoded = try JSONDecoder().decode(StudioSummary.Sidecar.self, from: persisted)
-            #expect(
-                StudioSummary(sidecar: decoded, source: source)?.paragraph
-                    == "Bring a map. Use the south door. Take notes.")
+            #expect(await requests.calls.map(\.retrying) == [false, true])
+            #expect(generated.paragraph == summaryFixtureOutput)
         }
 
-        @Test func paragraphMarksOmissionsAndCutOffSentences() async throws {
-            let fragment = String(repeating: "After discussion ", count: 10) + "we did not"
-            let source = try SummarySource(
-                transcript: "\(fragment) approve the budget and The vendor was approved.",
-                passages: nil, memo: VoiceMemo())
-            #expect(source.excerpts.map(\.text) == [fragment, "approve the budget and The vendor was approved."])
+        @Test(arguments: [
+            ("-5", "5", "−5"),
+            ("5", "−5", "+5"),
+            ("minus 5", "+5", "-5"),
+            ("+5", "minus 5", "5"),
+            ("12 minus -5", "5", "-5"),
+            ("(after recalibration) −5", "5", "-5"),
+            ("(after recalibration) 5", "(after recalibration) −5", "+5"),
+        ])
+        func reversedNumericSignsTriggerRetry(_ original: String, _ reversed: String, _ equivalent: String) async throws
+        {
+            let source = SummarySource(
+                transcript: "The gauge showed \(original) during the final check so the team talked about the reading.",
+                memo: VoiceMemo())
+            let requests = Requests()
+            let provider = StubSummaryProvider(id: "mock", availability: .available) { request in
+                await requests.append(request)
+                return "The reading was \(request.retrying ? equivalent : reversed). The group discussed the result."
+            }
+            let result = try await SummaryGenerator(providers: [provider]).generate(from: source)
+            #expect(await requests.calls.map(\.retrying) == [false, true])
+            #expect(result.paragraph == "The reading was \(equivalent). The group discussed the result.")
+        }
 
-            let final = MemoPassage(start: 1, end: 2, text: "The vendor was approved.")
-            let first = MemoPassage(start: 0, end: 1, text: "\(fragment) approve the budget.")
-            let timedSource = try SummarySource(
-                transcript: "\(first.text) \(final.text)", passages: [first, final], memo: VoiceMemo())
-            #expect(timedSource.excerpts.map(\.text) == [fragment, "approve the budget.", final.text])
-            for (ids, expected) in [
-                ([1, 3], "\(fragment) … The vendor was approved."),
-                ([1], "\(fragment) …"),
-                ([2], "… approve the budget."),
-                ([1, 2, 3], "\(first.text) \(final.text)"),
-            ] {
-                let provider = StubSummaryProvider(id: "mock", availability: .available) { _, _ in
-                    SummarySelection(paragraph: ids)
-                }
-                let result = try await SummaryGenerator(providers: [provider]).generate(from: timedSource)
-                #expect(result.paragraph == expected)
+        @Test(arguments: ["12 minus 5", "12 - 5", "12-5", "(12) − 5", "(2 + (12 )) − 5"])
+        func subtractionKeepsBothOperandsPositive(_ expression: String) async throws {
+            let source = SummarySource(
+                transcript: "The team used \(expression) when working out the total during their final review.",
+                memo: VoiceMemo())
+            let requests = Requests()
+            let accurate = "The group discussed the calculation. They subtracted 5 from 12."
+            let provider = StubSummaryProvider(id: "mock", availability: .available) { request in
+                await requests.append(request)
+                return request.retrying ? accurate : "The group discussed the calculation. They subtracted −5 from 12."
+            }
+            let result = try await SummaryGenerator(providers: [provider]).generate(from: source)
+            #expect(await requests.calls.map(\.retrying) == [false, true])
+            #expect(result.paragraph == accurate)
+        }
+
+        @Test func hyphenatedDateCannotBeReassembledFromGroundedNumbers() async throws {
+            let source = SummarySource(
+                transcript:
+                    "The team compared the 2026-04-08 deadline with 2026-05-12 during the final calendar review.",
+                memo: VoiceMemo())
+            let provider = StubSummaryProvider(id: "mock", availability: .available) { _ in
+                "The group discussed the schedule. The deadline was 2026-04-12."
+            }
+            await #expect(throws: SummaryError.ungrounded) {
+                try await SummaryGenerator(providers: [provider]).generate(from: source)
+            }
+        }
+
+        @Test(arguments: [
+            ("3-5 and 7–9", "3-9", "7-9"),
+            ("3–5 and 7-9", "3–9", "3-5"),
+            ("3 to 5 and 7 through 9", "3–9", "3–5"),
+            ("3–5 and 7–9", "between 3 and 9", "between 7 and 9"),
+            ("4-08-26 and 5-12-26", "4-12-26", "5–12–26"),
+            ("4/08/26 and 5/12/26", "4/12/26", "5/12/26"),
+        ])
+        func numericCompoundsMustMatchWhole(_ original: String, _ invented: String, _ known: String) async throws {
+            let source = SummarySource(
+                transcript:
+                    "During the final review, the team compared \(original) and recorded both values for later.",
+                memo: VoiceMemo())
+            let requests = Requests()
+            let provider = StubSummaryProvider(id: "mock", availability: .available) { request in
+                await requests.append(request)
+                return "The group reviewed the entries. The recorded value was \(request.retrying ? known : invented)."
+            }
+            let result = try await SummaryGenerator(providers: [provider]).generate(from: source)
+            #expect(await requests.calls.map(\.retrying) == [false, true])
+            #expect(result.paragraph == "The group reviewed the entries. The recorded value was \(known).")
+        }
+
+        @Test(arguments: [
+            ("3 to 5", "3–5"),
+            ("3 through 5", "3–5"),
+            ("from 3 to 5", "3–5"),
+            ("between 3 and 5", "3–5"),
+            ("10:15–11:45", "10:15"),
+            ("10:15–11:45", "11:45"),
+            ("10:15 through 11:45", "10:15–11:45"),
+        ])
+        func groundedRangesCanBeReformattedOrSummarizedByEndpoint(_ original: String, _ reported: String) async throws {
+            let source = SummarySource(
+                transcript: "During the final review, the team recorded \(original) and documented it for later.",
+                memo: VoiceMemo())
+            let accurate = "The group reviewed the entries. The recorded value was \(reported)."
+            let requests = Requests()
+            let provider = StubSummaryProvider(id: "mock", availability: .available) { request in
+                await requests.append(request)
+                return accurate
+            }
+            let result = try await SummaryGenerator(providers: [provider]).generate(from: source)
+            #expect(await requests.calls.map(\.retrying) == [false])
+            #expect(result.paragraph == accurate)
+        }
+
+        @Test func repeatedInvalidOutputIsNotSaved() async throws {
+            let source = SummarySource(transcript: summaryFixtureText, memo: VoiceMemo())
+            let provider = StubSummaryProvider(id: "mock", availability: .available) { _ in
+                "The group discussed the maps. Someone committed to delivering 400 copies."
+            }
+            await #expect(throws: SummaryError.ungrounded) {
+                try await SummaryGenerator(providers: [provider]).generate(from: source)
             }
         }
 
         @Test func unavailableProvidersNeverReceiveTextAndInstalledFallbackWins() async throws {
-            let source = try SummarySource(transcript: "A note.", passages: nil, memo: VoiceMemo())
+            let source = SummarySource(transcript: summaryFixtureText, memo: VoiceMemo())
             for reason in [
                 SummaryAvailability.deviceNotEligible, .appleIntelligenceNotEnabled, .modelNotReady, .unavailable,
             ] {
-                let first = StubSummaryProvider(id: "apple", availability: reason) { _, _ in
+                let first = StubSummaryProvider(id: "apple", availability: reason) { _ in
                     Issue.record("Unavailable provider must not be called")
                     throw SummaryError.unavailable
                 }
                 let generator = SummaryGenerator(providers: [first])
                 #expect(generator.availability == reason)
                 await #expect(throws: SummaryError.unavailable) { try await generator.generate(from: source) }
-                let second = StubSummaryProvider(id: "fallback", availability: .available) { excerpts, _ in
-                    SummarySelection(overview: excerpts.map(\.id), keyPoints: [], actions: [1])
-                }
+                let second = StubSummaryProvider(id: "fallback", availability: .available) { _ in summaryFixtureOutput }
                 let withFallback = SummaryGenerator(providers: [first, second])
                 #expect(withFallback.availability == .available)
-                let result = try await withFallback.generate(from: source)
-                #expect(result.providerID == "fallback")
-                #expect(result.actions.isEmpty)
+                #expect(try await withFallback.generate(from: source).providerID == "fallback")
             }
         }
 
-        @Test func longUnbrokenTextKeepsUnicodeAndDisagreeingTimingsAreIgnored() throws {
-            let text = String(repeating: "地", count: 550)
-            let source = try SummarySource(
-                transcript: text, passages: [.init(start: 1, end: 2, text: "Different words")], memo: VoiceMemo())
-            #expect(source.excerpts.allSatisfy { $0.text.utf8.count <= 180 && $0.start == nil })
-            #expect(source.excerpts.map(\.text).joined() == text)
-        }
-
-        @Test func anEmptyOrEntirelyInvalidSelectionDoesNotProduceASummary() async throws {
-            let provider = StubSummaryProvider(id: "mock", availability: .available) { _, _ in
-                SummarySelection(overview: [99], keyPoints: [])
+        @Test func shortOrRepetitiveSpeechNeverRunsTheModel() async throws {
+            let provider = StubSummaryProvider(id: "mock", availability: .available) { _ in
+                Issue.record("Insufficient input must not reach inference")
+                return summaryFixtureOutput
             }
             let generator = SummaryGenerator(providers: [provider])
-            for text in ["", "Some words"] {
-                let source = try SummarySource(transcript: text, passages: nil, memo: VoiceMemo())
-                await #expect(throws: SummaryError.noExcerpts) { try await generator.generate(from: source) }
+            for text in ["", "Hi, this is a test.", String(repeating: "Okay then. ", count: 12)] {
+                let source = SummarySource(transcript: text, memo: VoiceMemo())
+                await #expect(throws: SummaryError.insufficientContent) { try await generator.generate(from: source) }
             }
         }
 
         private actor Requests {
-            var counts: [Int] = []
-            func append(_ count: Int) { counts.append(count) }
+            var calls: [SummaryRequest] = []
+            func append(_ request: SummaryRequest) { calls.append(request) }
         }
     }
 #endif
