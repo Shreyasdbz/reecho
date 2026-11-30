@@ -94,23 +94,26 @@ export default function Home() {
                 When you save, Studio keeps the audio and makes a final transcript on your Mac.</p>
               <p>Skim a short, generated recap in its own words. Saved summaries appear under recording titles,
                 and the Recordings menu remembers how you sort and filter the list.</p>
+              <p>Keep a memo or meeting at the top by pinning it. Swipe right to pin or unpin, or swipe left
+                to reveal Delete. Pins follow the library when it syncs.</p>
               <p>Start a memo with ⇧⌘N or set up a meeting with ⌥⌘N in the Reecho window,
                 unless another Reecho shortcut already uses those keys.</p>
               <p>Summaries run on your Mac with Apple Intelligence when ready or an optional Qwen model
                 on Apple silicon. Reecho never downloads it automatically.</p>
               <div className="studio-links">
-                <a href="/blog/studio-summaries-and-shortcuts/">What’s new in Studio →</a>
+                <a href="/blog/pin-studio-recordings/">What’s new in Studio →</a>
+                <a href="/blog/studio-summaries-and-shortcuts/">Skim your recordings →</a>
                 <a href="/blog/read-along-in-studio/">Inside Studio →</a>
                 <a href="/guide/#summarize-a-recording">Summarize a recording →</a>
                 <a href="/blog/separate-mic-and-headphones/">Record a headphone call →</a>
                 <a href="/blog/name-meeting-speakers/">Name a speaker →</a>
               </div>
             </div>
-            <a className="screen-capture studio-capture" href="/interface/studio-library-0.5.1.webp"
+            <a className="screen-capture studio-capture" href="/interface/studio-library-0.5.2.webp"
               aria-label="View the Studio screenshot at full size">
-              <Image src="/interface/studio-library-0.5.1.webp" width={780} height={560}
+              <Image src="/interface/studio-library-0.5.2.webp" width={780} height={560}
                 sizes="(max-width: 44rem) calc(100vw - 2rem), (max-width: 72rem) 57vw, 40rem"
-                alt="Reecho Studio showing summary subtitles, the Recordings sort and filter button, and a generated recap above the transcript." />
+                alt="Reecho’s native macOS sidebar and Studio with a pinned meeting, summary subtitles, and a generated recap above the transcript." />
             </a>
             <div className="studio-settings">
               <div>

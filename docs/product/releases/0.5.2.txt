@@ -1,0 +1,5 @@
+Pin a saved memo or meeting to keep it at the top of Studio. Pins sync with the library, and the Pinned section respects your current search, sort and filter.
+
+The sidebar uses native macOS selection. Swipe right to pin or unpin a recording, or swipe left to reveal Delete. Reecho asks before deleting. Right-click for more actions, or use the Studio menu or Command–K to pin the selected recording.
+
+A small indicator at the right edge opens your active Studio recording. Hover for Pause or Stop. Manage it under Settings → General → Studio.

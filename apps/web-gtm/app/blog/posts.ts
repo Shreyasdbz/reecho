@@ -11,6 +11,19 @@ export interface Post {
 
 export const posts: Post[] = [
   {
+    slug: "pin-studio-recordings",
+    title: "Keep important recordings at the top",
+    date: "2026-11-30",
+    summary: "Reecho 0.5.2 brings pinned recordings, swipe actions, and a native macOS sidebar to Studio.",
+    paragraphs: [
+      "Pin a saved memo or meeting to keep it in a Pinned section at the top of Studio. Pins live with the recording, so they follow the library when it syncs. Search and filters apply to both sections, and each section uses your chosen sort order.",
+      "Swipe right to pin or unpin a recording, or left to reveal Delete. Reecho asks before deleting. You can also right-click to pin, rename, share the transcript, or delete. Find Pin Recording or Unpin Recording in the Studio menu or ⌘K when a recording is selected in the list.",
+      "The sidebar now uses the Mac’s standard row selection and spacing. While you record, a small indicator at the right edge lets you return to the note or hover for Pause and Stop. Turn it off in Settings → General → Studio, or choose Meeting overlay if you want a floating bar with more detail.",
+    ],
+    release: "0.5.2",
+    image: { src: "/interface/studio-library-0.5.2.webp", alt: "Reecho’s native sidebar and Studio with a pinned meeting above the rest of the recordings.", width: 780, height: 560 },
+  },
+  {
     slug: "studio-summaries-and-shortcuts",
     title: "Skim your recordings in Studio",
     date: "2026-11-30",

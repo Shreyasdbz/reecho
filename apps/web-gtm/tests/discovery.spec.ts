@@ -90,7 +90,7 @@ test("the 0.5.0 update and guide explain where the new features work", async ({p
   await expect(page.getByText(/Command–K in the Reecho window/)).toBeVisible();
   await expect(page.getByRole("img", {name: /History open while a Studio memo is recording/})).toBeVisible();
   await expect(page.locator("#summarize-a-recording")).toHaveText("Summarize a recording");
-  await expect(page.getByRole("img", {name: /Recordings menu is open with Sort by and Filter/})).toBeVisible();
+  await expect(page.getByText(/Open the menu next to Recordings to sort by/)).toContainText("or filter by All");
   await expect(page.getByText(/decisions or next steps in a short, generated paragraph/)).toBeVisible();
   await expect(page.getByText(/Studio prefers Apple Intelligence/)).toContainText("Models → Studio Summaries");
   await page.goto("/privacy/");
@@ -101,13 +101,24 @@ test("the 0.5.0 update and guide explain where the new features work", async ({p
 
 test("the 0.5.1 update and guide show Studio browsing and shortcuts", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "What’s new in Studio" }).click();
+  await page.getByRole("link", { name: "Skim your recordings" }).click();
   await expect(page).toHaveURL(/\/blog\/studio-summaries-and-shortcuts\/$/);
   await expect(page.getByRole("link", { name: "Reecho 0.5.1 on GitHub" })).toHaveAttribute("href", /releases\/tag\/v0\.5\.1$/);
   await expect(page.getByText(/falls back to the transcript opening/)).toBeVisible();
   await page.goto("/guide/");
   await expect(page.getByRole("img", { name: /command palette shows Record Memo with ⇧⌘N and Record Meeting with ⌥⌘N/ })).toBeVisible();
   await expect(page.getByText(/sort by Newest, Oldest, Longest or Title/)).toContainText("Has summary");
+});
+
+test("the 0.5.2 update and guide show Studio pins and row actions", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("img", { name: /native macOS sidebar and Studio with a pinned meeting/ })).toBeVisible();
+  await page.getByRole("link", { name: "What’s new in Studio" }).click();
+  await expect(page).toHaveURL(/\/blog\/pin-studio-recordings\/$/);
+  await expect(page.getByRole("link", { name: "Reecho 0.5.2 on GitHub" })).toHaveAttribute("href", /releases\/tag\/v0\.5\.2$/);
+  await page.goto("/guide/");
+  await expect(page.getByRole("img", { name: /pinned meeting’s context menu/ })).toBeVisible();
+  await expect(page.getByText(/Swipe right on a saved memo or meeting/)).toContainText("Reecho asks before removing");
 });
 
 test("the meetings guide links to the regular Studio release", async ({page, request}) => {

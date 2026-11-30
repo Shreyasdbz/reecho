@@ -41,9 +41,11 @@ export default function DictationGuide() {
           alt="The Reecho command palette shows Record Memo with ⇧⌘N and Record Meeting with ⌥⌘N." />
         <h2>Browse saved recordings</h2>
         <p>Open the menu next to <strong>Recordings</strong> to sort by Newest, Oldest, Longest or Title, or filter by All, Memos, Meetings or Has summary. Studio remembers your choices. Each row shows the saved summary when available, or the start of the transcript.</p>
-        <Image src="/interface/studio-recordings-menu-0.5.1.webp" width={780} height={560}
+        <p>Swipe right on a saved memo or meeting to pin or unpin it. Swipe left to reveal Delete; Reecho asks before removing a recording. You can also right-click for Pin, Rename, Share Transcript or Delete.</p>
+        <Image src="/interface/studio-recording-actions-0.5.2.webp" width={780} height={560}
           className="article-image" sizes="(max-width: 44rem) calc(100vw - 2rem), 42rem"
-          alt="The Recordings menu is open with Sort by and Filter, next to a list with summary subtitles and the generated recap." />
+          alt="A pinned meeting’s context menu shows Unpin, Rename, Share Transcript and Delete Recording." />
+        <p>The <strong>Pinned</strong> section follows your search, filters and sort order. With a visible recording selected, use the Studio menu or <kbd>⌘K</kbd> to pin or unpin it. Pins sync with the library.</p>
         <h2 id="summarize-a-recording">Summarize a recording</h2>
         <p>When a summary model is ready, Studio can create a <strong>Summary</strong> after Stop &amp; Save. It describes what came up and any explicit decisions or next steps in a short, generated paragraph. For a saved memo or meeting, choose <strong>Generate Summary</strong> in the reader, including to replace a 0.5.0 excerpt-based summary. Use the transcript to check important details.</p>
         <p>Studio prefers Apple Intelligence on macOS 26 or later when ready. If it isn’t ready on an Apple silicon Mac, enable Apple Intelligence in System Settings if supported, or choose <strong>Download Summary Model</strong> (1.12 GB) under <strong>Models → Studio Summaries</strong> to install the Qwen model. Reecho never downloads it automatically, and both models run on your Mac.</p>
@@ -56,7 +58,7 @@ export default function DictationGuide() {
         <h2>Change the speech model</h2>
         <p>Open Models to compare Fast, Balanced and Accurate. You can inspect each choice before applying it. Fast and Balanced share a download. Accurate downloads a separate model and takes longer to transcribe.</p>
         <h2>Find a page or setting</h2>
-        <p>Press Command–K in the Reecho window to jump to a page or start a recording. In General, choose Find a Setting (Command–F) to find a specific control, such as Meeting overlay or Check Now.</p>
+        <p>Use the native macOS sidebar to switch pages. Press Command–K in the Reecho window to jump to a page or start a recording. In General, choose Find a Setting (Command–F) to find a specific control, such as Meeting overlay or Check Now.</p>
         <h2>Where your words go</h2>
         <p>Reecho processes ordinary dictation on your Mac and discards its audio. Set how long to keep text in History, or delete an individual entry there.</p>
       </main>
