@@ -48,12 +48,16 @@ public struct ReechoSettings: Sendable, Equatable {
     public var doublePressLocks = true
     /// Whether the pill is always there or only around a dictation.
     public var pillVisibility = PillVisibility.always
+    /// Whether the minimal right-edge live indicator is shown while recording in Studio.
+    public var studioRecordingIndicatorEnabled = true
     /// Whether the floating overlay stays visible during Studio meetings and memos.
     public var meetingOverlayEnabled = false
     /// Whether Studio requests a summary for new transcripts when an installed model is available.
     public var automaticSummaries = true
     /// Custom per-display positions for the floating overlay.
     public var overlayPositions = OverlayPositionStore()
+    /// Custom per-display vertical positions for the right-edge live recording indicator.
+    public var liveIndicatorPositions = EdgeIndicatorPositionStore()
     /// Whether supported editors insert a finished transcript in short bursts.
     public var streamDictation = false
     /// A custom binding, with the two default triggers used when no binding is set.
@@ -77,9 +81,11 @@ public struct ReechoSettings: Sendable, Equatable {
         public static let onboarding = "onboarding"
         public static let doublePressLocks = "doublePressLocks"
         public static let pillVisibility = "pillVisibility"
+        public static let studioRecordingIndicatorEnabled = "studioRecordingIndicatorEnabled"
         public static let meetingOverlayEnabled = "meetingOverlayEnabled"
         public static let automaticSummaries = "automaticSummaries"
         public static let overlayPositions = "overlayPositions"
+        public static let liveIndicatorPositions = "liveIndicatorPositions"
         public static let streamDictation = "streamDictation"
         public static let dictationKey = "dictationKey"
         public static let pasteLastKey = "pasteLastKey"
@@ -97,9 +103,12 @@ public struct ReechoSettings: Sendable, Equatable {
         hotkeyMode = HotkeyMode(storedValue: storage.string(forKey: Key.hotkeyMode))
         doublePressLocks = storage.bool(forKey: Key.doublePressLocks) ?? true
         pillVisibility = PillVisibility(storedValue: storage.string(forKey: Key.pillVisibility))
+        studioRecordingIndicatorEnabled = storage.bool(forKey: Key.studioRecordingIndicatorEnabled) ?? true
         meetingOverlayEnabled = storage.bool(forKey: Key.meetingOverlayEnabled) ?? false
         automaticSummaries = storage.bool(forKey: Key.automaticSummaries) ?? true
         overlayPositions = OverlayPositionStore(storedValue: storage.string(forKey: Key.overlayPositions))
+        liveIndicatorPositions = EdgeIndicatorPositionStore(
+            storedValue: storage.string(forKey: Key.liveIndicatorPositions))
         streamDictation = storage.bool(forKey: Key.streamDictation) ?? false
         dictationKey = Self.readDictationKey(storage.string(forKey: Key.dictationKey))
         pasteLastKey = Self.readPasteLastKey(storage.string(forKey: Key.pasteLastKey))
@@ -122,9 +131,11 @@ public struct ReechoSettings: Sendable, Equatable {
         storage.set(hotkeyMode.storedValue, forKey: Key.hotkeyMode)
         storage.set(doublePressLocks, forKey: Key.doublePressLocks)
         storage.set(pillVisibility.storedValue, forKey: Key.pillVisibility)
+        storage.set(studioRecordingIndicatorEnabled, forKey: Key.studioRecordingIndicatorEnabled)
         storage.set(meetingOverlayEnabled, forKey: Key.meetingOverlayEnabled)
         storage.set(automaticSummaries, forKey: Key.automaticSummaries)
         storage.set(overlayPositions.storedValue, forKey: Key.overlayPositions)
+        storage.set(liveIndicatorPositions.storedValue, forKey: Key.liveIndicatorPositions)
         storage.set(streamDictation, forKey: Key.streamDictation)
         storage.set(dictationKey?.storedValue, forKey: Key.dictationKey)
         storage.set(pasteLastKey?.storedValue ?? "off", forKey: Key.pasteLastKey)

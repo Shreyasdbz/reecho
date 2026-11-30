@@ -65,6 +65,7 @@ final class AppModel {
     @ObservationIgnored private lazy var sounds = SoundPlayer()
     @ObservationIgnored private let haptics = HapticPlayer()
     @ObservationIgnored private var pillPanel: PillPanel?
+    @ObservationIgnored private var liveIndicatorPanel: LiveIndicatorPanel?
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
     @ObservationIgnored private let log = Logger(subsystem: "app.reecho.mac", category: "session")
     #if DEBUG
@@ -203,6 +204,8 @@ final class AppModel {
     func start() {
         guard pillPanel == nil else { return }
         pillPanel = PillPanel(model: self)
+        liveIndicatorPanel = LiveIndicatorPanel(model: self)
+        observeLiveIndicator()
         settings.applyAppearance()
         if onboarding.presentsAtLaunch {
             // The model is fetched on its setup step, after the user has read what is downloaded;
@@ -323,16 +326,30 @@ final class AppModel {
     /// Whether the recording under way runs with no key held; the menu bar item shows a lock.
     var isDictationHandsFree: Bool { pillPhase == .recording(handsFree: true) }
 
+    /// Visibility and live state for the right-edge recording indicator.
+    var liveIndicatorState: StudioRecordingIndicatorState {
+        #if DEBUG
+            if let forced = pill.forcedLiveIndicator { return forced }
+        #endif
+        return StudioRecordingIndicatorState.resolve(
+            meeting: studio.meetingOverlayState(),
+            indicatorEnabled: settings.values.studioRecordingIndicatorEnabled,
+            meetingOverlayEnabled: settings.values.meetingOverlayEnabled,
+            meetingOverlayMinimized: pill.isMeetingOverlayMinimized)
+    }
+
     var isPillVisible: Bool {
+        let meeting = studio.meetingOverlayState()
         let meetingOverlayActive =
-            settings.values.meetingOverlayEnabled && studio.meetingOverlayState() != .inactive
+            settings.values.meetingOverlayEnabled && meeting != .inactive
+            && (!pill.isMeetingOverlayMinimized || { if case .saving = meeting { true } else { false } }())
         if !meetingOverlayActive, hasSeparateAudioSession { return false }
         return PillVisibility.isVisible(
             onboardingCompleted: settings.onboarding.completed, onboardingStep: isOnboardingOpen ? onboarding.step : nil
         )
             && pill.isVisible(
                 settings.pillVisibility, state: controller.state, health: healthIssues,
-                meeting: studio.meetingOverlayState(), meetingOverlayEnabled: settings.values.meetingOverlayEnabled)
+                meeting: meeting, meetingOverlayEnabled: settings.values.meetingOverlayEnabled)
     }
 
     /// A click on the pill outside its buttons: starts a hands-free dictation at rest, opens Studio
@@ -351,6 +368,63 @@ final class AppModel {
             controller.handle(.reset)
         case .recording, .processing, .inserted, .cancelled, .attention:
             break
+        }
+    }
+
+    /// Collapses the expanded meeting overlay into the right-edge live recording indicator.
+    func minimizeMeetingOverlay() {
+        pill.isMeetingOverlayMinimized = true
+        liveIndicatorPanel?.syncVisibilityAndPosition()
+    }
+
+    /// Handles a click on the right-edge live recording indicator: restores the minimized
+    /// meeting overlay if it was collapsed from one, otherwise opens the active note in Studio.
+    func liveIndicatorClicked() {
+        switch StudioRecordingIndicatorState.clickAction(
+            meetingOverlayEnabled: settings.values.meetingOverlayEnabled,
+            meetingOverlayMinimized: pill.isMeetingOverlayMinimized
+        ) {
+        case .restoreMeetingOverlay:
+            pill.isMeetingOverlayMinimized = false
+            liveIndicatorPanel?.syncVisibilityAndPosition()
+        case .openStudio:
+            openStudioFromOverlay()
+        }
+    }
+
+    func dragLiveIndicatorChanged() {
+        liveIndicatorPanel?.dragChanged()
+    }
+
+    func dragLiveIndicatorEnded() {
+        liveIndicatorPanel?.dragEnded()
+    }
+
+    func resetLiveIndicatorPosition() {
+        liveIndicatorPanel?.resetPosition()
+    }
+
+    #if DEBUG
+        func setLiveIndicatorDebugCapturable(_ capturable: Bool) {
+            liveIndicatorPanel?.setDebugCapturable(capturable)
+        }
+    #endif
+
+    private func observeLiveIndicator() {
+        withObservationTracking {
+            let state = self.liveIndicatorState
+            let meeting = self.studio.meetingOverlayState()
+            if case .inactive = meeting, self.pill.isMeetingOverlayMinimized {
+                self.pill.isMeetingOverlayMinimized = false
+            } else if case .saving = meeting, self.pill.isMeetingOverlayMinimized {
+                self.pill.isMeetingOverlayMinimized = false
+            }
+            _ = state
+            self.liveIndicatorPanel?.syncVisibilityAndPosition()
+        } onChange: { [weak self] in
+            Task { @MainActor [weak self] in
+                self?.observeLiveIndicator()
+            }
         }
     }
 

@@ -54,7 +54,7 @@ final class PillPanel {
         panel.isMovable = false
         panel.animationBehavior = .none
         panel.acceptsMouseMovedEvents = true
-        let host = NSHostingView(rootView: PillView(model: model))
+        let host = FirstMouseHostingView(rootView: PillView(model: model))
         host.frame = NSRect(origin: .zero, size: size)
         panel.contentView = host
         observers.append(
@@ -222,14 +222,14 @@ final class PillPanel {
 }
 
 extension NSRect {
-    fileprivate var overlayRect: OverlayRect {
+    var overlayRect: OverlayRect {
         OverlayRect(minX: minX, minY: minY, width: width, height: height)
     }
 }
 
 extension NSScreen {
     /// Stable per-display identifier backed by CoreGraphics display UUID.
-    fileprivate var reechoDisplayID: String {
+    var reechoDisplayID: String {
         guard let number = deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber else {
             return "default"
         }

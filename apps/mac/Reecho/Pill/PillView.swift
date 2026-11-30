@@ -15,32 +15,37 @@ struct PillView: View {
     var body: some View {
         let phase = model.pillPhase
         let motion = PillMotion(reduceMotion: reduceMotion)
-        let meetingExpanded = model.pill.isMeetingOverlayPinned || model.pill.isHovered
-        let size = PillSize.size(
-            for: phase, hovered: model.pill.isHovered, meetingExpanded: model.pill.isMeetingOverlayPinned)
+        let size = PillSize.size(for: phase, hovered: model.pill.isHovered, meetingExpanded: true)
         let visible = model.isPillVisible
-        let shape = overlayShape(for: phase, meetingExpanded: meetingExpanded)
+        let shape = overlayShape(for: phase)
         VStack {
             Spacer(minLength: 0)
             if visible {
-                content(phase, motion: motion, meetingExpanded: meetingExpanded)
+                content(phase, motion: motion)
                     .frame(width: size.width, height: size.height)
-                    .background(background(phase))
+                    .background(
+                        background(phase)
+                            .contentShape(shape)
+                            .onTapGesture { model.pillClicked() }
+                    )
                     .clipShape(shape)
                     .overlay(shape.strokeBorder(outline(phase)))
                     .elevation(phase == .resting ? .flat : .floating)
                     .contentShape(shape)
                     .onHover { model.pill.isHovered = $0 }
-                    .onTapGesture { model.pillClicked() }
-                    .gesture(
+                    .simultaneousGesture(
                         DragGesture(minimumDistance: OverlayPlacement.dragThreshold)
                             .onChanged { _ in model.dragOverlayChanged(reduceMotion: reduceMotion) }
                             .onEnded { _ in model.dragOverlayEnded() }
                     )
                     .contextMenu {
-                        if phase.isMeeting {
-                            Button(model.pill.isMeetingOverlayPinned ? "Minimize Overlay" : "Keep Overlay Expanded") {
-                                model.pill.isMeetingOverlayPinned.toggle()
+                        if case .meetingRecording = phase {
+                            Button("Minimize to Edge Indicator") {
+                                model.minimizeMeetingOverlay()
+                            }
+                        } else if case .meetingPaused = phase {
+                            Button("Minimize to Edge Indicator") {
+                                model.minimizeMeetingOverlay()
                             }
                         }
                         Button("Reset Overlay Position") { model.resetOverlayPosition() }
@@ -74,8 +79,8 @@ struct PillView: View {
         return systemReduceMotion
     }
 
-    private func overlayShape(for phase: PillPhase, meetingExpanded: Bool) -> RoundedRectangle {
-        if meetingExpanded, case .meetingRecording(_, let preview) = phase, let preview, !preview.isEmpty {
+    private func overlayShape(for phase: PillPhase) -> RoundedRectangle {
+        if case .meetingRecording(_, let preview) = phase, let preview, !preview.isEmpty {
             return RoundedRectangle(cornerRadius: 14, style: .continuous)
         }
         return RoundedRectangle(cornerRadius: 999, style: .continuous)
@@ -99,7 +104,7 @@ struct PillView: View {
     }
 
     @ViewBuilder
-    private func content(_ phase: PillPhase, motion: PillMotion, meetingExpanded: Bool) -> some View {
+    private func content(_ phase: PillPhase, motion: PillMotion) -> some View {
         ZStack {
             switch phase {
             case .resting:
@@ -158,24 +163,12 @@ struct PillView: View {
                     model.perform($0)
                 }
             case .meetingRecording(let elapsed, let livePreview):
-                if meetingExpanded {
-                    MeetingRecordingRow(
-                        model: model, fallbackElapsed: elapsed, livePreview: livePreview, motion: motion)
-                } else {
-                    MinimizedMeetingPill(phase: phase, model: model, motion: motion)
-                }
+                MeetingRecordingRow(
+                    model: model, fallbackElapsed: elapsed, livePreview: livePreview, motion: motion)
             case .meetingPaused(let elapsed):
-                if meetingExpanded {
-                    MeetingPausedRow(model: model, elapsedSeconds: elapsed)
-                } else {
-                    MinimizedMeetingPill(phase: phase, model: model, motion: motion)
-                }
+                MeetingPausedRow(model: model, elapsedSeconds: elapsed)
             case .meetingSaving(let status):
-                if meetingExpanded {
-                    MeetingSavingRow(model: model, status: status, motion: motion)
-                } else {
-                    MinimizedMeetingPill(phase: phase, model: model, motion: motion)
-                }
+                MeetingSavingRow(model: model, status: status, motion: motion)
             }
         }
         .id(phase.name)
@@ -338,88 +331,33 @@ private struct MeetingSavingRow: View {
                 .foregroundStyle(Color(Palette.pillContent))
                 .lineLimit(1)
             Spacer(minLength: Spacing.xs)
-            HStack(spacing: Spacing.xs) {
-                RoundButton(
-                    symbol: "arrow.up.forward", fill: Color(Palette.pillContentMuted).opacity(0.28), label: "Open Note"
-                ) {
-                    model.openStudioFromOverlay()
-                }
-                MeetingPinButton(model: model)
+            RoundButton(
+                symbol: "arrow.up.forward", fill: Color(Palette.pillContentMuted).opacity(0.28), label: "Open Note"
+            ) {
+                model.openStudioFromOverlay()
             }
         }
         .padding(.horizontal, Spacing.sm + 2)
     }
 }
 
-/// Toggles between keeping the meeting overlay expanded and minimizing it to a small pill that expands on hover.
+/// Collapses the expanded meeting overlay into the right-edge live recording indicator.
 private struct MeetingPinButton: View {
     let model: AppModel
 
     var body: some View {
-        let pinned = model.pill.isMeetingOverlayPinned
         Button {
-            model.pill.isMeetingOverlayPinned.toggle()
+            model.minimizeMeetingOverlay()
         } label: {
-            Image(systemName: pinned ? "minus" : "chevron.up")
+            Image(systemName: "minus")
                 .font(.caption2.weight(.medium))
                 .foregroundStyle(Color(Palette.pillContentMuted).opacity(0.75))
                 .frame(width: PillMetrics.buttonSize, height: PillMetrics.buttonSize)
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(pinned ? "Minimize overlay" : "Keep overlay expanded")
-        .help(pinned ? "Minimize overlay (hover to expand)" : "Keep overlay expanded")
-    }
-}
-
-/// Compact indicator shown when the meeting overlay is minimized and not hovered.
-private struct MinimizedMeetingPill: View {
-    let phase: PillPhase
-    let model: AppModel
-    let motion: PillMotion
-
-    var body: some View {
-        switch phase {
-        case .meetingRecording:
-            TimelineView(.periodic(from: .now, by: motion.waveformIsLively ? 0.1 : 0.5)) { timeline in
-                let now = timeline.date
-                let level = model.studio.liveMeter?.value ?? model.pill.level
-                let tick = Int(now.timeIntervalSinceReferenceDate * 10)
-                let pulseOpacity: Double =
-                    motion.waveformIsLively
-                    ? 0.55 + 0.45 * (0.5 + 0.5 * cos(now.timeIntervalSinceReferenceDate * .pi * 1.25))
-                    : 1.0
-                HStack(spacing: 4) {
-                    Circle()
-                        .fill(Color(Palette.pillLive))
-                        .frame(width: 5, height: 5)
-                        .opacity(pulseOpacity)
-                    Bars(
-                        heights: Waveform.heights(
-                            level: motion.waveformIsLively ? level : 0.45,
-                            tick: tick,
-                            count: 5,
-                            lively: motion.waveformIsLively),
-                        tint: Palette.pillContent, accent: Palette.pillLive
-                    )
-                    .frame(width: 22, height: 10)
-                }
-            }
-        case .meetingPaused:
-            HStack(spacing: 4) {
-                Image(systemName: "pause.circle")
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(Color(Palette.pillWarning))
-                Circle()
-                    .fill(Color(Palette.pillWarning).opacity(0.6))
-                    .frame(width: 4, height: 4)
-            }
-        case .meetingSaving:
-            ProcessingPulse(travels: motion.processingTravels)
-                .scaleEffect(0.75)
-        default:
-            EmptyView()
-        }
+        .accessibilityLabel("Minimize overlay")
+        .help("Minimize to edge indicator")
     }
 }
 

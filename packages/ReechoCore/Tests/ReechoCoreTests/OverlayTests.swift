@@ -188,4 +188,136 @@ import Testing
         #expect(!feed(220, 135, at: 20.32))
         #expect(feed(220, 100, at: 20.40))
     }
+
+    @Test func liveIndicatorResolvesDefaultOnReplacementAndImmediateStop() {
+        let recording = MeetingOverlayState.recording(elapsedSeconds: 42, livePreview: "Hello")
+        let paused = MeetingOverlayState.paused(elapsedSeconds: 42)
+        let saving = MeetingOverlayState.saving(status: "Saving…")
+
+        // Default: indicator on, meeting overlay off -> shows during recording and paused.
+        #expect(
+            StudioRecordingIndicatorState.resolve(
+                meeting: recording, indicatorEnabled: true, meetingOverlayEnabled: false) == .recording)
+        #expect(
+            StudioRecordingIndicatorState.resolve(
+                meeting: paused, indicatorEnabled: true, meetingOverlayEnabled: false) == .paused)
+
+        // Privacy: disappears immediately when recording stops (saving or inactive).
+        #expect(
+            StudioRecordingIndicatorState.resolve(
+                meeting: saving, indicatorEnabled: true, meetingOverlayEnabled: false) == .hidden)
+        #expect(
+            StudioRecordingIndicatorState.resolve(
+                meeting: .inactive, indicatorEnabled: true, meetingOverlayEnabled: false) == .hidden)
+
+        // Disabled in Settings -> hidden.
+        #expect(
+            StudioRecordingIndicatorState.resolve(
+                meeting: recording, indicatorEnabled: false, meetingOverlayEnabled: false) == .hidden)
+
+        // Richer Meeting overlay replaces the indicator while expanded.
+        #expect(
+            StudioRecordingIndicatorState.resolve(
+                meeting: recording, indicatorEnabled: true, meetingOverlayEnabled: true,
+                meetingOverlayMinimized: false) == .hidden)
+    }
+
+    @Test func minimizeCollapsesMeetingOverlayToEdgeIndicatorAndClickRestores() {
+        let recording = MeetingOverlayState.recording(elapsedSeconds: 90, livePreview: "Action item")
+        let presenter = PillPresenter()
+
+        // Expanded meeting overlay: pill shows meeting, edge indicator hidden.
+        #expect(
+            presenter.phase(
+                state: .idle, meeting: recording, meetingOverlayEnabled: true,
+                meetingOverlayMinimized: false, at: 1)
+                == .meetingRecording(elapsedSeconds: 90, livePreview: "Action item"))
+        #expect(
+            StudioRecordingIndicatorState.resolve(
+                meeting: recording, indicatorEnabled: false, meetingOverlayEnabled: true,
+                meetingOverlayMinimized: false) == .hidden)
+
+        // Minimized meeting overlay: pill leaves meeting mode, edge indicator appears even if indicatorEnabled is false.
+        #expect(
+            presenter.phase(
+                state: .idle, meeting: recording, meetingOverlayEnabled: true,
+                meetingOverlayMinimized: true, at: 1) == .resting)
+        #expect(
+            !presenter.isVisible(
+                .whileDictating, state: .idle, meeting: recording, meetingOverlayEnabled: true,
+                meetingOverlayMinimized: true, at: 1))
+        #expect(
+            StudioRecordingIndicatorState.resolve(
+                meeting: recording, indicatorEnabled: false, meetingOverlayEnabled: true,
+                meetingOverlayMinimized: true) == .recording)
+        #expect(
+            StudioRecordingIndicatorState.clickAction(
+                meetingOverlayEnabled: true, meetingOverlayMinimized: true) == .restoreMeetingOverlay)
+        #expect(
+            StudioRecordingIndicatorState.clickAction(
+                meetingOverlayEnabled: false, meetingOverlayMinimized: false) == .openStudio)
+    }
+
+    @Test func liveIndicatorDotLevelsRespectReduceMotionAndPaused() {
+        let reducedA = StudioRecordingIndicatorState.dotLevels(
+            state: .recording, level: 0.8, tick: 1, reduceMotion: true)
+        let reducedB = StudioRecordingIndicatorState.dotLevels(
+            state: .recording, level: 0.2, tick: 12, reduceMotion: true)
+        #expect(reducedA.count == 3)
+        #expect(reducedA == reducedB)
+
+        let paused = StudioRecordingIndicatorState.dotLevels(
+            state: .paused, level: 0.9, tick: 4, reduceMotion: false)
+        #expect(paused == [0.35, 0.35, 0.35])
+
+        let lively = StudioRecordingIndicatorState.dotLevels(
+            state: .recording, level: 0.7, tick: 3, reduceMotion: false)
+        #expect(lively.count == 3)
+        #expect(lively.allSatisfy { $0 >= 0 && $0 <= 1 })
+    }
+
+    @Test func edgeIndicatorPlacementLocksToRightEdgeAndPersistsVerticalPosition() {
+        let frame = OverlayRect(minX: 0, minY: 40, width: 1440, height: 860)
+        let panel = PillSize(width: 140, height: 90)
+        let margin = 16.0
+
+        let defaultOrigin = EdgeIndicatorPlacement.panelOrigin(
+            for: nil, in: frame, panelSize: panel, margin: margin)
+        let expectedX = (frame.maxX - EdgeIndicatorPlacement.rightEdgeInset + margin - panel.width).rounded()
+        #expect(defaultOrigin.x == expectedX)
+
+        // Dragging horizontally still locks X to right edge and clamps Y.
+        let clampedTop = EdgeIndicatorPlacement.clampedOrigin(
+            OverlayPoint(x: 200, y: 2000), in: frame, panelSize: panel, margin: margin)
+        #expect(clampedTop.x == expectedX)
+        #expect(clampedTop.y <= frame.maxY)
+
+        let fraction = EdgeIndicatorPlacement.normalizedY(
+            from: defaultOrigin, in: frame, panelSize: panel, margin: margin)
+        #expect(abs(fraction - 0.5) < 0.01)
+
+        var store = EdgeIndicatorPositionStore()
+        #expect(!store.hasCustomPositions)
+        store.setNormalizedY(0.72, for: "display-A")
+        let restored = EdgeIndicatorPositionStore(storedValue: store.storedValue)
+        #expect(restored.normalizedY(for: "display-A") == 0.72)
+        store.resetAll()
+        #expect(store.storedValue == nil)
+    }
+
+    @Test func studioRecordingIndicatorDefaultsOnAndPersists() {
+        var storage = InMemorySettingsStorage()
+        let defaults = ReechoSettings(storage: storage)
+        #expect(defaults.studioRecordingIndicatorEnabled)
+        #expect(!defaults.meetingOverlayEnabled)
+
+        var custom = defaults
+        custom.studioRecordingIndicatorEnabled = false
+        custom.liveIndicatorPositions.setNormalizedY(0.25, for: "display-1")
+        custom.write(to: &storage)
+
+        let reloaded = ReechoSettings(storage: storage)
+        #expect(!reloaded.studioRecordingIndicatorEnabled)
+        #expect(reloaded.liveIndicatorPositions.normalizedY(for: "display-1") == 0.25)
+    }
 }
