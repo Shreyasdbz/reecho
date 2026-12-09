@@ -22,7 +22,7 @@ See the [Reecho 0.5.2 release notes](releases/0.5.2.md) for this update.
 | Main window | Stable sidebar with Library, Settings and Help, subtle selection and hover feedback, and last-page restoration. ⌘K jumps to pages or capture actions; ⌘1–3 opens Studio, History and Dictionary. Search Settings by control name or common terms |
 | Design system | Tokens for colour, type, spacing, motion, sound and haptics; original icon and glyphs ([design system](../design/design-system.md)) |
 | Push-to-talk and toggle hotkeys | Record a modifier-only key or key combination; `fn` and Control-Option by default |
-| Dictation pill | General › Dictation controls the floating pill independently of the Studio recording indicator. It shows distinct listening, processing and completion states. Reduce Motion holds the processing dots still. Draggable anywhere on screen with per-display position memory and shake-to-reset to bottom centre. |
+| Dictation pill | General › Dictation controls the floating pill independently of the Studio recording indicator. It shows distinct listening, processing and completion states. During processing, a small passive indicator can appear beside the caret or focused field instead. Secure fields and unreliable or missing bounds keep the floating pill in place. Reduce Motion holds the processing dots still. The pill is draggable anywhere on screen with per-display position memory and shake-to-reset to bottom centre. |
 | Local transcription | Parakeet v3 default, Whisper optional; model kept warm |
 | Voice memo Studio | Memo and Meeting cards in the empty Studio; compact toolbar actions when the library has recordings. A one-line recording bar with input level, elapsed time, live transcript and Stop & Save remains available while you browse, using icons when space is tight. Search the local, iCloud Drive or chosen library by title or downloaded excerpts, then play the recording, copy the full transcript from its row, or share the transcript |
 | Speech profiles | Fast, Balanced and Accurate with explicit model installation; Balanced preserves the original engine |
@@ -85,10 +85,6 @@ biasing is deferred until an engine supports it.
 | Hosted sync and accounts | Paid, for cross-platform; includes the hosted backend and auth |
 | Windows | |
 | iOS | |
-
-## Post-ship
-
-- [Processing spinner near the insertion target](https://github.com/Shreyasdbz/reecho/issues/104). Explore after dictation ships and the Tier 0 release checks pass.
 
 ## Long-term roadmap (post-1.0)
 

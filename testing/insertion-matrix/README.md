@@ -6,6 +6,17 @@ every entry of the per-app table (`InsertionProfiles.measured` in
 `packages/ReechoCore/Sources/ReechoCore/Insertion/InsertionProfile.swift`) must
 be backed by a row here.
 
+## Near-target processing feedback
+
+Use a Debug build with [synthesized audio](../../apps/mac/README.md#driving-the-interface-without-a-microphone-debug-builds).
+While dictation processes in TextEdit and in the Safari textarea on
+`fields.html`, check that the small indicator appears beside the caret or field
+without changing focus. After insertion, press Command–Z in the same field and
+confirm it restores the prior text. Check that the indicator disappears on
+completion, failure, and cancellation, and that Reduce Motion holds the
+segments still. When focus is in the password field or no reliable bounds are
+available, check that processing stays in the ordinary floating pill instead.
+
 ## How to run it
 
 1. Build and start a debug build of the app and grant it Accessibility.

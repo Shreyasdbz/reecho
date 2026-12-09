@@ -7,6 +7,7 @@
 import AVFoundation
 import AppKit
 import ApplicationServices
+import Carbon.HIToolbox
 import Observation
 import ReechoCore
 import ReechoLlama
@@ -70,6 +71,10 @@ final class AppModel {
     @ObservationIgnored private lazy var sounds = SoundPlayer()
     @ObservationIgnored private let haptics = HapticPlayer()
     @ObservationIgnored private var pillPanel: PillPanel?
+    @ObservationIgnored private var targetProcessingPanel: TargetProcessingPanel?
+    @ObservationIgnored private var targetProcessingTask: Task<Void, Never>?
+    @ObservationIgnored private var targetFocusRevision = 0
+    private(set) var isTargetProcessingIndicatorVisible = false
     @ObservationIgnored private var liveIndicatorPanel: LiveIndicatorPanel?
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
     @ObservationIgnored private let log = Logger(subsystem: "app.reecho.mac", category: "session")
@@ -227,6 +232,7 @@ final class AppModel {
     func start() {
         guard pillPanel == nil else { return }
         pillPanel = PillPanel(model: self)
+        targetProcessingPanel = TargetProcessingPanel(model: self)
         liveIndicatorPanel = LiveIndicatorPanel(model: self)
         observeLiveIndicator()
         settings.applyAppearance()
@@ -479,6 +485,16 @@ final class AppModel {
         updates.resumeWhenReady()
         let capturesAudio = controller.capturesAudio
         pill.apply(transition, mode: settings.hotkeyMode, capturesAudio: capturesAudio)
+        if TargetProcessingFeedback.isActive(in: transition.to) {
+            if !TargetProcessingFeedback.isActive(in: transition.from) {
+                followProcessingTarget()
+            }
+        } else {
+            targetProcessingTask?.cancel()
+            targetProcessingTask = nil
+            targetProcessingPanel?.endSession()
+            isTargetProcessingIndicatorVisible = false
+        }
         if settings.soundsEnabled, let cue = SoundPlan.cue(for: transition, capturesAudio: capturesAudio) {
             sounds.play(cue, volume: settings.values.soundVolume)
         }
@@ -490,6 +506,54 @@ final class AppModel {
         if transition.to == .recording {
             pillPanel?.reposition()
             if isOnboardingOpen, onboarding.step == .tryIt, capturesAudio { hotkeyPressedInSetup = true }
+        }
+    }
+
+    func processingTargetMayHaveChanged() {
+        targetFocusRevision += 1
+        targetProcessingPanel?.hide()
+        isTargetProcessingIndicatorVisible = false
+    }
+
+    private func followProcessingTarget() {
+        guard let targetProcessingPanel else { return }
+        targetProcessingPanel.beginSession()
+        targetProcessingTask = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self else { return }
+                let revision = targetFocusRevision
+                let bounds =
+                    isPillVisible && pillPhase == .processing
+                    ? await insertion.processingAccessibility.processingTargetBounds() : nil
+                guard !Task.isCancelled else { return }
+                if revision == targetFocusRevision {
+                    renderProcessingTarget(bounds)
+                }
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+        }
+    }
+
+    private func renderProcessingTarget(_ bounds: ProcessingTargetBounds?) {
+        let screens = NSScreen.screens
+        let top = screens.first?.frame.maxY ?? 0
+        func appKitRect(_ rect: CGRect) -> CGRect {
+            CGRect(x: rect.minX, y: top - rect.maxY, width: rect.width, height: rect.height)
+        }
+        let safe =
+            bounds.map {
+                $0.pid == NSWorkspace.shared.frontmostApplication?.processIdentifier && !IsSecureEventInputEnabled()
+            } ?? false
+        let feedback = TargetProcessingFeedback.resolve(
+            state: controller.state, indicatorVisible: isPillVisible && pillPhase == .processing,
+            safe: safe, caret: bounds?.caret.map(appKitRect), field: bounds.map { appKitRect($0.field) },
+            window: bounds.map { appKitRect($0.window) }, visibleFrames: screens.map(\.visibleFrame))
+        if case .target(let origin) = feedback {
+            targetProcessingPanel?.show(at: origin)
+            isTargetProcessingIndicatorVisible = true
+        } else {
+            targetProcessingPanel?.hide()
+            isTargetProcessingIndicatorVisible = false
         }
     }
 

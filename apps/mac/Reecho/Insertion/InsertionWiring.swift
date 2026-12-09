@@ -9,6 +9,7 @@ import os
 @MainActor
 final class InsertionWiring {
     let chain: InsertionChain
+    let processingAccessibility = AccessibilityBridge()
     #if DEBUG
         private(set) var debug: InsertionDebug?
     #endif
