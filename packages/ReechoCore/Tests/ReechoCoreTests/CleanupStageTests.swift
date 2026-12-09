@@ -44,6 +44,18 @@ import Testing
             #expect(try await CleanupStage(provider: Self.unexpected).process(input) == input)
         }
 
+        @Test func straightSingleQuotesProtectQuotedText() async throws {
+            let input = PipelinePayload(
+                text: "Please write 'send the the reminder' in his notes tomorrow.", language: "en")
+            #expect(try await CleanupStage(provider: Self.unexpected).process(input) == input)
+        }
+
+        @Test func straightApostropheInAContractionDoesNotBlockCleanup() async throws {
+            let input = PipelinePayload(text: "I can't send the the reminder before tomorrow morning.", language: "en")
+            let result = try await CleanupStage(provider: Provider { true }).process(input)
+            #expect(result.text == "I can't send the reminder before tomorrow morning.")
+        }
+
         @Test func skipsVerbatimSnippetsAndOtherLanguages() async throws {
             let stage = CleanupStage(provider: Self.unexpected)
             var input = PipelinePayload(text: Self.original, language: "en")

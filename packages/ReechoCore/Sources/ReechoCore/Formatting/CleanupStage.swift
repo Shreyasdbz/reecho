@@ -56,7 +56,7 @@ public struct CleanupStage: Stage {
     static func candidate(in original: String) -> String? {
         let size = original.utf8.count
         guard (40...512).contains(size),
-            !original.contains(where: { $0.isNewline || "\"“”‘«»`".contains($0) }),
+            !containsQuoteOrNewline(in: original),
             let first = original.range(of: " the the ", options: .literal),
             original[original.index(first.lowerBound, offsetBy: 4)...].range(of: " the the ", options: .literal) == nil
         else { return nil }
@@ -67,6 +67,17 @@ public struct CleanupStage: Stage {
         #endif
         let deletion = original.index(first.lowerBound, offsetBy: 5)..<first.upperBound
         return String(original[..<deletion.lowerBound]) + original[deletion.upperBound...]
+    }
+
+    private static func containsQuoteOrNewline(in text: String) -> Bool {
+        text.indices.contains { index in
+            let character = text[index]
+            if character.isNewline || "\"“”‘«»`".contains(character) { return true }
+            guard character == "'" else { return false }
+            let next = text.index(after: index)
+            return index == text.startIndex || next == text.endIndex
+                || !text[text.index(before: index)].isLetter || !text[next].isLetter
+        }
     }
 
     #if canImport(NaturalLanguage)
