@@ -50,10 +50,10 @@ notarization, and clean-install checks.
 [Dictation Pipeline](https://github.com/Shreyasdbz/reecho/pull/158) are merged
 on `main`. Track acceptance separately from implementation:
 
-1. **Snippets and Dictionary:** Test the spoken cue and near misses with audio,
-   check verbatim multiline insertion and History recovery, and verify that new
-   users can distinguish words from snippets. Check Dictionary copy with keyboard
-   navigation and VoiceOver at minimum window size.
+1. **Snippets and Dictionary:** The synthesized cue and near-miss eval,
+   Dictionary discovery and accessibility checks, and [direct multiline insertion
+   and History recovery](../../testing/insertion-matrix/spoken-snippet-recovery.md)
+   are complete. Live-microphone checks remain a public-release gate.
 2. **Correction review:** Check guidance for existing aliases, conflicting
    destinations, and unsupported edits. Keep learning explicit and reversible.
 3. **App formatting and pipeline:** Verify app-wide fallback and field-specific
