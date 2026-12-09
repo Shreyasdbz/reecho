@@ -13,8 +13,10 @@ precedence over adding ways to generate or sync text.
    [release evaluation protocol](../../testing/tier0-release.md).
    The [VM follow-up](../../testing/tier0-vm-follow-up.md) reproduced the
    Balanced accuracy shortfall against the recorded comparison and verified
-   manual recovery from History after Accessibility refusals. It did not
-   measure successful automatic insertion or live latency.
+   automatic insertion into TextEdit, Safari, Chrome, and Stickies. It also
+   verified Paste Last and fixed a case where Reecho restored the clipboard
+   even though the target had not inserted the text. The signed-candidate
+   matrix and live latency on two physical Macs are still open.
 3. Fix the largest confirmed gaps one at a time. Start with lost text,
    unintended insertion, and permission failures, then use the corpus and
    live matrix to rank accuracy and latency work. Re-run the affected checks

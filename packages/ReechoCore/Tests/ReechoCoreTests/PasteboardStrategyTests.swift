@@ -50,14 +50,17 @@ import Testing
         #expect(await pasteboard.contents == "previous")
     }
 
-    @Test func aReadWithoutAVisibleChangeIsUnverifiedAfterTheGrace() async {
+    @Test func aReadWithoutAVisibleChangeKeepsTheTranscriptAfterTheGrace() async {
         // The target read the pasteboard but its exposed text never showed the paste.
         let field = FakeField(text: FocusedText(value: ""))
         let pasteboard = FakePasteboard(field: field)
         await pasteboard.configure(pastesIntoField: false)
-        let result = await strategy(pasteboard).insert("hello", context: context(for: field))
-        #expect(result == .inserted(verified: false))
-        #expect(await pasteboard.contents == "previous")
+        let strategy = strategy(pasteboard)
+        let result = await strategy.insert("hello", context: context(for: field))
+        #expect(result == .failed(reason: "the pasteboard was read but the target's text did not change"))
+        await strategy.conclude(laterStrategyVerified: false)
+        #expect(await pasteboard.contents == "hello")
+        #expect(await pasteboard.events.last == "keep")
     }
 
     @Test func keepsTheTranscriptWhenThePasteIsNeverConsumed() async {
