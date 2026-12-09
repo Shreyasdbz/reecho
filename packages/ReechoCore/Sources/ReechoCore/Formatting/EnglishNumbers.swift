@@ -203,11 +203,12 @@ enum EnglishNumbers {
         let prior = start > 1 && words[start - 1].joinsPrevious ? words[start - 2].text : ""
         let qualifier = start > 2 && words[start - 2].joinsPrevious ? words[start - 3].text : ""
         let numberCue = before == "is" && prior == "number"
+        let textCue = before == "text"
         let phoneCue =
-            ["call", "text", "dial", "phone", "fax"].contains(before)
+            ["call", "dial", "phone", "fax"].contains(before)
             || (numberCue && ["phone", "cell", "mobile", "telephone", "fax"].contains(qualifier))
             || (before == "at" && ["me", "us"].contains(prior))
-        guard numberCue || phoneCue else { return nil }
+        guard numberCue || phoneCue || textCue else { return nil }
         var end = start
         var digits = ""
         var hasSpokenDigit = false
@@ -223,11 +224,9 @@ enum EnglishNumbers {
             end += 1
         }
         guard hasSpokenDigit, end - start > 1 else { return nil }
-        guard
-            digits.count == 10 || (digits.count == 11 && digits.first == "1")
-                || (phoneCue && digits.count == 7)
-        else {
-            guard numberCue else { return nil }
+        let nationalLength = digits.count == 10 || (digits.count == 11 && digits.first == "1")
+        guard ((numberCue || phoneCue) && nationalLength) || (phoneCue && digits.count == 7) else {
+            guard numberCue || textCue else { return nil }
             if let following = next(words, end),
                 isNumberWord(following) || isOrdinalWord(following) || following == "point"
             {
