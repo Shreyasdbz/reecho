@@ -382,7 +382,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
         return liveTask
     }
 
-    func importMeeting(from source: URL, title: String, speakers: Bool) {
+    func importMeeting(from source: URL, title: String, speakers: Bool, shareWithAssistantsByDefault: Bool) {
         guard !isBusy else { return }
         stopPlayback()
         notice = nil
@@ -391,7 +391,9 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
         Task {
             do {
                 let store = try store()
-                let memo = VoiceMemo(meetingTitle: title, speakers: speakers)
+                let memo = VoiceMemo(
+                    meetingTitle: title, speakers: speakers,
+                    sharingOverride: shareWithAssistantsByDefault ? nil : false)
                 try await Task.detached {
                     let destination = try store.begin(memo)
                     do { try MeetingAudioImport.copy(from: source, to: destination) } catch {

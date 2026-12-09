@@ -113,7 +113,9 @@ struct MeetingSetupSheet: View {
                 {
                     let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
                     if let source {
-                        studio.importMeeting(from: source, title: name, speakers: speakers)
+                        studio.importMeeting(
+                            from: source, title: name, speakers: speakers,
+                            shareWithAssistantsByDefault: importedFile == nil)
                     } else {
                         studio.start(meetingTitle: name, speakers: speakers, callAudio: callAudio)
                     }
