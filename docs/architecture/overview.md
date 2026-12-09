@@ -127,6 +127,11 @@ Default Tier 0 graph:
 capture → resample (16 kHz mono) → edge trim (VAD) → speech engine → rule formatter → vocabulary
 ```
 
+Dictation can expand spoken snippets before formatting. Debug builds can
+also opt into experimental [guarded cleanup](decisions/0016-guarded-local-dictation-cleanup.md)
+between formatting and vocabulary. Release builds omit cleanup; it does
+not affect Studio.
+
 The audio front (`ReechoCore/Audio`):
 
 - Capture taps the default input device and collects mono samples at the device rate. Only this part needs audio hardware; it is kept thin and everything it calls is plain Swift.

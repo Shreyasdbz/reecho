@@ -14,6 +14,7 @@ let package = Package(
     dependencies: [
         .package(path: "../ReechoCore"),
         .package(path: "../ReechoEvals"),
+        .package(path: "../ReechoLlama"),
         // Apache-2.0. Pinned to an exact version; only its local model loading and inference are used.
         .package(url: "https://github.com/FluidInference/FluidAudio.git", exact: "0.15.5"),
     ],
@@ -30,7 +31,8 @@ let package = Package(
         .executableTarget(
             name: "reecho-eval",
             dependencies: [
-                "ReechoParakeet", "ReechoCore", "ReechoEvals", .product(name: "FluidAudio", package: "FluidAudio"),
+                "ReechoParakeet", "ReechoCore", "ReechoEvals", "ReechoLlama",
+                .product(name: "FluidAudio", package: "FluidAudio"),
             ]),
         .testTarget(name: "ReechoParakeetTests", dependencies: ["ReechoParakeet", "ReechoCore", "ReechoEvals"]),
     ]

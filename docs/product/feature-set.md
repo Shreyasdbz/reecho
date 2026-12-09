@@ -65,7 +65,7 @@ until an engine supports it.
 
 | Feature | Notes |
 | --- | --- |
-| LLM cleanup and styles | Optional local LLM; guarded with fallback to raw text |
+| Guarded local cleanup and styles | Debug-only experiment, not available in Release builds. [ADR 0016](../architecture/decisions/0016-guarded-local-dictation-cleanup.md) records the exact fallback, VM results and bar for shipping. Broader styles are deferred. |
 | Command mode | Speak an instruction to rewrite the selected text |
 | AI notes | Dictate into a notes window; structure, summarize, action items; model selectable |
 | Video memos and captions | Studio milestone [#83](https://github.com/Shreyasdbz/reecho/issues/83). Select screen and/or camera, export timed captions as a file or render them into video |

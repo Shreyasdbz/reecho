@@ -11,7 +11,8 @@ struct FindSettingView: View {
     @State private var query = ""
 
     var body: some View {
-        let results = SettingsSearch.matches(query)
+        let results = SettingsSearch.matches(
+            query, includeExperimentalCleanup: DictationPipelinePreferences.exposesCleanup)
         VStack(alignment: .leading, spacing: Spacing.md) {
             Text("Find a Setting").font(.headline)
             TextField("Search settings", text: $query)

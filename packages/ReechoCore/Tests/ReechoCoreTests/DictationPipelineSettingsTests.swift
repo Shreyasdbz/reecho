@@ -18,7 +18,9 @@ import Testing
         let standard = ProfileTranscriber(engine: { engine }, vocabulary: store)
 
         #expect(try await configured.transcribe(recording) == "hello world")
-        #expect(reports.map(\.stageID) == DictationPipelineStep.allCases.filter { $0 != .snippets }.map(\.id))
+        #expect(
+            reports.map(\.stageID)
+                == DictationPipelineStep.allCases.filter { $0 != .snippets && $0 != .cleanup }.map(\.id))
         #expect(reports.map(\.outcome) == [.completed, .skipped, .completed, .skipped, .skipped])
         #expect(reports.filter { $0.outcome == .skipped }.allSatisfy { $0.duration == .zero })
         #expect(try await standard.transcribe(recording) == "Hello world.")

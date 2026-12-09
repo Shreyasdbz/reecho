@@ -156,7 +156,9 @@ public struct VocabularyMatcher: Sendable {
 
     /// Returns the transcript with dictionary entries applied, and what was changed.
     /// Text that already is written the dictionary's way is not reported as a replacement.
-    public func apply(to text: String) -> (text: String, replacements: [VocabularyReplacement]) {
+    public func apply(
+        to text: String, reportingUnchangedMatches: Bool = false
+    ) -> (text: String, replacements: [VocabularyReplacement]) {
         guard !isEmpty else { return (text, []) }
         let tokens = Self.tokens(of: text)
         // For each token that starts a replaced run: the index after the run and the entry.
@@ -206,7 +208,7 @@ public struct VocabularyMatcher: Sendable {
             let written = entries[match.entry].written
             output += text[position..<range.lowerBound] + written
             position = range.upperBound
-            if original != written {
+            if reportingUnchangedMatches || original != written {
                 replacements.append(
                     VocabularyReplacement(
                         entryID: entries[match.entry].id, original: original, written: written, kind: match.kind))

@@ -33,6 +33,9 @@
 
         public var availability: SummaryAvailability { readiness.file == nil ? .unavailable : .available }
 
+        /// The already-installed, verified model shared with other local inference.
+        public var verifiedModelURL: URL? { readiness.file }
+
         public func summarize(_ request: SummaryRequest) async throws -> String {
             guard let file = readiness.file else { throw SummaryError.unavailable }
             return try await runtime.summarize(model: file, request: request)

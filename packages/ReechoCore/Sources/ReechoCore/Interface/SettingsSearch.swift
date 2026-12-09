@@ -13,7 +13,7 @@ public enum SettingsSearch {
         case dictationKey, dictationMode, doublePress, pasteLast, cancelDictation, restoreShortcuts
         case activeProfile, compareProfiles, modelDetails
         case pipelineStages, pipelinePrepareAudio, pipelineTrimSilence, pipelineRecognizeSpeech,
-            pipelineExpandSnippets, pipelineFormatText, pipelineApplyDictionary, pipelineTimings
+            pipelineExpandSnippets, pipelineFormatText, pipelineCleanup, pipelineApplyDictionary, pipelineTimings
         case modelName, modelSize, modelSource, modelRevision, showModelsInFinder, summaryModel
         case memoLibrary, syncDictionary
         case playSounds, volume, previewSounds, hapticFeedback, previewHaptics
@@ -35,11 +35,12 @@ public enum SettingsSearch {
     }
 
     /// Prefers full matches, ranking Pipeline stages that need the page name after other full matches.
-    public static func matches(_ query: String) -> [Result] {
+    public static func matches(_ query: String, includeExperimentalCleanup: Bool = false) -> [Result] {
         let terms = words(query)
         guard !terms.isEmpty else { return [] }
         let meaningful = Set(terms).subtracting(joiningWords)
-        let scored = entries.enumerated().map { index, entry in
+        let visibleEntries = entries.filter { includeExperimentalCleanup || $0.result.id != .pipelineCleanup }
+        let scored = visibleEntries.enumerated().map { index, entry in
             let labels = words(entry.result.title)
             let ownWords = labels + words(entry.aliases)
             let allWords = ownWords + words(entry.result.page.title)
@@ -95,6 +96,7 @@ public enum SettingsSearch {
             case .speech: .pipelineRecognizeSpeech
             case .snippets: .pipelineExpandSnippets
             case .formatting: .pipelineFormatText
+            case .cleanup: .pipelineCleanup
             case .dictionary: .pipelineApplyDictionary
             }
         return Result(id: anchor, title: step.title, page: .pipeline)
@@ -153,6 +155,7 @@ public enum SettingsSearch {
         (pipelineStage(.speech), "speech recognition transcribe"),
         (pipelineStage(.snippets), "text expansion spoken shortcuts"),
         (formatText, "app formatting rules global override punctuation numbers"),
+        (pipelineStage(.cleanup), "local AI repeated words disfluency"),
         (pipelineStage(.dictionary), "personal vocabulary spelling"),
         (Result(id: .pipelineTimings, title: "Latest dictation timings", page: .pipeline), "latency duration"),
         (

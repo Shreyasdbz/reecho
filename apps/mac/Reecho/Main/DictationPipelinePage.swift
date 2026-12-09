@@ -8,23 +8,39 @@ import SwiftUI
 @MainActor
 @Observable
 final class DictationPipelinePreferences {
+    #if DEBUG
+        static let exposesCleanup = true
+    #else
+        static let exposesCleanup = false
+    #endif
+
     private static let key = "dictation.disabledStages"
+    private static let cleanupKey = "dictation.cleanupEnabled"
     private let defaults: UserDefaults
     private(set) var settings: DictationPipelineSettings
     private(set) var reports: [StageReport] = []
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        settings = DictationPipelineSettings(disabledStageIDs: defaults.stringArray(forKey: Self.key) ?? [])
+        settings = DictationPipelineSettings(
+            disabledStageIDs: defaults.stringArray(forKey: Self.key) ?? [],
+            cleanupEnabled: Self.exposesCleanup && defaults.bool(forKey: Self.cleanupKey))
     }
 
     func setEnabled(_ enabled: Bool, for step: DictationPipelineStep) {
         guard step.canDisable else { return }
+        if step == .cleanup {
+            guard Self.exposesCleanup else { return }
+            defaults.set(enabled, forKey: Self.cleanupKey)
+            settings = DictationPipelineSettings(
+                disabledStageIDs: settings.disabledSteps.map(\.id), cleanupEnabled: enabled)
+            return
+        }
         var disabled = settings.disabledSteps
         if enabled { disabled.remove(step) } else { disabled.insert(step) }
         let ids = disabled.map(\.id).sorted()
         defaults.set(ids, forKey: Self.key)
-        settings = DictationPipelineSettings(disabledStageIDs: ids)
+        settings = DictationPipelineSettings(disabledStageIDs: ids, cleanupEnabled: settings.cleanupEnabled)
     }
 
     func show(_ reports: [StageReport]) {
@@ -37,13 +53,15 @@ struct DictationPipelinePage: View {
 
     var body: some View {
         let preferences = model.pipelinePreferences
+        let steps = DictationPipelineStep.visibleSteps(
+            includeExperimentalCleanup: DictationPipelinePreferences.exposesCleanup)
         SettingsForm(page: .pipeline) {
             Section("Speech Model") {
                 LabeledContent("Active Profile", value: model.engineHost.models.active.title)
                 Button("Change Speech Profile…") { model.mainPage = .models }
             }
             Section {
-                ForEach(DictationPipelineStep.allCases) { step in
+                ForEach(steps) { step in
                     stageRow(step, preferences: preferences)
                         .settingAnchor(SettingsSearch.pipelineStage(step).id)
                 }
@@ -58,7 +76,7 @@ struct DictationPipelinePage: View {
                 if preferences.reports.isEmpty {
                     Text("Dictate to see how long each stage takes.").foregroundStyle(.secondary)
                 } else {
-                    ForEach(DictationPipelineStep.allCases) { step in
+                    ForEach(steps) { step in
                         if let report = preferences.reports.first(where: { $0.stageID == step.id }) {
                             LabeledContent(step.title, value: timing(for: report))
                         }
@@ -78,7 +96,11 @@ struct DictationPipelinePage: View {
         if let detail = toggleDetail(for: step) {
             Toggle(
                 isOn: Binding(
-                    get: { !preferences.settings.disabledSteps.contains(step) },
+                    get: {
+                        step == .cleanup
+                            ? preferences.settings.cleanupEnabled
+                            : !preferences.settings.disabledSteps.contains(step)
+                    },
                     set: { preferences.setEnabled($0, for: step) })
             ) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -90,7 +112,13 @@ struct DictationPipelinePage: View {
             }
             .accessibilityLabel(step.title)
             .accessibilityHint(detail)
-            .disabled(model.isAudioBusy)
+            .disabled(
+                model.isAudioBusy || (step == .cleanup && preferences.settings.disabledSteps.contains(.formatting)))
+            if step == .cleanup, model.studio.summaries.fallback.state == .notInstalled,
+                !preferences.settings.disabledSteps.contains(.formatting)
+            {
+                Button("Open Models…") { model.mainPage = .models }
+            }
         } else {
             LabeledContent(step.title, value: "Always On")
         }
@@ -102,6 +130,8 @@ struct DictationPipelinePage: View {
         case .trim: "Remove quiet audio at the start and end before recognizing speech."
         case .snippets: "Replace “Insert snippet…” cues with your saved text."
         case .formatting: "Apply punctuation and number rules, including App Formatting rules."
+        case .cleanup:
+            "Remove some repeated words in English dictation using the downloaded model on this Mac. Requires Format Text."
         case .dictionary: "Use your saved spellings and replacements in dictation."
         }
     }

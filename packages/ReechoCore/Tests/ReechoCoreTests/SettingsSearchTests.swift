@@ -60,8 +60,22 @@ import Testing
     @Test(arguments: DictationPipelineStep.allCases)
     func stageNamesLeadToTheirOwnPipelineRow(step: DictationPipelineStep) {
         let destination = SettingsSearch.pipelineStage(step)
-        #expect(SettingsSearch.matches(step.title).first == destination)
+        #expect(SettingsSearch.matches(step.title, includeExperimentalCleanup: true).first == destination)
+        if step != .cleanup {
+            #expect(SettingsSearch.matches(step.title).first == destination)
+        }
         #expect(destination.page == .pipeline)
+    }
+
+    @Test func experimentalCleanupIsHiddenUnlessRequested() {
+        #expect(!DictationPipelineStep.visibleSteps().contains(.cleanup))
+        #expect(DictationPipelineStep.visibleSteps(includeExperimentalCleanup: true).contains(.cleanup))
+        for query in ["Clean Up Text", "disfluency", "dictation"] {
+            #expect(!SettingsSearch.matches(query).contains { $0.id == .pipelineCleanup })
+        }
+        #expect(SettingsSearch.matches("text disfluency").contains { $0.id == .pipelineFormatText })
+        #expect(
+            SettingsSearch.matches("text disfluency", includeExperimentalCleanup: true).first?.id == .pipelineCleanup)
     }
 
     @Test(arguments: ["start dictation", "dictation shortcuts"])
