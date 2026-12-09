@@ -125,6 +125,51 @@
             #expect(try Data(contentsOf: localFile) == Data("local only".utf8))
         }
 
+        @Test func returningToDefaultKeepsPreviouslySelectedNestedLibrariesUntouched() throws {
+            let fixture = try Fixture()
+            let store = fixture.store()
+            let local = try store.resolve()
+            let files = FileManager.default
+            func mode(_ url: URL) throws -> Int? {
+                try files.attributesOfItem(atPath: url.path)[.posixPermissions] as? Int
+            }
+            for name in ["First", "Second"] {
+                let folder = local.root.appending(path: name)
+                try files.createDirectory(
+                    at: folder, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o755])
+                _ = try store.select(.custom, in: folder)
+                let marker = folder.appending(path: "Reecho Library.json")
+                try files.setAttributes([.posixPermissions: 0o644], ofItemAtPath: marker.path)
+            }
+            let moved = local.root.appending(path: "Renamed")
+            try files.moveItem(at: local.root.appending(path: "First"), to: moved)
+            let localFile = local.root.appending(path: "Default.txt")
+            try Data().write(to: localFile)
+            try files.setAttributes([.posixPermissions: 0o644], ofItemAtPath: localFile.path)
+            #expect(try store.select(.local) == local)
+            #expect(try fixture.store().resolve() == local)
+            #expect(try mode(localFile) == 0o600)
+            for folder in [moved, local.root.appending(path: "Second")] {
+                #expect(try mode(folder) == 0o755)
+                #expect(try mode(folder.appending(path: "Reecho Library.json")) == 0o644)
+            }
+        }
+
+        @Test func switchingToDefaultRemembersAnExistingNestedSelection() throws {
+            let fixture = try Fixture()
+            let store = fixture.store()
+            let local = try store.resolve()
+            let nested = local.root.appending(path: "Nested")
+            let files = FileManager.default
+            try files.createDirectory(
+                at: nested, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o755])
+            _ = try store.select(.custom, in: nested)
+            fixture.defaults.removeObject(forKey: "studio.library.nestedSelections.v1")
+            #expect(try fixture.store().select(.local) == local)
+            #expect(try fixture.store().resolve() == local)
+            #expect(try files.attributesOfItem(atPath: nested.path)[.posixPermissions] as? Int == 0o755)
+        }
+
         @Test func migrationRemovesExtendedAccessGrantsFromFilesAndDirectories() throws {
             let fixture = try Fixture()
             let store = fixture.store()

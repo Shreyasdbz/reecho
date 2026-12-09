@@ -22,6 +22,7 @@
             let id: UUID
         }
         private static let preference = "studio.library.selection.v1"
+        private static let nestedPreference = "studio.library.nestedSelections.v1"
         private static let markerName = "Reecho Library.json"
         private let localRoot: URL
         private let defaults: UserDefaults
@@ -54,9 +55,7 @@
             var stale = false
             let url: URL
             do {
-                url = try URL(
-                    resolvingBookmarkData: saved.bookmark, options: [.withoutUI, .withoutMounting], relativeTo: nil,
-                    bookmarkDataIsStale: &stale)
+                url = try resolveBookmark(saved.bookmark, stale: &stale)
             } catch {
                 protectExistingLocal()
                 throw LibraryFolderError.unavailable
@@ -73,6 +72,7 @@
         /// Opens or creates Reecho inside the selected iCloud folder. A custom folder is used as selected.
         @discardableResult
         public func select(_ kind: LibraryFolderKind, in selected: URL? = nil) throws -> LibraryFolder {
+            rememberActiveNestedLibrary()
             if kind == .local {
                 let library = try openLocal()
                 defaults.removeObject(forKey: Self.preference)
@@ -103,6 +103,43 @@
             let bookmark = try root.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil)
             defaults.set(
                 try JSONEncoder().encode(Selection(kind: kind, bookmark: bookmark, id: id)), forKey: Self.preference)
+            rememberNestedLibrary(root, bookmark: bookmark)
+        }
+
+        private var canonicalLocalRoot: URL {
+            localRoot.deletingLastPathComponent().resolvingSymlinksInPath()
+                .appending(path: localRoot.lastPathComponent)
+        }
+
+        private var nestedSelections: [String: Data] {
+            defaults.dictionary(forKey: Self.nestedPreference) as? [String: Data] ?? [:]
+        }
+
+        private func resolveBookmark(_ bookmark: Data, stale: inout Bool) throws -> URL {
+            try URL(
+                resolvingBookmarkData: bookmark, options: [.withoutUI, .withoutMounting], relativeTo: nil,
+                bookmarkDataIsStale: &stale)
+        }
+
+        private func rememberActiveNestedLibrary() {
+            guard let data = defaults.data(forKey: Self.preference),
+                let saved = try? JSONDecoder().decode(Selection.self, from: data)
+            else { return }
+            var stale = false
+            if let root = try? resolveBookmark(saved.bookmark, stale: &stale) {
+                rememberNestedLibrary(root, bookmark: saved.bookmark)
+            }
+        }
+
+        private func rememberNestedLibrary(_ url: URL, bookmark: Data) {
+            let root = url.standardizedFileURL.resolvingSymlinksInPath()
+            let local = canonicalLocalRoot.standardizedFileURL
+            guard root.path != local.path, root.pathComponents.starts(with: local.pathComponents) else { return }
+            var saved = nestedSelections
+            if saved[root.path] != bookmark {
+                saved[root.path] = bookmark
+                defaults.set(saved, forKey: Self.nestedPreference)
+            }
         }
 
         private func openLocal() throws -> LibraryFolder {
@@ -119,10 +156,19 @@
 
         private func protectExistingLocal(excluding selected: URL? = nil) {
             guard FileManager.default.fileExists(atPath: localRoot.path) else { return }
-            let root = localRoot.deletingLastPathComponent().resolvingSymlinksInPath()
-                .appending(path: localRoot.lastPathComponent)
-            let excluded = selected.flatMap {
-                $0.standardizedFileURL.pathComponents.starts(with: root.standardizedFileURL.pathComponents) ? $0 : nil
+            let root = canonicalLocalRoot.standardizedFileURL
+            var excluded = Set(
+                nestedSelections.compactMap { path, bookmark -> String? in
+                    var stale = false
+                    let resolved = (try? resolveBookmark(bookmark, stale: &stale)) ?? URL(fileURLWithPath: path)
+                    let folder = resolved.standardizedFileURL.resolvingSymlinksInPath()
+                    guard folder.path != root.path, folder.pathComponents.starts(with: root.pathComponents) else {
+                        return nil
+                    }
+                    return folder.path
+                })
+            if let selected = selected?.standardizedFileURL, selected.pathComponents.starts(with: root.pathComponents) {
+                excluded.insert(selected.path)
             }
             StudioFilePermissions.migrateTree(root, excluding: excluded)
         }
