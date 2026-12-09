@@ -44,30 +44,17 @@ struct DictationPipelinePage: View {
             }
             Section {
                 ForEach(DictationPipelineStep.allCases) { step in
-                    if step.canDisable {
-                        Toggle(
-                            step.title,
-                            isOn: Binding(
-                                get: { !preferences.settings.disabledSteps.contains(step) },
-                                set: { preferences.setEnabled($0, for: step) })
-                        )
-                        .disabled(model.isAudioBusy)
-                        .id(
-                            step == .formatting
-                                ? AnyHashable(SettingsSearch.Anchor.pipelineFormatText) : AnyHashable(step))
-                    } else {
-                        LabeledContent(step.title, value: "Always On")
-                    }
+                    stageRow(step, preferences: preferences)
+                        .settingAnchor(SettingsSearch.pipelineStage(step).id)
                 }
             } header: {
                 Text("Dictation Stages")
             } footer: {
                 Text("Stages run in this order. These settings don’t change Studio transcription.")
-                Text("Turning off Format Text also turns off app-specific formatting rules.")
             }
             .settingAnchor(.pipelineStages)
 
-            Section("Latest Dictation Timings") {
+            Section {
                 if preferences.reports.isEmpty {
                     Text("Dictate to see how long each stage takes.").foregroundStyle(.secondary)
                 } else {
@@ -77,8 +64,45 @@ struct DictationPipelinePage: View {
                         }
                     }
                 }
+            } header: {
+                Text("Latest Dictation Timings")
+            } footer: {
+                Text("These times measure processing stages only. They don’t include recording or inserting text.")
             }
             .settingAnchor(.pipelineTimings)
+        }
+    }
+
+    @ViewBuilder
+    private func stageRow(_ step: DictationPipelineStep, preferences: DictationPipelinePreferences) -> some View {
+        if let detail = toggleDetail(for: step) {
+            Toggle(
+                isOn: Binding(
+                    get: { !preferences.settings.disabledSteps.contains(step) },
+                    set: { preferences.setEnabled($0, for: step) })
+            ) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(step.title)
+                    Text(detail)
+                        .font(.callout).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .accessibilityLabel(step.title)
+            .accessibilityHint(detail)
+            .disabled(model.isAudioBusy)
+        } else {
+            LabeledContent(step.title, value: "Always On")
+        }
+    }
+
+    private func toggleDetail(for step: DictationPipelineStep) -> String? {
+        switch step {
+        case .resample, .speech: nil
+        case .trim: "Remove quiet audio at the start and end before recognizing speech."
+        case .snippets: "Replace “Insert snippet…” cues with your saved text."
+        case .formatting: "Apply punctuation and number rules, including App Formatting rules."
+        case .dictionary: "Use your saved spellings and replacements in dictation."
         }
     }
 

@@ -12,7 +12,8 @@ public enum SettingsSearch {
         case checkForUpdates, installUpdatesAutomatically, checkNow, appFormatting
         case dictationKey, dictationMode, doublePress, pasteLast, cancelDictation, restoreShortcuts
         case activeProfile, compareProfiles, modelDetails
-        case pipelineStages, pipelineFormatText, pipelineTimings
+        case pipelineStages, pipelinePrepareAudio, pipelineTrimSilence, pipelineRecognizeSpeech,
+            pipelineExpandSnippets, pipelineFormatText, pipelineApplyDictionary, pipelineTimings
         case modelName, modelSize, modelSource, modelRevision, showModelsInFinder, summaryModel
         case memoLibrary, syncDictionary
         case playSounds, volume, previewSounds, hapticFeedback, previewHaptics
@@ -74,8 +75,21 @@ public enum SettingsSearch {
     public static let studioRecordingIndicatorTitle = "Show Studio recording indicator"
 
     /// The global switch that can bypass app-specific formatting rules.
-    public static let formatText = Result(
-        id: .pipelineFormatText, title: DictationPipelineStep.formatting.title, page: .pipeline)
+    public static let formatText = pipelineStage(.formatting)
+
+    /// The search destination for a single stage, not the whole stages section.
+    public static func pipelineStage(_ step: DictationPipelineStep) -> Result {
+        let anchor: Anchor =
+            switch step {
+            case .resample: .pipelinePrepareAudio
+            case .trim: .pipelineTrimSilence
+            case .speech: .pipelineRecognizeSpeech
+            case .snippets: .pipelineExpandSnippets
+            case .formatting: .pipelineFormatText
+            case .dictionary: .pipelineApplyDictionary
+            }
+        return Result(id: anchor, title: step.title, page: .pipeline)
+    }
 
     private static let entries: [(result: Result, aliases: String)] = [
         (Result(id: .openAtLogin, title: "Open at login", page: .general), "launch startup start boot"),
@@ -119,11 +133,13 @@ public enum SettingsSearch {
         (Result(id: .cancelDictation, title: "Cancel dictation", page: .keys), "escape esc shortcut"),
         (Result(id: .restoreShortcuts, title: "Restore Defaults", page: .keys), "reset shortcuts hotkeys keybindings"),
         (Result(id: .activeProfile, title: "Active profile", page: .models), "current speech model"),
-        (
-            Result(id: .pipelineStages, title: "Dictation stages", page: .pipeline),
-            "format dictionary trim silence snippets"
-        ),
+        (Result(id: .pipelineStages, title: "Dictation Stages", page: .pipeline), ""),
+        (pipelineStage(.resample), "resampling sample rate audio preparation"),
+        (pipelineStage(.trim), "remove quiet start end"),
+        (pipelineStage(.speech), "speech recognition transcribe"),
+        (pipelineStage(.snippets), "text expansion spoken shortcuts"),
         (formatText, "app formatting rules global override punctuation numbers"),
+        (pipelineStage(.dictionary), "personal vocabulary spelling"),
         (Result(id: .pipelineTimings, title: "Latest dictation timings", page: .pipeline), "latency duration"),
         (
             Result(id: .compareProfiles, title: "Compare profiles", page: .models),

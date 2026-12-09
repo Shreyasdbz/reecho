@@ -40,7 +40,7 @@ import Testing
             ("dictation stages", .pipeline, .pipelineStages),
             ("format text", .pipeline, .pipelineFormatText),
             ("global formatting override", .pipeline, .pipelineFormatText),
-            ("snippets", .pipeline, .pipelineStages),
+            ("snippets", .pipeline, .pipelineExpandSnippets),
             ("dictation latency", .pipeline, .pipelineTimings),
             ("app formatting", .general, .appFormatting),
             ("updates", .general, .softwareUpdates),
@@ -55,6 +55,20 @@ import Testing
             #expect(result?.page == page)
             #expect(result?.id == anchor)
         }
+    }
+
+    @Test(arguments: DictationPipelineStep.allCases)
+    func stageNamesLeadToTheirOwnPipelineRow(step: DictationPipelineStep) {
+        let destination = SettingsSearch.pipelineStage(step)
+        #expect(SettingsSearch.matches(step.title).first == destination)
+        #expect(destination.page == .pipeline)
+    }
+
+    @Test func pipelineStagesHaveDistinctSearchAnchors() {
+        let stages = DictationPipelineStep.allCases
+        let anchors = Set(stages.map { SettingsSearch.pipelineStage($0).id })
+        #expect(anchors.count == stages.count)
+        #expect(!anchors.contains(.pipelineStages))
     }
 
     @Test func matchesFullVisibleLabelsIncludingJoiningWordsAndPunctuation() {
