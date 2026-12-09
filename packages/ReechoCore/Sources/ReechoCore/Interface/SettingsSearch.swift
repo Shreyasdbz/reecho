@@ -130,7 +130,10 @@ public enum SettingsSearch {
             Result(id: .dictationKey, title: ShortcutAction.dictation.title, page: .keys),
             "start shortcuts hotkey keyboard fn control option"
         ),
-        (Result(id: .dictationMode, title: "Dictation mode", page: .keys), "start shortcuts push to talk toggle hold press"),
+        (
+            Result(id: .dictationMode, title: "Dictation mode", page: .keys),
+            "start shortcuts push to talk toggle hold press"
+        ),
         (Result(id: .doublePress, title: "Double-press to lock", page: .keys), "hands free double tap"),
         (Result(id: .pasteLast, title: ShortcutAction.pasteLast.title, page: .keys), "shortcut clipboard hotkey"),
         (Result(id: .cancelDictation, title: "Cancel dictation", page: .keys), "escape esc shortcut"),
