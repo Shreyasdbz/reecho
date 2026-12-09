@@ -11,8 +11,12 @@ precedence over adding ways to generate or sync text.
 2. Measure the [release gates](https://github.com/Shreyasdbz/reecho/issues/34)
    on two Apple Silicon Macs. Use one release candidate and the
    [release evaluation protocol](../../testing/tier0-release.md).
-   The current baseline misses the accuracy target. It measures latency to
-   formatted text, and insertion success is still unmeasured.
+   The [VM follow-up](../../testing/tier0-vm-follow-up.md) reproduced the
+   Balanced accuracy shortfall against the recorded comparison and verified
+   automatic insertion into TextEdit, Safari, Chrome, and Stickies. It also
+   verified Paste Last and fixed a case where Reecho restored the clipboard
+   even though the target had not inserted the text. The signed-candidate
+   matrix and live latency on two physical Macs are still open.
 3. Fix the largest confirmed gaps one at a time. Start with lost text,
    unintended insertion, and permission failures, then use the corpus and
    live matrix to rank accuracy and latency work. Re-run the affected checks

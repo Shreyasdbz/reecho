@@ -4,8 +4,8 @@
 // The failure this avoids: restoring the previous pasteboard on a timer, before
 // the target app has read it, pastes the old contents instead of the
 // transcript. Here the previous contents are restored only on evidence that
-// the paste keystroke was handled: the target read the transcript from the
-// pasteboard, the target's own text shows the transcript, or a strategy tried
+// the paste keystroke was handled: the transcript was read from the pasteboard
+// and the target's text is not exposed, the target's own text changed, or a strategy tried
 // later was verified (key events are handled in order, so the paste keystroke
 // is behind us). Without evidence the transcript stays on the pasteboard.
 // The previous contents are never written over something another app or the
@@ -40,8 +40,7 @@ public actor PasteboardStrategy: InsertionStrategy {
     private let verificationGrace: Duration
     private let settleDelay: Duration
     private let pollInterval: Duration
-    /// A paste that was sent but not seen to be consumed: the text and the change count of its write.
-    private var unconsumed: (text: String, changeCount: Int)?
+    private var pending: (text: String, changeCount: Int, wasRead: Bool)?
 
     /// - Parameters:
     ///   - consumptionTimeout: How long to wait for evidence that the paste was consumed before the attempt fails.
@@ -83,31 +82,35 @@ public actor PasteboardStrategy: InsertionStrategy {
                 return await finish(staged: staged, verified: true, context: context)
             }
             if readAt == nil, await driver.stagedTextWasRead() { readAt = waited }
-            if let readAt, verdict == .unverifiable || waited - readAt >= verificationGrace {
+            if readAt != nil, verdict == .unverifiable {
                 return await finish(staged: staged, verified: false, context: context)
             }
             if await driver.changeCount() != staged {
                 await driver.discardSavedContents()
                 return .failed(reason: "another app changed the pasteboard before the paste was consumed")
             }
-            if waited >= consumptionTimeout { break }
+            if let readAt, waited - readAt >= verificationGrace {
+                pending = (text, staged, true)
+                return .interrupted(reason: "the pasteboard was read but the target's text did not change")
+            }
+            if readAt == nil, waited >= consumptionTimeout { break }
             await context.sleep(pollInterval)
             waited += pollInterval
         }
-        unconsumed = (text, staged)
+        pending = (text, staged, false)
         return .failed(reason: "the paste was not consumed")
     }
 
     public func conclude(laterStrategyVerified: Bool) async {
-        guard let pending = unconsumed else { return }
-        unconsumed = nil
+        guard let pending else { return }
+        self.pending = nil
         guard await driver.changeCount() == pending.changeCount else {
             await driver.discardSavedContents()
             return
         }
         // A read that came after the attempt gave up is still evidence that the paste was handled.
-        let wasRead = await driver.stagedTextWasRead()
-        if laterStrategyVerified || wasRead {
+        let lateRead = !pending.wasRead ? await driver.stagedTextWasRead() : false
+        if laterStrategyVerified || lateRead {
             await driver.restoreSavedContents()
         } else {
             await driver.keepOnPasteboard(pending.text)

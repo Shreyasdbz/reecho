@@ -50,14 +50,40 @@ import Testing
         #expect(await pasteboard.contents == "previous")
     }
 
-    @Test func aReadWithoutAVisibleChangeIsUnverifiedAfterTheGrace() async {
+    @Test func aReadWithoutAVisibleChangeKeepsTheTranscriptAfterTheGrace() async {
         // The target read the pasteboard but its exposed text never showed the paste.
         let field = FakeField(text: FocusedText(value: ""))
         let pasteboard = FakePasteboard(field: field)
         await pasteboard.configure(pastesIntoField: false)
-        let result = await strategy(pasteboard).insert("hello", context: context(for: field))
-        #expect(result == .inserted(verified: false))
-        #expect(await pasteboard.contents == "previous")
+        let strategy = strategy(pasteboard)
+        let result = await strategy.insert("hello", context: context(for: field))
+        #expect(result == .interrupted(reason: "the pasteboard was read but the target's text did not change"))
+        await strategy.conclude(laterStrategyVerified: false)
+        #expect(await pasteboard.contents == "hello")
+        #expect(await pasteboard.events.last == "keep")
+    }
+
+    @Test func aReadWithoutAVisibleChangeDoesNotTypeIntoTerminal() async {
+        let field = FakeField(
+            target: InsertionTarget(bundleIdentifier: "com.apple.Terminal"),
+            text: FocusedText(value: "Prompt: "))
+        let pasteboard = FakePasteboard(field: field)
+        await pasteboard.configure(pastesIntoField: false)
+        let poster = FakePoster(field: field)
+        let chain = InsertionChain(
+            inspector: field, strategies: [strategy(pasteboard), KeyEventStrategy(poster: poster)], sleep: noSleep)
+
+        let outcome = await chain.insert("hello")
+
+        #expect(outcome.status == .failed)
+        #expect(
+            outcome.failureReason
+                == "Press ⌘V in the destination app if the transcript is still on the clipboard."
+                + " Otherwise, copy it from History.")
+        #expect(outcome.attempts.map(\.kind) == [.pasteboard])
+        #expect(await poster.strokes.isEmpty)
+        #expect(await pasteboard.contents == "hello")
+        #expect(await pasteboard.events.last == "keep")
     }
 
     @Test func keepsTheTranscriptWhenThePasteIsNeverConsumed() async {
