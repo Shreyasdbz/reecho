@@ -271,13 +271,13 @@ but scoped strictly to an active overlay drag:
     instant recording stops (`.saving` or `.inactive`). Note: on modern macOS,
     ScreenCaptureKit full-display shares intentionally ignore `sharingType`;
     users sharing an entire display who want no on-screen badge can turn off
-    **Show recording indicator** in **Settings › General › Studio**.
+    **Show Studio recording indicator** in **Settings › General › Studio**.
 
 ## Right-edge live recording indicator (default on)
 
 Because **Meeting overlay** is opt-in and off by default, Studio recordings
 (meetings and voice memos) show a minimal, Granola-inspired **right-edge live
-recording indicator** by default (`Show recording indicator` in **Settings ›
+recording indicator** by default (`Show Studio recording indicator` in **Settings ›
 General › Studio**, default `true`):
 
 - **Form:** a small vertical dark capsule (`34 × 58` pt) docked to the right
