@@ -5,10 +5,11 @@ import SwiftUI
 
 struct ReviewCorrectionSheet: View {
     let original: String
-    let save: (DictionaryEntry) -> String?
+    let dictionary: DictionaryWiring
     @Environment(\.dismiss) private var dismiss
     @State private var corrected = ""
     @State private var problem: String?
+    @State private var conflict: DictionaryEntry?
 
     var body: some View {
         let suggestion = CorrectionSuggestion.entry(original: original, corrected: corrected)
@@ -38,13 +39,16 @@ struct ReviewCorrectionSheet: View {
             if let problem {
                 Text(problem).foregroundStyle(.secondary)
             }
+            if let conflict, let alias = suggestion?.aliases.first {
+                Text("Dictionary already writes ‘\(alias)’ as ‘\(conflict.written)’.")
+                    .foregroundStyle(.secondary)
+            }
             HStack {
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("Add to Dictionary") {
+                Button(conflict == nil ? "Add to Dictionary" : "Replace") {
                     guard let suggestion else { return }
-                    problem = save(suggestion)
-                    if problem == nil { dismiss() }
+                    save(suggestion)
                 }
                 .keyboardShortcut(.defaultAction)
                 .disabled(suggestion == nil)
@@ -52,6 +56,36 @@ struct ReviewCorrectionSheet: View {
         }
         .padding(20)
         .frame(width: 480)
-        .onChange(of: corrected) { _, _ in problem = nil }
+        .onChange(of: corrected) { _, value in
+            problem = nil
+            conflict = nil
+            guard let suggestion = CorrectionSuggestion.entry(original: original, corrected: value) else { return }
+            do {
+                conflict = CorrectionSuggestion.conflict(for: suggestion, in: try dictionary.store.allEntries())
+            } catch {
+                problem = String(describing: error)
+            }
+        }
+    }
+
+    private func save(_ suggestion: DictionaryEntry) {
+        problem = nil
+        do {
+            let entries = try dictionary.store.allEntries()
+            let currentConflict = CorrectionSuggestion.conflict(for: suggestion, in: entries)
+            guard currentConflict == conflict else {
+                conflict = currentConflict
+                return
+            }
+            for entry in CorrectionSuggestion.updates(for: suggestion, in: entries) {
+                if let error = dictionary.save(entry) {
+                    problem = error
+                    return
+                }
+            }
+            dismiss()
+        } catch {
+            problem = String(describing: error)
+        }
     }
 }

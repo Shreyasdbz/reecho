@@ -150,7 +150,7 @@ struct HistoryPage: View {
             }
         }
         .sheet(item: $correctionSource) { entry in
-            ReviewCorrectionSheet(original: entry.text, save: dictionary.save)
+            ReviewCorrectionSheet(original: entry.text, dictionary: dictionary)
                 .safeAreaInset(edge: .top, spacing: 0) {
                     if dictionary.openError != nil {
                         DictionaryPersistenceWarning()

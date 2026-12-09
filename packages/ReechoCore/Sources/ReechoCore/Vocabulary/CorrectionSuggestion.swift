@@ -4,6 +4,41 @@ import Foundation
 
 /// Compares a saved dictation with the corrected text explicitly supplied by the user.
 public enum CorrectionSuggestion {
+    /// The current dictionary rule that takes precedence over a suggested spelling.
+    public static func conflict(for suggestion: DictionaryEntry, in entries: [DictionaryEntry]) -> DictionaryEntry? {
+        guard let alias = suggestion.aliases.first else { return nil }
+        let key = VocabularyMatcher.key(alias)
+        let owner =
+            entries.first { claims($0.term, key: key) }
+            ?? entries.first { $0.aliases.contains { claims($0, key: key) } }
+        return owner.flatMap { DictionaryEntry.folded($0.term) == DictionaryEntry.folded(suggestion.term) ? nil : $0 }
+    }
+
+    /// The entries to save after the user confirms a correction and any displayed conflict.
+    public static func updates(for suggestion: DictionaryEntry, in entries: [DictionaryEntry]) -> [DictionaryEntry] {
+        guard let alias = suggestion.aliases.first else { return [suggestion] }
+        let key = VocabularyMatcher.key(alias)
+        if var owner = entries.first(where: { claims($0.term, key: key) }),
+            DictionaryEntry.folded(owner.term) != DictionaryEntry.folded(suggestion.term)
+        {
+            owner.replacement = suggestion.term
+            return [owner]
+        }
+
+        guard conflict(for: suggestion, in: entries) != nil else { return [suggestion] }
+        return [suggestion]
+            + entries.compactMap { entry in
+                guard DictionaryEntry.folded(entry.term) != DictionaryEntry.folded(suggestion.term) else { return nil }
+                var updated = entry
+                updated.aliases.removeAll { claims($0, key: key) }
+                return updated.aliases == entry.aliases ? nil : updated
+            }
+    }
+
+    private static func claims(_ spelling: String, key: String) -> Bool {
+        VocabularyMatcher.isMatchable(spelling) && VocabularyMatcher.key(spelling) == key
+    }
+
     /// Suggests one similar-sounding spelling change, not additions, deletions, or rewrites.
     public static func entry(
         original: String, corrected: String, lexicon: any WordLexicon = EnglishLexicon()
