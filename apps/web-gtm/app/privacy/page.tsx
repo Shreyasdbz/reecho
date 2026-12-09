@@ -12,6 +12,7 @@ export default function Privacy() {
         <h1>Privacy</h1>
         <h2>Dictation and local storage</h2>
         <p>Reecho transcribes on your Mac. Recorded audio is held in memory during dictation and discarded after transcription. By default, Reecho keeps your transcript history, dictionary, and settings on your Mac. You can change the history retention period and delete transcripts from the app.</p>
+        <p>If pasting fails, Reecho may leave the dictation on the clipboard so you can paste it yourself.</p>
         <h2>Studio libraries</h2>
         <p>When you stop and save a voice memo, Reecho keeps its audio in your Studio library. Reecho adds the transcript when recognition finishes. Pins are stored with the recording and sync when the library syncs. The default library is on your Mac. Choosing iCloud Drive lets Apple sync those files under your Apple Account. A custom folder may also be shared or managed by another provider. You can opt into syncing dictionary entries separately. Ordinary dictation history stays on the Mac.</p>
         <h2>Model download</h2>

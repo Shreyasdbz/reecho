@@ -157,6 +157,10 @@ public struct PrivacyFact: Sendable, Equatable, Identifiable {
         PrivacyFact(title: "Usage data", detail: "No account, analytics, system profile or crash reports."),
     ]
 
+    public static let clipboard = PrivacyFact(
+        title: "Clipboard",
+        detail: "If pasting fails, Reecho may leave the dictation on the clipboard so you can paste it yourself.")
+
     public static let network: [PrivacyFact] = [
         PrivacyFact(
             title: "Assistant access",

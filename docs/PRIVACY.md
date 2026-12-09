@@ -70,8 +70,10 @@ Assistant access starts off. Grant a client access in Studio to let it list meet
 - **Call app audio** (optional, macOS 15 or later): choose an app in the system sharing picker. Studio combines its sound with the selected microphone. All audible tabs in a selected browser can be included. Reecho saves audio only.
 - **Microphone**: to hear a dictation, voice memo or microphone test that you start.
 - **Accessibility**: to notice the dictation key in any app and to type or
-  paste the text where your cursor is. When the text is pasted, Reecho puts it
-  on the clipboard and afterwards restores what was there.
+  paste the text where your cursor is. When Reecho pastes successfully, it
+  restores the previous clipboard unless something else changed it. If pasting
+  fails, Reecho may leave the dictation on the clipboard so you can paste it
+  yourself.
 - **Login item** (optional): to start at login.
 
 ## Changes

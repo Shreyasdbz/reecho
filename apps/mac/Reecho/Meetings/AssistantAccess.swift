@@ -12,9 +12,18 @@ struct AssistantAccessSheet: View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Assistant access").font(.title2)
             Picker("Assistant", selection: $client) { ForEach(MeetingClient.allCases) { Text($0.rawValue).tag($0) } }
-            Text(
-                "Allow this assistant to list saved meetings and read their transcripts, including speaker names you add. Meetings detected from ordinary memos require “Include in Assistant Access” on the recording. It may send the text to its provider. Audio, private notes and ordinary voice memos stay outside this connection."
-            )
+            VStack(alignment: .leading, spacing: 8) {
+                Text("What this assistant can read").font(.headline)
+                    .accessibilityAddTraits(.isHeader)
+                Text("Meeting titles, dates, and IDs; transcripts with estimated speaker labels and any names you add.")
+                Text(
+                    "Meetings you record are included by default. Memos marked as meetings are included only if you choose Include in Assistant Access. Audio, notes, summaries, and other memos aren’t shared."
+                )
+                Text(
+                    "The assistant may send this data to its provider. Revoking access stops future reads but can’t recall data already shared."
+                )
+            }
+            .fixedSize(horizontal: false, vertical: true)
             if let grant {
                 Text(
                     grant.libraryID == folder.id
