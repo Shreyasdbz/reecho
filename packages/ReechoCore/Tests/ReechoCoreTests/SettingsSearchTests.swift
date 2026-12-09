@@ -64,6 +64,12 @@ import Testing
         #expect(destination.page == .pipeline)
     }
 
+    @Test(arguments: ["start dictation", "dictation shortcuts"])
+    func dictationControlQueriesPreferKeyAndMode(query: String) {
+        let matches = SettingsSearch.matches(query).map(\.id)
+        #expect(Array(matches.prefix(2)) == [.dictationKey, .dictationMode])
+    }
+
     @Test func pipelineStagesHaveDistinctSearchAnchors() {
         let stages = DictationPipelineStep.allCases
         let anchors = Set(stages.map { SettingsSearch.pipelineStage($0).id })

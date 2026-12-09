@@ -41,7 +41,8 @@ public enum SettingsSearch {
         let meaningful = Set(terms).subtracting(joiningWords)
         let scored = entries.enumerated().map { index, entry in
             let labels = words(entry.result.title)
-            let allWords = labels + words(entry.result.page.title + " " + entry.aliases)
+            let pageWords = pipelineStageAnchors.contains(entry.result.id) ? [] : words(entry.result.page.title)
+            let allWords = labels + pageWords + words(entry.aliases)
             let fullMatch = terms.allSatisfy { term in allWords.contains { $0.hasPrefix(term) } }
             let fullLabelScore = terms.count { term in labels.contains { $0.hasPrefix(term) } }
             let partialScore = meaningful.count { term in allWords.contains { $0.hasPrefix(term) } }
@@ -91,6 +92,8 @@ public enum SettingsSearch {
         return Result(id: anchor, title: step.title, page: .pipeline)
     }
 
+    private static let pipelineStageAnchors = Set(DictationPipelineStep.allCases.map { pipelineStage($0).id })
+
     private static let entries: [(result: Result, aliases: String)] = [
         (Result(id: .openAtLogin, title: "Open at login", page: .general), "launch startup start boot"),
         (
@@ -125,9 +128,9 @@ public enum SettingsSearch {
         (Result(id: .checkNow, title: "Check Now…", page: .general), "software updates manual immediately"),
         (
             Result(id: .dictationKey, title: ShortcutAction.dictation.title, page: .keys),
-            "shortcut hotkey keyboard fn control option"
+            "start shortcuts hotkey keyboard fn control option"
         ),
-        (Result(id: .dictationMode, title: "Dictation mode", page: .keys), "push to talk toggle hold press"),
+        (Result(id: .dictationMode, title: "Dictation mode", page: .keys), "start shortcuts push to talk toggle hold press"),
         (Result(id: .doublePress, title: "Double-press to lock", page: .keys), "hands free double tap"),
         (Result(id: .pasteLast, title: ShortcutAction.pasteLast.title, page: .keys), "shortcut clipboard hotkey"),
         (Result(id: .cancelDictation, title: "Cancel dictation", page: .keys), "escape esc shortcut"),
