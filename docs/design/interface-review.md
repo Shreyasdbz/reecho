@@ -30,6 +30,15 @@ Mark each applicable row **pass**, **fail** or **unverified**. Record the build,
 | Using the available space | Inspect the 780 × 560 pt default window and the 660 × 420 pt minimum (see [Layout.swift](../../apps/mac/Reecho/Design/Layout.swift)) in light and dark appearance. Try an empty library and a populated one with a multi-line transcript. The current state, record/stop control and selected item remain legible. The transcript scrolls without displacing the primary controls. Selection and state remain distinguishable without relying solely on color. |
 | Operating without a pointer | With macOS Keyboard navigation enabled, reach the selected destination, recording action, list, playback and confirmation. Escape cancels a destructive dialog. Inspect accessible names, roles, values and selection. Repeat the changed journey with VoiceOver when evaluating spoken usability. A tree inspection alone supplies evidence only for the exposed semantics. [Apple accessibility testing](https://developer.apple.com/documentation/accessibility/performing-accessibility-testing-for-your-app) |
 
+For Studio, start with an empty disposable library and no summary model. Use
+**Import Audio…** to choose a short audio fixture, turn off speaker detection,
+then confirm the destination and import. Verify that the new recording is
+selected and the transcript appears before the summary controls. Close and
+reopen Studio, then play it beside a second recording with different audio.
+Changing selection must stop the first recording and play only the newly
+selected audio. Cancel the picker and the confirmation sheet separately;
+neither should add a recording.
+
 ## Copy review on the 0.3.0 source baseline
 
 These examples came from commit `73e6060`. Each includes an observable way to reject a proposed fix.

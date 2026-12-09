@@ -10,6 +10,7 @@ struct MeetingSetupSheet: View {
     let studio: StudioModel
     let canRecord: Bool
     let folder: LibraryFolder
+    let importedFile: URL?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @State private var calendar = MeetingCalendar()
@@ -17,21 +18,36 @@ struct MeetingSetupSheet: View {
     @State private var generation = 0
     @AppStorage("meetings.calendar.enabled") private var connected = false
     @State private var connecting = false
-    @State private var title = ""
+    @State private var title: String
     @State private var source: URL?
     @State private var speakers = true
     @State private var callAudio = false
     @State private var message: String?
 
+    init(studio: StudioModel, canRecord: Bool, folder: LibraryFolder, importedFile: URL? = nil) {
+        self.studio = studio
+        self.canRecord = canRecord
+        self.folder = folder
+        self.importedFile = importedFile
+        _source = State(initialValue: importedFile)
+        _title = State(
+            initialValue: importedFile.map { String($0.deletingPathExtension().lastPathComponent.prefix(200)) } ?? "")
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             VStack(alignment: .leading, spacing: Spacing.xs) {
-                Image(systemName: "person.2")
+                Image(systemName: importedFile == nil ? "person.2" : "square.and.arrow.down")
                     .font(.title2.weight(.light)).foregroundStyle(Color.accentColor)
                     .accessibilityHidden(true)
-                Text("Set up a meeting").font(.title.weight(.regular)).accessibilityAddTraits(.isHeader)
-                Text("Record the conversation or import audio you already have.")
-                    .font(.callout).foregroundStyle(.secondary)
+                Text(importedFile == nil ? "Set up a meeting" : "Import audio")
+                    .font(.title.weight(.regular)).accessibilityAddTraits(.isHeader)
+                Text(
+                    importedFile == nil
+                        ? "Record the conversation or import audio you already have."
+                        : "Studio transcribes the audio on this Mac."
+                )
+                .font(.callout).foregroundStyle(.secondary)
             }
             TextField("Meeting title (optional)", text: $title)
                 .accessibilityLabel("Meeting title (optional)")
@@ -53,7 +69,7 @@ struct MeetingSetupSheet: View {
                 } else {
                     Button("Use Calendar…") { connect() }.disabled(connecting)
                 }
-                if source == nil {
+                if importedFile == nil, source == nil {
                     Button("Import Audio…") {
                         let panel = NSOpenPanel()
                         panel.allowedContentTypes = [.audio]
@@ -64,7 +80,7 @@ struct MeetingSetupSheet: View {
                             }
                         }
                     }
-                } else {
+                } else if importedFile == nil {
                     Button("Use Microphone") { source = nil }
                 }
             }
@@ -97,7 +113,9 @@ struct MeetingSetupSheet: View {
                 {
                     let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
                     if let source {
-                        studio.importMeeting(from: source, title: name, speakers: speakers)
+                        studio.importMeeting(
+                            from: source, title: name, speakers: speakers,
+                            shareWithAssistantsByDefault: importedFile == nil)
                     } else {
                         studio.start(meetingTitle: name, speakers: speakers, callAudio: callAudio)
                     }

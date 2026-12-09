@@ -33,13 +33,14 @@
 
         public init(
             id: UUID = UUID(), createdAt: Date = Date(), duration: TimeInterval? = nil, meetingTitle: String? = nil,
-            speakers: Bool = false
+            speakers: Bool = false, sharingOverride: Bool? = nil
         ) {
             self.id = id
             self.createdAt = createdAt
             self.duration = duration
             self.speakerAnalysisRequested = speakers ? true : nil
             self.meetingOrigin = meetingTitle == nil ? nil : .recorded
+            self.sharingOverride = sharingOverride
             self.customTitle = meetingTitle.flatMap { $0.isEmpty ? nil : $0 }
         }
     }

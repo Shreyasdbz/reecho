@@ -362,6 +362,26 @@
             }
         }
 
+        @Test func standaloneImportRequiresOptInForAssistantAccess() throws {
+            let env = try MemoFixture(tmp)
+            let original = try env.record(VoiceMemo())
+            let imported = VoiceMemo(meetingTitle: "Private import", sharingOverride: false)
+            let destination = try env.store.begin(imported)
+            try MeetingAudioImport.copy(from: original, to: destination)
+            try env.store.publish(imported)
+            try env.store.saveTranscript("A fixture transcript.", for: imported.id)
+
+            let saved = try #require(env.store.catalog().entries.first { $0.id == imported.id }?.memo)
+            #expect(saved.meetingOrigin == .recorded)
+            #expect(!saved.sharedWithAuthorizedAssistants)
+            #expect(try env.store.publishedMeetings().isEmpty)
+            #expect(throws: MemoError.invalidMemo) { try env.store.meetingTranscript(imported.id) }
+
+            try env.store.setAssistantSharing(true, for: imported.id)
+            #expect(try env.store.publishedMeetings().map(\.id) == [imported.id])
+            #expect(try env.store.meetingTranscript(imported.id) == "A fixture transcript.")
+        }
+
         @Test func browsingReadsDurationWithoutOpeningRecordingAndAcceptsOlderManifests() throws {
             let env = try MemoFixture(tmp)
             let memo = VoiceMemo()
