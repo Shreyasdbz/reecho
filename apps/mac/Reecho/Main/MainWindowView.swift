@@ -265,9 +265,10 @@ struct MainWindowView: View {
             SettingsForm(page: .storage) {
                 StudioLibrarySettings(location: model.libraryLocation, busy: model.isAudioBusy)
                 LibraryDictionarySettings(dictionary: model.dictionary)
+                SpokenSnippetSyncSettings(sync: model.snippetSync)
             }
         case .keys: KeysPage(model: model)
-        case .dictionary: DictionaryPage(dictionary: model.dictionary, snippets: model.snippets)
+        case .dictionary: DictionaryPage(dictionary: model.dictionary, snippetSync: model.snippetSync)
         case .history:
             HistoryPage(
                 wiring: model.history, dictionary: model.dictionary, openGuide: { model.mainPage = .guide },
