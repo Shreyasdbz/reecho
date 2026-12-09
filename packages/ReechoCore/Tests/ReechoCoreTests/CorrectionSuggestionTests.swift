@@ -105,6 +105,20 @@ import Testing
         #expect(matcher.apply(to: "Versals").text == "Vercel’s")
     }
 
+    @Test func aNewPossessiveDestinationCannotShadowAnUnrelatedPluralAlias() throws {
+        let plural = DictionaryEntry(term: "Vercel accounts", aliases: ["Vercels"])
+        let owner = DictionaryEntry(term: "Versal’s", replacement: "Verscel’s")
+        let entries = try InMemoryDictionaryStore([plural, owner]).allEntries()
+        let suggestion = try #require(
+            CorrectionSuggestion.entry(original: "Versal’s guide", corrected: "Vercel’s guide", in: entries))
+        #expect(CorrectionSuggestion.conflict(for: suggestion, in: entries)?.id == owner.id)
+        let collision = try #require(CorrectionSuggestion.destinationConflict(for: suggestion, in: entries))
+        #expect(collision.spelling == "Vercels")
+        #expect(collision.written == "Vercel accounts")
+        #expect(CorrectionSuggestion.updates(for: suggestion, in: entries) == nil)
+        #expect(VocabularyMatcher(entries: entries).apply(to: "Vercels").text == "Vercel accounts")
+    }
+
     @Test(arguments: [
         ("Share this with Sara.", "Share this with Sarah."),
         ("She rides a horse.", "She rides a house."),

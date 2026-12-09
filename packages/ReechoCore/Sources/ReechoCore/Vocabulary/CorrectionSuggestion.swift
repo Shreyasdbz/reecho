@@ -13,6 +13,18 @@ public enum CorrectionSuggestion {
         }
     }
 
+    /// An existing nonpossessive rule that a new possessive destination term would shadow.
+    public static func destinationConflict(
+        for suggestion: DictionaryEntry, in entries: [DictionaryEntry]
+    ) -> (spelling: String, written: String)? {
+        guard hasPossessiveSuffix(suggestion.term),
+            !entries.contains(where: { DictionaryEntry.folded($0.term) == DictionaryEntry.folded(suggestion.term) }),
+            let existing = claim(of: VocabularyMatcher.key(suggestion.term), in: entries),
+            !hasPossessiveSuffix(existing.word)
+        else { return nil }
+        return (existing.word, existing.entry.written)
+    }
+
     /// The dictionary edits needed to apply one explicitly confirmed correction.
     public struct Updates {
         public var saves: [DictionaryEntry]
@@ -21,6 +33,7 @@ public enum CorrectionSuggestion {
 
     /// Plans an explicit replacement without redirecting any other aliases.
     public static func updates(for suggestion: DictionaryEntry, in entries: [DictionaryEntry]) -> Updates? {
+        guard destinationConflict(for: suggestion, in: entries) == nil else { return nil }
         guard let alias = suggestion.aliases.first else { return Updates(saves: [suggestion], removals: []) }
         let key = VocabularyMatcher.key(alias)
         var destination =
@@ -36,6 +49,11 @@ public enum CorrectionSuggestion {
         guard conflict(for: suggestion, in: entries) != nil else { return updates }
         for entry in entries where entry.id != destination.id {
             var updated = entry
+            if hasPossessiveSuffix(alias),
+                ([entry.term] + entry.aliases).contains(where: { claims($0, key: key) && !hasPossessiveSuffix($0) })
+            {
+                return nil
+            }
             updated.aliases.removeAll { claims($0, key: key) }
             if claims(entry.term, key: key) {
                 if updated.aliases.isEmpty {
