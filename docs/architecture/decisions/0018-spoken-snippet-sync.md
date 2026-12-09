@@ -19,8 +19,12 @@ not an app-owned container.
 ## Decision
 
 - The **Sync spoken snippets** toggle in **Settings → Storage** is off by
-  default. Turning it on requires choosing a dedicated folder; cancelling
-  keeps sync off. The setting names the folder and explains that only snippet
+  default. Turning it on offers **Create Sync Folder** for the first Mac
+  and **Join Existing Folder** for the others. Create writes the identity
+  marker without replacing an existing one. Join only reads the existing
+  marker. If it hasn't arrived, sync stays off and Settings offers a retry
+  after the provider delivers it. Cancelling keeps sync off. The setting
+  names the folder and explains that only snippet
   names and insertion text are shared, not recordings, dictation history, or
   dictionary words. Sync never inherits the Studio library or its opt-in.
 - Keep one private local replica as the source of truth for editing and
@@ -52,8 +56,9 @@ not an app-owned container.
 ## Verification and release gate
 
 Use two independent local stores and one shared test folder to verify
-migration, edits in both directions, conflicting edits and duplicate names,
-deletion after a peer returns online, and opt-out without data loss. Check
-the off and enabled settings states on macOS. A local folder and a Mac VM
+migration, delayed marker delivery, edits in both directions, conflicting
+edits and duplicate names, deletion after a peer returns online, and opt-out
+without data loss. Check the off, setup choice, waiting, and enabled
+settings states on macOS. A local folder and a Mac VM
 do not demonstrate cross-device delivery: test two physical Macs using
 iCloud Drive before releasing or advertising iCloud snippet sync.

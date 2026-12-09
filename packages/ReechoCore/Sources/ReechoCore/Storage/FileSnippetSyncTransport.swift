@@ -7,20 +7,48 @@
     public struct FileSnippetSyncTransport: SnippetSyncTransport {
         public let destination: UUID
         private let root: URL
-        private var marker: URL { root.appending(path: "reecho-snippet-folder-v1") }
+        private static let markerName = "reecho-snippet-folder-v1"
+        private var marker: URL { root.appending(path: Self.markerName) }
 
-        /// Creates the identity marker only when explicitly selecting a folder for sync.
-        public static func select(_ folder: URL) throws -> Self {
-            let root = folder.resolvingSymlinksInPath()
-            let marker = root.appending(path: "reecho-snippet-folder-v1")
-            let id = try LibraryFileAccess.write(at: marker) { url in
-                do {
-                    return try readID(url)
-                } catch CocoaError.fileReadNoSuchFile {
-                    let id = UUID()
-                    try Data(id.uuidString.utf8).write(to: url, options: .withoutOverwriting)
-                    return id
+        /// Setup errors that do not change local snippets or the selected folder.
+        public enum SetupError: LocalizedError {
+            case alreadyCreated, waitingForMarker
+
+            public var errorDescription: String? {
+                switch self {
+                case .alreadyCreated: "This folder already has snippet sync set up. Choose Join Existing Folder."
+                case .waitingForMarker: "Waiting for this folder’s snippet sync setup."
                 }
+            }
+        }
+
+        /// Sets up a new sync folder without replacing an existing marker.
+        public static func create(_ folder: URL) throws -> Self {
+            let root = folder.resolvingSymlinksInPath()
+            let marker = root.appending(path: markerName)
+            let id = UUID()
+            do {
+                try LibraryFileAccess.write(at: marker) { url in
+                    let placeholder = url.deletingLastPathComponent().appending(path: ".\(markerName).icloud")
+                    guard !FileManager.default.fileExists(atPath: placeholder.path) else {
+                        throw SetupError.alreadyCreated
+                    }
+                    try Data(id.uuidString.utf8).write(to: url, options: .withoutOverwriting)
+                }
+            } catch CocoaError.fileWriteFileExists, LibraryFolderError.waitingForDownload {
+                throw SetupError.alreadyCreated
+            }
+            return Self(root: root, destination: id)
+        }
+
+        /// Joins a previously set up folder; never writes or replaces an identity marker.
+        public static func join(_ folder: URL) throws -> Self {
+            let root = folder.resolvingSymlinksInPath()
+            let id: UUID
+            do {
+                id = try LibraryFileAccess.read(at: root.appending(path: markerName), readID)
+            } catch CocoaError.fileReadNoSuchFile, CocoaError.fileNoSuchFile, LibraryFolderError.waitingForDownload {
+                throw SetupError.waitingForMarker
             }
             return Self(root: root, destination: id)
         }

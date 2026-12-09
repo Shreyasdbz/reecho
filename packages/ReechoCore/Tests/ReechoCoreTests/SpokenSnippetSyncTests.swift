@@ -14,7 +14,50 @@
 
         private func transport() throws -> FileSnippetSyncTransport {
             try FileManager.default.createDirectory(at: shared, withIntermediateDirectories: true)
-            return try FileSnippetSyncTransport.select(shared)
+            return try FileSnippetSyncTransport.create(shared)
+        }
+
+        @Test func joiningWaitsForTheFirstMacsMarkerAndThenExchangesSnippets() throws {
+            defer { try? FileManager.default.removeItem(at: root) }
+            let creator = try transport()
+            let pendingFolder = root.appending(path: "Pending")
+            try FileManager.default.createDirectory(at: pendingFolder, withIntermediateDirectories: true)
+            let a = SpokenSnippetStore(url: aURL)
+            let b = SpokenSnippetStore(url: bURL)
+            let first = SpokenSnippet(name: "First", text: "First text")
+            let second = SpokenSnippet(name: "Second", text: "Second text")
+            try a.enableSync(destination: creator.destination)
+            try a.upsert(first)
+            try a.synchronize(using: creator)
+            try b.upsert(second)
+            for _ in 0..<2 {
+                #expect(throws: FileSnippetSyncTransport.SetupError.waitingForMarker) {
+                    try FileSnippetSyncTransport.join(pendingFolder)
+                }
+            }
+            #expect(try FileManager.default.contentsOfDirectory(atPath: pendingFolder.path).isEmpty)
+            #expect(try b.syncDestination() == nil)
+            #expect(try b.entries() == [second])
+            for file in try FileManager.default.contentsOfDirectory(at: shared, includingPropertiesForKeys: nil) {
+                try FileManager.default.copyItem(at: file, to: pendingFolder.appending(path: file.lastPathComponent))
+            }
+            #expect(throws: FileSnippetSyncTransport.SetupError.alreadyCreated) {
+                try FileSnippetSyncTransport.create(pendingFolder)
+            }
+            let joiner = try FileSnippetSyncTransport.join(pendingFolder)
+            #expect(joiner.destination == creator.destination)
+            try b.enableSync(destination: joiner.destination)
+            try b.synchronize(using: joiner)
+            #expect(try b.entries() == [first, second])
+            for file in try FileManager.default.contentsOfDirectory(at: pendingFolder, includingPropertiesForKeys: nil)
+            {
+                let copy = shared.appending(path: file.lastPathComponent)
+                if !FileManager.default.fileExists(atPath: copy.path) {
+                    try FileManager.default.copyItem(at: file, to: copy)
+                }
+            }
+            try a.synchronize(using: creator)
+            #expect(try a.entries() == [first, second])
         }
 
         @Test func migratesExistingIDsAndExactTextWithoutRewritingTheLegacyFile() throws {
@@ -202,7 +245,7 @@
             let original = try transport()
             let secondFolder = root.appending(path: "Other")
             try FileManager.default.createDirectory(at: secondFolder, withIntermediateDirectories: true)
-            let second = try FileSnippetSyncTransport.select(secondFolder)
+            let second = try FileSnippetSyncTransport.create(secondFolder)
             let a = SpokenSnippetStore(url: aURL)
             let b = SpokenSnippetStore(url: bURL)
             try a.enableSync(destination: original.destination)

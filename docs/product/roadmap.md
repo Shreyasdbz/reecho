@@ -78,7 +78,8 @@ after the preceding tier clears its gates. Any new network call needs an ADR.
 
 [Spoken snippet sync groundwork](../architecture/decisions/0018-spoken-snippet-sync.md)
 is the first broader sync slice of [#4](https://github.com/Shreyasdbz/reecho/issues/4).
-The opt-in folder transport can be verified with local replicas; real delivery
+Create the sync folder on the first Mac and join it on the others. The
+opt-in folder transport can be verified with local replicas; real delivery
 in both directions on two Macs using iCloud Drive is a release gate. No other
 dictation settings or user data are included.
 
