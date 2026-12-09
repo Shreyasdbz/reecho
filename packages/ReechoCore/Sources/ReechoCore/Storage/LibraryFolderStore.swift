@@ -119,7 +119,10 @@
             guard FileManager.default.fileExists(atPath: localRoot.path) else { return }
             let root = localRoot.deletingLastPathComponent().resolvingSymlinksInPath()
                 .appending(path: localRoot.lastPathComponent)
-            try StudioFilePermissions.protectTree(root, excluding: selected)
+            let excluded = selected.flatMap {
+                $0.standardizedFileURL.pathComponents.starts(with: root.standardizedFileURL.pathComponents) ? $0 : nil
+            }
+            try StudioFilePermissions.protectTree(root, excluding: excluded)
         }
 
         private func checkFolder(_ url: URL) throws {

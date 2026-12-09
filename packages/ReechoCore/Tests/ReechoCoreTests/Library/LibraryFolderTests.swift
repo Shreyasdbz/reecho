@@ -65,6 +65,26 @@
             #expect(try String(contentsOf: transcript, encoding: .utf8) == "Recovered")
         }
 
+        @Test func selectionOfAnAncestorDoesNotSkipDefaultLibraryMigration() throws {
+            let fixture = try Fixture()
+            let store = fixture.store()
+            let local = try store.resolve().root
+            let parent = local.deletingLastPathComponent()
+            let files = FileManager.default
+            func mode(_ url: URL) throws -> Int? {
+                try files.attributesOfItem(atPath: url.path)[.posixPermissions] as? Int
+            }
+            try files.setAttributes([.posixPermissions: 0o755], ofItemAtPath: local.path)
+            try files.setAttributes([.posixPermissions: 0o755], ofItemAtPath: parent.path)
+            let selected = try store.select(.custom, in: parent)
+            let marker = parent.appending(path: "Reecho Library.json")
+            try files.setAttributes([.posixPermissions: 0o644], ofItemAtPath: marker.path)
+            #expect(try store.resolve() == selected)
+            #expect(try mode(local) == 0o700)
+            #expect(try mode(parent) == 0o755)
+            #expect(try mode(marker) == 0o644)
+        }
+
         @Test func switchAndReopenKeepEachLibraryIntact() throws {
             let fixture = try Fixture()
             let store = fixture.store()
