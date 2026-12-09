@@ -170,6 +170,33 @@
             #expect(try a.syncConflicts().isEmpty)
         }
 
+        @Test func deletionWhileOptedOutSurvivesSwitchingFoldersAndReturning() throws {
+            defer { try? FileManager.default.removeItem(at: root) }
+            let original = try transport()
+            let secondFolder = root.appending(path: "Other")
+            try FileManager.default.createDirectory(at: secondFolder, withIntermediateDirectories: true)
+            let second = try FileSnippetSyncTransport.select(secondFolder)
+            let a = SpokenSnippetStore(url: aURL)
+            let b = SpokenSnippetStore(url: bURL)
+            try a.enableSync(destination: original.destination)
+            try b.enableSync(destination: original.destination)
+            let snippet = SpokenSnippet(name: "Lunch", text: "Soup")
+            try b.upsert(snippet)
+            try b.synchronize(using: original)
+            try a.synchronize(using: original)
+            try a.disableSync()
+            try a.delete(snippet.id)
+            try a.enableSync(destination: second.destination)
+            try a.synchronize(using: second)
+            #expect(try second.snapshots().isEmpty)
+            try a.disableSync()
+            try a.enableSync(destination: original.destination)
+            try a.synchronize(using: original)
+            try b.synchronize(using: original)
+            #expect(try a.entries().isEmpty)
+            #expect(try b.entries().isEmpty)
+        }
+
         @Test func optOutKeepsMergedSnippetsAndStopsReadsAndWritesUntilExplicitReenable() throws {
             defer { try? FileManager.default.removeItem(at: root) }
             let pointer = try transport()

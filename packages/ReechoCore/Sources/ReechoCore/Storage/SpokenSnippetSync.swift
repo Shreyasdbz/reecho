@@ -46,6 +46,7 @@ extension SpokenSnippetStore {
                 next = old
             } else {
                 next = SnippetReplica(destination: destination, archivedConflicts: old?.conflicts ?? [])
+                if let old { next.previouslyRetiredIDs = old.retiredIDs }
                 try next.replace(try (old?.visible ?? legacyEntries()).map { try $0.validated() })
             }
             next.session = UUID()
@@ -83,6 +84,7 @@ extension SpokenSnippetStore {
                 for (writer, revisions) in remote {
                     for (id, incoming) in revisions { try replica.merge(incoming, id: id, writer: writer) }
                 }
+                try replica.retireReturningIDs()
                 if replica.revisions != original { try saveReplica(replica) }
                 return replica.revisions[replica.writer] ?? [:]
             }
@@ -171,6 +173,7 @@ struct SnippetReplica: Codable {
     var session: UUID?
     var revisions: [UUID: [UUID: SnippetRevision]] = [:]
     var archivedConflicts: [SpokenSnippet]
+    var previouslyRetiredIDs: Set<UUID>?
 
     private var byID: [UUID: [SnippetRevision]] {
         var result: [UUID: [SnippetRevision]] = [:]
@@ -184,6 +187,18 @@ struct SnippetReplica: Codable {
         byID.values.compactMap { versions in
             guard versions.allSatisfy({ $0.snippet != nil }) else { return nil }
             return versions.max { $0.precedes($1) }
+        }
+    }
+
+    var retiredIDs: Set<UUID> {
+        (previouslyRetiredIDs ?? []).union(byID.filter { $0.value.contains { $0.snippet == nil } }.keys)
+    }
+
+    mutating func retireReturningIDs() throws {
+        guard let previouslyRetiredIDs, !previouslyRetiredIDs.isEmpty else { return }
+        for (id, versions) in byID
+        where previouslyRetiredIDs.contains(id) && versions.allSatisfy({ $0.snippet != nil }) {
+            try record(id: id, snippet: nil)
         }
     }
 
@@ -255,6 +270,7 @@ struct SnippetReplica: Codable {
     }
 
     private mutating func record(id: UUID, snippet: SpokenSnippet?) throws {
+        if snippet != nil, previouslyRetiredIDs?.contains(id) == true { throw SnippetSyncError.retiredSnippet }
         var clock: [UUID: Int64] = [:]
         for version in byID[id] ?? [] {
             guard snippet == nil || version.snippet != nil else { throw SnippetSyncError.retiredSnippet }
