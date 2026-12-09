@@ -27,7 +27,6 @@ struct StudioVideoPlayer: View {
                             .foregroundStyle(.primary)
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(minHeight: 36, alignment: .topLeading)
-                            .accessibilityLabel("Current caption")
                     }
                 }
             } else if let message {
