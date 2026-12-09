@@ -13,7 +13,7 @@ public protocol SnippetSyncTransport: Sendable {
 
 /// Errors that leave the local copy available.
 public enum SnippetSyncError: LocalizedError {
-    case invalid, changedFolder, changedDuringSync, retiredSnippet
+    case invalid, changedFolder, changedDuringSync, retiredSnippet, staleDraft
 
     public var errorDescription: String? {
         switch self {
@@ -21,6 +21,7 @@ public enum SnippetSyncError: LocalizedError {
         case .changedFolder: "The selected snippet sync folder changed. Choose it again to reconnect."
         case .changedDuringSync: "A snippet sync file changed during sync. Try again."
         case .retiredSnippet: "This snippet was deleted. Add it again as a new snippet."
+        case .staleDraft: "This snippet changed while you were editing. Copy your draft, then reopen the snippet."
         }
     }
 }

@@ -8,6 +8,7 @@ struct SpokenSnippetsSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var snippets: [SpokenSnippet] = []
     @State private var draft: SpokenSnippet?
+    @State private var original: SpokenSnippet?
     @State private var removal: SpokenSnippet?
     @State private var problem: String?
     @State private var canEdit = false
@@ -55,6 +56,7 @@ struct SpokenSnippetsSheet: View {
                     HStack {
                         Button(snippet.name) {
                             problem = nil
+                            original = snippet
                             draft = snippet
                         }
                         .buttonStyle(.link)
@@ -87,6 +89,7 @@ struct SpokenSnippetsSheet: View {
             HStack {
                 Button("Add Snippet", systemImage: "plus") {
                     problem = nil
+                    original = nil
                     draft = SpokenSnippet()
                 }
                 .disabled(!canEdit)
@@ -130,7 +133,7 @@ struct SpokenSnippetsSheet: View {
                 }
                 .keyboardShortcut(.cancelAction)
                 Button("Save") {
-                    persist { try sync.store.upsert(value) }
+                    persist { try sync.store.upsert(value, replacing: original) }
                 }
                 .keyboardShortcut(.defaultAction)
                 .disabled(value.name.isEmpty || value.text.isEmpty)

@@ -122,6 +122,29 @@
             #expect(try b.entries().isEmpty)
         }
 
+        @Test func staleOpenDraftCannotOverwriteAnImportedEdit() throws {
+            defer { try? FileManager.default.removeItem(at: root) }
+            let pointer = try transport()
+            let a = SpokenSnippetStore(url: aURL)
+            let b = SpokenSnippetStore(url: bURL)
+            try a.enableSync(destination: pointer.destination)
+            try b.enableSync(destination: pointer.destination)
+            let seed = SpokenSnippet(name: "Lunch", text: "Soup")
+            try a.upsert(seed)
+            try a.synchronize(using: pointer)
+            try b.synchronize(using: pointer)
+            let original = try #require(a.entries().first)
+            let peer = SpokenSnippet(id: seed.id, name: seed.name, text: "Salad")
+            try b.upsert(peer)
+            try b.synchronize(using: pointer)
+            try a.synchronize(using: pointer)
+            let draft = SpokenSnippet(id: seed.id, name: seed.name, text: "Toast")
+            #expect(throws: SnippetSyncError.staleDraft) { try a.upsert(draft, replacing: original) }
+            #expect(try a.entries() == [peer])
+            try a.upsert(draft, replacing: peer)
+            #expect(try a.entries() == [draft])
+        }
+
         @Test func optOutKeepsMergedSnippetsAndStopsReadsAndWritesUntilExplicitReenable() throws {
             defer { try? FileManager.default.removeItem(at: root) }
             let pointer = try transport()
