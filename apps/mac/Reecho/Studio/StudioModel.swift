@@ -495,7 +495,9 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
                     }.value
                     savedTranscript = cues.contains { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
                 }
-                if memo.speakerAnalysisRequested == true {
+                if memo.speakerAnalysisRequested == true,
+                    try await Task.detached(operation: { try store.speakerTurns(memo.id) }).value == nil
+                {
                     try Task.checkCancellation()
                     phase = .detecting
                     _ = try await MeetingSpeakerModel.analyze(

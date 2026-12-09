@@ -298,6 +298,31 @@
             #expect(try env.store.saveSpeakerTurns(merged, for: memo.id, replacing: restored) == merged)
         }
 
+        @Test func speakerEstimationRequiresALoadedSnapshotAndKeepsUnreadableTurns() throws {
+            let env = try MemoFixture(tmp)
+            let memo = VoiceMemo(meetingTitle: "Review")
+            _ = try env.record(memo)
+            try env.store.publish(memo)
+            let passage = MemoPassage(start: 0, end: 2, text: "Yes.")
+            try env.store.savePassages([passage], for: memo.id)
+            let estimate = [MeetingTurn(speaker: 1, start: 0, end: 2)]
+            let initial = try env.store.saveSpeakerTurns(estimate, for: memo.id)
+            let corrected = try env.store.changeSpeaker(
+                at: 0, passage: passage, to: nil, in: memo.id, replacing: initial)
+            #expect(throws: MemoError.speakersChanged) {
+                try env.store.saveSpeakerTurns(estimate, for: memo.id)
+            }
+            #expect(try env.store.speakerTurns(memo.id) == corrected)
+            #expect(try env.store.saveSpeakerTurns(estimate, for: memo.id, replacing: corrected) == estimate)
+
+            let sidecar = env.folder(memo).appending(path: "speaker-turns.json")
+            let corrupt = Data("not JSON".utf8)
+            try corrupt.write(to: sidecar)
+            #expect(throws: DecodingError.self) { try env.store.speakerTurns(memo.id) }
+            #expect(throws: DecodingError.self) { try env.store.saveSpeakerTurns(estimate, for: memo.id) }
+            #expect(try Data(contentsOf: sidecar) == corrupt)
+        }
+
         @Test func speakerCorrectionsPersistAndUndoWithoutChangingRecordedContent() throws {
             let env = try MemoFixture(tmp, ownerOnly: true)
             let memo = VoiceMemo(meetingTitle: "Map review")
@@ -395,7 +420,7 @@
             try env.store.publish(plain)
             try env.store.saveSpeakerTurns([turns[0]], for: plain.id)
             #expect(try env.store.catalog().entries.first { $0.id == plain.id }?.memo.meetingOrigin == nil)
-            try env.store.saveSpeakerTurns(turns, for: plain.id)
+            try env.store.saveSpeakerTurns(turns, for: plain.id, replacing: [turns[0]])
             #expect(try env.store.catalog().entries.first { $0.id == plain.id }?.memo.meetingOrigin == .detected)
             #expect(try !env.store.publishedMeetings().contains { $0.id == plain.id })
             #expect(throws: MemoError.invalidMemo) { try env.store.meetingTranscript(plain.id) }
@@ -404,7 +429,7 @@
             try env.store.setAssistantSharing(false, for: plain.id)
             #expect(try !env.store.publishedMeetings().contains { $0.id == plain.id })
             try env.store.classifyAsMeeting(false, for: plain.id)
-            try env.store.saveSpeakerTurns(turns, for: plain.id)
+            try env.store.saveSpeakerTurns(turns, for: plain.id, replacing: turns)
             #expect(try env.store.catalog().entries.first { $0.id == plain.id }?.memo.meetingOrigin == nil)
             #expect(throws: MemoError.invalidMemo) { try env.store.setAssistantSharing(true, for: plain.id) }
             try env.store.classifyAsMeeting(true, for: plain.id)

@@ -11,6 +11,7 @@ struct MeetingDetailsSheet: View {
     @State private var original = ""
     @State private var notes = ""
     @State private var turns: [MeetingTurn]?
+    @State private var loadedTurns = false
     @State private var tab = "Notes"
     @State private var busy = false
     @State private var message: String?
@@ -84,7 +85,7 @@ struct MeetingDetailsSheet: View {
                             confirmRecheck = true
                         }
                     }
-                    .disabled(store == nil)
+                    .disabled(!loadedTurns)
                     .help("Checks this recording on your Mac. Downloads speaker models on first use.")
                 } else if tab == "Notes" {
                     ShareLink(item: original, subject: Text(entry.memo.displayTitle)) {
@@ -106,6 +107,7 @@ struct MeetingDetailsSheet: View {
                     original = saved
                     self.store = store
                     turns = try await Task.detached { try store.speakerTurns(entry.id) }.value
+                    loadedTurns = true
                 } catch { message = error.localizedDescription }
             }
             .alert(
@@ -170,7 +172,7 @@ struct MeetingDetailsSheet: View {
     }
 
     private func analyze() {
-        guard let store else { return }
+        guard loadedTurns, let store else { return }
         busy = true
         message = nil
         let entry = entry
