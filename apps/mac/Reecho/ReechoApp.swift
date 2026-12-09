@@ -101,10 +101,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         item.identifier = Self.captionMenuID
         item.submenu = formats
         file.addItem(item)
+        let video = NSMenuItem(
+            title: "Export Video with Captions…", action: #selector(exportStudioVideo), keyEquivalent: "")
+        video.target = self
+        file.addItem(video)
     }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         if item.action == #selector(exportStudioCaptions(_:)) { return studioPinTarget != nil }
+        if item.action == #selector(exportStudioVideo) {
+            let entry = studioVideoTarget
+            if let reason = entry?.captionedVideoUnavailable {
+                item.title = reason.rawValue
+                return false
+            }
+            item.title = "Export Video with Captions…"
+            return entry != nil
+        }
         if item.action == #selector(toggleStudioPin) {
             let target = studioPinTarget
             item.title = target?.memo.isPinned == true ? "Unpin Recording" : "Pin Recording"
@@ -116,6 +129,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private var studioPinTarget: MemoEntry? {
         guard mainWindowIsKey, model.mainPage == .studio, !model.showsMeetingSetup else { return nil }
         return model.studio.selectedPinTarget
+    }
+
+    private var studioVideoTarget: MemoEntry? {
+        guard mainWindowIsKey, model.mainPage == .studio, !model.showsMeetingSetup,
+            model.studio.libraryAvailable, !model.studio.isBusy, let entry = model.studio.selection,
+            model.studio.recordingFilter.includes(entry, matching: model.studio.recordingQuery)
+        else { return nil }
+        return entry
+    }
+
+    @objc private func exportStudioVideo() {
+        if let entry = studioVideoTarget { model.studio.exportCaptionedVideo(entry) }
     }
 
     @objc private func toggleStudioPin() {

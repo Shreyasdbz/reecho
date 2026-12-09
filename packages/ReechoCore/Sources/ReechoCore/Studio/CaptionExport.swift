@@ -32,8 +32,7 @@
         public static func render(
             _ passages: [MemoPassage], as format: Format, speakerTurns: [MeetingTurn] = []
         ) throws -> String {
-            let speakers = MeetingTurn.passageSpeakers(for: passages, turns: speakerTurns)
-            let cues = try makeCues(passages, speakers: speakers)
+            let cues = try makeCues(passages, speakerTurns: speakerTurns)
             let header = format == .vtt ? "WEBVTT\n\n" : ""
             let blocks = cues.enumerated().map { index, cue in
                 let number = format == .srt ? "\(index + 1)\n" : ""
@@ -44,15 +43,16 @@
             return header + blocks.joined(separator: "\n\n") + "\n"
         }
 
-        private struct Cue {
+        struct Cue {
             var start: Int
             var end: Int
             var lines: [String]
         }
 
-        private static func makeCues(
-            _ passages: [MemoPassage], speakers: [MeetingTurn.PassageSpeaker?]
+        static func makeCues(
+            _ passages: [MemoPassage], speakerTurns: [MeetingTurn] = []
         ) throws -> [Cue] {
+            let speakers = MeetingTurn.passageSpeakers(for: passages, turns: speakerTurns)
             let timed = try zip(passages, speakers).compactMap {
                 passage, speaker -> (start: Int, end: Int, text: String, speaker: String?)? in
                 guard !passage.text.allSatisfy(\.isWhitespace) else { return nil }

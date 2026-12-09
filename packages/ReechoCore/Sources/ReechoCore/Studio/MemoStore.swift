@@ -56,17 +56,20 @@
         public let preview: String?
         public let notesPreview: String?
         public let summaryPreview: String?
+        public let captionedVideoUnavailable: CaptionedVideo.Unavailable?
         public var id: UUID { memo.id }
 
         public init(
             memo: VoiceMemo, isDraft: Bool, preview: String? = nil, notesPreview: String? = nil,
-            summaryPreview: String? = nil
+            summaryPreview: String? = nil, captionedVideoUnavailable: CaptionedVideo.Unavailable? = nil
         ) {
             self.memo = memo
             self.isDraft = isDraft
             self.preview = preview
             self.notesPreview = notesPreview
             self.summaryPreview = summaryPreview
+            self.captionedVideoUnavailable =
+                !memo.isScreenRecording ? .audioOnly : isDraft ? .draft : captionedVideoUnavailable
         }
 
         public var subtitle: String {
@@ -195,6 +198,20 @@
             }
         }
 
+        /// A video export must be a separate file, not a change to any Studio package.
+        public func validateVideoExportDestination(_ url: URL) throws {
+            let parent = url.deletingLastPathComponent().standardizedFileURL.resolvingSymlinksInPath()
+            let path = parent.appendingPathComponent(url.lastPathComponent).pathComponents
+            for root in [library, drafts.deletingLastPathComponent()] {
+                let components = root.standardizedFileURL.resolvingSymlinksInPath().pathComponents
+                guard !path.starts(with: components, by: { $0.caseInsensitiveCompare($1) == .orderedSame }) else {
+                    throw CocoaError(
+                        .fileWriteInvalidFileName,
+                        userInfo: [NSLocalizedDescriptionKey: "Choose a location outside the Studio library."])
+                }
+            }
+        }
+
         /// Derives the existing transcription pipeline's audio input without changing the saved movie.
         public func prepareScreenAudio(_ entry: MemoEntry) throws {
             guard entry.memo.isScreenRecording, !entry.isDraft, ownerOnly else { throw MemoError.invalidMemo }
@@ -264,10 +281,19 @@
                             includePreviews
                             ? localPreview(at: directory.appendingPathComponent("notes.txt"), limit: 256) : nil
                         let summaryPreview = includePreviews ? localSummaryPreview(in: directory, memo: memo) : nil
+                        let videoUnavailable: CaptionedVideo.Unavailable?
+                        if includePreviews, memo.isScreenRecording {
+                            videoUnavailable = CaptionedVideo.unavailable(
+                                isScreenRecording: true, isDraft: false,
+                                hasVideo: ownerOnly && (try? member("recording.mov", in: directory)) != nil
+                            ) { try passages(id) ?? [] }
+                        } else {
+                            videoUnavailable = nil
+                        }
                         catalog.entries.append(
                             MemoEntry(
                                 memo: memo, isDraft: isDraft, preview: preview, notesPreview: notesPreview,
-                                summaryPreview: summaryPreview))
+                                summaryPreview: summaryPreview, captionedVideoUnavailable: videoUnavailable))
                     } catch {
                         catalog.warnings.append(error.localizedDescription)
                     }

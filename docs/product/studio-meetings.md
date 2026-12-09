@@ -30,7 +30,7 @@ Choose the **On This Mac** library before you start. If macOS blocks sharing, al
 
 Stop to save and transcribe the video on your Mac. If the share ends or space runs low, Studio stops saving new footage and keeps what it recorded. If you quit while recording, reopen Studio and choose **Save & Transcribe** on the recovered recording. You can play a recovered video before transcribing it. Delete removes the video and transcript from this Mac.
 
-Play the video in its detail view and use **Captions** to show or hide timed text. Reecho does not burn captions into the video. You can still export separate SRT and WebVTT files. Assistant Access never includes the video or its audio; only the transcript can be shared through the existing meeting access controls.
+Play the video in its detail view and use **Captions** to show or hide timed text. You can export a separate video with permanent captions or separate SRT and WebVTT files. Assistant Access never includes the video or its audio; only the transcript can be shared through the existing meeting access controls.
 
 ## Summarize a recording
 
@@ -58,7 +58,9 @@ To replace an existing estimate, choose **Notes & Speakers → Speaker estimates
 
 Select a recording in Studio and choose **File → Export Captions**, or Control-click the recording and choose **Export Captions**. Choose **SubRip (.srt)** or **WebVTT (.vtt)**, then pick where to save the file. The export is a separate UTF-8 file. It doesn’t change the recording, transcript, notes, or Assistant Access settings.
 
-If a recording has no transcript, transcribe it first. If it only has an untimed transcript, choose **Generate Playback Timings** in the recording, then try the export again. Captions use the timing of existing transcript passages. When a passage is split for readability, cue times within it are estimates rather than word-level alignment. Export does not include video or burn in captions.
+If a recording has no transcript, transcribe it first. If it only has an untimed transcript, choose **Generate Playback Timings** in the recording, then try the export again. Captions use the timing of existing transcript passages. When a passage is split for readability, cue times within it are estimates rather than word-level alignment. SRT and WebVTT export text only.
+
+To make a video with permanent captions, select a saved screen recording with playback timings and choose **File → Export Video with Captions…**, or Control-click its row and choose the same command. Pick a location for the `.mp4` or `.mov` copy. The export runs locally, includes corrected speaker names, and leaves the original untouched. Choose **Cancel** in the progress sheet to stop without saving the copy.
 
 ## Give an assistant access
 

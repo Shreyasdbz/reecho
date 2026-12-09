@@ -8,6 +8,10 @@ Run `swift test --package-path packages/ReechoCore --filter CaptionExportTests` 
 
 In Studio, select an invented recording with timed passages. Export both formats using **File → Export Captions** and the recording’s context menu. Confirm the default filename and suffix, cancel one save, and verify the audio, transcript, and timing sidecar are unchanged. Try an older recording with an untimed transcript and check for the timing explanation. When possible, play the recording with the exported captions and spot-check the first cue, a split passage, and a pause between passages.
 
+### Captioned video export
+
+Use a screen movie fixture with an invented transcript, a corrected speaker name, and at least one gap between cues. Use **File → Export Video with Captions…** and the recording’s context menu to save separate copies. In QuickTime, seek into a cue and then into the gap; the text should appear only at the cue, without enabling a subtitle track. Check the original movie and sidecar checksums. Cancel a longer export from the progress sheet and verify no new file replaces the chosen destination. Check the menu’s explanation on an audio recording and on a screen recording with no timings.
+
 ## Screen recording (beta)
 
 Use a disposable **On This Mac** library on macOS 15+. Open **New Screen Recording** and cancel the macOS picker; verify there is no new entry. Repeat with screen sharing denied and check the System Settings explanation. Select one window, then one display in a separate run. Route invented synthesized speech into a virtual microphone (see the input routing check below). Stop after a few seconds, then check the movie video and microphone tracks, timed transcript, **Captions** during playback, and both caption exports. Play unrelated system audio and confirm it is not captured.

@@ -563,6 +563,13 @@ struct StudioPage: View {
                         }))
             }
         }
+        if let reason = entry.captionedVideoUnavailable {
+            Text(reason.rawValue)
+        } else {
+            Button("Export Video with Captions…", systemImage: "film") {
+                studio.exportCaptionedVideo(entry)
+            }
+        }
         Button("Delete Recording…", role: .destructive) { deleteCandidate = entry }
     }
 }
