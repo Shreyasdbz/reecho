@@ -21,6 +21,8 @@ final class AppModel {
     /// The transcript history and its settings.
     let history: HistoryWiring
     let dictionary: DictionaryWiring
+    let snippets = SpokenSnippetStore(
+        url: URL.applicationSupportDirectory.appending(path: "Reecho/Snippets/snippets.json"))
     let settings: AppSettings
     let engineHost: EngineHost
     let pill = PillModel()
@@ -86,12 +88,15 @@ final class AppModel {
             if let recorded { source = recorded }
         #endif
         let capture = RecorderCapture(source: source)
-        let transcriber = engineHost.transcriber(language: { DictationLanguage.current }, vocabulary: dictionary.store)
+        let studioTranscriber = engineHost.transcriber(
+            language: { DictationLanguage.current }, vocabulary: dictionary.store)
+        let transcriber = engineHost.transcriber(
+            language: { DictationLanguage.current }, vocabulary: dictionary.store, snippets: snippets)
         let libraryLocation = StudioLibraryLocation()
         dictionary.attachLibrary(libraryLocation)
         self.libraryLocation = libraryLocation
         let studio = StudioModel(
-            transcriber: transcriber, canPreview: { engineHost.status == .ready },
+            transcriber: studioTranscriber, canPreview: { engineHost.status == .ready },
             makesAutomaticSummaries: { settings.values.automaticSummaries },
             library: { try libraryLocation.requireLibrary() })
         self.studio = studio

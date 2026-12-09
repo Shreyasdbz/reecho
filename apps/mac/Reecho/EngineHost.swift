@@ -20,9 +20,11 @@ final class EngineHost {
     }
 
     func transcriber(
-        language: @escaping @Sendable () -> String? = { nil }, vocabulary: (any DictionaryStore)? = nil
+        language: @escaping @Sendable () -> String? = { nil }, vocabulary: (any DictionaryStore)? = nil,
+        snippets: SpokenSnippetStore? = nil
     ) -> ProfileTranscriber {
-        ProfileTranscriber(engine: { [models] in models.engine }, language: language, vocabulary: vocabulary)
+        ProfileTranscriber(
+            engine: { [models] in models.engine }, language: language, vocabulary: vocabulary, snippets: snippets)
     }
 
     func load() {

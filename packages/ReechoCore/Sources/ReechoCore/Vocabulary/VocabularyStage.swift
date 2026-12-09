@@ -28,7 +28,7 @@ public struct VocabularyStage: Stage {
 
     public func process(_ payload: PipelinePayload) async throws -> PipelinePayload {
         var payload = payload
-        guard !payload.text.isEmpty else { return payload }
+        guard !payload.hasVerbatimText, !payload.text.isEmpty else { return payload }
         // No language means the default, English, as in the rule formatter.
         let lexicon = lexicons[FormatterLanguage.primarySubtag(of: payload.language) ?? "en"]
         let matcher = VocabularyMatcher(entries: try store.allEntries(), lexicon: lexicon, options: options)

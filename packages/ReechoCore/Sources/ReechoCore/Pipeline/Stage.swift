@@ -13,6 +13,8 @@ public struct PipelinePayload: Sendable, Equatable {
     var hasVerifiedSpeechBounds = false
     /// Text produced so far. Empty until a speech engine stage has run.
     public var text: String
+    /// A snippet supplied its exact written text; formatting and dictionary rules must leave it intact.
+    var hasVerbatimText = false
     /// The language being dictated (an identifier such as `en` or `pt-BR`), when it is known. Stages
     /// whose rules depend on the language read it; `nil` leaves the choice to each stage.
     public var language: String?

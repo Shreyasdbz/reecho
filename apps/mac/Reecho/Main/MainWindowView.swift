@@ -246,7 +246,7 @@ struct MainWindowView: View {
                 LibraryDictionarySettings(dictionary: model.dictionary)
             }
         case .keys: KeysPage(model: model)
-        case .dictionary: DictionaryPage(dictionary: model.dictionary)
+        case .dictionary: DictionaryPage(dictionary: model.dictionary, snippets: model.snippets)
         case .history:
             HistoryPage(
                 wiring: model.history, dictionary: model.dictionary, openGuide: { model.mainPage = .guide },

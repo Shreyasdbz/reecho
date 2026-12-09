@@ -8,6 +8,7 @@ import UniformTypeIdentifiers
 
 struct DictionaryView: View {
     @Bindable var dictionary: DictionaryWiring
+    let snippets: SpokenSnippetStore
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selection: Set<DictionaryEntry.ID> = []
     @State private var filter = DictionaryFilter.all
@@ -15,6 +16,7 @@ struct DictionaryView: View {
     @State private var isImporting = false
     @State private var isExporting = false
     @State private var importSummary: String?
+    @State private var showsSnippets = false
 
     private struct Draft: Identifiable {
         let entry: DictionaryEntry
@@ -64,6 +66,10 @@ struct DictionaryView: View {
         .searchable(text: $dictionary.query, prompt: "Search words")
         .toolbar {
             ToolbarItem {
+                Button("Snippets…", systemImage: "text.append") { showsSnippets = true }
+                    .help("Manage spoken snippets")
+            }
+            ToolbarItem {
                 Menu {
                     Picker("Show", selection: $filter) {
                         Text("All Words").tag(DictionaryFilter.all)
@@ -95,6 +101,9 @@ struct DictionaryView: View {
                     .keyboardShortcut("n")
                     .help("Add a name or term to your dictionary")
             }
+        }
+        .sheet(isPresented: $showsSnippets) {
+            SpokenSnippetsSheet(store: snippets)
         }
         .sheet(item: $draft) { draft in
             DictionaryEntryEditor(entry: draft.entry, isNew: draft.isNew) { entry in

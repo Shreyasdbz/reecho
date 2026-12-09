@@ -5,7 +5,7 @@ hold a key, speak, and get text at the cursor. If delivery fails, the text is
 still available from history. Reliability, privacy, and recovery take
 precedence over adding ways to generate or sync text.
 
-## Now · Tier 0
+## Open · Next public release
 
 1. Verify the [custom shortcut on a physical keyboard](https://github.com/Shreyasdbz/reecho/issues/32). The recorder and running-process Accessibility recovery shipped. The remaining check is dictation into another app after rebinding the hardware keys.
 2. Measure the [release gates](https://github.com/Shreyasdbz/reecho/issues/34)
@@ -16,12 +16,14 @@ precedence over adding ways to generate or sync text.
    automatic insertion into TextEdit, Safari, Chrome, and Stickies. It also
    verified Paste Last and fixed a case where Reecho restored the clipboard
    even though the target had not inserted the text. The signed-candidate
-   matrix and live latency on two physical Macs are still open.
+   matrix and live latency on two physical Macs are still open. Signing and
+   notarization are also open. These checks gate the next public release,
+   not Tier 1 development.
 3. Fix the largest confirmed gaps one at a time. Start with lost text,
    unintended insertion, and permission failures, then use the corpus and
    live matrix to rank accuracy and latency work. Re-run the affected checks
-   on each change. Close Tier 0 only after the published targets hold on both
-   machines.
+   on each change. Do not release until the published targets hold on both
+   machines and signing and notarization are complete.
 
 Studio ships with [voice memos](https://github.com/Shreyasdbz/reecho/issues/80),
 [user-selected libraries](https://github.com/Shreyasdbz/reecho/issues/81) and
@@ -40,13 +42,11 @@ Release builds of the macOS app are distributed directly through the website
 and GitHub. The [macOS release guide](macos-distribution.md) covers signing,
 notarization, and clean-install checks.
 
-## Next · Personalization
+## Now · Personalization
 
-After Tier 0, start with the existing dictionary and measure how people
-correct technical terms and proper names. Favor explicit, reversible local
-corrections and evaluate false replacements before expanding automatic
-learning. Sequence the remaining Tier 1 work by the friction observed in
-real dictation sessions.
+Start with spoken snippets in Dictionary, then correction suggestions, app
+context, and a pipeline settings view. Favor explicit, reversible local
+corrections and evaluate false replacements before expanding automatic learning.
 
 ## Later · AI, then sync and platforms
 

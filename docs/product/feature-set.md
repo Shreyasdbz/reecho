@@ -35,9 +35,10 @@ See the [Reecho 0.5.2 release notes](releases/0.5.2.md) for this update.
 | Software updates | Manual checks by default, optional daily or weekly checks and automatic installation. Signed appcast and release packages. |
 | Health surface | Permission loss with a direct link to Accessibility settings, missing model, secure input field |
 
-Exit criteria: latency, accuracy and insertion success targets met on the eval
-suite (targets set in the architecture doc), on at least two Apple Silicon
-machines.
+Open exit criteria for the next public release: meet the latency, accuracy and
+insertion success targets in the [architecture overview](../architecture/overview.md)
+on at least two physical Apple Silicon Macs using a microphone, and complete
+signing and notarization. These checks do not block Tier 1 development.
 
 The [release website](../architecture/decisions/0008-direct-release-website.md), GitHub Releases and the regular in-app updater distribute the same signed Mac build. See the [direct release checks](macos-distribution.md).
 
@@ -49,7 +50,7 @@ The [release website](../architecture/decisions/0008-direct-release-website.md),
 | Vocabulary biasing | Guarded replacement after the engine, measured for recall and false flips (ADR 0007). Decoder biasing waits for an engine that supports it |
 | Correction learning | Detect edits to inserted text; suggest dictionary entries |
 | App context | Focused app and field type select a style profile; reads no screen content by default |
-| Snippets | Spoken shortcut expands to saved text |
+| [Spoken snippets](spoken-snippets.md) | In Dictionary, choose **Snippets** to save and preview reusable text. Dictate “Insert snippet” followed by its name on its own. Reecho inserts the saved text as written, without reformatting it. Snippets stay on this Mac and do not affect Studio transcripts. |
 | Pipeline graph | Settings view of the stages; swap models, toggle stages, see per-stage latency |
 
 ## Tier 2: AI
