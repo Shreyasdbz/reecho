@@ -107,14 +107,14 @@ private let dictionary = [
     }
 
     @Test(arguments: [true, false]) func fuzzyPluralUsesThePluralAliasInEitherOrder(pluralFirst: Bool) throws {
-        let plural = DictionaryEntry(term: "Vercel accounts", aliases: ["Versals"])
-        let possessive = DictionaryEntry(term: "Vercel’s", aliases: ["Versal’s"])
+        let plural = DictionaryEntry(term: "Billing accounts", aliases: ["Versals"])
+        let possessive = DictionaryEntry(term: "Customer’s", aliases: ["Versal’s"])
         let entries = pluralFirst ? [plural, possessive] : [possessive, plural]
         let matcher = VocabularyMatcher(entries: entries, lexicon: SetLexicon([]))
         let replacement = try #require(matcher.apply(to: "Versells").replacements.first)
         #expect(replacement.entryID == plural.id)
         #expect(replacement.kind == .similar)
-        #expect(matcher.apply(to: "Versal’s").text == "Vercel’s")
+        #expect(matcher.apply(to: "Versal’s").text == "Customer’s")
     }
 
     @Test func anAccentedOrdinaryWordIsStillOrdinary() {
