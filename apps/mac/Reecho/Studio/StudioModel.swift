@@ -49,6 +49,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
     private(set) var speakerTurns: [MeetingTurn]?
     private(set) var passages: [MemoPassage]?
     private(set) var transcript: String?
+    private var captionAvailabilityIssue: String?
     let summaries = StudioSummaries()
     private(set) var livePassages: [String] = []
     private(set) var liveTitle: String?
@@ -212,6 +213,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
         speakerTurns = nil
         passages = nil
         transcript = nil
+        captionAvailabilityIssue = nil
         summaries.select(nil)
         textRevision += 1
         readingText = false
@@ -231,6 +233,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
         speakerTurns = nil
         passages = nil
         transcript = nil
+        captionAvailabilityIssue = nil
         readingText = false
         guard let entry, !entry.isDraft else {
             summaries.select(nil)
@@ -245,9 +248,13 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
                     let text = try await Task.detached { try store.transcript(entry.id) }.value
                     guard textRevision == revision else { return }
                     transcript = text
-                    let cues = try await Task.detached { try store.passages(entry.id) }.value
+                    let (cues, exportHelp) = try await Task.detached {
+                        let cues = try store.passages(entry.id)
+                        return (cues, CaptionExport.unavailable(transcript: text, passages: cues ?? [])?.rawValue)
+                    }.value
                     guard textRevision == revision else { return }
                     passages = cues
+                    captionAvailabilityIssue = exportHelp
                     if let cues, !cues.isEmpty {
                         let turns = try await Task.detached { try store.speakerTurns(entry.id) }.value
                         guard textRevision == revision else { return }
@@ -255,12 +262,18 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
                     }
                 } catch {
                     guard textRevision == revision else { return }
+                    if passages == nil {
+                        captionAvailabilityIssue =
+                            error is DecodingError
+                            ? CaptionExport.Unavailable.invalidTimings.rawValue : error.localizedDescription
+                    }
                     notice = error.localizedDescription
                 }
                 readingText = false
             }
         } catch {
             summaries.select(nil)
+            captionAvailabilityIssue = error.localizedDescription
             notice = error.localizedDescription
         }
     }
@@ -564,16 +577,18 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
         stopPlayback()
     }
 
-    func retry() {
+    func retry(generatingTimings: Bool = false) {
         guard !isBusy, let entry = selection else { return }
         do {
-            transcribe(memo: entry.memo, needsPublishing: entry.isDraft, store: try store(), warning: nil)
+            transcribe(
+                memo: entry.memo, needsPublishing: entry.isDraft, store: try store(), warning: nil,
+                generatingTimings: generatingTimings)
         } catch { notice = error.localizedDescription }
     }
 
     private func transcribe(
         memo: VoiceMemo, needsPublishing: Bool, store: MemoStore, warning: String?, microphoneDraft: URL? = nil,
-        afterPreview: Task<Void, Never>? = nil, summarizeAfterSave: Bool = false
+        afterPreview: Task<Void, Never>? = nil, summarizeAfterSave: Bool = false, generatingTimings: Bool = false
     ) {
         stopPlayback()
         notice = nil
@@ -602,7 +617,8 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
                 // The selected engine can have a noninterruptible decode in flight.
                 await afterPreview?.value
                 try Task.checkCancellation()
-                if try await Task.detached(operation: { try store.passages(memo.id) }).value == nil {
+                let existing = try await Task.detached { try store.passages(memo.id) }.value
+                if existing == nil || (generatingTimings && existing?.isEmpty == true) {
                     let entry = MemoEntry(memo: memo, isDraft: false)
                     if memo.isScreenRecording {
                         try await Task.detached { try store.prepareScreenAudio(entry) }.value
@@ -610,7 +626,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
                     let cues = try await pipeline.passages(entry: entry, store: store)
                     try await Task.detached {
                         try store.saveTranscript(cues.map(\.text).joined(separator: " "), for: memo.id)
-                        try store.savePassages(cues, for: memo.id)
+                        try store.savePassages(cues, for: memo.id, replacingEmpty: generatingTimings)
                     }.value
                     savedTranscript = cues.contains { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
                 }
@@ -816,18 +832,50 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
         }
     }
 
+    func captionExportHelp(for entry: MemoEntry) -> String? {
+        if entry.isDraft { return CaptionedVideo.Unavailable.draft.rawValue }
+        guard selection?.id == entry.id else { return entry.captionExportUnavailable?.rawValue }
+        if readingText { return "Wait for the transcript to load." }
+        return captionAvailabilityIssue
+    }
+
+    func videoExportHelp(for entry: MemoEntry) -> String? {
+        switch entry.captionedVideoUnavailable {
+        case .audioOnly, .draft, .missingVideo:
+            return entry.captionedVideoUnavailable?.rawValue
+        case .noTimings, .invalidTimings, nil:
+            return captionExportHelp(for: entry)
+        }
+    }
+
+    private nonisolated static func captionInputs(
+        _ entry: MemoEntry, store: MemoStore
+    ) throws -> (passages: [MemoPassage], speakers: [MeetingTurn]) {
+        let passages = try store.passages(entry.id) ?? []
+        let transcript =
+            passages.allSatisfy { $0.text.allSatisfy(\.isWhitespace) }
+            ? try store.transcript(entry.id) : nil
+        if let unavailable = CaptionExport.unavailable(transcript: transcript, passages: passages) {
+            throw unavailable
+        }
+        return (passages, try store.speakerTurns(entry.id) ?? [])
+    }
+
     func exportCaptions(_ entry: MemoEntry, as format: CaptionExport.Format) {
         guard libraryAvailable, !isBusy, !entry.isDraft,
             let window = NSApp.keyWindow, window.attachedSheet == nil
         else { return }
+        if let help = captionExportHelp(for: entry) {
+            notice = help
+            return
+        }
         do {
             let store = try store()
             Task {
                 do {
                     let captions = try await Task.detached {
-                        try CaptionExport.render(
-                            store.passages(entry.id) ?? [], as: format, speakerTurns: store.speakerTurns(entry.id) ?? []
-                        )
+                        let inputs = try Self.captionInputs(entry, store: store)
+                        return try CaptionExport.render(inputs.passages, as: format, speakerTurns: inputs.speakers)
                     }.value
                     guard window.isKeyWindow, window.attachedSheet == nil else { return }
                     let panel = NSSavePanel()
@@ -858,8 +906,8 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
         guard videoExportTask == nil, !isBusy, libraryAvailable,
             let window = NSApp.keyWindow, window.attachedSheet == nil
         else { return }
-        if let unavailable = entry.captionedVideoUnavailable {
-            notice = unavailable.rawValue
+        if let help = videoExportHelp(for: entry) {
+            notice = help
             return
         }
         videoExportTask = Task {
@@ -872,7 +920,8 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
                 let store = try store()
                 let (movie, passages, speakers) = try await Task.detached {
                     let movie = try store.readVideo(entry) { $0 }
-                    return (movie, try store.passages(entry.id) ?? [], try store.speakerTurns(entry.id) ?? [])
+                    let inputs = try Self.captionInputs(entry, store: store)
+                    return (movie, inputs.passages, inputs.speakers)
                 }.value
                 guard window.isKeyWindow, window.attachedSheet == nil else { return }
                 let panel = NSSavePanel()

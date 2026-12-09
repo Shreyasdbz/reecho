@@ -9,9 +9,9 @@
         /// An explanation for a recording that cannot be exported.
         public enum Unavailable: String, Error, LocalizedError, Hashable, Sendable {
             case audioOnly = "Only screen recordings can be exported as video."
-            case draft = "Save and transcribe this recording before exporting."
+            case draft = "In Studio, choose Save & Transcribe before exporting."
             case missingVideo = "The original video is missing."
-            case noTimings = "Transcribe this recording to add timed captions."
+            case noTimings = "Open the recording’s transcript in Studio to add playback timings."
             case invalidTimings = "This recording’s caption timings can’t be used."
 
             public var errorDescription: String? { rawValue }

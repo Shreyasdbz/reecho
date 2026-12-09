@@ -56,18 +56,22 @@
         public let preview: String?
         public let notesPreview: String?
         public let summaryPreview: String?
+        /// Why caption files cannot be exported using the locally available transcript.
+        public let captionExportUnavailable: CaptionExport.Unavailable?
         public let captionedVideoUnavailable: CaptionedVideo.Unavailable?
         public var id: UUID { memo.id }
 
         public init(
             memo: VoiceMemo, isDraft: Bool, preview: String? = nil, notesPreview: String? = nil,
-            summaryPreview: String? = nil, captionedVideoUnavailable: CaptionedVideo.Unavailable? = nil
+            summaryPreview: String? = nil, captionExportUnavailable: CaptionExport.Unavailable? = nil,
+            captionedVideoUnavailable: CaptionedVideo.Unavailable? = nil
         ) {
             self.memo = memo
             self.isDraft = isDraft
             self.preview = preview
             self.notesPreview = notesPreview
             self.summaryPreview = summaryPreview
+            self.captionExportUnavailable = captionExportUnavailable
             self.captionedVideoUnavailable =
                 !memo.isScreenRecording ? .audioOnly : isDraft ? .draft : captionedVideoUnavailable
         }
@@ -281,6 +285,7 @@
                             includePreviews
                             ? localPreview(at: directory.appendingPathComponent("notes.txt"), limit: 256) : nil
                         let summaryPreview = includePreviews ? localSummaryPreview(in: directory, memo: memo) : nil
+                        let captionsUnavailable = includePreviews ? localCaptionAvailability(in: directory) : nil
                         let videoUnavailable: CaptionedVideo.Unavailable?
                         if includePreviews, memo.isScreenRecording {
                             videoUnavailable = CaptionedVideo.unavailable(
@@ -293,7 +298,8 @@
                         catalog.entries.append(
                             MemoEntry(
                                 memo: memo, isDraft: isDraft, preview: preview, notesPreview: notesPreview,
-                                summaryPreview: summaryPreview, captionedVideoUnavailable: videoUnavailable))
+                                summaryPreview: summaryPreview, captionExportUnavailable: captionsUnavailable,
+                                captionedVideoUnavailable: videoUnavailable))
                     } catch {
                         catalog.warnings.append(error.localizedDescription)
                     }
@@ -365,10 +371,17 @@
             }
         }
 
-        public func savePassages(_ passages: [MemoPassage], for id: UUID) throws {
+        /// Saves new timings without replacing existing passages, except an empty list when explicitly requested.
+        public func savePassages(_ passages: [MemoPassage], for id: UUID, replacingEmpty: Bool = false) throws {
             let directory = try publishedDirectory(id)
             try LibraryFileAccess.write(at: directory.appendingPathComponent("passages.json")) { url in
-                guard !FileManager.default.fileExists(atPath: url.path) else { return }
+                if FileManager.default.fileExists(atPath: url.path) {
+                    guard replacingEmpty else { return }
+                    try requireRegularFile(url)
+                    guard try JSONDecoder().decode([MemoPassage].self, from: Data(contentsOf: url)).isEmpty else {
+                        return
+                    }
+                }
                 try write(JSONEncoder().encode(passages), to: url)
             }
         }
@@ -406,6 +419,27 @@
                     let summary = StudioSummary(sidecar: sidecar, source: SummarySource(transcript: text, memo: memo))
                 else { return nil }
                 return String(summary.paragraph.prefix(96))
+            }
+        }
+
+        private func localCaptionAvailability(in directory: URL) -> CaptionExport.Unavailable? {
+            withLocalFileAccess {
+                do {
+                    let passages =
+                        try summaryFile("passages.json", in: directory, coordinated: false) {
+                            try JSONDecoder().decode([MemoPassage].self, from: Data(contentsOf: $0))
+                        } ?? []
+                    let transcript =
+                        passages.allSatisfy { $0.text.allSatisfy(\.isWhitespace) }
+                        ? try summaryFile("transcript.txt", in: directory, coordinated: false) {
+                            try String(contentsOf: $0, encoding: .utf8)
+                        } : nil
+                    return CaptionExport.unavailable(transcript: transcript, passages: passages)
+                } catch LibraryFolderError.waitingForDownload {
+                    return .openRecording
+                } catch {
+                    return .invalidTimings
+                }
             }
         }
 
