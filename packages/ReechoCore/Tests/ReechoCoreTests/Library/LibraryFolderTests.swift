@@ -1,5 +1,6 @@
 // Verifies library switches, Finder moves, provider delays and coordinated recovery on disposable files.
 #if os(macOS)
+    import Darwin
     import Foundation
     import Testing
 
@@ -82,6 +83,31 @@
             #expect(try fixture.store().resolve() == original)
             #expect(try Data(contentsOf: remoteFile) == Data("another memo".utf8))
             #expect(try Data(contentsOf: localFile) == Data("local only".utf8))
+        }
+
+        @Test func migrationRemovesExtendedAccessGrantsFromFilesAndDirectories() throws {
+            let fixture = try Fixture()
+            let store = fixture.store()
+            let original = try store.resolve()
+            let marker = original.root.appending(path: "Reecho Library.json")
+            func hasACLEntries(_ url: URL) -> Bool {
+                guard let acl = acl_get_file(url.path, ACL_TYPE_EXTENDED) else { return false }
+                defer { acl_free(acl) }
+                var entry: acl_entry_t?
+                return acl_get_entry(acl, ACL_FIRST_ENTRY, &entry) == 0
+            }
+            for url in [original.root, marker] {
+                let chmod = Process()
+                chmod.executableURL = URL(fileURLWithPath: "/bin/chmod")
+                chmod.arguments = ["+a", "everyone allow readattr", url.path]
+                try chmod.run()
+                chmod.waitUntilExit()
+                try #require(chmod.terminationStatus == 0)
+                try #require(hasACLEntries(url))
+            }
+            _ = try store.resolve()
+            #expect(!hasACLEntries(original.root))
+            #expect(!hasACLEntries(marker))
         }
 
         @Test func iCloudOpensReechoAndNeverNestsIt() throws {

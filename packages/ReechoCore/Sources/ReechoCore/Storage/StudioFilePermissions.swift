@@ -34,7 +34,24 @@
             guard info.st_mode & S_IFMT == type, isDirectory || info.st_nlink == 1 else { return false }
             let mode: mode_t = isDirectory ? 0o700 : 0o600
             if info.st_mode & 0o7777 != mode, fchmod(fd, mode) != 0 { throw failure() }
+            try removeACL(from: fd)
             return isDirectory
+        }
+
+        private static func removeACL(from fd: Int32) throws {
+            guard let acl = acl_get_fd_np(fd, ACL_TYPE_EXTENDED) else {
+                if errno == ENOENT || errno == ENOTSUP { return }
+                throw failure()
+            }
+            defer { acl_free(acl) }
+            var entry: acl_entry_t?
+            guard acl_get_entry(acl, ACL_FIRST_ENTRY, &entry) == 0 else {
+                if errno == EINVAL { return }
+                throw failure()
+            }
+            guard let empty = acl_init(0) else { throw failure() }
+            defer { acl_free(empty) }
+            guard acl_set_fd_np(fd, empty, ACL_TYPE_EXTENDED) == 0 else { throw failure() }
         }
 
         private static func failure() -> POSIXError { POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
