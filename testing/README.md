@@ -9,6 +9,7 @@ are in [`CONTRIBUTING.md`](../CONTRIBUTING.md#testing).
 | [`personas/`](personas) | Persona evals: scripted onboarding and first-dictation scenarios with pass criteria, and recorded runs. |
 | [`insertion-matrix/`](insertion-matrix) | The app and field matrix for text insertion. |
 | [`tier0-release.md`](tier0-release.md) | Protocol for comparing Tier 0 release evidence across two Apple Silicon Macs. |
+| [`tier0-accuracy-gap.md`](tier0-accuracy-gap.md) | Balanced accuracy investigation and corpus ablations. |
 
 ## What CI runs
 
