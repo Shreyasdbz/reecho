@@ -91,8 +91,10 @@ import Testing
             ("recording indicator", [.studioRecordingIndicator, .recordingIndicator]),
             (
                 "dictation",
-                [.streamDictation, .recordingIndicator, .dictationKey, .dictationMode, .cancelDictation,
-                    .compareProfiles, .neverStored]
+                [
+                    .streamDictation, .recordingIndicator, .dictationKey, .dictationMode, .cancelDictation,
+                    .compareProfiles, .neverStored,
+                ]
             ),
         ]
         for (query, expected) in destinations {
