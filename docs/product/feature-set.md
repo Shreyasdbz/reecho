@@ -53,6 +53,14 @@ The [release website](../architecture/decisions/0008-direct-release-website.md),
 | [Spoken snippets](spoken-snippets.md) | In Dictionary, choose **Snippets** to save and preview reusable text. Dictate “Insert snippet” followed by its name on its own. Reecho inserts the saved text as written, without reformatting it. Snippets stay on this Mac and do not affect Studio transcripts. |
 | [Dictation Pipeline](dictation-pipeline.md) | See the stages in order, change the speech profile, turn optional steps on or off, and inspect the latest dictation’s stage timings. |
 
+Correction learning ([#156](https://github.com/Shreyasdbz/reecho/pull/156)),
+app formatting ([#157](https://github.com/Shreyasdbz/reecho/pull/157)),
+spoken snippets ([#155](https://github.com/Shreyasdbz/reecho/pull/155)), and
+Dictation Pipeline ([#158](https://github.com/Shreyasdbz/reecho/pull/158))
+are merged on `main`. See the [roadmap](roadmap.md#now--personalization-acceptance)
+for remaining acceptance work. Decoder-level vocabulary biasing is deferred
+until an engine supports it.
+
 ## Tier 2: AI
 
 | Feature | Notes |

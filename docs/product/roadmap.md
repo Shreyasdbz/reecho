@@ -42,11 +42,25 @@ Release builds of the macOS app are distributed directly through the website
 and GitHub. The [macOS release guide](macos-distribution.md) covers signing,
 notarization, and clean-install checks.
 
-## Now · Personalization
+## Now · Personalization acceptance
 
-Start with spoken snippets in Dictionary, then correction suggestions, app
-context, and a pipeline settings view. Favor explicit, reversible local
-corrections and evaluate false replacements before expanding automatic learning.
+[Spoken snippets](https://github.com/Shreyasdbz/reecho/pull/155),
+[correction learning](https://github.com/Shreyasdbz/reecho/pull/156),
+[app formatting](https://github.com/Shreyasdbz/reecho/pull/157), and the
+[Dictation Pipeline](https://github.com/Shreyasdbz/reecho/pull/158) are merged
+on `main`. Track acceptance separately from implementation:
+
+1. **Snippets and Dictionary:** Test the spoken cue and near misses with audio,
+   check verbatim multiline insertion and History recovery, and verify that new
+   users can distinguish words from snippets. Check Dictionary copy with keyboard
+   navigation and VoiceOver at minimum window size.
+2. **Correction review:** Check guidance for existing aliases, conflicting
+   destinations, and unsupported edits. Keep learning explicit and reversible.
+3. **App formatting and pipeline:** Verify app-wide fallback and field-specific
+   precedence in actual target fields. Check that stage search, toggle behavior,
+   and timing labels are understandable.
+
+Decoder-level vocabulary biasing remains deferred until an engine supports it.
 
 ## Later · AI, then sync and platforms
 
