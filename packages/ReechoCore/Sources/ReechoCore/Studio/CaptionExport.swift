@@ -1,0 +1,141 @@
+// Renders existing Studio passage text and timing as local subtitle sidecars.
+
+#if os(macOS)
+    import Foundation
+
+    /// Deterministic caption export from recording-relative transcript passages.
+    public enum CaptionExport {
+        /// The subtitle file format and its filename extension.
+        public enum Format: String, CaseIterable, Sendable {
+            case srt, vtt
+        }
+
+        /// A recording cannot be exported without usable caption intervals.
+        public enum ExportError: LocalizedError {
+            case noTimedPassages
+            case invalidTiming
+
+            public var errorDescription: String? {
+                switch self {
+                case .noTimedPassages: "This recording doesn’t have timed captions."
+                case .invalidTiming: "The transcript timing can’t be used to export captions."
+                }
+            }
+        }
+
+        static let lineLimit = 42
+        static let durationLimit = 6_000
+
+        /// Returns UTF-8 subtitle text without changing the recorded passages.
+        public static func render(_ passages: [MemoPassage], as format: Format) throws -> String {
+            let cues = try makeCues(passages)
+            let header = format == .vtt ? "WEBVTT\n\n" : ""
+            let blocks = cues.enumerated().map { index, cue in
+                let number = format == .srt ? "\(index + 1)\n" : ""
+                let time = "\(timestamp(cue.start, format)) --> \(timestamp(cue.end, format))"
+                return number + time + "\n" + cue.lines.map(escaping).joined(separator: "\n")
+            }
+            return header + blocks.joined(separator: "\n\n") + "\n"
+        }
+
+        private struct Cue {
+            var start: Int
+            var end: Int
+            var lines: [String]
+        }
+
+        private static func makeCues(_ passages: [MemoPassage]) throws -> [Cue] {
+            let timed = try passages.compactMap { passage -> (start: Int, end: Int, text: String)? in
+                guard !passage.text.allSatisfy(\.isWhitespace) else { return nil }
+                guard (0...Double(UInt32.max)).contains(passage.start),
+                    (passage.start...Double(UInt32.max)).contains(passage.end)
+                else { throw ExportError.invalidTiming }
+                return (
+                    Int((passage.start * 1_000).rounded()), Int((passage.end * 1_000).rounded()), passage.text
+                )
+            }
+            guard !timed.isEmpty else { throw ExportError.noTimedPassages }
+            var result: [Cue] = []
+            for passage in timed.enumerated().sorted(by: {
+                ($0.element.start, $0.offset) < ($1.element.start, $1.offset)
+            }).map(\.element) {
+                let start = max(passage.start, result.last?.end ?? 0)
+                let available = passage.end - start
+                guard available > 0 else { throw ExportError.invalidTiming }
+                let expectedCues = (available + durationLimit - 1) / durationLimit
+                let budget = max(1, (passage.text.count + expectedCues - 1) / expectedCues)
+                let chunks = wrappedCues(passage.text, budget: budget)
+                guard chunks.count <= available else { throw ExportError.invalidTiming }
+
+                let weights = chunks.map { $0.reduce(0) { $0 + $1.count } }
+                let total = weights.reduce(0, +)
+                var used = 0
+                var cursor = start
+                for (index, lines) in chunks.enumerated() {
+                    used += weights[index]
+                    let proportion = Double(used) / Double(total)
+                    let idealEnd = start + Int((Double(available) * proportion).rounded())
+                    let limit = passage.end - (chunks.count - index - 1)
+                    let next = max(cursor + 1, min(idealEnd, limit))
+                    result.append(Cue(start: cursor, end: min(next, cursor + durationLimit), lines: lines))
+                    cursor = next
+                }
+            }
+            return result
+        }
+
+        private static func wrappedCues(_ text: String, budget: Int) -> [[String]] {
+            var chunks: [[String]] = []
+            var lines: [String] = []
+            var length = 0
+            func finishCue() {
+                guard !lines.isEmpty else { return }
+                chunks.append(lines)
+                lines = []
+                length = 0
+            }
+
+            for word in text.split(whereSeparator: \.isWhitespace) {
+                var remaining = word[...]
+                while !remaining.isEmpty {
+                    let piece = remaining.prefix(lineLimit)
+                    remaining = remaining.dropFirst(piece.count)
+                    if !lines.isEmpty, length + 1 + piece.count > budget { finishCue() }
+                    let fitsLine = lines.last.map { $0.count + 1 + piece.count <= lineLimit } ?? false
+                    if !fitsLine, lines.count == 2 { finishCue() }
+                    if !lines.isEmpty { length += 1 }
+                    if fitsLine {
+                        lines[lines.count - 1] += " " + piece
+                    } else {
+                        lines.append(String(piece))
+                    }
+                    length += piece.count
+                }
+                if endsSentence(word) { finishCue() }
+            }
+            finishCue()
+            return chunks
+        }
+
+        private static func endsSentence(_ word: Substring) -> Bool {
+            guard let last = word.reversed().first(where: { !"\"'”’»)]}".contains($0) }) else { return false }
+            return ".!?…。！？".contains(last)
+        }
+
+        private static func timestamp(_ milliseconds: Int, _ format: Format) -> String {
+            let hours = milliseconds / 3_600_000
+            let minutes = milliseconds / 60_000 % 60
+            let seconds = milliseconds / 1_000 % 60
+            let separator = format == .srt ? "," : "."
+            return String(format: "%02d:%02d:%02d%@%03d", hours, minutes, seconds, separator, milliseconds % 1_000)
+        }
+
+        private static func escaping(_ line: String) -> String {
+            line
+                .replacingOccurrences(of: "\0", with: "\u{FFFD}")
+                .replacingOccurrences(of: "&", with: "&amp;")
+                .replacingOccurrences(of: "<", with: "&lt;")
+                .replacingOccurrences(of: ">", with: "&gt;")
+        }
+    }
+#endif

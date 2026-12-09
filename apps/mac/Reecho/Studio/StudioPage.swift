@@ -521,6 +521,10 @@ struct StudioPage: View {
         renameButton(entry)
         if !entry.isDraft {
             Button("Share Transcript", systemImage: "square.and.arrow.up") { studio.shareTranscript(entry) }
+            Menu("Export Captions", systemImage: "captions.bubble") {
+                Button("SubRip (.srt)…") { studio.exportCaptions(entry, as: .srt) }
+                Button("WebVTT (.vtt)…") { studio.exportCaptions(entry, as: .vtt) }
+            }
             Button(entry.memo.meetingOrigin == nil ? "Mark as Meeting" : "Mark as Voice Memo") {
                 studio.editRecording(entry.id) {
                     try $0.classifyAsMeeting(entry.memo.meetingOrigin == nil, for: entry.id)

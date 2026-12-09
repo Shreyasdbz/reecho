@@ -6,6 +6,7 @@ import Observation
 import ReechoCore
 import ReechoParakeet
 @preconcurrency import ScreenCaptureKit
+import UniformTypeIdentifiers
 
 @MainActor
 @Observable
@@ -625,6 +626,42 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
         } catch {
             notice = error.localizedDescription
             return false
+        }
+    }
+
+    func exportCaptions(_ entry: MemoEntry, as format: CaptionExport.Format) {
+        guard libraryAvailable, !isBusy, !entry.isDraft,
+            let window = NSApp.keyWindow, window.attachedSheet == nil
+        else { return }
+        do {
+            let store = try store()
+            Task {
+                do {
+                    let captions = try await Task.detached {
+                        try CaptionExport.render(store.passages(entry.id) ?? [], as: format)
+                    }.value
+                    guard window.isKeyWindow, window.attachedSheet == nil else { return }
+                    let panel = NSSavePanel()
+                    let title = entry.memo.displayTitle.replacingOccurrences(of: "/", with: "-")
+                    panel.nameFieldStringValue = "\(title).\(format.rawValue)"
+                    if let type = UTType(filenameExtension: format.rawValue, conformingTo: .data) {
+                        panel.allowedContentTypes = [type]
+                    }
+                    panel.canCreateDirectories = true
+                    panel.isExtensionHidden = false
+                    panel.message = "Save a copy of the captions. The recording and transcript won’t change."
+                    guard await panel.beginSheetModal(for: window) == .OK, let destination = panel.url else { return }
+                    guard destination.pathExtension.lowercased() == format.rawValue else {
+                        notice = "Save these captions with the .\(format.rawValue) filename extension."
+                        return
+                    }
+                    try Data(captions.utf8).write(to: destination, options: .atomic)
+                } catch {
+                    notice = error.localizedDescription
+                }
+            }
+        } catch {
+            notice = error.localizedDescription
         }
     }
 

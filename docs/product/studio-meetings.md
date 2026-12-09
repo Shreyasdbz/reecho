@@ -38,6 +38,12 @@ Under **Speaker estimates → Rename Speaker…**, choose a number and enter a n
 
 To update an existing estimate, choose **Notes & Speakers → Speaker estimates → Recheck Speakers**. The previous estimate stays available until the new pass finishes. A name carries over when exactly the same turns still identify one speaker. Studio asks before rechecking named speakers. You can check an existing memo under **Notes & Speakers** or turn on **Library Options → Detect Speakers in New Memos**. Two detected voices can turn a memo into a meeting. It keeps its title, recording, notes and transcript. Choose **Mark as Voice Memo** to correct a mistaken estimate. Reecho remembers that choice.
 
+## Export captions
+
+Select a recording in Studio and choose **File → Export Captions**, or Control-click the recording and choose **Export Captions**. Choose **SubRip (.srt)** or **WebVTT (.vtt)**, then pick where to save the file. The export is a separate UTF-8 file. It doesn’t change the recording, transcript, notes, or Assistant Access settings.
+
+If a recording has no transcript, transcribe it first. If it only has an untimed transcript, choose **Generate Playback Timings** in the recording, then try the export again. Captions use the timing of existing transcript passages. When a passage is split for readability, cue times within it are estimates rather than word-level alignment. Video capture and burned-in captions are not part of this export.
+
 ## Give an assistant access
 
 In **Library Options → Assistant Access**, pick a desktop client and choose **Allow & Copy Configuration**. The configuration contains a secret for the selected library. Keep it on your Mac. A client can read meeting titles, dates and shared transcripts. Its provider may receive the returned text. Private notes and audio stay in the library.

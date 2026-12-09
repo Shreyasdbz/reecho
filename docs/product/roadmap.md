@@ -30,7 +30,7 @@ Studio ships with [voice memos](https://github.com/Shreyasdbz/reecho/issues/80),
 [local model selection](https://github.com/Shreyasdbz/reecho/issues/82) in
 the recording and transcription core. Ordinary dictation keeps its existing
 privacy and persistence behavior. [Video memos and timed captions](https://github.com/Shreyasdbz/reecho/issues/83)
-follow a separate capture and export evaluation.
+start with [local caption export](studio-meetings.md#export-captions) from existing Studio recordings. Screen and camera capture and rendering captions into video are follow-up work.
 
 [Reecho 0.5.1](https://github.com/Shreyasdbz/reecho/releases/tag/v0.5.1) ships on the regular updater. [Studio](studio-meetings.md) generates short on-device summaries for memos and meetings and shows them in the recordings list. The list remembers sort and filter choices, and the main window has keyboard shortcuts to start a memo or meeting. The meeting overlay is optional. Studio can capture a selected call app with the microphone on macOS 15 or later.
 
