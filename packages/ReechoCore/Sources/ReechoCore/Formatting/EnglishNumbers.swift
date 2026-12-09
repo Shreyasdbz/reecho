@@ -153,38 +153,28 @@ enum EnglishNumbers {
     }
 
     private static func quotedTokens(in tokens: [Token]) -> [Bool] {
-        let closers: [Character: Character] = ["\"": "\"", "'": "'", "“": "”", "‘": "’", "«": "»", "`": "`"]
+        let closers: [Character: Character] = ["\"": "\"", "“": "”", "‘": "’"]
         var expected: [(mark: Character, token: Int)] = []
         var boundaries = [Int](repeating: 0, count: tokens.count + 1)
         for (offset, token) in tokens.enumerated() {
             for index in token.raw.indices {
                 let mark = token.raw[index]
-                var canOpen = true
-                var canClose = true
-                if mark == "'" || mark == "’" {
-                    let before = index == token.raw.startIndex ? nil : token.raw[token.raw.index(before: index)]
+                if mark == "’" {
                     let after = token.raw.index(after: index)
-                    let following = after == token.raw.endIndex ? nil : token.raw[after]
-                    if before?.isLetter == true && following?.isLetter == true { continue }
-                    canOpen = before?.isLetter != true && before?.isNumber != true
-                    canClose = following?.isLetter != true && following?.isNumber != true
-                    if following?.isNumber == true, expected.last?.mark == mark {
-                        let digits = token.raw[after...].prefix(while: \.isASCIIDigit)
-                        if digits.count == 2, token.raw[digits.endIndex...].first?.lowercased() == "s" {
-                            canOpen = false
-                        }
+                    if after != token.raw.endIndex, token.raw[after].isLetter || token.raw[after].isNumber {
+                        continue
                     }
                 }
-                if canClose, let opening = expected.lastIndex(where: { $0.mark == mark }) {
+                if let opening = expected.lastIndex(where: { $0.mark == mark }) {
                     boundaries[expected[opening].token] += 1
                     boundaries[offset + 1] -= 1
                     expected.removeSubrange(opening...)
-                } else if canOpen, let closer = closers[mark] {
+                } else if let closer = closers[mark] {
                     expected.append((closer, offset))
                 }
             }
         }
-        for opening in expected where opening.mark != "'" {
+        for opening in expected {
             boundaries[opening.token] += 1
             boundaries[opening.token + 1] -= 1
         }

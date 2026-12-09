@@ -153,9 +153,11 @@ punctuation is never doubled. Filler words and number rules are per language
 and no number rewriting, so "um" is removed in English and kept in Portuguese.
 English number rules include standalone spoken hundreds such as “fourteen
 hundred.” A bare “twenty ten” stays as spoken; “in twenty ten” gives enough
-context to write the year. Number rewriting skips quoted text and verbatim
-snippets, and is skipped for the recording if it would change a personal
-Dictionary match. See the [formatter cases](../../packages/ReechoEvals/Reports/formatter.md).
+context to write the year. Number rewriting skips double-quoted and
+curly-quoted text and verbatim snippets, but does not treat straight
+apostrophes as quote delimiters. When Apply Dictionary is enabled, number
+rewriting is skipped for the recording if it would change a Dictionary match.
+See the [formatter cases](../../packages/ReechoEvals/Reports/formatter.md).
 
 The `vocabulary` stage ([ADR 0007](decisions/0007-personal-dictionary-guarded-replacement.md))
 runs last and writes personal dictionary terms the user's way: an exact pass
