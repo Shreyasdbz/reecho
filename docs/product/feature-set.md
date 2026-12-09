@@ -48,7 +48,7 @@ The [release website](../architecture/decisions/0008-direct-release-website.md),
 | --- | --- |
 | Personal dictionary | Search terms, sounds-like spellings and replacements; filter by customization, copy the written text from a row, import and export (ADR 0007), and opt in to per-library sync (ADR 0010). When saving a replacement for a term that starts or ends with a symbol, the editor requires a matchable sounds-like spelling, such as `dot net` for `.NET`. |
 | Vocabulary biasing | Guarded replacement after the engine, measured for recall and false flips (ADR 0007). Decoder biasing waits for an engine that supports it |
-| Correction learning | Detect edits to inserted text; suggest dictionary entries |
+| [Correction learning](correction-learning.md) | In History, choose **Review Correction…** and paste the corrected dictation. Reecho suggests one similar spelling change at a time and adds it to Dictionary only after confirmation. No background monitoring of edits. |
 | App context | Focused app and field type select a style profile; reads no screen content by default |
 | [Spoken snippets](spoken-snippets.md) | In Dictionary, choose **Snippets** to save and preview reusable text. Dictate “Insert snippet” followed by its name on its own. Reecho inserts the saved text as written, without reformatting it. Snippets stay on this Mac and do not affect Studio transcripts. |
 | Pipeline graph | Settings view of the stages; swap models, toggle stages, see per-stage latency |

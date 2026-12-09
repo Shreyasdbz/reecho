@@ -59,6 +59,7 @@ public struct VocabularyMatcher: Sendable {
         let key: String
         let sound: String
         let entry: Int
+        let isPossessive: Bool
     }
 
     private struct Token {
@@ -76,9 +77,8 @@ public struct VocabularyMatcher: Sendable {
 
     private let entries: [DictionaryEntry]
     private let exact: [String: Int]
-    /// Keys of the spellings written with a trailing possessive ("Trader Joe's"); only these may
-    /// take the transcript's possessive, so that "Teams" does not claim "team's".
-    private let possessive: Set<String>
+    /// Spellings that can take the transcript's possessive, separately from the matching plural.
+    private let possessive: [String: Int]
     /// Most words an exact match may span: the longest saved spelling, so that none is unreachable.
     private let exactMaximumWords: Int
     /// Patterns for the similar pass, grouped by the length of their key.
@@ -99,33 +99,43 @@ public struct VocabularyMatcher: Sendable {
         self.lexicon = lexicon
         self.options = options
         var exact: [String: Int] = [:]
-        var byLength: [Int: [Pattern]] = [:]
+        var patterns: [Pattern] = []
         var exactMaximumWords = options.maximumWords
-        var possessive: Set<String> = []
+        var possessive: [String: Int] = [:]
         // Terms first, then aliases, so a term is never shadowed by another entry's alias.
         for spellings in [entries.map { [$0.term] }, entries.map(\.aliases)] {
             for (index, group) in spellings.enumerated() {
                 for spelling in group where Self.isMatchable(spelling) {
                     let key = Self.key(spelling)
-                    guard !key.isEmpty, exact[key] == nil else { continue }
-                    exact[key] = index
-                    let folded = spelling.lowercased().replacingOccurrences(of: "\u{2019}", with: "'")
-                    if folded.hasSuffix("'s") { possessive.insert(key) }
+                    guard !key.isEmpty else { continue }
+                    let isPossessive = Self.hasPossessiveSuffix(spelling)
+                    if isPossessive {
+                        guard possessive[key] == nil else { continue }
+                        possessive[key] = index
+                    } else {
+                        guard exact[key] == nil else { continue }
+                        exact[key] = index
+                    }
                     exactMaximumWords = max(exactMaximumWords, Self.tokens(of: spelling).count)
                     guard key.count >= options.minimumSimilarLength else { continue }
-                    byLength[key.count, default: []].append(
-                        Pattern(key: key, sound: PhoneticKey.key(key), entry: index))
+                    patterns.append(
+                        Pattern(key: key, sound: PhoneticKey.key(key), entry: index, isPossessive: isPossessive))
                 }
             }
         }
         self.exact = exact
         self.possessive = possessive
         self.exactMaximumWords = exactMaximumWords
-        self.byLength = byLength
+        self.byLength = Dictionary(
+            grouping: patterns.filter { !$0.isPossessive || exact[$0.key] == nil }, by: { $0.key.count })
     }
 
     /// Whether there is nothing to match.
-    public var isEmpty: Bool { exact.isEmpty }
+    public var isEmpty: Bool { exact.isEmpty && possessive.isEmpty }
+
+    static func hasPossessiveSuffix(_ word: String) -> Bool {
+        ["'s", "’s"].contains(word.suffix(2).lowercased())
+    }
 
     /// The letters and digits of a text, lowercase and without accents: what two spellings are
     /// compared by.
@@ -161,11 +171,9 @@ public struct VocabularyMatcher: Sendable {
                 let last = tokens[end - 1]
                 let head = tokens[start..<(end - 1)].map(\.key).joined()
                 // A term written with a possessive takes the transcript's possessive with it.
-                if last.possessiveKey != last.key, possessive.contains(head + last.possessiveKey),
-                    let entry = exact[head + last.possessiveKey]
-                {
+                if last.possessiveKey != last.key, let entry = possessive[head + last.possessiveKey] {
                     matches[start] = (end, last.possessiveEnd, entry, .exact)
-                } else if let entry = exact[head + last.key] {
+                } else if let entry = exact[head + last.key] ?? possessive[head + last.key] {
                     matches[start] = (end, last.range.upperBound, entry, .exact)
                 } else {
                     continue
