@@ -216,6 +216,28 @@ import Testing
         #expect(ProjectLinks.repository.hasPrefix("https://github.com/") && !ProjectLinks.licenceName.isEmpty)
     }
 
+    @Test func readAloudKeyEquivalentFollowsGlobalBindingsAndKeyboardLayout() {
+        let us: [UInt16: String] = [15: "R", 7: "X"]
+        let reordered: [UInt16: String] = [15: "X", 7: "R"]
+        let chord = HotkeyTrigger.key(code: 15, modifiers: [.option, .command])
+        var configuration = HotkeyConfiguration()
+        func key(_ labels: [UInt16: String]) -> String {
+            StudioReadAloudShortcut.keyEquivalent(with: configuration, commandKeyLabels: labels)
+        }
+        #expect(key(us) == "r")
+        configuration.triggers = [chord]
+        #expect(key(us).isEmpty)
+        #expect(key([:]).isEmpty)
+        #expect(key(reordered) == "r")
+        configuration.triggers = [.modifiers([.option, .command])]
+        #expect(key(us).isEmpty)
+        configuration.triggers = HotkeyConfiguration.defaultTriggers
+        configuration.pasteLast = chord
+        #expect(key(us).isEmpty)
+        configuration.pasteLast = .key(code: 15, modifiers: [.shift, .command])
+        #expect(key(us) == "r")
+    }
+
     @Test func restoresOnlyTheShortcuts() {
         var settings = ReechoSettings()
         settings.hotkeyMode = .toggle

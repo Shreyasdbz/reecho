@@ -152,10 +152,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             item.submenu = speech
             edit.addItem(item)
         }
-        guard !speech.items.contains(where: { $0.action == #selector(readStudioTranscript) }) else { return }
+        let keyEquivalent = StudioReadAloudShortcut.keyEquivalent(
+            with: model.settings.hotkeyConfiguration, commandKeyLabels: model.settings.commandKeyLabels)
+        if let transcript = speech.items.first(where: { $0.action == #selector(readStudioTranscript) }) {
+            if transcript.keyEquivalent != keyEquivalent { transcript.keyEquivalent = keyEquivalent }
+            return
+        }
         if !speech.items.isEmpty { speech.addItem(.separator()) }
         for (title, action, key) in [
-            ("Read Studio Transcript Aloud", #selector(readStudioTranscript), "r"),
+            ("Read Studio Transcript Aloud", #selector(readStudioTranscript), keyEquivalent),
             ("Read Studio Summary Aloud", #selector(readStudioSummary), ""),
             ("Pause Reading", #selector(pauseStudioReading), ""),
             ("Stop Reading", #selector(stopStudioReading), ""),

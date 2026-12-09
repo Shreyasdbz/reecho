@@ -42,7 +42,7 @@ Studio prefers Apple Intelligence on macOS 26 or later. If it is not ready on an
 
 ## Read aloud
 
-Choose **Read Aloud** under the transcript or saved summary to hear its text, not the original audio. Use **Pause**, **Resume**, or **Stop** in the reader or under **Edit → Speech**. Press **Option–Command–R** to read the transcript. When the transcript has playback timings, Studio highlights and scrolls to the passage it is reading. Switching recordings or closing the window stops speech.
+Choose **Read Aloud** under the transcript or saved summary to hear its text, not the original audio. Use **Pause**, **Resume**, or **Stop** in the reader or under **Edit → Speech**. Press **Option–Command–R** to read the transcript if that shortcut doesn't conflict with a global shortcut. Studio highlights and scrolls to the passage it is reading when the playback timings match the saved transcript. Switching recordings or closing the window stops speech.
 
 In **General → Read Aloud**, choose an installed macOS voice and speaking rate. **System Voice** and **Normal** are the defaults. Turn on **Read speaker names** to include the transcript’s speaker labels, including corrections. Studio uses on-device synthesis, does not download voices, and does not support Personal Voice.
 

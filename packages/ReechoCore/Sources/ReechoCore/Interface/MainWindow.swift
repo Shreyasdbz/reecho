@@ -36,16 +36,8 @@ public enum StudioCaptureAction: String, Sendable, CaseIterable, Identifiable {
     public func shortcutAvailable(with configuration: HotkeyConfiguration, commandKeyLabels: [UInt16: String]) -> Bool {
         guard self != .screen else { return false }
         let modifiers: HotkeyModifiers = self == .memo ? [.shift, .command] : [.option, .command]
-        func conflicts(_ trigger: HotkeyTrigger) -> Bool {
-            switch trigger {
-            case .modifiers(let required):
-                return modifiers.isSuperset(of: required.standardModifiers)
-            case .key(let code, let required):
-                let label = commandKeyLabels.isEmpty && code == 45 ? "N" : commandKeyLabels[code]
-                return required == modifiers && label?.lowercased() == "n"
-            }
-        }
-        return configuration.pasteLast.map(conflicts) != true && !configuration.triggers.contains(where: conflicts)
+        return configuration.allowsWindowShortcut(
+            "n", modifiers: modifiers, defaultKeyCode: 45, commandKeyLabels: commandKeyLabels)
     }
 
     /// Search each capture action by its name, kind, or Studio.
@@ -55,6 +47,35 @@ public enum StudioCaptureAction: String, Sendable, CaseIterable, Identifiable {
             let searchText = "Studio Start Record \(action.commandTitle)"
             return words.allSatisfy { searchText.localizedStandardContains($0) }
         }
+    }
+}
+
+/// The optional in-window shortcut for reading a Studio transcript.
+public enum StudioReadAloudShortcut {
+    /// Return an empty AppKit key equivalent when a global binding takes precedence.
+    public static func keyEquivalent(with configuration: HotkeyConfiguration, commandKeyLabels: [UInt16: String])
+        -> String
+    {
+        configuration.allowsWindowShortcut(
+            "r", modifiers: [.option, .command], defaultKeyCode: 15, commandKeyLabels: commandKeyLabels)
+            ? "r" : ""
+    }
+}
+
+extension HotkeyConfiguration {
+    fileprivate func allowsWindowShortcut(
+        _ key: String, modifiers: HotkeyModifiers, defaultKeyCode: UInt16, commandKeyLabels: [UInt16: String]
+    ) -> Bool {
+        func conflicts(_ trigger: HotkeyTrigger) -> Bool {
+            switch trigger {
+            case .modifiers(let required):
+                return modifiers.isSuperset(of: required.standardModifiers)
+            case .key(let code, let required):
+                let label = commandKeyLabels.isEmpty && code == defaultKeyCode ? key : commandKeyLabels[code]
+                return required == modifiers && label?.lowercased() == key
+            }
+        }
+        return pasteLast.map(conflicts) != true && !triggers.contains(where: conflicts)
     }
 }
 
