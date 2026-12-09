@@ -74,11 +74,7 @@
                 guard available > 0 else { throw ExportError.invalidTiming }
                 let expectedCues = (available + durationLimit - 1) / durationLimit
                 let budget = max(1, (passage.text.count + expectedCues - 1) / expectedCues)
-                var chunks = wrappedCues(passage.text, budget: budget)
-                if let speaker = passage.speaker, let first = chunks.first {
-                    let labeled = "\(speaker): \(first.joined(separator: " "))"
-                    chunks.replaceSubrange(0..<1, with: wrappedCues(labeled, budget: .max, splitSentences: false))
-                }
+                let chunks = wrappedCues(passage.text, budget: budget)
                 guard chunks.count <= available else { throw ExportError.invalidTiming }
 
                 let weights = chunks.map { $0.reduce(0) { $0 + $1.count } }
@@ -90,9 +86,16 @@
                     let proportion = Double(used) / Double(total)
                     let idealEnd = start + Int((Double(available) * proportion).rounded())
                     let limit = passage.end - (chunks.count - index - 1)
-                    let next = max(cursor + 1, min(idealEnd, limit))
-                    result.append(Cue(start: cursor, end: min(next, cursor + durationLimit), lines: lines))
-                    cursor = next
+                    let end = min(max(cursor + 1, min(idealEnd, limit)), cursor + durationLimit)
+                    let displayLines: [String]
+                    if index == 0, let speaker = passage.speaker {
+                        let labeled = "\(speaker): \(lines.joined(separator: " "))"
+                        displayLines = wrappedCues(labeled, budget: .max, splitSentences: false).flatMap { $0 }
+                    } else {
+                        displayLines = lines
+                    }
+                    result.append(Cue(start: cursor, end: end, lines: displayLines))
+                    cursor = end
                 }
             }
             return result

@@ -4,7 +4,7 @@ Run the Core memo tests on macOS with `swift test --package-path packages/Reecho
 
 ## Caption export
 
-Run `swift test --package-path packages/ReechoCore --filter CaptionExportTests` for exact SRT and WebVTT output, Unicode and markup fixtures, sentence splitting, two lines of up to 42 visible characters each, six-second cue limits, and non-overlapping millisecond intervals.
+Run `swift test --package-path packages/ReechoCore --filter CaptionExportTests` for exact SRT and WebVTT output, Unicode and markup fixtures, sentence splitting, two lines of dialogue per cue, lines of up to 42 visible characters, six-second cue limits, and non-overlapping millisecond intervals. A speaker label may add display lines to the first cue without changing its timing.
 
 In Studio, select an invented recording with timed passages. Export both formats using **File → Export Captions** and the recording’s context menu. Confirm the default filename and suffix, cancel one save, and verify the audio, transcript, and timing sidecar are unchanged. Try an older recording with an untimed transcript and check for the timing explanation. When possible, play the recording with the exported captions and spot-check the first cue, a split passage, and a pause between passages.
 
