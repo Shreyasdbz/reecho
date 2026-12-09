@@ -150,3 +150,22 @@ open -n --env REECHO_DEBUG_AUDIO=/path/to/nonexistent.aiff /path/to/Reecho.app
 Choose **Start Memo** from the menu bar. Studio should show the capture error
 and the saved memo without reopening the window or refreshing the library.
 The failed attempt should not leave a draft or a Stop action behind.
+
+### Clipboard actions (manual)
+
+Use a Debug build with a disposable library and no existing dictations.
+
+1. Open the status menu and confirm **Copy Last Dictation** is disabled.
+   Add two distinct dictations via `apps/mac/scripts/debug-interface.sh history="Some text"`.
+   Choose **Copy Last Dictation** and paste into a scratch document. Confirm only
+   the newest dictation is pasted, and no text was inserted before you pasted.
+2. Open History and hover the older row. The copy button should appear without
+   moving the row's text. Copy it and confirm the clipboard contains that entire
+   dictation, including any text past the row's line limit.
+3. In Studio, select a recording and copy another already-transcribed recording
+   from its row. Paste into the scratch document and confirm the pasted text
+   includes the end of that recording's transcript, not just its preview or the
+   selected recording's transcript. Repeat from the recording's context menu.
+4. Hover a Dictionary row with a replacement. Confirm the copy button copies the
+   written replacement, as **Copy Written Text** does in the context menu.
+   On all three lists, the button should briefly show a checkmark on success.

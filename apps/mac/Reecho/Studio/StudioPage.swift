@@ -322,6 +322,35 @@ struct StudioPage: View {
     }
 
     private func recordingRow(_ entry: MemoEntry) -> some View {
+        Group {
+            if entry.isDraft {
+                recordingLabel(entry)
+            } else {
+                recordingLabel(entry).modifier(RowCopyAction { await studio.copyTranscript(entry) })
+            }
+        }
+        .swipeActions(edge: .leading) {
+            if !entry.isDraft, !studio.isBusy {
+                pinButton(entry).tint(Color.accentColor)
+            }
+        }
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            if !studio.isBusy {
+                Button("Delete", systemImage: "trash", role: .destructive) { deleteCandidate = entry }
+            }
+        }
+        .contextMenu {
+            if !entry.isDraft {
+                Button("Copy Transcript", systemImage: "doc.on.doc") {
+                    Task { await studio.copyTranscript(entry) }
+                }
+            }
+            if !studio.isBusy { recordingActionItems(entry) }
+        }
+        .tag(entry.id)
+    }
+
+    private func recordingLabel(_ entry: MemoEntry) -> some View {
         let meeting = entry.memo.meetingOrigin != nil
         return Label {
             VStack(alignment: .leading) {
@@ -339,20 +368,6 @@ struct StudioPage: View {
                 .foregroundStyle(.secondary)
                 .accessibilityLabel(meeting ? "Meeting" : "Memo")
         }
-        .swipeActions(edge: .leading) {
-            if !entry.isDraft, !studio.isBusy {
-                pinButton(entry).tint(Color.accentColor)
-            }
-        }
-        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            if !studio.isBusy {
-                Button("Delete", systemImage: "trash", role: .destructive) { deleteCandidate = entry }
-            }
-        }
-        .contextMenu {
-            if !studio.isBusy { recordingActionItems(entry) }
-        }
-        .tag(entry.id)
     }
 
     @ViewBuilder private var recordingDetail: some View {
@@ -432,8 +447,7 @@ struct StudioPage: View {
                 Spacer()
                 if let text = studio.transcript, !text.isEmpty {
                     Button("Copy Transcript", systemImage: "doc.on.doc") {
-                        NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(text, forType: .string)
+                        Clipboard.copy(text)
                     }
                     .labelStyle(.iconOnly).buttonStyle(.borderless).help("Copy transcript")
                     ShareLink(item: text, subject: Text(entry.memo.displayTitle)) {

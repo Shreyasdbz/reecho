@@ -3,7 +3,7 @@
 // settings that go with it (retention and dictation language), which are
 // stored with the rest in AppSettings. Wiring only; the store and its rules are in ReechoCore/Storage.
 
-import AppKit
+import Foundation
 import Observation
 import ReechoCore
 import os
@@ -54,11 +54,6 @@ final class HistoryWiring {
         try FileManager.default
             .url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
             .appendingPathComponent("Reecho/History/history.sqlite")
-    }
-
-    func copy(_ text: String) {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(text, forType: .string)
     }
 }
 

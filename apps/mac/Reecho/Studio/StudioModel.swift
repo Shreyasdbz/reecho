@@ -608,6 +608,23 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
         editRecording(entry.id, keepSelection: true) { try $0.setPinned(!entry.memo.isPinned, for: entry.id) }
     }
 
+    @discardableResult
+    func copyTranscript(_ entry: MemoEntry) async -> Bool {
+        guard !entry.isDraft else { return false }
+        do {
+            let store = try store()
+            let text = try await Task.detached { try store.transcript(entry.id) }.value
+            guard let text, !text.isEmpty else {
+                notice = "There is no transcript to copy yet."
+                return false
+            }
+            return Clipboard.copy(text)
+        } catch {
+            notice = error.localizedDescription
+            return false
+        }
+    }
+
     func shareTranscript(_ entry: MemoEntry) {
         guard !entry.isDraft, !isBusy, let anchor = NSApp.keyWindow?.contentView else { return }
         do {

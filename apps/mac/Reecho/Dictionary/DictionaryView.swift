@@ -134,6 +134,7 @@ struct DictionaryView: View {
     private func words(_ entries: [DictionaryEntry], selected: [DictionaryEntry]) -> some View {
         List(entries, selection: $selection) { entry in
             DictionaryRow(entry: entry)
+                .modifier(RowCopyAction { Clipboard.copy(entry.written) })
                 .tag(entry.id)
         }
         .listStyle(.inset)
@@ -171,8 +172,7 @@ struct DictionaryView: View {
         }
         if !entries.isEmpty {
             Button("Copy Written Text", systemImage: "doc.on.doc") {
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(entries.map(\.written).joined(separator: "\n"), forType: .string)
+                Clipboard.copy(entries.map(\.written).joined(separator: "\n"))
             }
             Button("Delete", systemImage: "trash", role: .destructive) { dictionary.delete(Set(entries.map(\.id))) }
         }

@@ -58,6 +58,8 @@ struct HistoryPage: View {
                 List(selection: $selection) {
                     ForEach(entries) { entry in
                         HistoryRow(entry: entry)
+                            .modifier(RowCopyAction { Clipboard.copy(entry.text) })
+                            .contextMenu { actions(entry) }
                             .tag(entry.id)
                             .swipeActions(allowsFullSwipe: false) {
                                 Button("Delete", role: .destructive) { wiring.history.delete(entry.id) }
@@ -145,7 +147,7 @@ struct HistoryPage: View {
 
     @ViewBuilder
     private func actions(_ entry: HistoryEntry) -> some View {
-        Button("Copy Transcript", systemImage: "doc.on.doc") { wiring.copy(entry.text) }
+        Button("Copy Transcript", systemImage: "doc.on.doc") { Clipboard.copy(entry.text) }
         Button("Re-insert Transcript", systemImage: "arrow.turn.down.left") { reinsert(entry) }
             .disabled(insertionBusy)
         Button("Add Word to Dictionary…", systemImage: "character.book.closed") { dictionarySource = entry }
