@@ -24,6 +24,7 @@ final class AppModel {
     let snippets = SpokenSnippetStore(
         url: URL.applicationSupportDirectory.appending(path: "Reecho/Snippets/snippets.json"))
     let settings: AppSettings
+    let appFormatting: AppFormatting
     let engineHost: EngineHost
     let pill = PillModel()
     let libraryLocation: StudioLibraryLocation
@@ -88,10 +89,13 @@ final class AppModel {
             if let recorded { source = recorded }
         #endif
         let capture = RecorderCapture(source: source)
+        let appFormatting = AppFormatting()
+        self.appFormatting = appFormatting
         let studioTranscriber = engineHost.transcriber(
             language: { DictationLanguage.current }, vocabulary: dictionary.store)
         let transcriber = engineHost.transcriber(
-            language: { DictationLanguage.current }, vocabulary: dictionary.store, snippets: snippets)
+            language: { DictationLanguage.current }, vocabulary: dictionary.store, snippets: snippets,
+            formatter: { appFormatting.currentStyle.formatter })
         let libraryLocation = StudioLibraryLocation()
         dictionary.attachLibrary(libraryLocation)
         self.libraryLocation = libraryLocation
@@ -108,6 +112,7 @@ final class AppModel {
             history: history.history
         )
         capture.onRecording = { recording in Task { await controller.process(recording: recording) } }
+        controller.onCaptureStarted = { appFormatting.snapshot() }
         // The start sound plays as recording starts; the part of the recording it could be in is cut.
         capture.leadIn = {
             SoundDesign.recordingLeadIn(soundsEnabled: settings.soundsEnabled && settings.values.soundVolume > 0)

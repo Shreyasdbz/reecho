@@ -20,22 +20,25 @@ public struct ProfileTranscriber: DictationTranscribing {
     private let language: @Sendable () -> String?
     private let vocabulary: (any DictionaryStore)?
     private let snippets: SpokenSnippetStore?
+    private let formatter: @MainActor @Sendable () -> RuleFormatter
 
     public init(
         engine: @escaping @MainActor @Sendable () -> any SpeechEngine,
         language: @escaping @Sendable () -> String? = { nil }, vocabulary: (any DictionaryStore)? = nil,
-        snippets: SpokenSnippetStore? = nil
+        snippets: SpokenSnippetStore? = nil,
+        formatter: @escaping @MainActor @Sendable () -> RuleFormatter = { RuleFormatter() }
     ) {
         self.engine = engine
         self.language = language
         self.vocabulary = vocabulary
         self.snippets = snippets
+        self.formatter = formatter
     }
 
     public func transcribe(_ recording: PipelinePayload) async throws -> String {
         let current = await engine()
-        let transcriber = try PipelineTranscriber(
-            engine: current, language: language, vocabulary: vocabulary, snippets: snippets)
+        let transcriber = try await PipelineTranscriber(
+            engine: current, language: language, vocabulary: vocabulary, snippets: snippets, formatter: formatter())
         return try await transcriber.transcribe(recording)
     }
 }
