@@ -39,6 +39,48 @@
     @Suite struct MemoTests {
         private let tmp = TemporaryDatabase()
 
+        @Test func screenMovieStaysInAnOwnerOnlyRecoverablePackage() throws {
+            let local = try MemoFixture(tmp, ownerOnly: true)
+            let memo = VoiceMemo(screenRecording: true)
+            let movie = try local.store.begin(memo)
+            let footage = Data("invented movie bytes".utf8)
+            try footage.write(to: movie)
+            try local.store.protectScreenRecordingDraft(memo)
+            let draft = try #require(local.store.catalog().entries.first)
+            #expect(draft.isDraft && draft.memo.isScreenRecording)
+            #expect(try local.store.readVideo(draft) { try Data(contentsOf: $0) } == footage)
+            #expect(try FileManager.default.attributesOfItem(atPath: movie.path)[.posixPermissions] as? Int == 0o600)
+            #expect(
+                try FileManager.default.attributesOfItem(atPath: movie.deletingLastPathComponent().path)[
+                    .posixPermissions]
+                    as? Int == 0o700)
+
+            try local.store.publish(memo)
+            let saved = try #require(local.store.catalog().entries.first)
+            #expect(!saved.isDraft && saved.memo.isScreenRecording)
+            #expect(try local.store.readVideo(saved) { try Data(contentsOf: $0) } == footage)
+            let published = local.folder(memo).appendingPathComponent("recording.mov")
+            #expect(
+                try FileManager.default.attributesOfItem(atPath: published.path)[.posixPermissions] as? Int == 0o600)
+            #expect(try local.store.publishedMeetings().isEmpty)
+            try local.store.saveTranscript("The demo begins now.", for: memo.id)
+            try local.store.classifyAsMeeting(true, for: memo.id)
+            #expect(try local.store.publishedMeetings().isEmpty)
+            try local.store.setAssistantSharing(true, for: memo.id)
+            #expect(try local.store.meetingTranscript(memo.id) == "The demo begins now.")
+            try local.store.delete(saved)
+            #expect(!FileManager.default.fileExists(atPath: published.path))
+            #expect(!FileManager.default.fileExists(atPath: movie.path))
+        }
+
+        @Test func rejectsScreenMovieInNonPrivateLibrary() throws {
+            let external = try MemoFixture(tmp)
+            let memo = VoiceMemo(screenRecording: true)
+            #expect(throws: MemoError.screenRecordingRequiresLocalLibrary) { try external.store.begin(memo) }
+            #expect(throws: MemoError.screenRecordingRequiresLocalLibrary) { try external.store.publish(memo) }
+            #expect(try external.store.catalog().entries.isEmpty)
+        }
+
         @Test func ownerOnlyPublicationAndSubsequentEditsPreservePrivateModes() throws {
             let env = try MemoFixture(tmp, ownerOnly: true)
             let memo = VoiceMemo(meetingTitle: "Review")

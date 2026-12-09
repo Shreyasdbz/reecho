@@ -14,6 +14,9 @@
         /// Seconds of recorded audio, if saved at publication or measured from a local copy.
         public fileprivate(set) var duration: TimeInterval?
         public let speakerAnalysisRequested: Bool?
+        private let screenRecording: Bool?
+        /// Screen recordings have a local movie alongside any derived transcript and audio.
+        public var isScreenRecording: Bool { screenRecording == true }
         public fileprivate(set) var meetingOrigin: MeetingOrigin?
         public fileprivate(set) var classificationLocked: Bool?
         public fileprivate(set) var sharingOverride: Bool?
@@ -33,12 +36,13 @@
 
         public init(
             id: UUID = UUID(), createdAt: Date = Date(), duration: TimeInterval? = nil, meetingTitle: String? = nil,
-            speakers: Bool = false, sharingOverride: Bool? = nil
+            speakers: Bool = false, sharingOverride: Bool? = nil, screenRecording: Bool = false
         ) {
             self.id = id
             self.createdAt = createdAt
             self.duration = duration
             self.speakerAnalysisRequested = speakers ? true : nil
+            self.screenRecording = screenRecording ? true : nil
             self.meetingOrigin = meetingTitle == nil ? nil : .recorded
             self.sharingOverride = sharingOverride
             self.customTitle = meetingTitle.flatMap { $0.isEmpty ? nil : $0 }
@@ -66,7 +70,8 @@
         }
 
         public var subtitle: String {
-            summaryPreview ?? preview ?? (isDraft ? "Recovered recording" : "Audio recording")
+            summaryPreview ?? preview
+                ?? (isDraft ? "Recovered recording" : memo.isScreenRecording ? "Screen recording" : "Audio recording")
         }
 
         /// Matches all query words against the title and downloaded excerpts, without opening the recording.
@@ -107,6 +112,7 @@
 
         /// Starts an unpublished memo in local storage. The recorder writes directly to the returned URL.
         public func begin(_ memo: VoiceMemo) throws -> URL {
+            if memo.isScreenRecording, !ownerOnly { throw MemoError.screenRecordingRequiresLocalLibrary }
             try ensureCollection()
             try FileManager.default.createDirectory(
                 at: drafts, withIntermediateDirectories: true,
@@ -117,7 +123,7 @@
                 attributes: ownerOnly ? StudioFilePermissions.directory : nil)
             do {
                 try write(JSONEncoder().encode(memo), to: directory.appendingPathComponent("memo.json"))
-                return directory.appendingPathComponent("recording.caf")
+                return directory.appendingPathComponent(mediaFilename(for: memo))
             } catch {
                 try? FileManager.default.removeItem(at: directory)
                 throw error
@@ -129,31 +135,32 @@
             try FileManager.default.removeItem(at: folder(memo.id, in: drafts))
         }
 
-        /// Publishes the completed audio, then removes the local draft. Retrying a completed copy is idempotent.
+        /// Publishes the captured media, then removes the local draft. Retrying a completed copy is idempotent.
         public func publish(_ memo: VoiceMemo) throws {
+            if memo.isScreenRecording, !ownerOnly { throw MemoError.screenRecordingRequiresLocalLibrary }
             try ensureCollection()
             let source = folder(memo.id, in: drafts)
             try requireDirectory(source)
             let target = folder(memo.id, in: collection)
+            let media = mediaFilename(for: memo)
             try LibraryFileAccess.write(at: target) { destination in
                 if FileManager.default.fileExists(atPath: destination.path) {
                     // A crash may have happened between rename and draft removal. Only discard a duplicate.
                     try requireDirectory(destination)
-                    let published = try member("recording.caf", in: destination)
-                    let original = try member("recording.caf", in: source)
+                    let published = try member(media, in: destination)
+                    let original = try member(media, in: source)
                     guard FileManager.default.contentsEqual(atPath: published.path, andPath: original.path) else {
                         throw MemoError.conflict
                     }
                 } else {
-                    _ = try member("recording.caf", in: source)
+                    _ = try member(media, in: source)
                     let replacement = try FileManager.default.url(
                         for: .itemReplacementDirectory, in: .userDomainMask,
                         appropriateFor: destination.deletingLastPathComponent(), create: true)
                     defer { try? FileManager.default.removeItem(at: replacement) }
                     let staged = replacement.appendingPathComponent(memo.id.uuidString, isDirectory: true)
                     try FileManager.default.copyItem(at: source, to: staged)
-                    let audio = try member("recording.caf", in: staged)
-                    if let duration = audioDuration(at: audio) {
+                    if !memo.isScreenRecording, let duration = audioDuration(at: try member(media, in: staged)) {
                         var metadata = memo
                         metadata.duration = duration
                         try write(JSONEncoder().encode(metadata), to: staged.appendingPathComponent("memo.json"))
@@ -163,6 +170,47 @@
                 }
             }
             try FileManager.default.removeItem(at: source)
+        }
+
+        private func mediaFilename(for memo: VoiceMemo) -> String {
+            memo.isScreenRecording ? "recording.mov" : "recording.caf"
+        }
+
+        /// Restricts the writer-created draft movie itself in addition to its private parent.
+        public func protectScreenRecordingDraft(_ memo: VoiceMemo) throws {
+            guard memo.isScreenRecording, ownerOnly else { throw MemoError.invalidMemo }
+            let directory = folder(memo.id, in: drafts)
+            try requireDirectory(directory)
+            try StudioFilePermissions.protect(member(mediaFilename(for: memo), in: directory))
+        }
+
+        /// Opens the private movie for playback, including in a recovered local draft.
+        public func readVideo<T>(_ entry: MemoEntry, _ open: (URL) throws -> T) throws -> T {
+            guard entry.memo.isScreenRecording, ownerOnly else { throw MemoError.invalidMemo }
+            let directory = try entry.isDraft ? folder(entry.id, in: drafts) : publishedDirectory(entry.id)
+            try requireDirectory(directory)
+            return try LibraryFileAccess.read(at: directory.appendingPathComponent(mediaFilename(for: entry.memo))) {
+                try requireRegularFile($0)
+                return try open($0)
+            }
+        }
+
+        /// Derives the existing transcription pipeline's audio input without changing the saved movie.
+        public func prepareScreenAudio(_ entry: MemoEntry) throws {
+            guard entry.memo.isScreenRecording, !entry.isDraft, ownerOnly else { throw MemoError.invalidMemo }
+            let directory = try publishedDirectory(entry.id)
+            try LibraryFileAccess.write(at: directory.appendingPathComponent("recording.caf")) { audio in
+                if try fileExists(at: audio) {
+                    try requireRegularFile(audio)
+                    return
+                }
+                let movie = try member(mediaFilename(for: entry.memo), in: directory)
+                let temporary = directory.appendingPathComponent(".audio-\(UUID().uuidString).caf")
+                defer { try? FileManager.default.removeItem(at: temporary) }
+                try MeetingAudioImport.copy(from: movie, to: temporary)
+                try StudioFilePermissions.protect(temporary)
+                try FileManager.default.moveItem(at: temporary, to: audio)
+            }
         }
 
         /// Reads manifests and resident previews without fetching audio. Failed publications appear as local drafts.
@@ -783,12 +831,13 @@
     public enum MemoError: LocalizedError {
         case conflict, invalidMemo, invalidAudio, cannotRecord, notesChanged, titleChanged, longTitle
 
-        case speakersChanged, invalidSpeakerName
+        case speakersChanged, invalidSpeakerName, screenRecordingRequiresLocalLibrary
 
         public var errorDescription: String? {
             switch self {
             case .speakersChanged: "Speaker details changed. Reopen the recording to see the latest labels."
             case .invalidSpeakerName: "Use a single line of up to 100 characters for a speaker’s name."
+            case .screenRecordingRequiresLocalLibrary: "Choose On This Mac to record your screen. Video is not synced."
             case .titleChanged: "This recording was renamed in the library. Reopen it before renaming it again."
             case .longTitle: "Use a title of 200 characters or fewer."
             case .notesChanged: "These notes changed in the library. Copy your edits before reopening the notes."

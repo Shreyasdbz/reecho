@@ -7,17 +7,34 @@ import Foundation
 
 /// A capture action in the Studio launchpad and main-window command bar.
 public enum StudioCaptureAction: String, Sendable, CaseIterable, Identifiable {
-    case memo, meeting
+    case memo, meeting, screen
 
     public var id: String { rawValue }
-    public var title: String { self == .memo ? "Memo" : "Meeting" }
-    public var commandTitle: String { "Record \(title)" + (self == .meeting ? "…" : "") }
-    public var symbol: String { self == .memo ? "mic" : "person.2" }
-    public var startTitle: String { "Start \(title)" + (self == .meeting ? "…" : "") }
-    public var shortcutLabel: String { self == .memo ? "⇧⌘N" : "⌥⌘N" }
+    public var title: String {
+        switch self {
+        case .memo: "Memo"
+        case .meeting: "Meeting"
+        case .screen: "New Screen Recording"
+        }
+    }
+    public var commandTitle: String {
+        self == .screen ? "\(title)…" : "Record \(title)" + (self == .meeting ? "…" : "")
+    }
+    public var symbol: String {
+        switch self {
+        case .memo: "mic"
+        case .meeting: "person.2"
+        case .screen: "rectangle.dashed.badge.record"
+        }
+    }
+    public var startTitle: String {
+        self == .screen ? commandTitle : "Start \(title)" + (self == .meeting ? "…" : "")
+    }
+    public var shortcutLabel: String { self == .screen ? "" : self == .memo ? "⇧⌘N" : "⌥⌘N" }
 
     /// A user-configured global shortcut takes precedence over the in-window command.
     public func shortcutAvailable(with configuration: HotkeyConfiguration, commandKeyLabels: [UInt16: String]) -> Bool {
+        guard self != .screen else { return false }
         let modifiers: HotkeyModifiers = self == .memo ? [.shift, .command] : [.option, .command]
         func conflicts(_ trigger: HotkeyTrigger) -> Bool {
             switch trigger {
@@ -35,7 +52,7 @@ public enum StudioCaptureAction: String, Sendable, CaseIterable, Identifiable {
     public static func matching(_ query: String) -> [Self] {
         let words = query.split(whereSeparator: \.isWhitespace)
         return allCases.filter { action in
-            let searchText = "Studio Start \(action.commandTitle)"
+            let searchText = "Studio Start Record \(action.commandTitle)"
             return words.allSatisfy { searchText.localizedStandardContains($0) }
         }
     }

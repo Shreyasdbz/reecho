@@ -164,8 +164,9 @@ import Testing
     }
 
     @Test func studioCaptureActionsAreSearchableByVerbAndKind() {
-        #expect(StudioCaptureAction.matching("  ") == [.memo, .meeting])
-        #expect(StudioCaptureAction.matching("STUDIO record") == [.memo, .meeting])
+        #expect(StudioCaptureAction.matching("  ") == [.memo, .meeting, .screen])
+        #expect(StudioCaptureAction.matching("STUDIO record") == [.memo, .meeting, .screen])
+        #expect(StudioCaptureAction.matching("new screen") == [.screen])
         #expect(StudioCaptureAction.matching("record mémo") == [.memo])
         #expect(StudioCaptureAction.matching("meeting studio") == [.meeting])
         #expect(StudioCaptureAction.matching("start memo") == [.memo])
@@ -176,7 +177,11 @@ import Testing
     @Test func studioShortcutsYieldToConfiguredGlobalBindings() {
         let defaults = HotkeyConfiguration()
         let us: [UInt16: String] = [45: "N", 37: "L"]
-        #expect(StudioCaptureAction.allCases.allSatisfy { $0.shortcutAvailable(with: defaults, commandKeyLabels: us) })
+        #expect(
+            [StudioCaptureAction.memo, .meeting].allSatisfy {
+                $0.shortcutAvailable(with: defaults, commandKeyLabels: us)
+            })
+        #expect(!StudioCaptureAction.screen.shortcutAvailable(with: defaults, commandKeyLabels: us))
         let memoPaste = HotkeyConfiguration(pasteLast: .key(code: 45, modifiers: [.command, .shift]))
         #expect(!StudioCaptureAction.memo.shortcutAvailable(with: memoPaste, commandKeyLabels: us))
         #expect(StudioCaptureAction.meeting.shortcutAvailable(with: memoPaste, commandKeyLabels: us))

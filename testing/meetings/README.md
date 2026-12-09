@@ -8,6 +8,12 @@ Run `swift test --package-path packages/ReechoCore --filter CaptionExportTests` 
 
 In Studio, select an invented recording with timed passages. Export both formats using **File → Export Captions** and the recording’s context menu. Confirm the default filename and suffix, cancel one save, and verify the audio, transcript, and timing sidecar are unchanged. Try an older recording with an untimed transcript and check for the timing explanation. When possible, play the recording with the exported captions and spot-check the first cue, a split passage, and a pause between passages.
 
+## Screen recording (beta)
+
+Use a disposable **On This Mac** library on macOS 15+. Open **New Screen Recording** and cancel the macOS picker; verify there is no new entry. Repeat with screen sharing denied and check the System Settings explanation. Select one window, then one display in a separate run. Route invented synthesized speech into a virtual microphone (see the input routing check below). Stop after a few seconds, then check the movie video and microphone tracks, timed transcript, **Captions** during playback, and both caption exports. Play unrelated system audio and confirm it is not captured.
+
+While recording, stop the share from the macOS menu and verify Studio keeps the movie. Repeat on a disposable low-space volume, then quit during capture in a separate run and reopen Studio. In each case check that the kept movie plays and an unpublished recording offers **Save & Transcribe**. Check that the movie and its enclosing package have owner-only permissions and that deleting the recording deletes the movie. If you mark a screen recording as a meeting and explicitly share it, confirm Assistant Access still returns only the transcript, not the movie, audio, or a file path. Keep the beta label until these capture and recovery checks pass on physical hardware.
+
 ## Speaker attribution holdout
 
 The [Community-1 holdout](speaker-holdout.md) documents repeatable file-based tests for overlap, silence, brief third-speaker replies, and turns crossing chunk boundaries. It measures DER and VM resources; it doesn't replace the AMI human recordings or physical live-call checks.

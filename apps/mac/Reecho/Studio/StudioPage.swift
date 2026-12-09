@@ -96,9 +96,11 @@ struct StudioPage: View {
             Button("Cancel", role: .cancel) {}
         } message: { entry in
             Text(
-                entry.isDraft
-                    ? "The recovered recording will be deleted from this Mac."
-                    : "The recording, transcript and any meeting notes will be deleted from this library and Macs that sync it."
+                entry.memo.isScreenRecording
+                    ? "The video and transcript will be deleted from this Mac."
+                    : entry.isDraft
+                        ? "The recovered recording will be deleted from this Mac."
+                        : "The recording, transcript and any meeting notes will be deleted from this library and Macs that sync it."
             )
         }
     }
@@ -146,7 +148,6 @@ struct StudioPage: View {
                 .accessibilityAddTraits(.isHeader)
             HStack(spacing: Spacing.md) {
                 ForEach(StudioCaptureAction.allCases) { action in
-                    let shortcut = action == .memo ? "⇧⌘N" : "⌥⌘N"
                     Button {
                         start(action)
                     } label: {
@@ -157,21 +158,24 @@ struct StudioPage: View {
                                     .foregroundStyle(Color.accentColor)
                                     .accessibilityHidden(true)
                                 Spacer(minLength: Spacing.xs)
-                                Text(shortcut)
+                                Text(action == .screen ? "Beta" : action.shortcutLabel)
                                     .font(.callout)
                                     .foregroundStyle(.secondary)
                                     .accessibilityHidden(true)
                             }
                             VStack(alignment: .leading, spacing: Spacing.xxs) {
                                 Text(action.title).font(.headline.weight(.medium))
-                                Text(action == .memo ? "Capture a quick thought" : "Set up a conversation")
+                                Text(captureDescription(action))
                                     .font(.callout)
                                     .foregroundStyle(.secondary)
                             }
                         }
                     }
                     .buttonStyle(CaptureCardStyle(primary: action == .memo))
-                    .help("\(action.commandTitle) (\(shortcut))")
+                    .help(
+                        action == .screen
+                            ? "Record a display or window (Beta)" : "\(action.commandTitle) (\(action.shortcutLabel))"
+                    )
                     .accessibilityLabel(action.commandTitle)
                 }
             }
@@ -187,6 +191,14 @@ struct StudioPage: View {
         .padding(.horizontal, Spacing.xl)
         .padding(.vertical, Spacing.md)
         .frame(maxWidth: .infinity)
+    }
+
+    private func captureDescription(_ action: StudioCaptureAction) -> String {
+        switch action {
+        case .memo: "Capture a quick thought"
+        case .meeting: "Set up a conversation"
+        case .screen: "Record a display or window"
+        }
     }
 
     @ViewBuilder private var library: some View {
@@ -375,9 +387,9 @@ struct StudioPage: View {
                 Text(entry.subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
         } icon: {
-            Image(systemName: meeting ? "person.2" : "waveform")
+            Image(systemName: entry.memo.isScreenRecording ? "video" : meeting ? "person.2" : "waveform")
                 .foregroundStyle(.secondary)
-                .accessibilityLabel(meeting ? "Meeting" : "Memo")
+                .accessibilityLabel(entry.memo.isScreenRecording ? "Screen Recording" : meeting ? "Meeting" : "Memo")
         }
     }
 
@@ -404,6 +416,9 @@ struct StudioPage: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: Spacing.md) {
+                        if entry.memo.isScreenRecording {
+                            StudioVideoPlayer(entry: entry, studio: studio)
+                        }
                         if studio.summaries.summary != nil {
                             summarySection(entry)
                         }
@@ -428,7 +443,8 @@ struct StudioPage: View {
                         } else {
                             Text(
                                 entry.isDraft
-                                    ? "This recording was interrupted. Its audio is on this Mac." : "Audio saved."
+                                    ? "This recording was interrupted. Its original file is on this Mac."
+                                    : entry.memo.isScreenRecording ? "Video saved." : "Audio saved."
                             )
                             .foregroundStyle(.secondary)
                             Button(entry.isDraft ? "Save & Transcribe" : "Transcribe Recording") { studio.retry() }
@@ -442,10 +458,12 @@ struct StudioPage: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            Divider()
-            MemoPlaybackBar(studio: studio)
-                .background(.bar)
-                .disabled(studio.isBusy)
+            if !entry.memo.isScreenRecording {
+                Divider()
+                MemoPlaybackBar(studio: studio)
+                    .background(.bar)
+                    .disabled(studio.isBusy)
+            }
         }
         .id(entry.id)
     }
@@ -461,8 +479,10 @@ struct StudioPage: View {
             HStack {
                 let meeting = entry.memo.meetingOrigin != nil
                 Label(
-                    entry.isDraft ? "Recovered Recording" : meeting ? "Meeting" : "Voice Memo",
-                    systemImage: meeting ? "person.2" : "waveform"
+                    entry.isDraft
+                        ? "Recovered Recording"
+                        : entry.memo.isScreenRecording ? "Screen Recording" : meeting ? "Meeting" : "Voice Memo",
+                    systemImage: entry.memo.isScreenRecording ? "video" : meeting ? "person.2" : "waveform"
                 )
                 .font(.callout).foregroundStyle(Color.accentColor)
                 Spacer()

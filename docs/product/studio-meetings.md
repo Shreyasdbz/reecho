@@ -22,6 +22,16 @@ If you already have a recording, choose **Import Audio…** in Studio, select th
 
 Choose **Use Calendar** to pick a title from upcoming events on this Mac. You can skip Calendar or disconnect it in the event menu. Only the title you choose is copied into the recording.
 
+## Record your screen (beta)
+
+On macOS 15 or later, choose **New Screen Recording** in Studio and pick a display or window in the macOS sharing picker. Reecho records what you pick and your microphone. It does not record system audio or camera video. Let people know before you record and close anything you don’t want to share.
+
+Choose the **On This Mac** library before you start. If macOS blocks sharing, allow Reecho in **System Settings → Privacy & Security → Screen & System Audio Recording**, then try again. While recording, the usual Studio indicator and **Stop & Save** are available. Screen recordings don’t pause or show a live transcript.
+
+Stop to save and transcribe the video on your Mac. If the share ends or space runs low, Studio stops saving new footage and keeps what it recorded. If you quit while recording, reopen Studio and choose **Save & Transcribe** on the recovered recording. You can play a recovered video before transcribing it. Delete removes the video and transcript from this Mac.
+
+Play the video in its detail view and use **Captions** to show or hide timed text. Reecho does not burn captions into the video. You can still export separate SRT and WebVTT files. Assistant Access never includes the video or its audio; only the transcript can be shared through the existing meeting access controls.
+
 ## Summarize a recording
 
 When an on-device model is ready, Studio creates a generated **Summary** after Stop & Save and transcription. For an older recording, choose **Generate Summary** in its reader, including to replace a 0.5.0 excerpt-based summary. The model describes the recording in its own words in one paragraph, including explicit decisions or next steps when present. Short recordings may show “Not enough to summarise.” Check the transcript to verify details.
@@ -48,7 +58,7 @@ To replace an existing estimate, choose **Notes & Speakers → Speaker estimates
 
 Select a recording in Studio and choose **File → Export Captions**, or Control-click the recording and choose **Export Captions**. Choose **SubRip (.srt)** or **WebVTT (.vtt)**, then pick where to save the file. The export is a separate UTF-8 file. It doesn’t change the recording, transcript, notes, or Assistant Access settings.
 
-If a recording has no transcript, transcribe it first. If it only has an untimed transcript, choose **Generate Playback Timings** in the recording, then try the export again. Captions use the timing of existing transcript passages. When a passage is split for readability, cue times within it are estimates rather than word-level alignment. Video capture and burned-in captions are not part of this export.
+If a recording has no transcript, transcribe it first. If it only has an untimed transcript, choose **Generate Playback Timings** in the recording, then try the export again. Captions use the timing of existing transcript passages. When a passage is split for readability, cue times within it are estimates rather than word-level alignment. Export does not include video or burn in captions.
 
 ## Give an assistant access
 

@@ -107,7 +107,7 @@ struct LiveIndicatorView: View {
                 Button("Open Note") { model.openStudioFromOverlay() }
                 if state == .paused {
                     Button("Resume Recording") { model.studio.resume() }
-                } else {
+                } else if !model.studio.isScreenRecording {
                     Button("Pause Recording") { model.studio.pause() }
                 }
                 Button("Stop and Save") { model.studio.stop() }
@@ -132,7 +132,7 @@ struct LiveIndicatorView: View {
                 IndicatorControlButton(symbol: "play.fill", fill: Color(Palette.pillLive), label: "Resume") {
                     model.studio.resume()
                 }
-            } else {
+            } else if !model.studio.isScreenRecording {
                 IndicatorControlButton(
                     symbol: "pause.fill", fill: Color(Palette.pillContentMuted).opacity(0.28), label: "Pause"
                 ) {

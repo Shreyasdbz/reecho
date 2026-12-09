@@ -2,6 +2,7 @@
 
 @preconcurrency import AVFoundation
 import AppKit
+import CoreGraphics
 import Observation
 import ReechoCore
 import ReechoParakeet
@@ -12,7 +13,7 @@ import UniformTypeIdentifiers
 @Observable
 final class StudioModel: NSObject, AVAudioPlayerDelegate {
     enum Phase: Equatable {
-        case idle, preparing, choosingApp, importing
+        case idle, preparing, choosingApp, choosingScreen, importing
         case recording(started: Date, accumulated: TimeInterval)
         case paused(accumulated: TimeInterval)
         case saving, transcribing, detecting, cancelling, deleting
@@ -71,6 +72,8 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
         return false
     }
     var isRecordingOrPaused: Bool { isRecording || isPaused }
+    private(set) var isScreenRecording = false
+    var needsScreenFinalization: Bool { finishScreen != nil || screenFinalization != nil }
 
     func elapsedSeconds(at date: Date = Date()) -> Int {
         switch phase {
@@ -114,6 +117,8 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
     @ObservationIgnored private var capture: MemoCapture?
     @ObservationIgnored private var finishCall: (() -> String?)?
     @ObservationIgnored private var pauseCall: ((Bool) -> Void)?
+    @ObservationIgnored private var finishScreen: (() async -> (hasMovie: Bool, warning: String?))?
+    @ObservationIgnored private var screenFinalization: Task<Void, Never>?
     @ObservationIgnored private var active: (memo: VoiceMemo, store: MemoStore)?
     @ObservationIgnored private var player: AVAudioPlayer?
     @ObservationIgnored private var transcriptionTask: Task<Void, Never>?
@@ -339,6 +344,107 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
         }
     }
 
+    func startScreenRecording() {
+        guard !isBusy else { return }
+        guard #available(macOS 15, *) else {
+            captureNotice = "Screen recording requires macOS 15 or later."
+            return
+        }
+        stopPlayback()
+        notice = nil
+        captureNotice = nil
+        phase = .preparing
+        isScreenRecording = true
+        Task {
+            let picker = CallAppPicker()
+            do {
+                let store = try store()
+                guard try library().kind == .local else { throw MemoError.screenRecordingRequiresLocalLibrary }
+                phase = .choosingScreen
+                let filter = try await picker.choose(modes: [.singleDisplay, .singleWindow])
+                phase = .preparing
+                guard await MemoCapture.requestAccess() else { throw MicrophoneError.permissionDenied }
+                let memo = VoiceMemo(screenRecording: true)
+                let movie = try await Task.detached { try store.begin(memo) }.value
+                let capture: ScreenRecordingCapture
+                do {
+                    capture = try ScreenRecordingCapture(
+                        filter: filter, movie: movie, protect: { try store.protectScreenRecordingDraft(memo) }
+                    ) { [weak self] warning in
+                        guard self?.active?.memo.id == memo.id else { return }
+                        self?.finalizeScreen(warning: warning)
+                    }
+                } catch {
+                    try? await Task.detached { try store.discardUnstarted(memo) }.value
+                    throw error
+                }
+                active = (memo, store)
+                finishScreen = {
+                    let result = await capture.stop()
+                    picker.close()
+                    return result
+                }
+                do {
+                    try await capture.start(filter: filter)
+                } catch {
+                    finalizeScreen(warning: screenCaptureMessage(error, duringSharing: true))
+                    return
+                }
+                guard active?.memo.id == memo.id, finishScreen != nil else { return }
+                phase = .recording(started: Date(), accumulated: 0)
+            } catch {
+                picker.close()
+                isScreenRecording = false
+                captureNotice =
+                    error is CancellationError
+                    ? nil : screenCaptureMessage(error, duringSharing: phase == .choosingScreen)
+                phase = .idle
+            }
+        }
+    }
+
+    @available(macOS 15, *)
+    private func screenCaptureMessage(_ error: Error, duringSharing: Bool) -> String {
+        if let microphone = error as? MicrophoneError { return microphone.message }
+        let cause = error as NSError
+        if duringSharing, !(error is ScreenRecordingCapture.CaptureError),
+            cause.domain == SCStreamErrorDomain && cause.code == SCStreamError.userDeclined.rawValue
+                || !CGPreflightScreenCaptureAccess()
+        {
+            return
+                "Screen Recording access is off. Allow Reecho in System Settings → Privacy & Security → Screen & System Audio Recording, then try again."
+        }
+        return error.localizedDescription
+    }
+
+    private func finalizeScreen(warning: String? = nil, publish: Bool = true) {
+        guard let finishScreen, let active else { return }
+        self.finishScreen = nil
+        self.active = nil
+        phase = .saving
+        screenFinalization = Task {
+            let result = await finishScreen()
+            if !result.hasMovie {
+                try? await Task.detached { try active.store.discardUnstarted(active.memo) }.value
+            }
+            isScreenRecording = false
+            screenFinalization = nil
+            guard publish else { return }
+            let message = warning ?? result.warning
+            if result.hasMovie {
+                transcribe(memo: active.memo, needsPublishing: true, store: active.store, warning: message)
+            } else {
+                captureNotice = message ?? "No screen video was captured."
+                phase = .idle
+            }
+        }
+    }
+
+    func finishScreenForTermination() async {
+        finalizeScreen(publish: false)
+        await screenFinalization?.value
+    }
+
     private func startLivePreview(_ input: StudioLiveTranscription?, memo: VoiceMemo) {
         livePassages = []
         liveTitle = memo.customTitle ?? (memo.meetingOrigin == nil ? "Voice Memo" : "Meeting")
@@ -407,7 +513,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
     }
 
     func pause() {
-        guard case .recording(let started, let accumulated) = phase else { return }
+        guard !isScreenRecording, case .recording(let started, let accumulated) = phase else { return }
         let total = max(0, accumulated + Date().timeIntervalSince(started))
         capture?.setPaused(true)
         pauseCall?(true)
@@ -425,6 +531,10 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
 
     private func stop(warning: String?, summarizeAfterSave: Bool = false) {
         guard isRecordingOrPaused, let active else { return }
+        if isScreenRecording {
+            finalizeScreen(warning: warning)
+            return
+        }
         let preview = endLivePreview()
         let microphoneDraft = capture?.stop()
         capture = nil
@@ -488,6 +598,9 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
                 try Task.checkCancellation()
                 if try await Task.detached(operation: { try store.passages(memo.id) }).value == nil {
                     let entry = MemoEntry(memo: memo, isDraft: false)
+                    if memo.isScreenRecording {
+                        try await Task.detached { try store.prepareScreenAudio(entry) }.value
+                    }
                     let cues = try await pipeline.passages(entry: entry, store: store)
                     try await Task.detached {
                         try store.saveTranscript(cues.map(\.text).joined(separator: " "), for: memo.id)
@@ -506,7 +619,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
             } catch is CancellationError where phase == .detecting || phase == .cancelling {
                 result = "Recording saved. You can resume from its transcript or speaker options."
             } catch is CancellationError {
-                result = "Audio saved. You can transcribe this recording later."
+                result = "Recording saved. You can transcribe it later."
             } catch {
                 result = "Your recording was kept. " + error.localizedDescription
             }
@@ -537,7 +650,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
             playing = false
             return
         }
-        guard !isBusy, let selection else { return }
+        guard !isBusy, let selection, !selection.memo.isScreenRecording else { return }
         if let player {
             if player.currentTime >= player.duration { player.currentTime = 0 }
             playing = player.play()

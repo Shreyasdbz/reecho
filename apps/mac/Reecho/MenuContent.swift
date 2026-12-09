@@ -47,7 +47,7 @@ struct MenuContent: View {
             Menu("Recording") {
                 if model.studio.isPaused {
                     Button("Resume Recording") { model.studio.resume() }
-                } else {
+                } else if !model.studio.isScreenRecording {
                     Button("Pause Recording") { model.studio.pause() }
                 }
                 Button("Stop and Save Recording") { model.studio.stop() }
