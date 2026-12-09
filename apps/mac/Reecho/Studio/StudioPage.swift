@@ -316,6 +316,10 @@ struct StudioPage: View {
             .listStyle(.inset)
             .accessibilityLabel("Studio recordings")
             .onDeleteCommand { if !studio.isBusy { deleteCandidate = visibleSelection } }
+            .onCommand(#selector(NSText.copy(_:))) {
+                guard let entry = visibleSelection, !entry.isDraft else { return }
+                Task { await studio.copyTranscript(entry) }
+            }
             Divider()
             libraryFooter
         }
@@ -326,7 +330,11 @@ struct StudioPage: View {
             if entry.isDraft {
                 recordingLabel(entry)
             } else {
-                recordingLabel(entry).modifier(RowCopyAction { await studio.copyTranscript(entry) })
+                recordingLabel(entry).modifier(
+                    RowCopyAction(
+                        title: "Copy Transcript", target: entry.memo.displayTitle,
+                        isSelected: entry.id == visibleSelection?.id
+                    ) { await studio.copyTranscript(entry) })
             }
         }
         .swipeActions(edge: .leading) {

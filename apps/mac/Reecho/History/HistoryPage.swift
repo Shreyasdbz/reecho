@@ -58,7 +58,12 @@ struct HistoryPage: View {
                 List(selection: $selection) {
                     ForEach(entries) { entry in
                         HistoryRow(entry: entry)
-                            .modifier(RowCopyAction { Clipboard.copy(entry.text) })
+                            .modifier(
+                                RowCopyAction(
+                                    title: "Copy Transcript", target: String(entry.text.prefix(60)),
+                                    isSelected: entry.id == selection
+                                ) { Clipboard.copy(entry.text) }
+                            )
                             .contextMenu { actions(entry) }
                             .tag(entry.id)
                             .swipeActions(allowsFullSwipe: false) {

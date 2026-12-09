@@ -29,7 +29,7 @@ See the [Reecho 0.5.2 release notes](releases/0.5.2.md) for this update.
 | Reliable insertion | Per-app strategy chain, verified, with fallback |
 | Stream dictation text | General settings, off by default. Supported TextEdit documents and Stickies notes receive eligible single- or multi-line dictation in short bursts with one Undo. Other editors use their usual one-shot insertion; secure fields are never written to. |
 | Rule-based formatting | Punctuation, capitalization, numbers, filler removal |
-| History | Local transcripts with app icons, relative time, word counts, text search and delivery filters; hover a row to copy its full transcript, or select it to re-insert it or add a Dictionary word; configurable Paste Last shortcut and retention |
+| History | Local transcripts with app icons, relative time, word counts, text search and delivery filters. In History and Studio, select a row and press ⌘C to copy its full transcript. Row copy buttons appear on hover, selection or keyboard focus, and stay visible with VoiceOver. History also supports re-insertion, adding a Dictionary word, and configurable Paste Last and retention |
 | Onboarding | Permissions (microphone, accessibility), model download, optional hotkey practice, then the main window opens to Quick Guide with a skippable tour that can take you into Studio |
 | Sound and motion | Start, stop, error cues; pill transitions |
 | Software updates | Manual checks by default, optional daily or weekly checks and automatic installation. Signed appcast and release packages. |
