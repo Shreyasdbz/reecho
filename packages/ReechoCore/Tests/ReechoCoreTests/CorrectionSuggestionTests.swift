@@ -54,11 +54,21 @@ import Testing
         #expect(VocabularyMatcher(entries: [saved]).apply(to: "Versal").text == "Vercel")
     }
 
+    @Test(arguments: ["'s", "’s"]) func correctionKeepsASharedPossessive(suffix: String) throws {
+        let original = "Check Versal\(suffix), please."
+        let corrected = "Check Vercel\(suffix), please."
+        let suggestion = try #require(CorrectionSuggestion.entry(original: original, corrected: corrected))
+        #expect(suggestion.term == "Vercel")
+        #expect(suggestion.aliases == ["Versal"])
+        #expect(VocabularyMatcher(entries: [suggestion]).apply(to: original).text == corrected)
+    }
+
     @Test(arguments: [
         ("Share this with Sara.", "Share this with Sarah."),
         ("She rides a horse.", "She rides a house."),
         ("Visit https://versal.test.", "Visit https://vercel.test."),
         ("We use Versal.", "We use Vercel?"),
+        ("Check Versal's.", "Check Vercel."),
         ("We use Versal.", "We use verSAL."),
         ("We use Versal.", "We use Versal."),
         ("We use Versal.", "We use a Versal."),

@@ -59,8 +59,13 @@ public enum CorrectionSuggestion {
             change = (old, new)
         }
         guard let change else { return nil }
-        let old = change.old.trimmingCharacters(in: .punctuationCharacters)
-        let new = change.new.trimmingCharacters(in: .punctuationCharacters)
+        var old = change.old.trimmingCharacters(in: .punctuationCharacters)
+        var new = change.new.trimmingCharacters(in: .punctuationCharacters)
+        let suffix = old.suffix(2)
+        if ["'s", "’s"].contains(suffix.lowercased()), new.hasSuffix(suffix) {
+            old.removeLast(2)
+            new.removeLast(2)
+        }
         let from = old.lowercased()
         let to = new.lowercased()
         guard from != to, (4...DictionaryEntry.maximumLength).contains(from.count),
