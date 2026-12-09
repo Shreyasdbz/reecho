@@ -1,0 +1,8 @@
+exact	cue	Insert snippet email signature.
+name-only	near-miss	Email signature.
+lead-in	near-miss	Please insert snippet email signature.
+lead-out	near-miss	Insert snippet email signature tomorrow.
+mention	near-miss	Say insert snippet email signature when you are ready.
+question	near-miss	Did you say insert snippet email signature?
+unknown	near-miss	Insert snippet postal address.
+ordinary	near-miss	I need to insert a new email signature.

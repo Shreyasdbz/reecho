@@ -112,12 +112,13 @@ public enum MainPage: String, Sendable, CaseIterable, Identifiable {
         name.flatMap(MainPage.init(rawValue:)) ?? .studio
     }
 
-    /// Finds pages in sidebar order by title or section, regardless of case and accents.
+    /// Finds pages in sidebar order by title, section or alias, regardless of case and accents.
     public static func destinations(matching query: String) -> [MainPage] {
         let terms = query.split(whereSeparator: \.isWhitespace)
         return SidebarSection.allCases.flatMap { section in
             section.pages.filter { page in
-                let label = "\(page.title) \(section.rawValue)"
+                let aliases = page == .dictionary ? " spoken snippets text expansion email signature" : ""
+                let label = "\(page.title) \(section.rawValue)\(aliases)"
                 return terms.allSatisfy {
                     label.range(of: $0, options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive]) != nil
                 }

@@ -115,7 +115,10 @@ public enum SettingsSearch {
         (Result(id: .cancelDictation, title: "Cancel dictation", page: .keys), "escape esc shortcut"),
         (Result(id: .restoreShortcuts, title: "Restore Defaults", page: .keys), "reset shortcuts hotkeys keybindings"),
         (Result(id: .activeProfile, title: "Active profile", page: .models), "current speech model"),
-        (Result(id: .pipelineStages, title: "Dictation stages", page: .pipeline), "format dictionary trim silence"),
+        (
+            Result(id: .pipelineStages, title: "Dictation stages", page: .pipeline),
+            "format dictionary trim silence snippets"
+        ),
         (Result(id: .pipelineTimings, title: "Latest dictation timings", page: .pipeline), "latency duration"),
         (
             Result(id: .compareProfiles, title: "Compare profiles", page: .models),

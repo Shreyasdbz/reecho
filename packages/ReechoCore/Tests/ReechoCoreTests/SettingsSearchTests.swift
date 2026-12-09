@@ -38,6 +38,7 @@ import Testing
         let destinations: [(String, MainPage, SettingsSearch.Anchor)] = [
             ("meeting overlay", .general, .meetingOverlay),
             ("dictation stages", .pipeline, .pipelineStages),
+            ("snippets", .pipeline, .pipelineStages),
             ("dictation latency", .pipeline, .pipelineTimings),
             ("app formatting", .general, .appFormatting),
             ("updates", .general, .softwareUpdates),
