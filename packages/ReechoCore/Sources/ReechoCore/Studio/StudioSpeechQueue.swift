@@ -26,20 +26,33 @@ public struct StudioSpeechQueue: Equatable, Sendable {
 
     public init() {}
 
-    /// Prefer timed passages for highlighting; fall back to the readable plain text.
+    /// Read the saved text, using timed passages only when they align with it.
     public mutating func start(text: String, passages: [String] = [], speakers: [String?] = []) {
         stop()
-        utterances = passages.enumerated().compactMap { index, passage in
-            let dialogue = passage.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !dialogue.isEmpty else { return nil }
-            let speaker = index < speakers.count ? speakers[index] : nil
-            return Utterance(text: speaker.map { "\($0): \(dialogue)" } ?? dialogue, passage: index)
-        }
+        utterances = Self.alignedUtterances(text: text, passages: passages, speakers: speakers)
         if utterances.isEmpty {
             let plain = text.trimmingCharacters(in: .whitespacesAndNewlines)
             if !plain.isEmpty { utterances = [Utterance(text: plain, passage: nil)] }
         }
         if !utterances.isEmpty { state = .reading }
+    }
+
+    private static func alignedUtterances(text: String, passages: [String], speakers: [String?]) -> [Utterance] {
+        guard !passages.isEmpty else { return [] }
+        let savedWords = text.split(whereSeparator: \.isWhitespace)
+        var offset = 0
+        var aligned: [Utterance] = []
+        for (index, passage) in passages.enumerated() {
+            let words = passage.split(whereSeparator: \.isWhitespace)
+            guard !words.isEmpty else { continue }
+            let end = offset + words.count
+            guard end <= savedWords.count, savedWords[offset..<end].elementsEqual(words) else { return [] }
+            let dialogue = String(text[savedWords[offset].startIndex..<savedWords[end - 1].endIndex])
+            let speaker = index < speakers.count ? speakers[index] : nil
+            aligned.append(Utterance(text: speaker.map { "\($0): \(dialogue)" } ?? dialogue, passage: index))
+            offset = end
+        }
+        return offset == savedWords.count ? aligned : []
     }
 
     /// Move to the next utterance without changing whether the reader is paused.
