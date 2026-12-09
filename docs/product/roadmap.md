@@ -11,8 +11,10 @@ precedence over adding ways to generate or sync text.
 2. Measure the [release gates](https://github.com/Shreyasdbz/reecho/issues/34)
    on two Apple Silicon Macs. Use one release candidate and the
    [release evaluation protocol](../../testing/tier0-release.md).
-   The current baseline misses the accuracy target. It measures latency to
-   formatted text, and insertion success is still unmeasured.
+   The [VM follow-up](../../testing/tier0-vm-follow-up.md) reproduced the
+   Balanced accuracy shortfall against the recorded comparison and verified
+   manual recovery from History after Accessibility refusals. It did not
+   measure successful automatic insertion or live latency.
 3. Fix the largest confirmed gaps one at a time. Start with lost text,
    unintended insertion, and permission failures, then use the corpus and
    live matrix to rank accuracy and latency work. Re-run the affected checks

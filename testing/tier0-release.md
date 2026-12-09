@@ -5,6 +5,9 @@ The targets and two-machine requirement are set in the
 [architecture overview](../docs/architecture/overview.md#quality-targets-for-tier-0)
 and [feature set](../docs/product/feature-set.md#tier-0-dictation-core).
 
+The [single-VM follow-up](tier0-vm-follow-up.md) is diagnostic evidence, not
+release sign-off.
+
 ## Run on each Apple Silicon Mac
 
 Record the release candidate commit, Mac model, chip, macOS build, corpus
