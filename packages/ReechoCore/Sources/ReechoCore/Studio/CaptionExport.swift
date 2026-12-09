@@ -21,14 +21,16 @@
             public var errorDescription: String? { rawValue }
         }
 
-        /// Maps existing transcript and passage data to the appropriate export guidance.
-        public static func unavailable(transcript: String?, passages: [MemoPassage]) -> Unavailable? {
+        /// Maps passage data to export guidance, consulting the plain transcript only when no timed dialogue exists.
+        public static func unavailable(
+            transcript: @autoclosure () throws -> String?, passages: [MemoPassage]
+        ) rethrows -> Unavailable? {
             do {
                 _ = try makeCues(passages)
                 return nil
             } catch ExportError.noTimedPassages {
-                guard let transcript else { return .noTranscript }
-                guard !transcript.allSatisfy(\.isWhitespace) else { return .noSpeech }
+                guard let text = try transcript() else { return .noTranscript }
+                guard !text.allSatisfy(\.isWhitespace) else { return .noSpeech }
                 return passages.isEmpty ? .needsTimings : .invalidTimings
             } catch {
                 return .invalidTimings

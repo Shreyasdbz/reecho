@@ -429,12 +429,10 @@
                         try summaryFile("passages.json", in: directory, coordinated: false) {
                             try JSONDecoder().decode([MemoPassage].self, from: Data(contentsOf: $0))
                         } ?? []
-                    let transcript =
-                        passages.allSatisfy { $0.text.allSatisfy(\.isWhitespace) }
-                        ? try summaryFile("transcript.txt", in: directory, coordinated: false) {
+                    return try CaptionExport.unavailable(
+                        transcript: summaryFile("transcript.txt", in: directory, coordinated: false) {
                             try String(contentsOf: $0, encoding: .utf8)
-                        } : nil
-                    return CaptionExport.unavailable(transcript: transcript, passages: passages)
+                        }, passages: passages)
                 } catch LibraryFolderError.waitingForDownload {
                     return .openRecording
                 } catch {

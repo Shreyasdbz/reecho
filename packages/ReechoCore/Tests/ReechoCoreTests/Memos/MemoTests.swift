@@ -517,6 +517,25 @@
             #expect(MeetingTurn.labels(for: phrases, turns: turns) == [1, nil, 2, nil])
         }
 
+        @Test func readableTimingsPermitCaptionExportWhenTranscriptIsUnreadable() throws {
+            let env = try MemoFixture(tmp, ownerOnly: true)
+            let memo = VoiceMemo(screenRecording: true)
+            let movie = try env.store.begin(memo)
+            try Data("invented movie bytes".utf8).write(to: movie)
+            try env.store.protectScreenRecordingDraft(memo)
+            try env.store.publish(memo)
+            try Data([0xFF]).write(to: env.folder(memo).appendingPathComponent("transcript.txt"))
+            try env.store.savePassages([MemoPassage(start: 0, end: 1, text: "The demo begins now.")], for: memo.id)
+
+            let transcript = Result { try env.store.transcript(memo.id) }
+            #expect(throws: (any Error).self) { try transcript.get() }
+            let passages = try #require(try env.store.passages(memo.id))
+            #expect(try CaptionExport.unavailable(transcript: transcript.get(), passages: passages) == nil)
+            let entry = try #require(env.store.catalog().entries.first)
+            #expect(entry.captionExportUnavailable == nil)
+            #expect(entry.captionedVideoUnavailable == nil)
+        }
+
         @Test func timingRecoveryReplacesAnEmptySidecarButKeepsExistingPassages() throws {
             let env = try MemoFixture(tmp)
             let memo = VoiceMemo()

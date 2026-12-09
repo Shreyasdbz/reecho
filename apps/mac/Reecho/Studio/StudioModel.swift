@@ -245,12 +245,19 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
             readingText = true
             Task {
                 do {
-                    let text = try await Task.detached { try store.transcript(entry.id) }.value
+                    let text = await Task.detached { Result { try store.transcript(entry.id) } }.value
                     guard textRevision == revision else { return }
-                    transcript = text
+                    transcript = try? text.get()
+                    if case .failure(let error) = text { notice = error.localizedDescription }
                     let (cues, exportHelp) = try await Task.detached {
                         let cues = try store.passages(entry.id)
-                        return (cues, CaptionExport.unavailable(transcript: text, passages: cues ?? [])?.rawValue)
+                        let help: String?
+                        do {
+                            help = try CaptionExport.unavailable(transcript: text.get(), passages: cues ?? [])?.rawValue
+                        } catch {
+                            help = error.localizedDescription
+                        }
+                        return (cues, help)
                     }.value
                     guard textRevision == revision else { return }
                     passages = cues
@@ -852,10 +859,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
         _ entry: MemoEntry, store: MemoStore
     ) throws -> (passages: [MemoPassage], speakers: [MeetingTurn]) {
         let passages = try store.passages(entry.id) ?? []
-        let transcript =
-            passages.allSatisfy { $0.text.allSatisfy(\.isWhitespace) }
-            ? try store.transcript(entry.id) : nil
-        if let unavailable = CaptionExport.unavailable(transcript: transcript, passages: passages) {
+        if let unavailable = try CaptionExport.unavailable(transcript: store.transcript(entry.id), passages: passages) {
             throw unavailable
         }
         return (passages, try store.speakerTurns(entry.id) ?? [])
