@@ -99,7 +99,7 @@ import Testing
         for update in updates.saves { try dictionary.save(update) }
         for id in updates.removals { try dictionary.delete(id) }
         let saved = try dictionary.allEntries()
-        #expect(saved.first { $0.id == destination.id }?.aliases == ["Versal’s", "Versals"])
+        #expect(saved.first { $0.id == destination.id }?.aliases == ["Versals", "Versal’s"])
         let matcher = VocabularyMatcher(entries: saved)
         #expect(matcher.apply(to: "Versal’s guide").text == "Vercel’s guide")
         #expect(matcher.apply(to: "Versals").text == "Vercel’s")
@@ -108,15 +108,30 @@ import Testing
     @Test func aNewPossessiveDestinationCannotShadowAnUnrelatedPluralAlias() throws {
         let plural = DictionaryEntry(term: "Vercel accounts", aliases: ["Vercels"])
         let owner = DictionaryEntry(term: "Versal’s", replacement: "Verscel’s")
-        let entries = try InMemoryDictionaryStore([plural, owner]).allEntries()
+        let dictionary = InMemoryDictionaryStore([plural, owner])
+        let entries = try dictionary.allEntries()
         let suggestion = try #require(
             CorrectionSuggestion.entry(original: "Versal’s guide", corrected: "Vercel’s guide", in: entries))
         #expect(CorrectionSuggestion.conflict(for: suggestion, in: entries)?.id == owner.id)
-        let collision = try #require(CorrectionSuggestion.destinationConflict(for: suggestion, in: entries))
-        #expect(collision.spelling == "Vercels")
-        #expect(collision.written == "Vercel accounts")
-        #expect(CorrectionSuggestion.updates(for: suggestion, in: entries) == nil)
-        #expect(VocabularyMatcher(entries: entries).apply(to: "Vercels").text == "Vercel accounts")
+        let updates = try #require(CorrectionSuggestion.updates(for: suggestion, in: entries))
+        for update in updates.saves { try dictionary.save(update) }
+        for id in updates.removals { try dictionary.delete(id) }
+        let matcher = VocabularyMatcher(entries: try dictionary.allEntries())
+        #expect(matcher.apply(to: "Vercels").text == "Vercel accounts")
+        #expect(matcher.apply(to: "Versal’s guide").text == "Vercel’s guide")
+    }
+
+    @Test func addingAPluralAliasDoesNotBreakTheExistingPossessiveAlias() throws {
+        let destination = DictionaryEntry(term: "Vercels", aliases: ["Versal’s"])
+        let entries = [destination]
+        let suggestion = try #require(CorrectionSuggestion.entry(original: "Versals", corrected: "Vercels"))
+        let updates = try #require(CorrectionSuggestion.updates(for: suggestion, in: entries))
+        let saved = try #require(updates.saves.first)
+        #expect(saved.id == destination.id)
+        #expect(saved.aliases == ["Versal’s", "Versals"])
+        let matcher = VocabularyMatcher(entries: [saved], lexicon: nil)
+        #expect(matcher.apply(to: "Versals").text == "Vercels")
+        #expect(matcher.apply(to: "Versal’s guide").text == "Vercels guide")
     }
 
     @Test(arguments: [

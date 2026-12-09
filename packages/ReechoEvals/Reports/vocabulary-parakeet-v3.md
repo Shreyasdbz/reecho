@@ -1,5 +1,10 @@
 # Vocabulary eval: parakeet-tdt-v3
 
+The Dictionary stage regression `pluralAndPossessiveAliasesCanShareAKey`
+checks that `Versals` and `Versal’s` each resolve to their own alias, even
+when the two spellings normalize to the same letters. It tests both entry
+orders. The audio corpus results below were not remeasured for this change.
+
 - Machine: Apple M4 Pro (Virtual), 12 cores, 16 GB, macOS 26.6.2 (25G83), Apple Swift version 6.4 (swiftlang-6.4.0.34.1 clang-2100.3.34.1)
 - Command: `scripts/run-vocabulary-eval.sh --ctc-dir DIR`. Reecho commit 7d0b3ee, release build of `reecho-eval`, one pass, model already on disk.
 - Corpus: synthesized speech, not recordings of people. 52 sentences (30 with dictionary terms: names, product names, jargon, acronyms; 22 distractors with ordinary words that sound like them) from `testing/corpus/vocabulary`, each spoken by six macOS `say` voices (Samantha en-US, Daniel en-GB, Karen en-AU, Moira en-IE, Rishi en-IN, Tessa en-ZA). Audio is not committed; `scripts/make-vocabulary-corpus.py` regenerates it.

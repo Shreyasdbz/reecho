@@ -89,6 +89,18 @@ private let dictionary = [
         #expect(plural.apply(to: "The team's ready.").text == "The team's ready.")
     }
 
+    @Test(arguments: [true, false]) func pluralAndPossessiveAliasesCanShareAKey(pluralFirst: Bool) async throws {
+        let plural = DictionaryEntry(term: "Vercel accounts", aliases: ["Versals"])
+        let possessive = DictionaryEntry(term: "Vercel’s", aliases: ["Versal’s"])
+        let entries = pluralFirst ? [plural, possessive] : [possessive, plural]
+        let matcher = VocabularyMatcher(entries: entries, lexicon: nil)
+        #expect(matcher.apply(to: "Versals").text == "Vercel accounts")
+        #expect(matcher.apply(to: "Versal's guide").text == "Vercel’s guide")
+        let stage = VocabularyStage(store: InMemoryDictionaryStore(entries))
+        let payload = PipelinePayload(text: "Versals and Versal's guide")
+        #expect(try await stage.process(payload).text == "Vercel accounts and Vercel’s guide")
+    }
+
     @Test func aSpellingLongerThanTheUsualSpanStillMatches() {
         let matcher = matcher([DictionaryEntry(term: "my work email address please", replacement: "a@b.example")])
         #expect(matcher.apply(to: "Send it to my work email address please.").text == "Send it to a@b.example.")

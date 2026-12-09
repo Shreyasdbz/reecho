@@ -7,22 +7,9 @@ public enum CorrectionSuggestion {
     /// The current dictionary rule that takes precedence over a suggested spelling.
     public static func conflict(for suggestion: DictionaryEntry, in entries: [DictionaryEntry]) -> DictionaryEntry? {
         guard let alias = suggestion.aliases.first else { return nil }
-        let key = VocabularyMatcher.key(alias)
-        return owner(of: key, in: entries).flatMap {
+        return owner(of: alias, in: entries).flatMap {
             DictionaryEntry.folded($0.term) == DictionaryEntry.folded(suggestion.term) ? nil : $0
         }
-    }
-
-    /// An existing nonpossessive rule that a new possessive destination term would shadow.
-    public static func destinationConflict(
-        for suggestion: DictionaryEntry, in entries: [DictionaryEntry]
-    ) -> (spelling: String, written: String)? {
-        guard hasPossessiveSuffix(suggestion.term),
-            !entries.contains(where: { DictionaryEntry.folded($0.term) == DictionaryEntry.folded(suggestion.term) }),
-            let existing = claim(of: VocabularyMatcher.key(suggestion.term), in: entries),
-            !hasPossessiveSuffix(existing.word)
-        else { return nil }
-        return (existing.word, existing.entry.written)
     }
 
     /// The dictionary edits needed to apply one explicitly confirmed correction.
@@ -33,29 +20,19 @@ public enum CorrectionSuggestion {
 
     /// Plans an explicit replacement without redirecting any other aliases.
     public static func updates(for suggestion: DictionaryEntry, in entries: [DictionaryEntry]) -> Updates? {
-        guard destinationConflict(for: suggestion, in: entries) == nil else { return nil }
         guard let alias = suggestion.aliases.first else { return Updates(saves: [suggestion], removals: []) }
-        let key = VocabularyMatcher.key(alias)
         var destination =
             entries.first { DictionaryEntry.folded($0.term) == DictionaryEntry.folded(suggestion.term) }
             ?? suggestion
-        if !destination.aliases.contains(where: {
-            claims($0, key: key) && hasPossessiveSuffix($0) == hasPossessiveSuffix(alias)
-        }) {
-            let index = destination.aliases.firstIndex(where: { claims($0, key: key) }) ?? destination.aliases.endIndex
-            destination.aliases.insert(alias, at: index)
+        if !destination.aliases.contains(where: { claims($0, spelling: alias) }) {
+            destination.aliases.append(alias)
         }
         var updates = Updates(saves: [destination], removals: [])
         guard conflict(for: suggestion, in: entries) != nil else { return updates }
         for entry in entries where entry.id != destination.id {
             var updated = entry
-            if hasPossessiveSuffix(alias),
-                ([entry.term] + entry.aliases).contains(where: { claims($0, key: key) && !hasPossessiveSuffix($0) })
-            {
-                return nil
-            }
-            updated.aliases.removeAll { claims($0, key: key) }
-            if claims(entry.term, key: key) {
+            updated.aliases.removeAll { claims($0, spelling: alias) }
+            if claims(entry.term, spelling: alias) {
                 if updated.aliases.isEmpty {
                     updates.removals.append(entry.id)
                     continue
@@ -63,7 +40,7 @@ public enum CorrectionSuggestion {
                 guard
                     let keptTerm = updated.aliases.first(where: { alias in
                         let folded = DictionaryEntry.folded(alias)
-                        return owner(of: VocabularyMatcher.key(alias), in: entries)?.id == entry.id
+                        return owner(of: alias, in: entries)?.id == entry.id
                             && !(entries + updates.saves).contains { DictionaryEntry.folded($0.term) == folded }
                     })
                 else { return nil }
@@ -79,28 +56,21 @@ public enum CorrectionSuggestion {
         let after = VocabularyMatcher(entries: revised, lexicon: nil)
         let otherAliases = entries.filter { changed.contains($0.id) }.flatMap(\.aliases)
         guard
-            otherAliases.filter({ !claims($0, key: key) }).allSatisfy({
+            otherAliases.filter({ !claims($0, spelling: alias) }).allSatisfy({
                 before.apply(to: $0).text == after.apply(to: $0).text
             })
         else { return nil }
         return updates
     }
 
-    private static func owner(of key: String, in entries: [DictionaryEntry]) -> DictionaryEntry? {
-        claim(of: key, in: entries)?.entry
+    private static func owner(of spelling: String, in entries: [DictionaryEntry]) -> DictionaryEntry? {
+        entries.first { claims($0.term, spelling: spelling) }
+            ?? entries.first { $0.aliases.contains { claims($0, spelling: spelling) } }
     }
 
-    private static func claim(of key: String, in entries: [DictionaryEntry]) -> (entry: DictionaryEntry, word: String)?
-    {
-        if let entry = entries.first(where: { claims($0.term, key: key) }) { return (entry, entry.term) }
-        for entry in entries {
-            if let alias = entry.aliases.first(where: { claims($0, key: key) }) { return (entry, alias) }
-        }
-        return nil
-    }
-
-    private static func claims(_ spelling: String, key: String) -> Bool {
-        VocabularyMatcher.isMatchable(spelling) && VocabularyMatcher.key(spelling) == key
+    private static func claims(_ candidate: String, spelling: String) -> Bool {
+        VocabularyMatcher.isMatchable(candidate) && VocabularyMatcher.key(candidate) == VocabularyMatcher.key(spelling)
+            && VocabularyMatcher.hasPossessiveSuffix(candidate) == VocabularyMatcher.hasPossessiveSuffix(spelling)
     }
 
     /// Suggests one similar-sounding spelling change, not additions, deletions, or rewrites.
@@ -119,14 +89,8 @@ public enum CorrectionSuggestion {
         }
         guard let suffix = proposal.suffix, let alias = proposal.entry.aliases.first else { return proposal.entry }
         let possessive = alias + suffix
-        guard let existing = claim(of: VocabularyMatcher.key(possessive), in: entries),
-            hasPossessiveSuffix(existing.word)
-        else { return proposal.entry }
+        guard owner(of: possessive, in: entries) != nil else { return proposal.entry }
         return DictionaryEntry(term: proposal.entry.term + suffix, aliases: [possessive])
-    }
-
-    private static func hasPossessiveSuffix(_ word: String) -> Bool {
-        ["'s", "’s"].contains(word.suffix(2).lowercased())
     }
 
     private static func proposal(
@@ -145,7 +109,7 @@ public enum CorrectionSuggestion {
         var old = change.old.trimmingCharacters(in: .punctuationCharacters)
         var new = change.new.trimmingCharacters(in: .punctuationCharacters)
         let suffix = old.suffix(2)
-        let sharedPossessive = hasPossessiveSuffix(old) && new.hasSuffix(suffix)
+        let sharedPossessive = VocabularyMatcher.hasPossessiveSuffix(old) && new.hasSuffix(suffix)
         if sharedPossessive {
             old.removeLast(2)
             new.removeLast(2)

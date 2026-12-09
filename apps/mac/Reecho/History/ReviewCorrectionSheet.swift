@@ -11,7 +11,6 @@ struct ReviewCorrectionSheet: View {
     @State private var problem: String?
     @State private var conflict: DictionaryEntry?
     @State private var conflictSpelling: String?
-    @State private var destinationProblem: String?
 
     var body: some View {
         let suggestion = CorrectionSuggestion.entry(original: original, corrected: corrected)
@@ -45,9 +44,6 @@ struct ReviewCorrectionSheet: View {
                 Text("Dictionary already writes ‘\(alias)’ as ‘\(conflict.written)’.")
                     .foregroundStyle(.secondary)
             }
-            if let destinationProblem {
-                Text(destinationProblem).foregroundStyle(.secondary)
-            }
             HStack {
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
@@ -55,7 +51,7 @@ struct ReviewCorrectionSheet: View {
                     save()
                 }
                 .keyboardShortcut(.defaultAction)
-                .disabled(suggestion == nil || destinationProblem != nil)
+                .disabled(suggestion == nil)
             }
         }
         .padding(20)
@@ -64,7 +60,6 @@ struct ReviewCorrectionSheet: View {
             problem = nil
             conflict = nil
             conflictSpelling = nil
-            destinationProblem = nil
             guard CorrectionSuggestion.entry(original: original, corrected: value) != nil else { return }
             do {
                 let entries = try dictionary.store.allEntries()
@@ -80,12 +75,6 @@ struct ReviewCorrectionSheet: View {
     private func showConflict(for suggestion: DictionaryEntry, in entries: [DictionaryEntry]) {
         conflict = CorrectionSuggestion.conflict(for: suggestion, in: entries)
         conflictSpelling = conflict == nil ? nil : suggestion.aliases.first
-        if let existing = CorrectionSuggestion.destinationConflict(for: suggestion, in: entries) {
-            destinationProblem =
-                "Dictionary already writes ‘\(existing.spelling)’ as ‘\(existing.written)’. Edit that rule in Dictionary first."
-        } else {
-            destinationProblem = nil
-        }
     }
 
     private func save() {
@@ -94,10 +83,6 @@ struct ReviewCorrectionSheet: View {
             let entries = try dictionary.store.allEntries()
             guard let suggestion = CorrectionSuggestion.entry(original: original, corrected: corrected, in: entries)
             else { return }
-            if CorrectionSuggestion.destinationConflict(for: suggestion, in: entries) != nil {
-                showConflict(for: suggestion, in: entries)
-                return
-            }
             let currentConflict = CorrectionSuggestion.conflict(for: suggestion, in: entries)
             guard currentConflict == conflict,
                 currentConflict == nil || conflictSpelling == suggestion.aliases.first
