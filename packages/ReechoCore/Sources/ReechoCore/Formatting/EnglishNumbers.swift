@@ -121,7 +121,7 @@ enum EnglishNumbers {
             let first = words[position].token
             var end = position + 1
             var replacement: String?
-            switch digitString(in: words, at: position) ?? time(in: words, tokens: parsed, at: position)
+            switch time(in: words, tokens: parsed, at: position) ?? digitString(in: words, at: position)
                 ?? year(in: words, at: position) ?? number(in: words, at: position)
             {
             case .replace(let text, let matchEnd)?:

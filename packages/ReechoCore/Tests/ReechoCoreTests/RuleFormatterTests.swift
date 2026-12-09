@@ -147,6 +147,7 @@ import Testing
         ("meet at five thirty pm", "Meet at 5:30 PM."),
         ("meet at five p m", "Meet at 5 PM."),
         ("at five oh five am", "At 5:05 AM."),
+        ("text five oh five pm", "Text 5:05 PM."),
         ("at ten fifteen a m", "At 10:15 AM."),
         ("at seven forty five pm", "At 7:45 PM."),
         ("at 5 pm", "At 5 PM."),
