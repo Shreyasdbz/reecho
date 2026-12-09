@@ -45,4 +45,20 @@ import Testing
         #expect(try await disabled.transcribe(recording) == "Insert snippet signature")
         #expect(reports.first { $0.stageID == DictationPipelineStep.snippets.id }?.outcome == .skipped)
     }
+
+    @Test @MainActor func disablingFormatTextBypassesEvenAnAppRule() async throws {
+        let engine = FakeSpeechEngine(transcript: AppFormattingRule.Style.exampleInput)
+        let recording = PipelinePayload(samples: Signal.speech(duration: 0.5, sampleRate: 16_000), language: "en")
+        let style = AppFormattingRule.Style.noAddedPeriod
+        let enabled = ProfileTranscriber(engine: { engine }, formatter: { style.formatter })
+        var reports: [StageReport] = []
+        let disabled = ProfileTranscriber(
+            engine: { engine }, formatter: { style.formatter },
+            settings: { DictationPipelineSettings(disabledStageIDs: [DictationPipelineStep.formatting.id]) },
+            onReports: { reports = $0 })
+
+        #expect(try await enabled.transcribe(recording) == style.exampleOutput)
+        #expect(try await disabled.transcribe(recording) == AppFormattingRule.Style.exampleInput)
+        #expect(reports.first { $0.stageID == DictationPipelineStep.formatting.id }?.outcome == .skipped)
+    }
 }
