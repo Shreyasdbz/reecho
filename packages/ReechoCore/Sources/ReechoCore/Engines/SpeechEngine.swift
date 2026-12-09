@@ -88,7 +88,7 @@ extension Pipeline {
             StageSlot(SpeechEngineStage(engine: engine)),
         ]
         if let snippets { stages.append(StageSlot(SpokenSnippetStage(store: snippets), isOptional: true)) }
-        stages.append(StageSlot(RuleFormatterStage(formatter: formatter)))
+        stages.append(StageSlot(RuleFormatterStage(formatter: formatter, dictionary: vocabulary)))
         if let cleanupProvider {
             stages.append(StageSlot(CleanupStage(provider: cleanupProvider, dictionary: vocabulary), isOptional: true))
         }

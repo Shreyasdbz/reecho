@@ -402,10 +402,16 @@
     "expected": "1999 was a good year."
   },
   {
-    "category": "known limit",
+    "category": "years",
     "language": "en",
     "input": "in twenty twenty four",
     "expected": "In 2024."
+  },
+  {
+    "category": "phone numbers",
+    "language": "en",
+    "input": "call two one two five five five oh one two three",
+    "expected": "Call (212) 555-0123."
   },
   {
     "category": "known limit",

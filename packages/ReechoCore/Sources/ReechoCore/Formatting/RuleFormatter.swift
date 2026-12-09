@@ -8,6 +8,8 @@
 // removed (except what was attached to a removed filler), and text that is
 // already in its written form ("5 p.m.", "20%", "$5") is left as it is.
 
+import Foundation
+
 /// Options for `RuleFormatter`.
 public struct RuleFormatterOptions: Sendable, Equatable {
     /// The language of the transcript when the payload does not carry one (a language identifier such
@@ -58,6 +60,12 @@ public struct RuleFormatter: Sendable {
     /// Returns the formatted text. Empty or whitespace-only input yields an empty string.
     /// - Parameter language: The language of this transcript; `nil` uses `options.language`.
     public func format(_ text: String, language: String? = nil) -> String {
+        format(text, language: language, allowsNumberChange: { _, _ in true })
+    }
+
+    fileprivate func format(
+        _ text: String, language: String?, allowsNumberChange: (String, String) -> Bool
+    ) -> String {
         let language = language ?? options.language
         let fillers = options.fillers ?? FormatterLanguage.fillers(for: language)
         var words = Self.removingFillers(fillers, from: text.split(whereSeparator: \.isWhitespace).map(String.init))
@@ -66,7 +74,10 @@ public struct RuleFormatter: Sendable {
         if let last = words.last, last.last == "," { words[words.count - 1] = String(last.dropLast()) }
         let isEnglish = FormatterLanguage.primarySubtag(of: language) == "en"
         if options.formatNumbers, FormatterLanguage.hasNumberRules(for: language) {
-            words = EnglishNumbers.rewriting(words)
+            let rewritten = EnglishNumbers.rewriting(words)
+            if rewritten != words, allowsNumberChange(words.joined(separator: " "), rewritten.joined(separator: " ")) {
+                words = rewritten
+            }
         }
         if options.capitalizeSentences {
             words = Self.capitalizingSentences(words, capitalizesPronounI: isEnglish)
@@ -199,15 +210,39 @@ extension StringProtocol {
 public struct RuleFormatterStage: Stage {
     public let id = "rule-formatter"
     public let formatter: RuleFormatter
+    private let dictionary: (any DictionaryStore)?
 
-    public init(formatter: RuleFormatter = RuleFormatter()) {
+    public init(formatter: RuleFormatter = RuleFormatter(), dictionary: (any DictionaryStore)? = nil) {
         self.formatter = formatter
+        self.dictionary = dictionary
     }
 
     public func process(_ payload: PipelinePayload) async throws -> PipelinePayload {
         guard !payload.hasVerbatimText else { return payload }
         var payload = payload
-        payload.text = formatter.format(payload.text, language: payload.language)
+        payload.text = formatter.format(
+            payload.text, language: payload.language, allowsNumberChange: preservesDictionary)
         return payload
+    }
+
+    private func preservesDictionary(_ original: String, _ rewritten: String) -> Bool {
+        guard let dictionary else { return true }
+        guard let entries = try? dictionary.allEntries() else { return false }
+        guard !entries.isEmpty else { return true }
+        let spoken = VocabularyMatcher(entries: entries)
+        let spellings = entries.flatMap { [$0.term, $0.written] + $0.aliases }
+        let written = VocabularyMatcher(entries: spellings.map { DictionaryEntry(term: $0) }, lexicon: nil)
+        for matcher in [spoken, written] {
+            guard
+                matcher.apply(to: original, reportingUnchangedMatches: true).replacements
+                    == matcher.apply(to: rewritten, reportingUnchangedMatches: true).replacements
+            else { return false }
+        }
+        let literalSpellings = spellings.map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
+            .filter { !$0.isEmpty && !VocabularyMatcher.isMatchable($0) }
+        return literalSpellings.allSatisfy {
+            original.lowercased().components(separatedBy: $0).count
+                == rewritten.lowercased().components(separatedBy: $0).count
+        }
     }
 }

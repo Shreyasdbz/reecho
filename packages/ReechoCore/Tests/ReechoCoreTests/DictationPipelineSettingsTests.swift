@@ -63,4 +63,34 @@ import Testing
         #expect(try await disabled.transcribe(recording) == AppFormattingRule.Style.exampleInput)
         #expect(reports.first { $0.stageID == DictationPipelineStep.formatting.id }?.outcome == .skipped)
     }
+
+    @Test @MainActor func contextualNumbersFollowAppAndPipelineOptions() async throws {
+        let text = "it opened in twenty twenty and call five five five one two three four"
+        let engine = FakeSpeechEngine(transcript: text)
+        let recording = PipelinePayload(samples: Signal.speech(duration: 0.5, sampleRate: 16_000))
+        let standard = ProfileTranscriber(engine: { engine })
+        let spoken = ProfileTranscriber(
+            engine: { engine }, formatter: { AppFormattingRule.Style.numbersAsSpoken.formatter })
+        let disabled = ProfileTranscriber(
+            engine: { engine }, settings: { .init(disabledStageIDs: [DictationPipelineStep.formatting.id]) })
+
+        #expect(try await standard.transcribe(recording) == "It opened in 2020 and call 555-1234.")
+        #expect(
+            try await spoken.transcribe(recording)
+                == "It opened in twenty twenty and call five five five one two three four.")
+        #expect(try await disabled.transcribe(recording) == text)
+    }
+
+    @Test @MainActor func spokenNumbersDoNotChangeVerbatimSnippetText() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = SpokenSnippetStore(url: folder.appendingPathComponent("snippets.json"))
+        let source = "  call five five five one two three four\nin twenty twenty  "
+        try store.save([SpokenSnippet(name: "contact", text: source)])
+        let engine = FakeSpeechEngine(transcript: "insert snippet contact")
+        let transcriber = ProfileTranscriber(engine: { engine }, snippets: store)
+        let recording = PipelinePayload(samples: Signal.speech(duration: 0.5, sampleRate: 16_000))
+        let output = try await transcriber.transcribe(recording)
+        #expect(Array(output.utf8) == Array(source.utf8))
+    }
 }

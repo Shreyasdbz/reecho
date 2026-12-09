@@ -165,6 +165,50 @@ import Testing
         #expect(formatter.format(input) == expected)
     }
 
+    @Test(arguments: [
+        ("it opened in nineteen ninety nine", "It opened in 1999."),
+        ("since twenty oh five", "Since 2005."),
+        ("during the year seventeen fifty five", "During the year 1755."),
+        ("in twenty twenty minutes", "In twenty twenty minutes."),
+        ("it costs nineteen ninety nine dollars", "It costs nineteen ninety nine dollars."),
+        ("call five five five one two three four", "Call 555-1234."),
+        ("dial two one two five five five oh one two three", "Dial (212) 555-0123."),
+        ("call me at one two one two five five five oh one two three", "Call me at +1 (212) 555-0123."),
+        ("my number is 212 five five five zero one two three", "My number is (212) 555-0123."),
+        ("call 2125550123", "Call 2125550123."),
+        ("call one two three four five six seven eight", "Call one two three four five six seven eight."),
+        ("code one two three four five six seven", "Code one two three four five six seven."),
+        ("one of them has a couple", "One of them has a couple."),
+        ("she said \"twenty dollars\" and paid twenty dollars", "She said \"twenty dollars\" and paid $20."),
+        ("he said ‘five pm’ and left at five pm", "He said ‘five pm’ and left at 5 PM."),
+        ("save 'twenty percent' but say twenty percent", "Save 'twenty percent' but say 20%."),
+        ("don't quote me on twenty percent", "Don't quote me on 20%."),
+        ("the students' class grew by twenty percent", "The students' class grew by 20%."),
+        ("he said “they wrote 'twenty percent'”", "He said “they wrote 'twenty percent'”."),
+        ("he said \"twenty dollars", "He said \"twenty dollars."),
+        ("at 5:90 pm", "At 5:90 pm."),
+    ])
+    func usesContextAndProtectsQuotations(input: String, expected: String) {
+        #expect(formatter.format(input) == expected)
+    }
+
+    @Test func numberPassDoesNotChangeDictionaryMatches() async throws {
+        let store = InMemoryDictionaryStore([
+            DictionaryEntry(term: "Project X", aliases: ["project twenty"], replacement: "Project XX!"),
+            DictionaryEntry(term: "coupon", replacement: "twenty percent!"),
+            DictionaryEntry(term: "Mix 30"),
+        ])
+        let stage = RuleFormatterStage(dictionary: store)
+        #expect(try await stage.process(PipelinePayload(text: "start project twenty")).text == "Start project twenty.")
+        #expect(
+            try await stage.process(PipelinePayload(text: "they wrote twenty percent!")).text
+                == "They wrote twenty percent!")
+        #expect(try await stage.process(PipelinePayload(text: "play mix thirty")).text == "Play mix thirty.")
+        let value = try await stage.process(
+            PipelinePayload(text: "send coupon and call five five five one two three four"))
+        #expect(value.text == "Send coupon and call 555-1234.")
+    }
+
     /// "um" is a filler in English and a word in Portuguese.
     @Test func fillersDependOnTheLanguage() {
         #expect(formatter.format("um café, por favor", language: "pt-BR") == "Um café, por favor.")
