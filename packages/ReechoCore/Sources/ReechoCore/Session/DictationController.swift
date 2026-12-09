@@ -37,6 +37,8 @@ public final class DictationController {
 
     /// Called after every transition, for logging and for keeping the hotkey listener in step.
     @ObservationIgnored public var onTransition: ((DictationTransition) -> Void)?
+    /// Called after audio capture starts successfully, never for supplied text or Paste Last.
+    @ObservationIgnored public var onCaptureStarted: (() -> Void)?
     /// Called with the outcome of every insertion, for logging and the insertion matrix.
     @ObservationIgnored public var onInsertion: ((InsertionOutcome) -> Void)?
     /// Called for the current session's delivery of transcribed audio, not for paste-last or supplied text.
@@ -83,6 +85,7 @@ public final class DictationController {
         case (.idle, .startRequested):
             do {
                 try capture.beginCapture()
+                onCaptureStarted?()
             } catch {
                 handle(.failure(reason: String(describing: error)))
             }

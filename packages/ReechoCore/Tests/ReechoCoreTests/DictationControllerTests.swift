@@ -45,6 +45,31 @@ private final class FakeCapture: DictationAudioCapture {
         #expect(controller.state == .idle)
     }
 
+    @Test func captureStartCallbackRunsOnlyAfterAudioCaptureBegins() async {
+        let capture = FakeCapture()
+        let controller = DictationController(capture: capture)
+        var order: [String] = []
+        controller.onTransition = { transition in
+            if transition.to == .recording && controller.capturesAudio { order.append("cue") }
+        }
+        controller.onCaptureStarted = {
+            #expect(capture.calls.last == "begin")
+            order.append("snapshot")
+        }
+
+        await controller.dictate(transcript: "Scripted text")
+        #expect(order.isEmpty)
+
+        controller.handle(.reset)
+        controller.handle(.startRequested)
+        #expect(order == ["cue", "snapshot"])
+        controller.handle(.cancelRequested)
+
+        capture.failsToBegin = true
+        controller.handle(.startRequested)
+        #expect(order == ["cue", "snapshot", "cue"])
+    }
+
     @Test func emptyCaptureReturnsToIdle() {
         let capture = FakeCapture()
         capture.hasAudio = false

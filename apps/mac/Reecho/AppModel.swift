@@ -112,6 +112,7 @@ final class AppModel {
             history: history.history
         )
         capture.onRecording = { recording in Task { await controller.process(recording: recording) } }
+        controller.onCaptureStarted = { appFormatting.snapshot() }
         // The start sound plays as recording starts; the part of the recording it could be in is cut.
         capture.leadIn = {
             SoundDesign.recordingLeadIn(soundsEnabled: settings.soundsEnabled && settings.values.soundVolume > 0)
@@ -474,7 +475,6 @@ final class AppModel {
             haptics.play(pattern)
         }
         if transition.to == .recording {
-            if capturesAudio { appFormatting.snapshot() }
             pillPanel?.reposition()
             if isOnboardingOpen, onboarding.step == .tryIt, capturesAudio { hotkeyPressedInSetup = true }
         }
