@@ -15,11 +15,18 @@
             let vtt = try CaptionExport.render(passages, as: .vtt)
 
             #expect(
-                srt == "1\n00:00:01,125 --> 00:00:03,250\nCafé &amp; &lt;茶&gt; 👩🏽‍💻 --&gt; this\n\n"
+                srt == "1\n00:00:01,125 --> 00:00:03,250\nCafé & <茶> 👩🏽‍💻 --> this\n\n"
                     + "2\n00:00:04,000 --> 00:00:06,000\n“Next cue!”\n")
             #expect(
                 vtt == "WEBVTT\n\n00:00:01.125 --> 00:00:03.250\nCafé &amp; &lt;茶&gt; 👩🏽‍💻 --&gt; this\n\n"
                     + "00:00:04.000 --> 00:00:06.000\n“Next cue!”\n")
+        }
+
+        @Test func keepsSRTTextPlainWithoutIntroducingACueBreak() throws {
+            let passages = [MemoPassage(start: 0, end: 2, text: "Tea & coffee\r\n\r\n<menu>\0")]
+            let srt = try CaptionExport.render(passages, as: .srt)
+
+            #expect(srt == "1\n00:00:00,000 --> 00:00:02,000\nTea & coffee <menu>\u{FFFD}\n")
         }
 
         @Test func wrapsLongTextOnGraphemesAndStartsANewCueAfterASentence() throws {

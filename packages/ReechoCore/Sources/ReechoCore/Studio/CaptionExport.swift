@@ -33,7 +33,8 @@
             let blocks = cues.enumerated().map { index, cue in
                 let number = format == .srt ? "\(index + 1)\n" : ""
                 let time = "\(timestamp(cue.start, format)) --> \(timestamp(cue.end, format))"
-                return number + time + "\n" + cue.lines.map(escaping).joined(separator: "\n")
+                let text = cue.lines.map { captionLine($0, as: format) }.joined(separator: "\n")
+                return number + time + "\n" + text
             }
             return header + blocks.joined(separator: "\n\n") + "\n"
         }
@@ -130,9 +131,10 @@
             return String(format: "%02d:%02d:%02d%@%03d", hours, minutes, seconds, separator, milliseconds % 1_000)
         }
 
-        private static func escaping(_ line: String) -> String {
-            line
-                .replacingOccurrences(of: "\0", with: "\u{FFFD}")
+        private static func captionLine(_ line: String, as format: Format) -> String {
+            let clean = line.replacingOccurrences(of: "\0", with: "\u{FFFD}")
+            guard format == .vtt else { return clean }
+            return clean
                 .replacingOccurrences(of: "&", with: "&amp;")
                 .replacingOccurrences(of: "<", with: "&lt;")
                 .replacingOccurrences(of: ">", with: "&gt;")
