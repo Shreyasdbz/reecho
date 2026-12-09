@@ -13,6 +13,8 @@ export default function Privacy() {
         <h2>Dictation and local storage</h2>
         <p>Reecho transcribes on your Mac. Recorded audio is held in memory during dictation and discarded after transcription. By default, Reecho keeps your transcript history, dictionary, and settings on your Mac. You can change the history retention period and delete transcripts from the app.</p>
         <p>If pasting fails, Reecho may leave the dictation on the clipboard so you can paste it yourself.</p>
+        <h2>Spoken snippets</h2>
+        <p>Snippet names and insertion text stay on your Mac unless you turn on spoken snippet sync and choose a folder. If the folder is shared or managed by a provider, that provider may copy the snippet files off your Mac. Turning sync off keeps your local snippets and does not remove copies already shared. This setting does not sync dictation history, recordings, or Dictionary entries.</p>
         <h2>Studio libraries</h2>
         <p>When you stop and save a voice memo, Reecho keeps its audio in your Studio library. Reecho adds the transcript when recognition finishes. Pins are stored with the recording and sync when the library syncs. The default library is on your Mac. Choosing iCloud Drive lets Apple sync those files under your Apple Account. A custom folder may also be shared or managed by another provider. You can opt into syncing dictionary entries separately. Ordinary dictation history stays on the Mac.</p>
         <h2>Model download</h2>
@@ -22,6 +24,7 @@ export default function Privacy() {
         <p>Reecho connects to this site when you check for updates or choose scheduled checks. The requests carry ordinary connection details, such as your IP address and the updater’s HTTP user agent. Update requests contain no audio, transcripts, dictionary entries or system profile.</p>
         <h2>System permissions</h2>
         <p>Microphone access lets Reecho hear dictation. Accessibility access lets it handle the dictation key and insert text into the focused app. Opening Reecho at login is optional.</p>
+        <p>When you start a Studio screen recording (beta), macOS asks what display or window to share. Studio saves that screen and your microphone in a local library, not the camera or system audio. Read Aloud uses a voice already installed on your Mac.</p>
         <h2>This website</h2>
         <p>The demo uses a fixed sentence. The site has no accounts, signup forms, microphone access, or analytics scripts. The hosting service processes ordinary web requests to deliver the page.</p>
         <h2>Studio meetings beta</h2>

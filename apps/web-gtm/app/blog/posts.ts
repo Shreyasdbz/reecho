@@ -11,6 +11,20 @@ export interface Post {
 
 export const posts: Post[] = [
   {
+    slug: "reusable-dictation-and-studio-captions",
+    title: "Say less. Keep more of what you record.",
+    date: "2026-12-09", // Provisional; set to the publication day before deploying.
+    summary: "Reecho 0.6.0 adds spoken snippets, formatting by app, and timed caption export for Studio.",
+    paragraphs: [
+      "Save a signature, reply, or recurring block of text in Dictionary → Spoken Snippets. In a separate dictation, say “Insert snippet” and its name. To use the same snippets on another Mac, turn on Sync spoken snippets in Settings → Storage. Create the sync folder on the first Mac and join that folder on the others. Sync is off by default; turning it off keeps your snippets on the Mac.",
+      "Use App Formatting to decide how dictation should look in a particular app or field. Dictation Pipeline shows what runs, and Review Correction in History lets you check a proposed spelling change before adding it to Dictionary. When Reecho can locate the focused field reliably, it can show processing there instead of in the floating pill.",
+      "Studio can record a display or window and microphone audio on macOS 15 or later (beta). Correct a speaker on one passage, export timed captions as SRT or WebVTT, or make a separate screen recording video with captions burned in. None of those exports changes the original.",
+      "To listen instead of reading, choose Read Aloud on a Studio transcript or summary. It uses a voice already installed on your Mac and yields to VoiceOver. Studio also makes it easier to import audio, pin saved recordings, and copy text from a recording row.",
+    ],
+    release: "0.6.0",
+    image: { src: "/interface/snippet-sync-setup-0.6.0.webp", alt: "Reecho Storage settings showing Create Sync Folder and Join Existing Folder for spoken snippets.", width: 778, height: 558 },
+  },
+  {
     slug: "pin-studio-recordings",
     title: "Keep important recordings at the top",
     date: "2026-11-30",

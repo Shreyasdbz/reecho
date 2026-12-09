@@ -1,0 +1,5 @@
+Create reusable text in Dictionary, then say “Insert snippet” and its name on its own. In Storage, you can opt in to sharing snippets through a folder you choose. Turning sync off keeps local snippets.
+
+Use App Formatting rules for an app or field, see your stages in Dictation Pipeline, and review a spelling correction in History before adding it to Dictionary. English formatting recognizes common spoken years and phone numbers. Processing feedback can appear next to a reliably located field.
+
+In Studio, record a display or window and your microphone on macOS 15 or later (beta). Correct speaker labels, export timed SRT or WebVTT captions, or create a separate screen recording video with captions burned in. Use Read Aloud to hear a transcript or summary with an installed Mac voice.
