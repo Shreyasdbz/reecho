@@ -65,6 +65,12 @@ final class AppFormatting {
         switch role as? String {
         case kAXTextAreaRole: return .multiline
         case kAXTextFieldRole: return .singleLine
+        case kAXComboBoxRole:
+            var editable = DarwinBoolean(false)
+            guard AXUIElementIsAttributeSettable(element, kAXValueAttribute as CFString, &editable) == .success,
+                editable.boolValue
+            else { return nil }
+            return .singleLine
         default: return nil
         }
     }
