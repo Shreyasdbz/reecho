@@ -45,6 +45,22 @@
             #expect(cues.flatMap { $0 }.allSatisfy { $0.count <= 42 })
         }
 
+        @Test func onlyDialogueCreatesSentenceBoundariesInLabeledCaptions() throws {
+            let passage = MemoPassage(start: 0, end: 4, text: "Please start. The review is ready.")
+            let speaker = MeetingTurn(speaker: 1, start: 0, end: 4).named("Dr. Lee")
+            let srt = try CaptionExport.render([passage], as: .srt, speakerTurns: [speaker])
+            let cues = srt.split(separator: "\n\n").map {
+                $0.split(separator: "\n").dropFirst(2).joined(separator: " ")
+            }
+            #expect(cues == ["Dr. Lee: Please start.", "The review is ready."])
+
+            let longName = String(repeating: "Lee", count: 33)
+            let vtt = try CaptionExport.render([passage], as: .vtt, speakerTurns: [speaker.named(longName)])
+            let lines = vtt.split(separator: "\n\n").dropFirst().map { $0.split(separator: "\n").dropFirst() }
+            #expect(lines.allSatisfy { $0.count <= 2 && $0.allSatisfy { $0.count <= 42 } })
+            #expect(lines.last?.first == "The review is ready.")
+        }
+
         @Test func capsDurationAndOrdersOverlappingPassagesWithoutOverlappingCues() throws {
             let passages = [
                 MemoPassage(start: 21, end: 23, text: "Overlap."),

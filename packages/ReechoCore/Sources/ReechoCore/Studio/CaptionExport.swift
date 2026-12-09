@@ -54,14 +54,14 @@
             _ passages: [MemoPassage], speakers: [MeetingTurn.PassageSpeaker?]
         ) throws -> [Cue] {
             let timed = try zip(passages, speakers).compactMap {
-                passage, speaker -> (start: Int, end: Int, text: String)? in
+                passage, speaker -> (start: Int, end: Int, text: String, speaker: String?)? in
                 guard !passage.text.allSatisfy(\.isWhitespace) else { return nil }
                 guard (0...Double(UInt32.max)).contains(passage.start),
                     (passage.start...Double(UInt32.max)).contains(passage.end)
                 else { throw ExportError.invalidTiming }
                 return (
                     Int((passage.start * 1_000).rounded()), Int((passage.end * 1_000).rounded()),
-                    speaker.map { "\($0.name): \(passage.text)" } ?? passage.text
+                    passage.text, speaker?.name
                 )
             }
             guard !timed.isEmpty else { throw ExportError.noTimedPassages }
@@ -74,7 +74,11 @@
                 guard available > 0 else { throw ExportError.invalidTiming }
                 let expectedCues = (available + durationLimit - 1) / durationLimit
                 let budget = max(1, (passage.text.count + expectedCues - 1) / expectedCues)
-                let chunks = wrappedCues(passage.text, budget: budget)
+                var chunks = wrappedCues(passage.text, budget: budget)
+                if let speaker = passage.speaker, let first = chunks.first {
+                    let labeled = "\(speaker): \(first.joined(separator: " "))"
+                    chunks.replaceSubrange(0..<1, with: wrappedCues(labeled, budget: .max, splitSentences: false))
+                }
                 guard chunks.count <= available else { throw ExportError.invalidTiming }
 
                 let weights = chunks.map { $0.reduce(0) { $0 + $1.count } }
@@ -94,7 +98,7 @@
             return result
         }
 
-        private static func wrappedCues(_ text: String, budget: Int) -> [[String]] {
+        private static func wrappedCues(_ text: String, budget: Int, splitSentences: Bool = true) -> [[String]] {
             var chunks: [[String]] = []
             var lines: [String] = []
             var length = 0
@@ -106,7 +110,7 @@
             }
 
             let words = text.split(whereSeparator: \.isWhitespace)
-            for word in words.lazy.flatMap(splitUnspacedSentences) {
+            for word in words.lazy.flatMap({ splitSentences ? splitUnspacedSentences($0) : [$0] }) {
                 var remaining = word[...]
                 while !remaining.isEmpty {
                     let piece = remaining.prefix(lineLimit)
@@ -122,7 +126,7 @@
                     }
                     length += piece.count
                 }
-                if endsSentence(word) { finishCue() }
+                if splitSentences, endsSentence(word) { finishCue() }
             }
             finishCue()
             return chunks
