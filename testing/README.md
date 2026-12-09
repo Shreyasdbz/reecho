@@ -74,6 +74,13 @@ the docs ([`AGENTS.md`](../AGENTS.md)).
   from `proc_pid_rusage`. The eval tool’s own reading is diagnostic. Only
   Reecho.app samples count toward the app resource targets.
 
+## Studio Draft Notes (manual)
+
+With the existing Studio fallback model installed, run
+`swift run --package-path packages/ReechoParakeet reecho-eval draft-notes`.
+The command does not download anything. See the [meeting fixture report](meetings/draft-notes-evaluation.md)
+for the scoring and current decision.
+
 ## Guarded dictation cleanup (manual)
 
 Cleanup is a Debug-only experiment in Reecho. To try it in the app,

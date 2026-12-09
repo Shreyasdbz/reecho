@@ -30,6 +30,21 @@ public struct LlamaSummaryRuntime: LocalSummaryRuntime {
         #endif
     }
 
+    /// Selects draft note excerpts using the same installed model and inference lock as summaries.
+    public func draftNotes(model: URL, request: DraftNotesRequest) async throws -> String {
+        #if arch(arm64)
+            try Task.checkCancellation()
+            return try Self.inferenceLock.withLock {
+                try Task.checkCancellation()
+                return try Self.generate(
+                    model: model, instructions: request.instructions, text: request.text,
+                    contextSize: 4096, maxOutputTokens: 96)
+            }
+        #else
+            throw SummaryError.unavailable
+        #endif
+    }
+
     #if arch(arm64)
         private enum InferenceError: Error {
             case model, context, prompt, sampler, decode, busy, invalidDecision
