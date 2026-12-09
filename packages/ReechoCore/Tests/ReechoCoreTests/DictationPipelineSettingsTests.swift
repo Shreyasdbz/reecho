@@ -81,6 +81,19 @@ import Testing
         #expect(try await disabled.transcribe(recording) == text)
     }
 
+    @Test @MainActor func disablingApplyDictionaryAlsoDisablesItsNumberProtection() async throws {
+        let engine = FakeSpeechEngine(transcript: "start project twenty")
+        let store = InMemoryDictionaryStore([DictionaryEntry(term: "Project Twenty", replacement: "Project XX")])
+        let recording = PipelinePayload(samples: Signal.speech(duration: 0.5, sampleRate: 16_000))
+        let enabled = ProfileTranscriber(engine: { engine }, vocabulary: store)
+        let disabled = ProfileTranscriber(
+            engine: { engine }, vocabulary: store,
+            settings: { .init(disabledStageIDs: [DictationPipelineStep.dictionary.id]) })
+
+        #expect(try await enabled.transcribe(recording) == "Start Project XX.")
+        #expect(try await disabled.transcribe(recording) == "Start project 20.")
+    }
+
     @Test @MainActor func spokenNumbersDoNotChangeVerbatimSnippetText() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }
