@@ -8,6 +8,10 @@ Run `swift test --package-path packages/ReechoCore --filter CaptionExportTests` 
 
 In Studio, select an invented recording with timed passages. Export both formats using **File → Export Captions** and the recording’s context menu. Confirm the default filename and suffix, cancel one save, and verify the audio, transcript, and timing sidecar are unchanged. Try an older recording with an untimed transcript and check for the timing explanation. When possible, play the recording with the exported captions and spot-check the first cue, a split passage, and a pause between passages.
 
+## Speaker attribution holdout
+
+The [Community-1 holdout](speaker-holdout.md) documents repeatable file-based tests for overlap, silence, brief third-speaker replies, and turns crossing chunk boundaries. It measures DER and VM resources; it doesn't replace the AMI human recordings or physical live-call checks.
+
 ## Studio capture levels
 
 Run the generated level fixtures on a Mac without a microphone or model:
