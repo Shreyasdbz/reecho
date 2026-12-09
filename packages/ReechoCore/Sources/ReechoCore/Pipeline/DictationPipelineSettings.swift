@@ -12,6 +12,10 @@ public enum DictationPipelineStep: String, CaseIterable, Identifiable, Sendable 
 
     public var id: String { rawValue }
 
+    public static func visibleSteps(includeExperimentalCleanup: Bool = false) -> [Self] {
+        includeExperimentalCleanup ? allCases : allCases.filter { $0 != .cleanup }
+    }
+
     public var title: String {
         switch self {
         case .resample: "Prepare Audio"

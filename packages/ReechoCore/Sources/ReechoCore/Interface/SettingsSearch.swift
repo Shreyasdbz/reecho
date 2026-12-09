@@ -35,11 +35,12 @@ public enum SettingsSearch {
     }
 
     /// Prefers full matches, ranking Pipeline stages that need the page name after other full matches.
-    public static func matches(_ query: String) -> [Result] {
+    public static func matches(_ query: String, includeExperimentalCleanup: Bool = false) -> [Result] {
         let terms = words(query)
         guard !terms.isEmpty else { return [] }
         let meaningful = Set(terms).subtracting(joiningWords)
-        let scored = entries.enumerated().map { index, entry in
+        let visibleEntries = entries.filter { includeExperimentalCleanup || $0.result.id != .pipelineCleanup }
+        let scored = visibleEntries.enumerated().map { index, entry in
             let labels = words(entry.result.title)
             let ownWords = labels + words(entry.aliases)
             let allWords = ownWords + words(entry.result.page.title)

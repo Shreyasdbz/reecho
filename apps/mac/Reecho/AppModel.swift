@@ -105,11 +105,17 @@ final class AppModel {
             makesAutomaticSummaries: { settings.values.automaticSummaries },
             library: { try libraryLocation.requireLibrary() })
         self.studio = studio
-        let installedModel = studio.summaries.fallback.provider
+        let cleanupProvider: (any CleanupProvider)?
+        if DictationPipelinePreferences.exposesCleanup {
+            let installedModel = studio.summaries.fallback.provider
+            cleanupProvider = LlamaCleanupProvider(verifiedModel: { installedModel.verifiedModelURL })
+        } else {
+            cleanupProvider = nil
+        }
         let transcriber = engineHost.transcriber(
             language: { DictationLanguage.current }, vocabulary: dictionary.store, snippets: snippets,
             formatter: { appFormatting.currentStyle.formatter },
-            cleanupProvider: LlamaCleanupProvider(verifiedModel: { installedModel.verifiedModelURL }),
+            cleanupProvider: cleanupProvider,
             settings: { preferences.settings }, onReports: { preferences.show($0) })
         settings.onAutomaticSummariesDisabled = { [weak studio] in studio?.summaries.cancelAutomatic() }
         let controller = DictationController(

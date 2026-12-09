@@ -1,13 +1,16 @@
 # ADR 0016. Guarded local dictation cleanup
 
-Proposed. This first slice does not include rewrite styles or apply to Studio.
+Proposed. Debug-only experiment; not approved for Release builds.
 
 ## Decision
 
-**Clean Up Text** is off by default. When enabled, it runs after **Format
-Text** and before **Apply Dictionary**, using the selected app formatting
-style. Turning off Format Text also skips cleanup. A snippet expansion
-bypasses both stages and is delivered verbatim.
+In Debug builds, **Clean Up Text** is off by default. When enabled, it
+runs after **Format Text** and before **Apply Dictionary**, using the
+selected app formatting style. Turning off Format Text also skips
+cleanup. A snippet expansion bypasses both stages and is delivered
+verbatim. Release builds omit cleanup from the graph, stage controls,
+Settings search and Latest Dictation Timings, even if a Debug build
+previously enabled it. Studio transcription is unchanged.
 
 Reuse the verified Qwen2.5 1.5B Instruct Q4_K_M file and native Apple
 silicon llama.cpp runtime from [ADR 0015](0015-local-studio-summaries.md).
@@ -53,8 +56,26 @@ the fallback.
   keep weights resident between runs. Budget at most 1.5 GiB incremental
   peak process physical footprint and no sustained idle footprint
   increase against [ADR 0006](0006-idle-memory-target.md).
-- Run the corpus comparison and annotated retention fixtures before
-  expanding the scope. Report approved edits over model attempts, exact
-  name and number retention, latency, and memory. A guard pass is not an
-  independent semantic score. Verify benefit and budget on physical
-  hardware before public release.
+
+### VM evaluation
+
+The [cleanup eval](../../../testing/README.md#guarded-dictation-cleanup-manual)
+replayed 122 corpus hypotheses (corpus 1.0.0) and four annotated fixtures.
+It delivered zero edits in three model attempts; all three fell back.
+It retained 4/4 annotated names and 4/4 annotated numbers, but that is
+fallback evidence, not retention on approved edits. Attempted cleanup
+latency was 0.645 ms p50, 281.730 ms p95 and 312.962 ms max. The eval
+process baseline footprint was 1,125,764,544 bytes and its lifetime peak
+was 1,128,861,376 bytes; these readings do not establish the app's
+incremental peak or idle cost with the speech engine loaded.
+
+### Bar for shipping
+
+Show that cleanup improves realistic dictation over the deterministic
+baseline on representative edits beyond this repeated article. Review
+accepted edits against their source for usefulness and meaning; a model
+approval rate is not an independent quality score. Demonstrate byte-exact
+retention of protected text on accepted edits and byte-exact deterministic
+output on fallback. Meet the eligible-input p95, incremental peak and
+idle budgets above in the app on physical Macs before exposing any
+Release control.

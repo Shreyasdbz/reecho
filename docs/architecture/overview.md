@@ -127,9 +127,10 @@ Default Tier 0 graph:
 capture → resample (16 kHz mono) → edge trim (VAD) → speech engine → rule formatter → vocabulary
 ```
 
-Dictation can expand spoken snippets before formatting and optionally run
-[guarded cleanup](decisions/0016-guarded-local-dictation-cleanup.md) between
-formatting and vocabulary. Cleanup is off by default and does not affect Studio.
+Dictation can expand spoken snippets before formatting. Debug builds can
+also opt into experimental [guarded cleanup](decisions/0016-guarded-local-dictation-cleanup.md)
+between formatting and vocabulary. Release builds omit cleanup; it does
+not affect Studio.
 
 The audio front (`ReechoCore/Audio`):
 

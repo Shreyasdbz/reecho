@@ -69,9 +69,11 @@ measurable benefit, an acceptable latency and memory cost, and a fallback that
 preserves the original words. Cross-device and hosted work follows only
 after the preceding tier clears its gates. Any new network call needs an ADR.
 
-Start with [guarded local dictation cleanup](../architecture/decisions/0016-guarded-local-dictation-cleanup.md).
-Use corpus evidence and physical-Mac validation before expanding to rewriting
-styles or opening the next public-release gate.
+[Guarded local dictation cleanup](../architecture/decisions/0016-guarded-local-dictation-cleanup.md)
+remains Debug-only: the VM eval delivered no useful edits and missed the
+eligible-input latency target. Keep it out of Release builds until it shows
+a benefit over deterministic formatting and meets the safety and resource
+criteria in the ADR.
 
 ## Post-ship · Insertion feedback
 

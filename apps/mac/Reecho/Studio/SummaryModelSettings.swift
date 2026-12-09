@@ -8,6 +8,7 @@ struct SummaryModelSettings: View {
     @State private var removalError: String?
 
     private var installation: SummaryModelInstallation { summaries.fallback }
+    private var exposesCleanup: Bool { DictationPipelinePreferences.exposesCleanup }
     private var downloadSize: String {
         (Double(installation.byteCount) / 1_000_000_000).formatted(.number.precision(.fractionLength(2))) + " GB"
     }
@@ -23,17 +24,25 @@ struct SummaryModelSettings: View {
             case .checking:
                 ProgressView("Checking for a local summary model…")
             case .notInstalled, .failed:
-                if summaries.appleAvailability == .appleIntelligenceNotEnabled {
-                    Text("Enable Apple Intelligence in System Settings, or download a local model below.")
-                        .foregroundStyle(.secondary)
-                }
-                Text("Use the downloaded model for Studio summaries and optional dictation cleanup on this Mac.")
+                if exposesCleanup || summaries.appleAvailability != .available {
+                    if summaries.appleAvailability == .appleIntelligenceNotEnabled {
+                        Text("Enable Apple Intelligence in System Settings, or download a local model below.")
+                            .foregroundStyle(.secondary)
+                    }
+                    Text(
+                        exposesCleanup
+                            ? "Use the downloaded model for Studio summaries and experimental dictation cleanup on this Mac."
+                            : "Qwen2.5 1.5B summarizes on this Mac. Saved transcripts and summaries sync if your Studio library syncs."
+                    )
                     .foregroundStyle(.secondary)
-                Button("Download Model (\(downloadSize))") {
-                    Task { await installation.install() }
-                }
-                if case .failed(let message) = installation.state {
-                    Text(message).foregroundStyle(.red)
+                    Button("Download Summary Model (\(downloadSize))") {
+                        summaries.refreshAvailability()
+                        guard exposesCleanup || summaries.appleAvailability != .available else { return }
+                        Task { await installation.install() }
+                    }
+                    if case .failed(let message) = installation.state {
+                        Text(message).foregroundStyle(.red)
+                    }
                 }
             case .installing(let progress):
                 if let progress, progress.phase == .downloading {

@@ -8,6 +8,12 @@ import SwiftUI
 @MainActor
 @Observable
 final class DictationPipelinePreferences {
+    #if DEBUG
+        static let exposesCleanup = true
+    #else
+        static let exposesCleanup = false
+    #endif
+
     private static let key = "dictation.disabledStages"
     private static let cleanupKey = "dictation.cleanupEnabled"
     private let defaults: UserDefaults
@@ -18,12 +24,13 @@ final class DictationPipelinePreferences {
         self.defaults = defaults
         settings = DictationPipelineSettings(
             disabledStageIDs: defaults.stringArray(forKey: Self.key) ?? [],
-            cleanupEnabled: defaults.bool(forKey: Self.cleanupKey))
+            cleanupEnabled: Self.exposesCleanup && defaults.bool(forKey: Self.cleanupKey))
     }
 
     func setEnabled(_ enabled: Bool, for step: DictationPipelineStep) {
         guard step.canDisable else { return }
         if step == .cleanup {
+            guard Self.exposesCleanup else { return }
             defaults.set(enabled, forKey: Self.cleanupKey)
             settings = DictationPipelineSettings(
                 disabledStageIDs: settings.disabledSteps.map(\.id), cleanupEnabled: enabled)
@@ -46,13 +53,15 @@ struct DictationPipelinePage: View {
 
     var body: some View {
         let preferences = model.pipelinePreferences
+        let steps = DictationPipelineStep.visibleSteps(
+            includeExperimentalCleanup: DictationPipelinePreferences.exposesCleanup)
         SettingsForm(page: .pipeline) {
             Section("Speech Model") {
                 LabeledContent("Active Profile", value: model.engineHost.models.active.title)
                 Button("Change Speech Profile…") { model.mainPage = .models }
             }
             Section {
-                ForEach(DictationPipelineStep.allCases) { step in
+                ForEach(steps) { step in
                     stageRow(step, preferences: preferences)
                         .settingAnchor(SettingsSearch.pipelineStage(step).id)
                 }
@@ -67,7 +76,7 @@ struct DictationPipelinePage: View {
                 if preferences.reports.isEmpty {
                     Text("Dictate to see how long each stage takes.").foregroundStyle(.secondary)
                 } else {
-                    ForEach(DictationPipelineStep.allCases) { step in
+                    ForEach(steps) { step in
                         if let report = preferences.reports.first(where: { $0.stageID == step.id }) {
                             LabeledContent(step.title, value: timing(for: report))
                         }

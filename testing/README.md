@@ -76,7 +76,9 @@ the docs ([`AGENTS.md`](../AGENTS.md)).
 
 ## Guarded dictation cleanup (manual)
 
-Install the local model in Reecho’s Models settings. Run the deterministic
+Cleanup is a Debug-only experiment in Reecho. To try it in the app,
+install the local model from Models in a Debug build, then enable **Clean
+Up Text** in **Dictation Pipeline**. For the CLI eval, run the deterministic
 corpus first with `reecho-eval run` (or `scripts/run-evals.sh`) and pass that
 run’s JSON to:
 
@@ -86,7 +88,7 @@ swift run --package-path packages/ReechoParakeet reecho-eval cleanup \
 ```
 
 The comparison uses the already-formatted corpus hypotheses and the same
-cleanup stage and verified model as the app. It also runs annotated
+cleanup stage and verified model as the Debug app. It also runs annotated
 name and number fixtures so retention is measurable even when the corpus
 contains no eligible edits. Divide `guardPasses` by `modelAttempts` when
 the latter is nonzero. This is an approval rate, not an independent
