@@ -149,7 +149,8 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
         let folder = try library()
         return MemoStore(
             library: folder.root, identity: folder.id,
-            drafts: URL.applicationSupportDirectory.appendingPathComponent("Reecho/Studio Drafts", isDirectory: true))
+            drafts: URL.applicationSupportDirectory.appendingPathComponent("Reecho/Studio Drafts", isDirectory: true),
+            ownerOnly: folder.kind == .local)
     }
 
     func refresh() { reload(prefer: selection?.id) }

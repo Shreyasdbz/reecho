@@ -13,12 +13,12 @@
         let drafts: URL
         let store: MemoStore
 
-        init(_ temporary: TemporaryDatabase) throws {
+        init(_ temporary: TemporaryDatabase, ownerOnly: Bool = false) throws {
             library = temporary.directory.appendingPathComponent("Library")
             drafts = temporary.directory.appendingPathComponent("Drafts")
             try FileManager.default.createDirectory(at: library, withIntermediateDirectories: true)
-            _ = try LibraryFolderStore.initializeIdentity(at: library)
-            store = try MemoStore(library: library, drafts: drafts)
+            let id = try LibraryFolderStore.initializeIdentity(at: library)
+            store = MemoStore(library: library, identity: id, drafts: drafts, ownerOnly: ownerOnly)
         }
 
         func record(_ memo: VoiceMemo, frames: Int = 3_450) throws -> URL {
@@ -38,6 +38,28 @@
 
     @Suite struct MemoTests {
         private let tmp = TemporaryDatabase()
+
+        @Test func ownerOnlyPublicationAndSubsequentEditsPreservePrivateModes() throws {
+            let env = try MemoFixture(tmp, ownerOnly: true)
+            let memo = VoiceMemo(meetingTitle: "Review")
+            let recording = try env.record(memo)
+            func mode(_ url: URL) throws -> Int? {
+                try FileManager.default.attributesOfItem(atPath: url.path)[.posixPermissions] as? Int
+            }
+            #expect(try mode(recording.deletingLastPathComponent()) == 0o700)
+            try env.store.publish(memo)
+            try env.store.saveTranscript("First transcript", for: memo.id)
+            try env.store.saveTranscript("Second transcript", for: memo.id)
+            try env.store.rename(memo, to: "Planning")
+            try env.store.saveMeetingNotes("Notes", replacing: "", for: memo.id)
+            let folder = env.folder(memo)
+            #expect(try mode(folder.deletingLastPathComponent()) == 0o700)
+            #expect(try mode(folder) == 0o700)
+            for file in ["recording.caf", "memo.json", "transcript.txt", "notes.txt"] {
+                #expect(try mode(folder.appending(path: file)) == 0o600)
+            }
+            #expect(try env.store.transcript(memo.id) == "First transcript")
+        }
 
         @Test func summarySidecarTracksTheTranscriptAndNeverChangesMeetingNotes() async throws {
             let env = try MemoFixture(tmp)

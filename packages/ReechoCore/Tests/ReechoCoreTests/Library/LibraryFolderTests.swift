@@ -31,6 +31,39 @@
             }
         }
 
+        @Test func protectsTheDefaultLibraryOnLaunchWithoutChangingSelectedLibraryPermissions() throws {
+            let fixture = try Fixture()
+            let store = fixture.store()
+            let original = try store.resolve()
+            let files = FileManager.default
+            let marker = original.root.appending(path: "Reecho Library.json")
+            func mode(_ url: URL) throws -> Int? {
+                try files.attributesOfItem(atPath: url.path)[.posixPermissions] as? Int
+            }
+            #expect(try mode(original.root) == 0o700)
+            #expect(try mode(marker) == 0o600)
+            let memos = original.root.appending(path: "Memos")
+            try files.createDirectory(
+                at: memos, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o755])
+            let transcript = memos.appending(path: "transcript.txt")
+            try Data("Recovered".utf8).write(to: transcript)
+            try files.setAttributes([.posixPermissions: 0o755], ofItemAtPath: original.root.path)
+            try files.setAttributes([.posixPermissions: 0o644], ofItemAtPath: transcript.path)
+            _ = try store.select(.custom, in: fixture.external)
+            let shared = fixture.external.appending(path: "shared.txt")
+            try Data().write(to: shared)
+            try files.setAttributes([.posixPermissions: 0o644], ofItemAtPath: shared.path)
+            try files.createSymbolicLink(at: memos.appending(path: "link"), withDestinationURL: shared)
+            try files.linkItem(at: shared, to: memos.appending(path: "hardlink"))
+
+            #expect(try fixture.store().resolve().kind == .custom)
+            #expect(try mode(original.root) == 0o700)
+            #expect(try mode(memos) == 0o700)
+            #expect(try mode(transcript) == 0o600)
+            #expect(try mode(shared) == 0o644)
+            #expect(try String(contentsOf: transcript, encoding: .utf8) == "Recovered")
+        }
+
         @Test func switchAndReopenKeepEachLibraryIntact() throws {
             let fixture = try Fixture()
             let store = fixture.store()

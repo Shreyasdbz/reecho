@@ -58,8 +58,10 @@
                     resolvingBookmarkData: saved.bookmark, options: [.withoutUI, .withoutMounting], relativeTo: nil,
                     bookmarkDataIsStale: &stale)
             } catch {
+                try protectExistingLocal()
                 throw LibraryFolderError.unavailable
             }
+            try protectExistingLocal(excluding: url.resolvingSymlinksInPath())
             try checkFolder(url)
             if saved.kind == .iCloud, !isCloudFolder(url) { throw LibraryFolderError.needsICloudFolder }
             guard try Self.identifier(at: url) == saved.id else { throw LibraryFolderError.changedLibrary }
@@ -104,10 +106,20 @@
         }
 
         private func openLocal() throws -> LibraryFolder {
-            try FileManager.default.createDirectory(at: localRoot, withIntermediateDirectories: true)
+            try FileManager.default.createDirectory(
+                at: localRoot, withIntermediateDirectories: true, attributes: StudioFilePermissions.directory)
             try checkFolder(localRoot)
+            try protectExistingLocal()
             let id = try Self.initializeIdentity(at: localRoot)
+            try StudioFilePermissions.protect(localRoot.appending(path: Self.markerName))
             return LibraryFolder(root: localRoot, kind: .local, id: id)
+        }
+
+        private func protectExistingLocal(excluding selected: URL? = nil) throws {
+            guard FileManager.default.fileExists(atPath: localRoot.path) else { return }
+            let root = localRoot.deletingLastPathComponent().resolvingSymlinksInPath()
+                .appending(path: localRoot.lastPathComponent)
+            try StudioFilePermissions.protectTree(root, excluding: selected)
         }
 
         private func checkFolder(_ url: URL) throws {
