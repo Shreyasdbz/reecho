@@ -187,10 +187,20 @@ import Testing
         ("she said \"twenty dollars\" and paid twenty dollars", "She said \"twenty dollars\" and paid $20."),
         ("he said ‘five pm’ and left at five pm", "He said ‘five pm’ and left at 5 PM."),
         ("save 'twenty percent' but say twenty percent", "Save 'twenty percent' but say 20%."),
+        ("save '20 percent' but say 20 percent", "Save '20 percent' but say 20%."),
         ("don't quote me on twenty percent", "Don't quote me on 20%."),
         ("the students' class grew by twenty percent", "The students' class grew by 20%."),
+        ("back in the '90s we paid twenty dollars", "Back in the '90s we paid $20."),
+        ("back in the ’90s we paid twenty dollars", "Back in the ’90s we paid $20."),
+        ("'tis currently twenty percent off", "'Tis currently 20% off."),
+        ("save 'twenty percent. the fee is five dollars", "Save '20%. The fee is $5."),
         ("he said “they wrote 'twenty percent'”", "He said “they wrote 'twenty percent'”."),
+        (
+            "he said 'twenty percent of the '90s' and paid five dollars",
+            "He said 'twenty percent of the '90s' and paid $5."
+        ),
         ("he said \"twenty dollars", "He said \"twenty dollars."),
+        ("he said \"twenty dollars. the fee is five dollars", "He said \"twenty dollars. The fee is $5."),
         ("at 5:90 pm", "At 5:90 pm."),
     ])
     func usesContextAndProtectsQuotations(input: String, expected: String) {
