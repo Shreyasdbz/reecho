@@ -369,7 +369,7 @@
                     == "Avery (estimate): The map is ready.\nCasey & Jo: Yes.\nAvery (estimate): Put it on the table.\nThanks."
             )
             #expect(
-                try env.store.attributedTranscript(memo.id, original: "Other text", turns: reopened) == "Other text")
+                try env.store.attributedTranscript(memo.id, original: "Other text", turns: []) == "Other text")
             #expect(try CaptionExport.render(passages, as: .srt, speakerTurns: reopened).contains("Casey & Jo: Yes."))
             #expect(
                 try CaptionExport.render(passages, as: .vtt, speakerTurns: reopened).contains("Casey &amp; Jo: Yes."))
@@ -392,6 +392,28 @@
             let attributes = try FileManager.default.attributesOfItem(
                 atPath: folder.appending(path: "speaker-turns.json").path)
             #expect(attributes[.posixPermissions] as? Int == 0o600)
+        }
+
+        @Test func attributedTranscriptUsesGeneratedTimedDialogueWithoutReplacingOriginal() throws {
+            let env = try MemoFixture(tmp)
+            let memo = VoiceMemo(meetingTitle: "Review")
+            _ = try env.record(memo)
+            try env.store.publish(memo)
+            let original = "Yes, the map is ready."
+            try env.store.saveTranscript(original, for: memo.id)
+            let initial = try env.store.saveSpeakerTurns([MeetingTurn(speaker: 1, start: 0, end: 2)], for: memo.id)
+            #expect(try env.store.attributedTranscript(memo.id, original: original, turns: initial) == original)
+
+            let passages = [MemoPassage(start: 0, end: 2, text: "Yes. The map is ready.")]
+            try env.store.saveTranscript(passages[0].text, for: memo.id)
+            try env.store.savePassages(passages, for: memo.id)
+            let corrected = try env.store.changeSpeaker(
+                at: 0, passage: passages[0], to: nil, in: memo.id, replacing: initial)
+            let named = try env.store.renameSpeaker(2, to: "Avery", in: memo.id, replacing: corrected)
+            #expect(try env.store.transcript(memo.id) == original)
+            #expect(
+                try env.store.attributedTranscript(memo.id, original: original, turns: named)
+                    == "Avery: Yes. The map is ready.")
         }
 
         @Test func timedPassagesSurviveReloadAndSpeakerEstimatesRequireOneDominantVoice() async throws {

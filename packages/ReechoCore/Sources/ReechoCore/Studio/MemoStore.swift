@@ -299,11 +299,9 @@
             }
         }
 
-        /// Format speaker labels without editing the saved transcript or bypassing the caller's access checks.
+        /// Use the timed dialogue for speaker attribution, falling back to the original when no label resolves.
         public func attributedTranscript(_ id: UUID, original: String, turns: [MeetingTurn]) throws -> String {
-            guard !turns.isEmpty, let passages = try passages(id),
-                passages.map(\.text).joined(separator: " ") == original
-            else { return original }
+            guard !turns.isEmpty, let passages = try passages(id) else { return original }
             let speakers = MeetingTurn.passageSpeakers(for: passages, turns: turns)
             guard speakers.contains(where: { $0 != nil }) else { return original }
             return zip(passages, speakers).map { passage, speaker in
