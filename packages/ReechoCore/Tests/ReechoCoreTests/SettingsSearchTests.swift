@@ -70,6 +70,10 @@ import Testing
         #expect(Array(matches.prefix(2)) == [.dictationKey, .dictationMode])
     }
 
+    @Test func stageSearchCanUseItsPageNameAsContext() {
+        #expect(SettingsSearch.matches("dictation audio").contains(SettingsSearch.pipelineStage(.resample)))
+    }
+
     @Test func pipelineStagesHaveDistinctSearchAnchors() {
         let stages = DictationPipelineStep.allCases
         let anchors = Set(stages.map { SettingsSearch.pipelineStage($0).id })
