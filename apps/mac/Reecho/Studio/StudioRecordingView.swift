@@ -176,12 +176,14 @@ struct StudioSessionBar: View {
 
     private func recordingBar(paused: Bool, @ViewBuilder status: () -> some View) -> some View {
         adaptiveBar(status: status) {
-            liveButton
+            if !studio.isScreenRecording {
+                liveButton
+            }
             if paused {
                 Button("Resume", systemImage: "play") { studio.resume() }
                     .accessibilityLabel("Resume")
                     .help("Resume")
-            } else {
+            } else if !studio.isScreenRecording {
                 Button("Pause", systemImage: "pause") { studio.pause() }
                     .accessibilityLabel("Pause")
                     .help("Pause")
@@ -226,8 +228,9 @@ struct StudioSessionBar: View {
 
     private var status: String {
         switch studio.phase {
-        case .preparing: "Opening microphone…"
+        case .preparing: studio.isScreenRecording ? "Preparing screen recording…" : "Opening microphone…"
         case .choosingApp: "Choose the app playing your call…"
+        case .choosingScreen: "Choose a display or window…"
         case .importing: "Importing meeting audio…"
         case .saving: "Saving recording…"
         case .transcribing: "Finalizing transcript…"

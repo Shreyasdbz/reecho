@@ -8,11 +8,13 @@ final class CallAppPicker: NSObject, SCContentSharingPickerObserver {
 
     private var choice: SCContentFilter?
 
-    func choose() async throws -> SCContentFilter {
+    func choose(modes: SCContentSharingPickerMode = [.singleApplication]) async throws -> SCContentFilter {
         let picker = SCContentSharingPicker.shared
         var options = SCContentSharingPickerConfiguration()
-        options.allowedPickerModes = [.singleApplication]
-        options.excludedBundleIDs = Bundle.main.bundleIdentifier.map { [$0] } ?? []
+        options.allowedPickerModes = modes
+        if modes == [.singleApplication] {
+            options.excludedBundleIDs = Bundle.main.bundleIdentifier.map { [$0] } ?? []
+        }
         options.allowsChangingSelectedContent = false
         picker.defaultConfiguration = options
         picker.add(self)

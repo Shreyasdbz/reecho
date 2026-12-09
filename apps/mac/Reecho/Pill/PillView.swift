@@ -250,10 +250,13 @@ private struct MeetingRecordingRow: View {
                         .foregroundStyle(Color(Palette.pillContent))
                     Spacer(minLength: Spacing.xs)
                     HStack(spacing: Spacing.xs) {
-                        RoundButton(
-                            symbol: "pause.fill", fill: Color(Palette.pillContentMuted).opacity(0.28), label: "Pause"
-                        ) {
-                            model.studio.pause()
+                        if !model.studio.isScreenRecording {
+                            RoundButton(
+                                symbol: "pause.fill", fill: Color(Palette.pillContentMuted).opacity(0.28),
+                                label: "Pause"
+                            ) {
+                                model.studio.pause()
+                            }
                         }
                         RoundButton(symbol: "stop.fill", fill: Color(Palette.pillLive), label: "Stop and Save") {
                             model.studio.stop()

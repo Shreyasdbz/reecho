@@ -211,6 +211,8 @@ struct MainWindowView: View {
             model.studio.start(speakers: detectSpeakers)
         case .meeting:
             model.showsMeetingSetup = true
+        case .screen:
+            model.studio.startScreenRecording()
         }
     }
 

@@ -18,7 +18,8 @@ struct ReechoApp: App {
                 state: delegate.model.controller.state, health: delegate.model.healthIssues,
                 handsFree: delegate.model.isDictationHandsFree)
             if delegate.model.studio.isRecording {
-                Image("MenuRecording").accessibilityLabel("Recording audio")
+                Image("MenuRecording").accessibilityLabel(
+                    delegate.model.studio.isScreenRecording ? "Recording screen" : "Recording audio")
             } else {
                 Image(glyph.assetName).accessibilityLabel(glyph.accessibilityLabel)
             }
@@ -57,7 +58,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         let studio = NSMenu(title: "Studio")
         for action in StudioCaptureAction.allCases {
             let item = NSMenuItem(
-                title: action.startTitle, action: #selector(startStudioCapture(_:)), keyEquivalent: "n")
+                title: action.startTitle, action: #selector(startStudioCapture(_:)),
+                keyEquivalent: action == .screen ? "" : "n")
             item.target = self
             item.representedObject = action.rawValue
             item.keyEquivalentModifierMask = action == .memo ? [.shift, .command] : [.option, .command]
@@ -146,6 +148,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             model.startMemoFromMenu(speakers: UserDefaults.standard.bool(forKey: "studio.detectSpeakersInMemos"))
         case .meeting:
             model.openMeetingSetup()
+        case .screen:
+            model.openMain(.studio)
+            model.studio.startScreenRecording()
         }
     }
 
@@ -153,6 +158,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
         if model.isOnboardingOpen { model.windows.focus(.onboarding) } else { model.openMain() }
         return false
+    }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard model.studio.needsScreenFinalization else { return .terminateNow }
+        Task {
+            await model.studio.finishScreenForTermination()
+            sender.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
     }
 
     func applicationWillTerminate(_ notification: Notification) {
