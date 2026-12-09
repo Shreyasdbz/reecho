@@ -7,6 +7,11 @@ Period** leaves punctuation already produced by the speech model intact.
 not change how the speech model writes numbers. **Standard** keeps both
 rules enabled.
 
+The rule editor previews how each style formats the same recognized text.
+If rules don’t apply, follow **Show Format Text in Dictation Pipeline** from
+App Formatting. Turning off **Format Text** bypasses app rules everywhere;
+the rules will apply again when you turn it back on.
+
 A field-specific rule overrides an app-wide rule. Reecho checks which app and
 field type have focus when dictation starts. If the field type isn’t available,
 only the app-wide rule applies. If there’s no matching rule, ordinary

@@ -32,6 +32,12 @@ public struct AppFormattingRule: Codable, Identifiable, Equatable, Sendable {
                 options: RuleFormatterOptions(
                     formatNumbers: self != .numbersAsSpoken, ensureFinalPunctuation: self != .noAddedPeriod))
         }
+
+        /// An example of the English formatter’s effect on recognized text.
+        public static let exampleInput = "i have twenty five apples"
+
+        /// Runs the same formatter used for dictation on the shared example.
+        public var exampleOutput: String { formatter.format(Self.exampleInput, language: "en") }
     }
 
     public let id: UUID

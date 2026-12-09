@@ -52,6 +52,9 @@ struct DictationPipelinePage: View {
                                 set: { preferences.setEnabled($0, for: step) })
                         )
                         .disabled(model.isAudioBusy)
+                        .id(
+                            step == .formatting
+                                ? AnyHashable(SettingsSearch.Anchor.pipelineFormatText) : AnyHashable(step))
                     } else {
                         LabeledContent(step.title, value: "Always On")
                     }
@@ -60,6 +63,7 @@ struct DictationPipelinePage: View {
                 Text("Dictation Stages")
             } footer: {
                 Text("Stages run in this order. These settings don’t change Studio transcription.")
+                Text("Turning off Format Text also turns off app-specific formatting rules.")
             }
             .settingAnchor(.pipelineStages)
 

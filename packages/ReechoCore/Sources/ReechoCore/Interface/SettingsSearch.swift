@@ -12,7 +12,7 @@ public enum SettingsSearch {
         case checkForUpdates, installUpdatesAutomatically, checkNow, appFormatting
         case dictationKey, dictationMode, doublePress, pasteLast, cancelDictation, restoreShortcuts
         case activeProfile, compareProfiles, modelDetails
-        case pipelineStages, pipelineTimings
+        case pipelineStages, pipelineFormatText, pipelineTimings
         case modelName, modelSize, modelSource, modelRevision, showModelsInFinder, summaryModel
         case memoLibrary, syncDictionary
         case playSounds, volume, previewSounds, hapticFeedback, previewHaptics
@@ -73,6 +73,10 @@ public enum SettingsSearch {
     public static let dictationPillTitle = "Dictation pill"
     public static let studioRecordingIndicatorTitle = "Show Studio recording indicator"
 
+    /// The global switch that can bypass app-specific formatting rules.
+    public static let formatText = Result(
+        id: .pipelineFormatText, title: DictationPipelineStep.formatting.title, page: .pipeline)
+
     private static let entries: [(result: Result, aliases: String)] = [
         (Result(id: .openAtLogin, title: "Open at login", page: .general), "launch startup start boot"),
         (
@@ -119,6 +123,7 @@ public enum SettingsSearch {
             Result(id: .pipelineStages, title: "Dictation stages", page: .pipeline),
             "format dictionary trim silence snippets"
         ),
+        (formatText, "app formatting rules global override punctuation numbers"),
         (Result(id: .pipelineTimings, title: "Latest dictation timings", page: .pipeline), "latency duration"),
         (
             Result(id: .compareProfiles, title: "Compare profiles", page: .models),

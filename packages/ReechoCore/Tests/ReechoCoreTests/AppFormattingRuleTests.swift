@@ -21,6 +21,14 @@ import Testing
         #expect(AppFormattingRule.style(for: bundle, field: nil, rules: Array(rules.suffix(1))) == .standard)
     }
 
+    @Test(arguments: [
+        (AppFormattingRule.Style.standard, "I have 25 apples."),
+        (.noAddedPeriod, "I have 25 apples"),
+        (.numbersAsSpoken, "I have twenty five apples."),
+    ]) func examplesUseTheSelectedFormatter(style: AppFormattingRule.Style, expected: String) {
+        #expect(style.exampleOutput == expected)
+    }
+
     @Test func selectedFormatterChangesOnlyItsRuleInTheGraph() async throws {
         let engine = FakeSpeechEngine(transcript: "meet at five p.m")
         let recording = PipelinePayload(samples: Signal.speech(duration: 0.5, sampleRate: 16_000))
