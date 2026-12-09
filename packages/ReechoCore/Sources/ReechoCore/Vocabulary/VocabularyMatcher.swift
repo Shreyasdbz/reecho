@@ -59,6 +59,7 @@ public struct VocabularyMatcher: Sendable {
         let key: String
         let sound: String
         let entry: Int
+        let isPossessive: Bool
     }
 
     private struct Token {
@@ -98,7 +99,7 @@ public struct VocabularyMatcher: Sendable {
         self.lexicon = lexicon
         self.options = options
         var exact: [String: Int] = [:]
-        var byLength: [Int: [Pattern]] = [:]
+        var patterns: [Pattern] = []
         var exactMaximumWords = options.maximumWords
         var possessive: [String: Int] = [:]
         // Terms first, then aliases, so a term is never shadowed by another entry's alias.
@@ -107,8 +108,8 @@ public struct VocabularyMatcher: Sendable {
                 for spelling in group where Self.isMatchable(spelling) {
                     let key = Self.key(spelling)
                     guard !key.isEmpty else { continue }
-                    let hasSimilarPattern = exact[key] != nil || possessive[key] != nil
-                    if Self.hasPossessiveSuffix(spelling) {
+                    let isPossessive = Self.hasPossessiveSuffix(spelling)
+                    if isPossessive {
                         guard possessive[key] == nil else { continue }
                         possessive[key] = index
                     } else {
@@ -116,16 +117,17 @@ public struct VocabularyMatcher: Sendable {
                         exact[key] = index
                     }
                     exactMaximumWords = max(exactMaximumWords, Self.tokens(of: spelling).count)
-                    guard !hasSimilarPattern, key.count >= options.minimumSimilarLength else { continue }
-                    byLength[key.count, default: []].append(
-                        Pattern(key: key, sound: PhoneticKey.key(key), entry: index))
+                    guard key.count >= options.minimumSimilarLength else { continue }
+                    patterns.append(
+                        Pattern(key: key, sound: PhoneticKey.key(key), entry: index, isPossessive: isPossessive))
                 }
             }
         }
         self.exact = exact
         self.possessive = possessive
         self.exactMaximumWords = exactMaximumWords
-        self.byLength = byLength
+        self.byLength = Dictionary(
+            grouping: patterns.filter { !$0.isPossessive || exact[$0.key] == nil }, by: { $0.key.count })
     }
 
     /// Whether there is nothing to match.

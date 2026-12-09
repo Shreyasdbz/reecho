@@ -106,6 +106,17 @@ private let dictionary = [
         #expect(matcher.apply(to: "Send it to my work email address please.").text == "Send it to a@b.example.")
     }
 
+    @Test(arguments: [true, false]) func fuzzyPluralUsesThePluralAliasInEitherOrder(pluralFirst: Bool) throws {
+        let plural = DictionaryEntry(term: "Vercel accounts", aliases: ["Versals"])
+        let possessive = DictionaryEntry(term: "Vercel’s", aliases: ["Versal’s"])
+        let entries = pluralFirst ? [plural, possessive] : [possessive, plural]
+        let matcher = VocabularyMatcher(entries: entries, lexicon: SetLexicon([]))
+        let replacement = try #require(matcher.apply(to: "Versells").replacements.first)
+        #expect(replacement.entryID == plural.id)
+        #expect(replacement.kind == .similar)
+        #expect(matcher.apply(to: "Versal’s").text == "Vercel’s")
+    }
+
     @Test func anAccentedOrdinaryWordIsStillOrdinary() {
         let matcher = VocabularyMatcher(entries: [DictionaryEntry(term: "Native")], lexicon: SetLexicon(["naive"]))
         #expect(matcher.apply(to: "That is na\u{00EF}ve.").text == "That is na\u{00EF}ve.")
