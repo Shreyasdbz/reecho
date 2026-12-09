@@ -21,6 +21,7 @@ public struct ProfileTranscriber: DictationTranscribing {
     private let vocabulary: (any DictionaryStore)?
     private let snippets: SpokenSnippetStore?
     private let formatter: @MainActor @Sendable () -> RuleFormatter
+    private let cleanupProvider: (any CleanupProvider)?
     private let settings: @MainActor @Sendable () -> DictationPipelineSettings
     private let onReports: (@MainActor @Sendable ([StageReport]) -> Void)?
 
@@ -29,6 +30,7 @@ public struct ProfileTranscriber: DictationTranscribing {
         language: @escaping @Sendable () -> String? = { nil }, vocabulary: (any DictionaryStore)? = nil,
         snippets: SpokenSnippetStore? = nil,
         formatter: @escaping @MainActor @Sendable () -> RuleFormatter = { RuleFormatter() },
+        cleanupProvider: (any CleanupProvider)? = nil,
         settings: @escaping @MainActor @Sendable () -> DictationPipelineSettings = { .init() },
         onReports: (@MainActor @Sendable ([StageReport]) -> Void)? = nil
     ) {
@@ -37,6 +39,7 @@ public struct ProfileTranscriber: DictationTranscribing {
         self.vocabulary = vocabulary
         self.snippets = snippets
         self.formatter = formatter
+        self.cleanupProvider = cleanupProvider
         self.settings = settings
         self.onReports = onReports
     }
@@ -44,7 +47,8 @@ public struct ProfileTranscriber: DictationTranscribing {
     public func transcribe(_ recording: PipelinePayload) async throws -> String {
         let current = await engine()
         let slots = await Pipeline.dictation(
-            engine: current, formatter: formatter(), vocabulary: vocabulary, snippets: snippets, settings: settings())
+            engine: current, formatter: formatter(), vocabulary: vocabulary, snippets: snippets,
+            cleanupProvider: cleanupProvider, settings: settings())
         let transcriber = PipelineTranscriber(pipeline: try Pipeline(slots), language: language)
         let result = try await transcriber.result(for: recording)
         try Task.checkCancellation()

@@ -80,7 +80,7 @@ extension Pipeline {
     public static func dictation(
         engine: any SpeechEngine, trimmer: EdgeTrimmer = EdgeTrimmer(), formatter: RuleFormatter = RuleFormatter(),
         vocabulary: (any DictionaryStore)? = nil, snippets: SpokenSnippetStore? = nil,
-        settings: DictationPipelineSettings = .init()
+        cleanupProvider: (any CleanupProvider)? = nil, settings: DictationPipelineSettings = .init()
     ) -> [StageSlot] {
         var stages = [
             StageSlot(ResampleStage(targetRate: engine.sampleRate)),
@@ -89,6 +89,9 @@ extension Pipeline {
         ]
         if let snippets { stages.append(StageSlot(SpokenSnippetStage(store: snippets), isOptional: true)) }
         stages.append(StageSlot(RuleFormatterStage(formatter: formatter)))
+        if let cleanupProvider {
+            stages.append(StageSlot(CleanupStage(provider: cleanupProvider, dictionary: vocabulary), isOptional: true))
+        }
         if let vocabulary { stages.append(StageSlot(VocabularyStage(store: vocabulary), isOptional: true)) }
         return settings.apply(to: stages)
     }

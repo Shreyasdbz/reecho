@@ -23,23 +23,17 @@ struct SummaryModelSettings: View {
             case .checking:
                 ProgressView("Checking for a local summary model…")
             case .notInstalled, .failed:
-                if summaries.appleAvailability != .available {
-                    if summaries.appleAvailability == .appleIntelligenceNotEnabled {
-                        Text("Enable Apple Intelligence in System Settings, or download a local model below.")
-                            .foregroundStyle(.secondary)
-                    }
-                    Text(
-                        "Qwen2.5 1.5B summarizes on this Mac. Saved transcripts and summaries sync if your Studio library syncs."
-                    )
+                if summaries.appleAvailability == .appleIntelligenceNotEnabled {
+                    Text("Enable Apple Intelligence in System Settings, or download a local model below.")
+                        .foregroundStyle(.secondary)
+                }
+                Text("Use the downloaded model for Studio summaries and optional dictation cleanup on this Mac.")
                     .foregroundStyle(.secondary)
-                    Button("Download Summary Model (\(downloadSize))") {
-                        summaries.refreshAvailability()
-                        guard summaries.appleAvailability != .available else { return }
-                        Task { await installation.install() }
-                    }
-                    if case .failed(let message) = installation.state {
-                        Text(message).foregroundStyle(.red)
-                    }
+                Button("Download Model (\(downloadSize))") {
+                    Task { await installation.install() }
+                }
+                if case .failed(let message) = installation.state {
+                    Text(message).foregroundStyle(.red)
                 }
             case .installing(let progress):
                 if let progress, progress.phase == .downloading {

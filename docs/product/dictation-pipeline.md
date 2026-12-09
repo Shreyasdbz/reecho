@@ -7,6 +7,12 @@ required. You can turn **Trim Silence**, **Expand Spoken Snippets**, **Format
 Text**, and **Apply Dictionary** on or off independently. If you turn off formatting, the speech model can
 still supply punctuation and capitalization.
 
+**Clean Up Text** is off by default. Turn it on to remove some repeated
+words from English dictation after Format Text. It needs the downloaded
+model in **Models** and works entirely on your Mac. It leaves saved
+snippets unchanged. If the model can’t confirm an edit in time, Reecho
+delivers the same text it would with cleanup off.
+
 In **General → Find a Setting…**, search by stage name (for example, **Apply
 Dictionary**) to go directly to that row. Each toggle describes what it
 changes in dictation.

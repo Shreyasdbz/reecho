@@ -13,7 +13,7 @@ public enum SettingsSearch {
         case dictationKey, dictationMode, doublePress, pasteLast, cancelDictation, restoreShortcuts
         case activeProfile, compareProfiles, modelDetails
         case pipelineStages, pipelinePrepareAudio, pipelineTrimSilence, pipelineRecognizeSpeech,
-            pipelineExpandSnippets, pipelineFormatText, pipelineApplyDictionary, pipelineTimings
+            pipelineExpandSnippets, pipelineFormatText, pipelineCleanup, pipelineApplyDictionary, pipelineTimings
         case modelName, modelSize, modelSource, modelRevision, showModelsInFinder, summaryModel
         case memoLibrary, syncDictionary
         case playSounds, volume, previewSounds, hapticFeedback, previewHaptics
@@ -95,6 +95,7 @@ public enum SettingsSearch {
             case .speech: .pipelineRecognizeSpeech
             case .snippets: .pipelineExpandSnippets
             case .formatting: .pipelineFormatText
+            case .cleanup: .pipelineCleanup
             case .dictionary: .pipelineApplyDictionary
             }
         return Result(id: anchor, title: step.title, page: .pipeline)
@@ -153,6 +154,7 @@ public enum SettingsSearch {
         (pipelineStage(.speech), "speech recognition transcribe"),
         (pipelineStage(.snippets), "text expansion spoken shortcuts"),
         (formatText, "app formatting rules global override punctuation numbers"),
+        (pipelineStage(.cleanup), "local AI repeated words disfluency"),
         (pipelineStage(.dictionary), "personal vocabulary spelling"),
         (Result(id: .pipelineTimings, title: "Latest dictation timings", page: .pipeline), "latency duration"),
         (

@@ -74,6 +74,26 @@ the docs ([`AGENTS.md`](../AGENTS.md)).
   from `proc_pid_rusage`. The eval tool’s own reading is diagnostic. Only
   Reecho.app samples count toward the app resource targets.
 
+## Guarded dictation cleanup (manual)
+
+Install the local model in Reecho’s Models settings. Run the deterministic
+corpus first with `reecho-eval run` (or `scripts/run-evals.sh`) and pass that
+run’s JSON to:
+
+```sh
+swift run --package-path packages/ReechoParakeet reecho-eval cleanup \
+  --run testing/corpus/work/run.json
+```
+
+The comparison uses the already-formatted corpus hypotheses and the same
+cleanup stage and verified model as the app. It also runs annotated
+name and number fixtures so retention is measurable even when the corpus
+contains no eligible edits. Divide `guardPasses` by `modelAttempts` when
+the latter is nonzero. This is an approval rate, not an independent
+meaning score. Latency excludes upstream stages and insertion. Footprint
+is the baseline and process lifetime peak for this tool, not the app’s
+incremental peak while the speech engine is loaded.
+
 ## Studio live preview (manual)
 
 ```sh

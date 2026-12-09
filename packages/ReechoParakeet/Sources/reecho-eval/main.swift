@@ -46,7 +46,8 @@ struct Options {
         var arguments = arguments
         guard !arguments.isEmpty else {
             throw UsageError(
-                description: "usage: reecho-eval run|cold|idle|studio-live|export|report|vocabulary|snippets [options]")
+                description:
+                    "usage: reecho-eval run|cold|idle|studio-live|export|report|vocabulary|snippets|cleanup [options]")
         }
         command = arguments.removeFirst()
         while !arguments.isEmpty {
@@ -270,6 +271,7 @@ do {
     case "report": try runReport(options)
     case "vocabulary": try await runVocabulary(options)
     case "snippets": try await runSnippets(options)
+    case "cleanup": try await runCleanup(options)
     default: throw UsageError(description: "unknown subcommand \(options.command)")
     }
 } catch {
