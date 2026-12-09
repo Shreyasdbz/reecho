@@ -134,6 +134,16 @@ import Testing
         #expect(matcher.apply(to: "Versal’s guide").text == "Vercels guide")
     }
 
+    @Test(arguments: ["", "s", "'s"]) func correctedSpellingCannotClaimAnExistingAlias(suffix: String) throws {
+        let owner = DictionaryEntry(term: "Existing text", aliases: ["Vercel\(suffix)"])
+        let entries = [owner]
+        let suggestion = try #require(
+            CorrectionSuggestion.entry(original: "Versal\(suffix)", corrected: "Vercel\(suffix)", in: entries))
+        #expect(CorrectionSuggestion.conflict(for: suggestion, in: entries) == nil)
+        #expect(CorrectionSuggestion.destinationConflict(for: suggestion, in: entries)?.id == owner.id)
+        #expect(CorrectionSuggestion.updates(for: suggestion, in: entries) == nil)
+    }
+
     @Test(arguments: [
         ("Share this with Sara.", "Share this with Sarah."),
         ("She rides a horse.", "She rides a house."),

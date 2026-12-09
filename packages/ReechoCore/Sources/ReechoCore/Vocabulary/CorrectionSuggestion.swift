@@ -12,6 +12,16 @@ public enum CorrectionSuggestion {
         }
     }
 
+    /// The rule that would lose an alias if the corrected spelling became a new term.
+    public static func destinationConflict(
+        for suggestion: DictionaryEntry, in entries: [DictionaryEntry]
+    ) -> DictionaryEntry? {
+        guard let existing = owner(of: suggestion.term, in: entries),
+            !claims(existing.term, spelling: suggestion.term)
+        else { return nil }
+        return existing
+    }
+
     /// The dictionary edits needed to apply one explicitly confirmed correction.
     public struct Updates {
         public var saves: [DictionaryEntry]
@@ -20,6 +30,7 @@ public enum CorrectionSuggestion {
 
     /// Plans an explicit replacement without redirecting any other aliases.
     public static func updates(for suggestion: DictionaryEntry, in entries: [DictionaryEntry]) -> Updates? {
+        guard destinationConflict(for: suggestion, in: entries) == nil else { return nil }
         guard let alias = suggestion.aliases.first else { return Updates(saves: [suggestion], removals: []) }
         var destination =
             entries.first { DictionaryEntry.folded($0.term) == DictionaryEntry.folded(suggestion.term) }
@@ -89,8 +100,11 @@ public enum CorrectionSuggestion {
         }
         guard let suffix = proposal.suffix, let alias = proposal.entry.aliases.first else { return proposal.entry }
         let possessive = alias + suffix
-        guard owner(of: possessive, in: entries) != nil else { return proposal.entry }
-        return DictionaryEntry(term: proposal.entry.term + suffix, aliases: [possessive])
+        let possessiveEntry = DictionaryEntry(term: proposal.entry.term + suffix, aliases: [possessive])
+        if owner(of: possessive, in: entries) != nil || destinationConflict(for: possessiveEntry, in: entries) != nil {
+            return possessiveEntry
+        }
+        return proposal.entry
     }
 
     private static func proposal(
