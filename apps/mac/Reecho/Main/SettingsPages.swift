@@ -32,7 +32,7 @@ struct GeneralPage: View {
                 if let error = settings.launchAtLoginError { Text(error) }
             }
             Section {
-                Picker("Recording indicator", selection: $settings.values.pillVisibility) {
+                Picker(SettingsSearch.dictationPillTitle, selection: $settings.values.pillVisibility) {
                     ForEach(PillVisibility.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
                 .settingAnchor(.recordingIndicator)
@@ -47,12 +47,15 @@ struct GeneralPage: View {
             } header: {
                 Text("Dictation")
             } footer: {
+                Text("The dictation pill shows when Reecho is listening or processing dictation.")
                 Text("Streaming shows text in short bursts in supported editors.")
                 Text("Formatting language sets how Reecho writes numbers and punctuation.")
             }
             Section {
-                Toggle("Show recording indicator", isOn: $settings.values.studioRecordingIndicatorEnabled)
-                    .settingAnchor(.studioRecordingIndicator)
+                Toggle(
+                    SettingsSearch.studioRecordingIndicatorTitle, isOn: $settings.values.studioRecordingIndicatorEnabled
+                )
+                .settingAnchor(.studioRecordingIndicator)
                 Toggle("Meeting overlay", isOn: $settings.values.meetingOverlayEnabled)
                     .settingAnchor(.meetingOverlay)
                 if settings.values.overlayPositions.hasCustomPositions {
@@ -64,7 +67,7 @@ struct GeneralPage: View {
                 Text("Studio")
             } footer: {
                 Text(
-                    "Show recording indicator docks a small live capsule to the screen edge while recording in Studio. Meeting overlay replaces it with a movable bar showing elapsed time, live transcript, and controls."
+                    "The Studio recording indicator appears at the screen edge during memos and meetings. Meeting overlay replaces it with a movable bar showing elapsed time, live transcript, and controls."
                 )
                 Text("Summarize new transcripts only when an on-device model is already available.")
             }

@@ -25,6 +25,15 @@ import Testing
         }
     }
 
+    @Test func distinguishesDictationAndStudioIndicators() {
+        #expect(
+            SettingsSearch.matches("recording indicator").map(\.title) == [
+                "Show Studio recording indicator", "Dictation pill",
+            ])
+        #expect(SettingsSearch.matches("dictation pill").first?.id == .recordingIndicator)
+        #expect(SettingsSearch.matches("studio recording indicator").first?.id == .studioRecordingIndicator)
+    }
+
     @Test func resultsIdentifyTheirRowsAcrossPanes() {
         let destinations: [(String, MainPage, SettingsSearch.Anchor)] = [
             ("meeting overlay", .general, .meetingOverlay),

@@ -69,14 +69,13 @@ public enum SettingsSearch {
             .split { !$0.isLetter && !$0.isNumber }
     }
 
+    public static let dictationPillTitle = "Dictation pill"
+    public static let studioRecordingIndicatorTitle = "Show Studio recording indicator"
+
     private static let entries: [(result: Result, aliases: String)] = [
         (Result(id: .openAtLogin, title: "Open at login", page: .general), "launch startup start boot"),
         (
-            Result(id: .recordingIndicator, title: "Recording indicator", page: .general),
-            "pill waveform visibility hide show"
-        ),
-        (
-            Result(id: .studioRecordingIndicator, title: "Show recording indicator", page: .general),
+            Result(id: .studioRecordingIndicator, title: studioRecordingIndicatorTitle, page: .general),
             "live edge capsule studio meeting memo dots"
         ),
         (
@@ -90,6 +89,10 @@ public enum SettingsSearch {
         (
             Result(id: .streamDictation, title: "Stream dictation text", page: .general),
             "live insertion typing interim partial"
+        ),
+        (
+            Result(id: .recordingIndicator, title: dictationPillTitle, page: .general),
+            "recording indicator waveform visibility hide show"
         ),
         (Result(id: .formattingLanguage, title: "Formatting language", page: .general), "locale punctuation numbers"),
         (Result(id: .testMicrophone, title: "Test Microphone", page: .general), "mic audio input level"),
