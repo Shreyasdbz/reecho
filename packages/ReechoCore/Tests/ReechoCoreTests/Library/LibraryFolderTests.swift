@@ -1,5 +1,6 @@
 // Verifies library switches, Finder moves, provider delays and coordinated recovery on disposable files.
 #if os(macOS)
+    import Darwin
     import Foundation
     import Testing
 
@@ -31,6 +32,79 @@
             }
         }
 
+        @Test func protectsTheDefaultLibraryOnLaunchWithoutChangingSelectedLibraryPermissions() throws {
+            let fixture = try Fixture()
+            let store = fixture.store()
+            let original = try store.resolve()
+            let files = FileManager.default
+            let marker = original.root.appending(path: "Reecho Library.json")
+            func mode(_ url: URL) throws -> Int? {
+                try files.attributesOfItem(atPath: url.path)[.posixPermissions] as? Int
+            }
+            #expect(try mode(original.root) == 0o700)
+            #expect(try mode(marker) == 0o600)
+            let memos = original.root.appending(path: "Memos")
+            try files.createDirectory(
+                at: memos, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o755])
+            let transcript = memos.appending(path: "transcript.txt")
+            try Data("Recovered".utf8).write(to: transcript)
+            try files.setAttributes([.posixPermissions: 0o755], ofItemAtPath: original.root.path)
+            try files.setAttributes([.posixPermissions: 0o644], ofItemAtPath: transcript.path)
+            _ = try store.select(.custom, in: fixture.external)
+            let shared = fixture.external.appending(path: "shared.txt")
+            try Data().write(to: shared)
+            try files.setAttributes([.posixPermissions: 0o644], ofItemAtPath: shared.path)
+            try files.createSymbolicLink(at: memos.appending(path: "link"), withDestinationURL: shared)
+            try files.linkItem(at: shared, to: memos.appending(path: "hardlink"))
+
+            #expect(try fixture.store().resolve().kind == .custom)
+            #expect(try mode(original.root) == 0o700)
+            #expect(try mode(memos) == 0o700)
+            #expect(try mode(transcript) == 0o600)
+            #expect(try mode(shared) == 0o644)
+            #expect(try String(contentsOf: transcript, encoding: .utf8) == "Recovered")
+        }
+
+        @Test func selectionOfAnAncestorDoesNotSkipDefaultLibraryMigration() throws {
+            let fixture = try Fixture()
+            let store = fixture.store()
+            let local = try store.resolve().root
+            let parent = local.deletingLastPathComponent()
+            let files = FileManager.default
+            func mode(_ url: URL) throws -> Int? {
+                try files.attributesOfItem(atPath: url.path)[.posixPermissions] as? Int
+            }
+            try files.setAttributes([.posixPermissions: 0o755], ofItemAtPath: local.path)
+            try files.setAttributes([.posixPermissions: 0o755], ofItemAtPath: parent.path)
+            let selected = try store.select(.custom, in: parent)
+            let marker = parent.appending(path: "Reecho Library.json")
+            try files.setAttributes([.posixPermissions: 0o644], ofItemAtPath: marker.path)
+            #expect(try store.resolve() == selected)
+            #expect(try mode(local) == 0o700)
+            #expect(try mode(parent) == 0o755)
+            #expect(try mode(marker) == 0o644)
+        }
+
+        @Test(arguments: [LibraryFolderKind.custom, .iCloud])
+        func unreadableItemDoesNotStopMigrationOrBlockLibraryResolution(_ kind: LibraryFolderKind) throws {
+            let fixture = try Fixture()
+            let store = fixture.store(cloud: true)
+            let local = try store.resolve()
+            let files = FileManager.default
+            let unreadable = local.root.appending(path: "unreadable")
+            let readable = local.root.appending(path: "readable")
+            try Data().write(to: unreadable)
+            try Data().write(to: readable)
+            try files.setAttributes([.posixPermissions: 0o000], ofItemAtPath: unreadable.path)
+            try files.setAttributes([.posixPermissions: 0o644], ofItemAtPath: readable.path)
+            try #require(!files.isReadableFile(atPath: unreadable.path))
+            let selected = try store.select(kind, in: fixture.external)
+            #expect(try store.resolve() == selected)
+            #expect(try files.attributesOfItem(atPath: readable.path)[.posixPermissions] as? Int == 0o600)
+            #expect(try store.select(.local) == local)
+            #expect(try store.resolve() == local)
+        }
+
         @Test func switchAndReopenKeepEachLibraryIntact() throws {
             let fixture = try Fixture()
             let store = fixture.store()
@@ -49,6 +123,76 @@
             #expect(try fixture.store().resolve() == original)
             #expect(try Data(contentsOf: remoteFile) == Data("another memo".utf8))
             #expect(try Data(contentsOf: localFile) == Data("local only".utf8))
+        }
+
+        @Test func returningToDefaultKeepsPreviouslySelectedNestedLibrariesUntouched() throws {
+            let fixture = try Fixture()
+            let store = fixture.store()
+            let local = try store.resolve()
+            let files = FileManager.default
+            func mode(_ url: URL) throws -> Int? {
+                try files.attributesOfItem(atPath: url.path)[.posixPermissions] as? Int
+            }
+            for name in ["First", "Second"] {
+                let folder = local.root.appending(path: name)
+                try files.createDirectory(
+                    at: folder, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o755])
+                _ = try store.select(.custom, in: folder)
+                let marker = folder.appending(path: "Reecho Library.json")
+                try files.setAttributes([.posixPermissions: 0o644], ofItemAtPath: marker.path)
+            }
+            let moved = local.root.appending(path: "Renamed")
+            try files.moveItem(at: local.root.appending(path: "First"), to: moved)
+            let localFile = local.root.appending(path: "Default.txt")
+            try Data().write(to: localFile)
+            try files.setAttributes([.posixPermissions: 0o644], ofItemAtPath: localFile.path)
+            #expect(try store.select(.local) == local)
+            #expect(try fixture.store().resolve() == local)
+            #expect(try mode(localFile) == 0o600)
+            for folder in [moved, local.root.appending(path: "Second")] {
+                #expect(try mode(folder) == 0o755)
+                #expect(try mode(folder.appending(path: "Reecho Library.json")) == 0o644)
+            }
+        }
+
+        @Test func switchingToDefaultRemembersAnExistingNestedSelection() throws {
+            let fixture = try Fixture()
+            let store = fixture.store()
+            let local = try store.resolve()
+            let nested = local.root.appending(path: "Nested")
+            let files = FileManager.default
+            try files.createDirectory(
+                at: nested, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o755])
+            _ = try store.select(.custom, in: nested)
+            fixture.defaults.removeObject(forKey: "studio.library.nestedSelections.v1")
+            #expect(try fixture.store().select(.local) == local)
+            #expect(try fixture.store().resolve() == local)
+            #expect(try files.attributesOfItem(atPath: nested.path)[.posixPermissions] as? Int == 0o755)
+        }
+
+        @Test func migrationRemovesExtendedAccessGrantsFromFilesAndDirectories() throws {
+            let fixture = try Fixture()
+            let store = fixture.store()
+            let original = try store.resolve()
+            let marker = original.root.appending(path: "Reecho Library.json")
+            func hasACLEntries(_ url: URL) -> Bool {
+                guard let acl = acl_get_file(url.path, ACL_TYPE_EXTENDED) else { return false }
+                defer { acl_free(UnsafeMutableRawPointer(acl)) }
+                var entry: acl_entry_t?
+                return acl_get_entry(acl, Int32(ACL_FIRST_ENTRY.rawValue), &entry) == 0
+            }
+            for url in [original.root, marker] {
+                let chmod = Process()
+                chmod.executableURL = URL(fileURLWithPath: "/bin/chmod")
+                chmod.arguments = ["+a", "everyone allow readattr", url.path]
+                try chmod.run()
+                chmod.waitUntilExit()
+                try #require(chmod.terminationStatus == 0)
+                try #require(hasACLEntries(url))
+            }
+            _ = try store.resolve()
+            #expect(!hasACLEntries(original.root))
+            #expect(!hasACLEntries(marker))
         }
 
         @Test func iCloudOpensReechoAndNeverNestsIt() throws {

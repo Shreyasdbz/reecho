@@ -89,6 +89,7 @@
         private let library: URL
         private let libraryID: UUID
         private let drafts: URL
+        private let ownerOnly: Bool
         private var collection: URL { library.appendingPathComponent("Memos", isDirectory: true) }
 
         public init(library: URL, drafts: URL) throws {
@@ -96,21 +97,25 @@
         }
 
         /// Uses the already resolved selection. Each subsequent disk transaction validates that identity.
-        public init(library: URL, identity: UUID, drafts: URL) {
+        public init(library: URL, identity: UUID, drafts: URL, ownerOnly: Bool = false) {
             self.library = library
             libraryID = identity
             self.drafts = drafts.appendingPathComponent(identity.uuidString, isDirectory: true)
+            self.ownerOnly = ownerOnly
         }
 
         /// Starts an unpublished memo in local storage. The recorder writes directly to the returned URL.
         public func begin(_ memo: VoiceMemo) throws -> URL {
             try ensureCollection()
-            try FileManager.default.createDirectory(at: drafts, withIntermediateDirectories: true)
+            try FileManager.default.createDirectory(
+                at: drafts, withIntermediateDirectories: true,
+                attributes: ownerOnly ? StudioFilePermissions.directory : nil)
             let directory = folder(memo.id, in: drafts)
-            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
+            try FileManager.default.createDirectory(
+                at: directory, withIntermediateDirectories: false,
+                attributes: ownerOnly ? StudioFilePermissions.directory : nil)
             do {
-                try JSONEncoder().encode(memo).write(
-                    to: directory.appendingPathComponent("memo.json"), options: .atomic)
+                try write(JSONEncoder().encode(memo), to: directory.appendingPathComponent("memo.json"))
                 return directory.appendingPathComponent("recording.caf")
             } catch {
                 try? FileManager.default.removeItem(at: directory)
@@ -150,9 +155,9 @@
                     if let duration = audioDuration(at: audio) {
                         var metadata = memo
                         metadata.duration = duration
-                        try JSONEncoder().encode(metadata).write(
-                            to: staged.appendingPathComponent("memo.json"), options: .atomic)
+                        try write(JSONEncoder().encode(metadata), to: staged.appendingPathComponent("memo.json"))
                     }
+                    if ownerOnly { try StudioFilePermissions.protectTree(staged) }
                     try FileManager.default.moveItem(at: staged, to: destination)
                 }
             }
@@ -266,7 +271,7 @@
                     !FileManager.default.fileExists(
                         atPath: directory.appendingPathComponent(".transcript.txt.icloud").path)
                 else { return }
-                try Data(text.utf8).write(to: url, options: .atomic)
+                try write(Data(text.utf8), to: url)
             }
         }
 
@@ -289,7 +294,7 @@
             let directory = try publishedDirectory(id)
             try LibraryFileAccess.write(at: directory.appendingPathComponent("passages.json")) { url in
                 guard !FileManager.default.fileExists(atPath: url.path) else { return }
-                try JSONEncoder().encode(passages).write(to: url, options: .atomic)
+                try write(JSONEncoder().encode(passages), to: url)
             }
         }
 
@@ -338,8 +343,7 @@
                 guard try summarySidecar(in: folder, coordinated: false) == previous else {
                     throw SummaryError.summaryChanged
                 }
-                try JSONEncoder().encode(summary.sidecar)
-                    .write(to: folder.appendingPathComponent("summary.json"), options: .atomic)
+                try write(JSONEncoder().encode(summary.sidecar), to: folder.appendingPathComponent("summary.json"))
                 return summary
             }
         }
@@ -451,7 +455,7 @@
                 var saved = try JSONDecoder().decode(VoiceMemo.self, from: Data(contentsOf: url))
                 guard saved.id == id else { throw MemoError.invalidMemo }
                 try edit(&saved)
-                try JSONEncoder().encode(saved).write(to: url, options: .atomic)
+                try write(JSONEncoder().encode(saved), to: url)
             }
         }
 
@@ -492,7 +496,7 @@
                     throw LibraryFolderError.waitingForDownload
                 }
                 let updated = try edit(previous)
-                try JSONEncoder().encode(updated).write(to: file, options: .atomic)
+                try write(JSONEncoder().encode(updated), to: file)
                 return updated
             }
         }
@@ -556,7 +560,7 @@
                 guard (exists ? try String(contentsOf: url, encoding: .utf8) : "") == original else {
                     throw MemoError.notesChanged
                 }
-                try Data(text.utf8).write(to: url, options: .atomic)
+                try write(Data(text.utf8), to: url)
             }
         }
 
@@ -668,10 +672,17 @@
             }
             try LibraryFileAccess.write(at: collection) { url in
                 if !FileManager.default.fileExists(atPath: url.path) {
-                    try FileManager.default.createDirectory(at: url, withIntermediateDirectories: false)
+                    try FileManager.default.createDirectory(
+                        at: url, withIntermediateDirectories: false,
+                        attributes: ownerOnly ? StudioFilePermissions.directory : nil)
                 }
                 try requireDirectory(url)
             }
+        }
+
+        private func write(_ data: Data, to url: URL) throws {
+            try data.write(to: url, options: .atomic)
+            if ownerOnly { try StudioFilePermissions.protect(url) }
         }
 
         private func folder(_ id: UUID, in parent: URL) -> URL {

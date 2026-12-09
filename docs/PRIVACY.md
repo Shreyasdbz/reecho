@@ -22,6 +22,10 @@ or a disconnected library does not lose the recording. Delete a memo from
 Studio to remove it from the open library. A library you previously used stays
 in its original folder when you switch.
 
+Reecho restricts the default Studio library to your macOS user (directories
+`0700`, files `0600`) and updates existing default-library permissions on
+launch. It does not change permissions on iCloud Drive or custom libraries.
+
 ## What is never stored
 
 - **Ordinary dictation audio.** Reecho transcribes it in memory and discards it. Studio recordings are saved when you explicitly start a voice memo.
