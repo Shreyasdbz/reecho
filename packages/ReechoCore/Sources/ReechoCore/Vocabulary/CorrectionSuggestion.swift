@@ -6,7 +6,8 @@ import Foundation
 public enum CorrectionSuggestion {
     /// What can be reviewed before checking against existing Dictionary rules.
     public enum ReviewState: Equatable {
-        case awaitingText, unchanged, unsupported, suggestion(DictionaryEntry)
+        case awaitingText, unchanged, unsupported
+        case suggestion(DictionaryEntry)
     }
 
     /// Distinguishes an empty or unchanged draft from an edit that cannot be learned.
