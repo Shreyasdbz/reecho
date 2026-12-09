@@ -67,7 +67,7 @@ until an engine supports it.
 | --- | --- |
 | Guarded local cleanup and styles | Debug-only experiment, not available in Release builds. [ADR 0016](../architecture/decisions/0016-guarded-local-dictation-cleanup.md) records the exact fallback, VM results and bar for shipping. Broader styles are deferred. |
 | Command mode | Speak an instruction to rewrite the selected text |
-| AI notes | Dictate into a notes window; structure, summarize, action items; model selectable |
+| Draft Notes in Studio | Evaluation only. The local prototype selects transcript excerpts for notes and action items. The [fixture eval](../../testing/meetings/draft-notes-evaluation.md) did not establish useful enough output to add a Studio action. |
 | Video memos and captions | Studio milestone [#83](https://github.com/Shreyasdbz/reecho/issues/83). Select screen and/or camera, export timed captions as a file or render them into video |
 | Studio meetings (beta) | Choose Memo or Meeting in one library. Optional local calendar title, microphone, selected call app audio (macOS 15+) or file import, live transcript previews during recording, editable and shareable notes, timed playback and per-recording speaker estimates that users can recheck, name or clear. New memos can opt in to automatic classification. [Beta guide](studio-meetings.md) |
 | Studio library controls | Summary subtitles with transcript fallback, saved sort and filter options, native swipe actions, and synced pins for memos and meetings. In-window ⇧⌘N (Memo) and ⌥⌘N (Meeting) shortcuts when they do not conflict with global keys. [Studio guide](studio-meetings.md) |

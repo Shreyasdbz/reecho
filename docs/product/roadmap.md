@@ -75,6 +75,10 @@ eligible-input latency target. Keep it out of Release builds until it shows
 a benefit over deterministic formatting and meets the safety and resource
 criteria in the ADR.
 
+**Draft Notes in Studio** is on hold after the [local model fixture eval](../../testing/meetings/draft-notes-evaluation.md).
+Improve useful note selection and distinguish commitments from discussion
+before adding review or saving to Studio.
+
 ## Post-ship · Insertion feedback
 
 Explore a [processing spinner near the insertion target](https://github.com/Shreyasdbz/reecho/issues/104)
