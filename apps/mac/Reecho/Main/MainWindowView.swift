@@ -254,6 +254,7 @@ struct MainWindowView: View {
                 insertionBusy: model.isAudioBusy)
         case .sounds: SoundsPage(model: model)
         case .models: ModelsPage(model: model)
+        case .pipeline: DictationPipelinePage(model: model)
         case .privacy: PrivacyPage(model: model)
         case .about: AboutPage(model: model)
         }

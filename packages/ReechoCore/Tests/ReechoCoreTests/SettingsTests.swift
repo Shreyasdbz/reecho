@@ -122,7 +122,8 @@ import Testing
         #expect(MainPage.groups.flatMap { $0 } == MainPage.allCases)
         #expect(
             MainPage.allCases.map(\.title) == [
-                "Studio", "History", "Dictionary", "General", "Keys", "Models", "Storage", "Sounds & Feedback",
+                "Studio", "History", "Dictionary", "General", "Keys", "Models", "Dictation Pipeline", "Storage",
+                "Sounds & Feedback",
                 "Privacy", "Quick Guide", "About",
             ])
         #expect(MainPage.SidebarSection.library.pages == [.studio, .history, .dictionary])

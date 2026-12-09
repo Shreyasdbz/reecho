@@ -12,6 +12,7 @@ public enum SettingsSearch {
         case checkForUpdates, installUpdatesAutomatically, checkNow, appFormatting
         case dictationKey, dictationMode, doublePress, pasteLast, cancelDictation, restoreShortcuts
         case activeProfile, compareProfiles, modelDetails
+        case pipelineStages, pipelineTimings
         case modelName, modelSize, modelSource, modelRevision, showModelsInFinder, summaryModel
         case memoLibrary, syncDictionary
         case playSounds, volume, previewSounds, hapticFeedback, previewHaptics
@@ -114,6 +115,8 @@ public enum SettingsSearch {
         (Result(id: .cancelDictation, title: "Cancel dictation", page: .keys), "escape esc shortcut"),
         (Result(id: .restoreShortcuts, title: "Restore Defaults", page: .keys), "reset shortcuts hotkeys keybindings"),
         (Result(id: .activeProfile, title: "Active profile", page: .models), "current speech model"),
+        (Result(id: .pipelineStages, title: "Dictation stages", page: .pipeline), "format dictionary trim silence"),
+        (Result(id: .pipelineTimings, title: "Latest dictation timings", page: .pipeline), "latency duration"),
         (
             Result(id: .compareProfiles, title: "Compare profiles", page: .models),
             "switch balanced accurate dictation download model"

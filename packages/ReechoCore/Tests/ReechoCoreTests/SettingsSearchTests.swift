@@ -37,6 +37,8 @@ import Testing
     @Test func resultsIdentifyTheirRowsAcrossPanes() {
         let destinations: [(String, MainPage, SettingsSearch.Anchor)] = [
             ("meeting overlay", .general, .meetingOverlay),
+            ("dictation stages", .pipeline, .pipelineStages),
+            ("dictation latency", .pipeline, .pipelineTimings),
             ("app formatting", .general, .appFormatting),
             ("updates", .general, .softwareUpdates),
             ("restore defaults", .keys, .restoreShortcuts),

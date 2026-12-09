@@ -44,7 +44,7 @@ public enum StudioCaptureAction: String, Sendable, CaseIterable, Identifiable {
 /// A page of the main window.
 public enum MainPage: String, Sendable, CaseIterable, Identifiable {
     case studio, history, dictionary
-    case general, keys, models, storage, sounds, privacy
+    case general, keys, models, pipeline, storage, sounds, privacy
     case guide, about
 
     public var id: String { rawValue }
@@ -59,6 +59,7 @@ public enum MainPage: String, Sendable, CaseIterable, Identifiable {
         case .history: "History"
         case .sounds: "Sounds & Feedback"
         case .models: "Models"
+        case .pipeline: "Dictation Pipeline"
         case .storage: "Storage"
         case .privacy: "Privacy"
         case .about: "About"
@@ -76,6 +77,7 @@ public enum MainPage: String, Sendable, CaseIterable, Identifiable {
         case .history: "clock"
         case .sounds: "speaker.wave.2"
         case .models: "cpu"
+        case .pipeline: "list.bullet.indent"
         case .storage: "folder"
         case .privacy: "lock"
         case .about: "info.circle"
@@ -91,7 +93,7 @@ public enum MainPage: String, Sendable, CaseIterable, Identifiable {
         public var pages: [MainPage] {
             switch self {
             case .library: [.studio, .history, .dictionary]
-            case .settings: [.general, .keys, .models, .storage, .sounds, .privacy]
+            case .settings: [.general, .keys, .models, .pipeline, .storage, .sounds, .privacy]
             case .help: [.guide, .about]
             }
         }

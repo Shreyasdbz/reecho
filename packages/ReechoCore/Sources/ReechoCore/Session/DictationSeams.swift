@@ -39,9 +39,14 @@ public struct PipelineTranscriber: DictationTranscribing {
     }
 
     public func transcribe(_ recording: PipelinePayload) async throws -> String {
+        try await result(for: recording).payload.text
+    }
+
+    /// Runs the pipeline and returns the transcript along with its stage timings.
+    func result(for recording: PipelinePayload) async throws -> PipelineResult {
         var recording = recording
         if recording.language == nil { recording.language = language() }
-        return try await pipeline.run(recording).payload.text
+        return try await pipeline.run(recording)
     }
 }
 

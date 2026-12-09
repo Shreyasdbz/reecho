@@ -79,7 +79,8 @@ extension Pipeline {
     ///   stage is optional: a dictionary that cannot be read never costs the user the transcript.
     public static func dictation(
         engine: any SpeechEngine, trimmer: EdgeTrimmer = EdgeTrimmer(), formatter: RuleFormatter = RuleFormatter(),
-        vocabulary: (any DictionaryStore)? = nil, snippets: SpokenSnippetStore? = nil
+        vocabulary: (any DictionaryStore)? = nil, snippets: SpokenSnippetStore? = nil,
+        settings: DictationPipelineSettings = .init()
     ) -> [StageSlot] {
         var stages = [
             StageSlot(ResampleStage(targetRate: engine.sampleRate)),
@@ -88,7 +89,7 @@ extension Pipeline {
         ]
         if let snippets { stages.append(StageSlot(SpokenSnippetStage(store: snippets), isOptional: true)) }
         stages.append(StageSlot(RuleFormatterStage(formatter: formatter)))
-        guard let vocabulary else { return stages }
-        return stages + [StageSlot(VocabularyStage(store: vocabulary), isOptional: true)]
+        if let vocabulary { stages.append(StageSlot(VocabularyStage(store: vocabulary), isOptional: true)) }
+        return settings.apply(to: stages)
     }
 }

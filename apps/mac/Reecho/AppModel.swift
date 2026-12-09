@@ -24,6 +24,7 @@ final class AppModel {
     let snippets = SpokenSnippetStore(
         url: URL.applicationSupportDirectory.appending(path: "Reecho/Snippets/snippets.json"))
     let settings: AppSettings
+    let pipelinePreferences: DictationPipelinePreferences
     let appFormatting: AppFormatting
     let engineHost: EngineHost
     let pill = PillModel()
@@ -89,13 +90,16 @@ final class AppModel {
             if let recorded { source = recorded }
         #endif
         let capture = RecorderCapture(source: source)
+        let preferences = DictationPipelinePreferences()
+        self.pipelinePreferences = preferences
         let appFormatting = AppFormatting()
         self.appFormatting = appFormatting
         let studioTranscriber = engineHost.transcriber(
             language: { DictationLanguage.current }, vocabulary: dictionary.store)
         let transcriber = engineHost.transcriber(
             language: { DictationLanguage.current }, vocabulary: dictionary.store, snippets: snippets,
-            formatter: { appFormatting.currentStyle.formatter })
+            formatter: { appFormatting.currentStyle.formatter },
+            settings: { preferences.settings }, onReports: { preferences.show($0) })
         let libraryLocation = StudioLibraryLocation()
         dictionary.attachLibrary(libraryLocation)
         self.libraryLocation = libraryLocation

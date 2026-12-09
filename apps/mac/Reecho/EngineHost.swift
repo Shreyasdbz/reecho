@@ -22,11 +22,13 @@ final class EngineHost {
     func transcriber(
         language: @escaping @Sendable () -> String? = { nil }, vocabulary: (any DictionaryStore)? = nil,
         snippets: SpokenSnippetStore? = nil,
-        formatter: @escaping @MainActor @Sendable () -> RuleFormatter = { RuleFormatter() }
+        formatter: @escaping @MainActor @Sendable () -> RuleFormatter = { RuleFormatter() },
+        settings: @escaping @MainActor @Sendable () -> DictationPipelineSettings = { .init() },
+        onReports: (@MainActor @Sendable ([StageReport]) -> Void)? = nil
     ) -> ProfileTranscriber {
         ProfileTranscriber(
             engine: { [models] in models.engine }, language: language, vocabulary: vocabulary, snippets: snippets,
-            formatter: formatter)
+            formatter: formatter, settings: settings, onReports: onReports)
     }
 
     func load() {
