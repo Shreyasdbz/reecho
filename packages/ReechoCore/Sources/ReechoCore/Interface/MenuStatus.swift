@@ -157,6 +157,18 @@ public enum MenuStatus {
         return health.first { $0.isBlocking && $0.fix != nil }
     }
 
+    public static func permissionRecovery(state: DictationState, health: [HealthIssue]) -> HealthFix? {
+        guard state.isResting else { return nil }
+        return health.lazy.compactMap(\.fix).first { fix in
+            switch fix {
+            case .requestMicrophone, .openMicrophoneSettings, .requestAccessibility, .openAccessibilitySettings:
+                true
+            case .openSoundInputSettings, .retryModel:
+                false
+            }
+        }
+    }
+
     /// A short, single-line excerpt. The menu's actions still operate on the full transcript.
     public static func recentPreview(_ transcript: String) -> String? {
         let limit = 40

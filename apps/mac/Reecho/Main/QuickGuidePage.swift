@@ -148,7 +148,8 @@ struct QuickGuideTour: View {
                 return "Click in any text field. Press \(key), speak, then press it again to insert your words."
             }
         case .history:
-            return "Open History in the sidebar to find and copy earlier dictations. Choose what to keep in Privacy."
+            return
+                "Find and copy earlier dictations in History. To set how long they’re saved, open More (…) and choose Keep."
         case .studio:
             return
                 "Open Studio to record a quick voice memo or take meeting notes. Recordings and transcripts stay in your chosen library."

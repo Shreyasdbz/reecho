@@ -16,6 +16,17 @@ import Testing
         #expect(MenuStatus.studioControls(recording: false, busy: true, canStart: true) == .busy)
     }
 
+    @Test func offersPermissionRecoveryOnlyWhenDictationIsRestingAndAccessIsMissing() {
+        #expect(MenuStatus.permissionRecovery(state: .idle, health: [.microphoneDenied]) == .openMicrophoneSettings)
+        #expect(MenuStatus.permissionRecovery(state: .idle, health: [.microphoneNotDecided]) == .requestMicrophone)
+        #expect(
+            MenuStatus.permissionRecovery(state: .failed(reason: "accessibility"), health: [.accessibilityMissing])
+                == .openAccessibilitySettings)
+        #expect(MenuStatus.permissionRecovery(state: .idle, health: []) == nil)
+        #expect(MenuStatus.permissionRecovery(state: .idle, health: [.microphoneMissing]) == nil)
+        #expect(MenuStatus.permissionRecovery(state: .recording, health: [.microphoneDenied]) == nil)
+    }
+
     @Test func namesTheHotkeys() {
         #expect(hotkey.triggerNames == "fn or ⌃⌥")
         #expect(HotkeyConfiguration.defaultPasteLast.displayName == "⌃⌘V")

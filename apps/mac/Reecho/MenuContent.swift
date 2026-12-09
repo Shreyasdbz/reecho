@@ -11,16 +11,24 @@ struct MenuContent: View {
     var body: some View {
         let state = model.controller.state
         let issue = model.studio.isBusy ? nil : MenuStatus.recoveryIssue(state: state, health: model.healthIssues)
+        let permissionFix =
+            model.studio.isBusy ? nil : MenuStatus.permissionRecovery(state: state, health: model.healthIssues)
         let needsHelp = if case .failed = state { !model.studio.isBusy } else { false }
+        let nestedRecovery = issue?.fix == permissionFix ? nil : issue
+        let showsHelp = needsHelp && permissionFix == nil
         let history = model.history.history
         let _ = history.revision
+        if let permissionFix {
+            Button(permissionFix.title) { model.perform(permissionFix) }
+            Divider()
+        }
         switch MenuStatus.studioControls(
             recording: model.studio.isRecordingOrPaused, busy: model.studio.isBusy,
             canStart: model.canStartStudioFromMenu
         ) {
         case .start(let enabled):
             Menu("Record") {
-                if let issue, let fix = issue.fix {
+                if let issue = nestedRecovery, let fix = issue.fix {
                     Button {
                         model.perform(fix)
                     } label: {
@@ -28,13 +36,13 @@ struct MenuContent: View {
                     }
                     .accessibilityHint(fix.title)
                     Divider()
-                } else if needsHelp {
+                } else if showsHelp {
                     Button("Dictation Help…") { model.openMain(.guide) }
                     Divider()
                 }
                 startActions(enabled: enabled)
             }
-            .disabled(!enabled && issue == nil && !needsHelp)
+            .disabled(!enabled && nestedRecovery == nil && !showsHelp)
         case .stop:
             Menu("Recording") {
                 if model.studio.isPaused {

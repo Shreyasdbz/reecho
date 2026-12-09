@@ -28,8 +28,10 @@ struct SummaryModelSettings: View {
                         Text("Enable Apple Intelligence in System Settings, or download a local model below.")
                             .foregroundStyle(.secondary)
                     }
-                    Text("Qwen2.5 1.5B runs on this Mac. Only the model file is downloaded; transcripts stay local.")
-                        .foregroundStyle(.secondary)
+                    Text(
+                        "Qwen2.5 1.5B summarizes on this Mac. Saved transcripts and summaries sync if your Studio library syncs."
+                    )
+                    .foregroundStyle(.secondary)
                     Button("Download Summary Model (\(downloadSize))") {
                         summaries.refreshAvailability()
                         guard summaries.appleAvailability != .available else { return }

@@ -120,6 +120,7 @@ struct PrivacyPage: View {
                 .settingAnchor(.storedData)
             facts("Never Stored", PrivacyFact.neverStored)
                 .settingAnchor(.neverStored)
+            facts("Insertion", [PrivacyFact.clipboard])
             facts("Network", PrivacyFact.network)
                 .settingAnchor(.network)
             Section("Data Controls") {
