@@ -177,9 +177,9 @@
             let marker = original.root.appending(path: "Reecho Library.json")
             func hasACLEntries(_ url: URL) -> Bool {
                 guard let acl = acl_get_file(url.path, ACL_TYPE_EXTENDED) else { return false }
-                defer { acl_free(acl) }
+                defer { acl_free(UnsafeMutableRawPointer(acl)) }
                 var entry: acl_entry_t?
-                return acl_get_entry(acl, ACL_FIRST_ENTRY, &entry) == 0
+                return acl_get_entry(acl, Int32(ACL_FIRST_ENTRY.rawValue), &entry) == 0
             }
             for url in [original.root, marker] {
                 let chmod = Process()

@@ -53,14 +53,14 @@
                 if errno == ENOENT || errno == ENOTSUP { return }
                 throw failure()
             }
-            defer { acl_free(acl) }
+            defer { acl_free(UnsafeMutableRawPointer(acl)) }
             var entry: acl_entry_t?
-            guard acl_get_entry(acl, ACL_FIRST_ENTRY, &entry) == 0 else {
+            guard acl_get_entry(acl, Int32(ACL_FIRST_ENTRY.rawValue), &entry) == 0 else {
                 if errno == EINVAL { return }
                 throw failure()
             }
             guard let empty = acl_init(0) else { throw failure() }
-            defer { acl_free(empty) }
+            defer { acl_free(UnsafeMutableRawPointer(empty)) }
             guard acl_set_fd_np(fd, empty, ACL_TYPE_EXTENDED) == 0 else { throw failure() }
         }
 
