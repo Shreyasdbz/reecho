@@ -419,6 +419,7 @@ struct StudioPage: View {
         VStack(alignment: .leading, spacing: 0) {
             readerHeader(entry)
             Divider()
+            StudioSpeechTransport(reader: studio.readAloud)
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: Spacing.md) {
