@@ -10,6 +10,7 @@ are in [`CONTRIBUTING.md`](../CONTRIBUTING.md#testing).
 | [`insertion-matrix/`](insertion-matrix) | The app and field matrix for text insertion. |
 | [`tier0-release.md`](tier0-release.md) | Protocol for comparing Tier 0 release evidence across two Apple Silicon Macs. |
 | [`tier0-accuracy-gap.md`](tier0-accuracy-gap.md) | Balanced accuracy investigation and corpus ablations. |
+| [`polish-audit.md`](polish-audit.md) | macOS interface findings, accessibility follow-up, and before/after screenshots. |
 
 ## What CI runs
 
