@@ -59,16 +59,28 @@ struct DictionaryView: View {
         .animation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.85), value: filter)
         .onChange(of: entries.map(\.id)) { _, ids in selection.formIntersection(ids) }
         .safeAreaInset(edge: .top, spacing: 0) {
-            if dictionary.openError != nil {
-                DictionaryPersistenceWarning()
+            VStack(alignment: .leading, spacing: Spacing.sm) {
+                if dictionary.openError != nil {
+                    DictionaryPersistenceWarning()
+                }
+                HStack(spacing: Spacing.md) {
+                    Text(
+                        "Add a word for a name like Saoirse. Use a snippet for reusable text, like an email signature."
+                    )
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Button("Snippets…", systemImage: "text.append") { showsSnippets = true }
+                        .help("Manage spoken snippets")
+                }
+                .padding(.horizontal, Spacing.lg)
+                .padding(.vertical, Spacing.sm)
+                Divider()
             }
+            .background(.background)
         }
         .searchable(text: $dictionary.query, prompt: "Search words")
         .toolbar {
-            ToolbarItem {
-                Button("Snippets…", systemImage: "text.append") { showsSnippets = true }
-                    .help("Manage spoken snippets")
-            }
             ToolbarItem {
                 Menu {
                     Picker("Show", selection: $filter) {

@@ -3,6 +3,9 @@
 Open **Dictionary → Snippets… → Add Snippet**. Enter a name you can say
 distinctly, such as “email signature,” and the text you want to insert.
 Open **Preview** to check the text, including line breaks, then choose **Save**.
+Use **Add Word** for a name or spelling, and **Snippets** for reusable text
+such as an email signature. **Jump to…** (⌘K) finds Dictionary for “snippets”
+or “text expansion.” Search Settings for “snippets” to find the Pipeline toggle.
 
 Dictate “Insert snippet email signature” on its own. Saying the name by
 itself or including the cue inside a longer dictation won’t expand it. An
@@ -26,6 +29,7 @@ export or sync. Studio recordings and imports do not expand snippets.
   watching typed keys, reading the screen, or introducing template variables.
 
 The [snippet eval](../../packages/ReechoEvals/Reports/spoken-snippets.md) tests
-the command boundary against ordinary text. Before the public release, also
+the command boundary against ordinary text and runs synthesized speech through
+the production dictation graph. Before the public release, also
 exercise a multiline snippet and a near miss with a microphone in a text
 editor, then confirm that History contains what was inserted.

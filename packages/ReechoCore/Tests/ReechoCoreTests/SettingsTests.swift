@@ -157,6 +157,12 @@ import Testing
         #expect(MainPage.destinations(matching: "sound storage").isEmpty)
     }
 
+    @Test func snippetAliasesLeadToDictionary() {
+        for query in ["snippets", "spoken snippets", "text expansion", "email signature"] {
+            #expect(MainPage.destinations(matching: query) == [.dictionary])
+        }
+    }
+
     @Test func studioCaptureActionsAreSearchableByVerbAndKind() {
         #expect(StudioCaptureAction.matching("  ") == [.memo, .meeting])
         #expect(StudioCaptureAction.matching("STUDIO record") == [.memo, .meeting])

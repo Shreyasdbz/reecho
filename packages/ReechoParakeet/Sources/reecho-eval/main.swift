@@ -14,6 +14,7 @@
 //           [--cold cold.jsonl] [--idle idle.jsonl] [--note TEXT]... [--notes-file FILE]... [--out report.md]
 //   vocabulary --audio DIR --sentences TSV --dictionary JSON --machine TEXT [--held-out VOICE,...]
 //           [--ctc-dir DIR] [--note TEXT]... [--out report.md]      the personal dictionary (Vocabulary.swift)
+//   snippets --audio DIR --sentences TSV [--out report.md]        spoken cues through the dictation graph
 
 import Foundation
 import ReechoCore
@@ -45,7 +46,7 @@ struct Options {
         var arguments = arguments
         guard !arguments.isEmpty else {
             throw UsageError(
-                description: "usage: reecho-eval run|cold|idle|studio-live|export|report|vocabulary [options]")
+                description: "usage: reecho-eval run|cold|idle|studio-live|export|report|vocabulary|snippets [options]")
         }
         command = arguments.removeFirst()
         while !arguments.isEmpty {
@@ -268,6 +269,7 @@ do {
     case "export": try runExport(options)
     case "report": try runReport(options)
     case "vocabulary": try await runVocabulary(options)
+    case "snippets": try await runSnippets(options)
     default: throw UsageError(description: "unknown subcommand \(options.command)")
     }
 } catch {
