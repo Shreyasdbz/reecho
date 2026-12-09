@@ -67,6 +67,12 @@ struct PillView: View {
         .padding(.bottom, PillPanel.margin)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .animation(resize(motion) ?? .easeOut(duration: motion.contentFade), value: visible)
+        .transaction {
+            if model.isTargetProcessingIndicatorVisible {
+                $0.animation = nil
+                $0.disablesAnimations = true
+            }
+        }
         .onChange(of: model.pill.errors) {
             guard motion.shakesOnError else { return }
             shake = 0

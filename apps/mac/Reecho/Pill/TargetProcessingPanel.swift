@@ -84,8 +84,8 @@ private struct TargetProcessingView: View {
     var body: some View {
         ProcessingPulse(travels: !reduceMotion)
             .frame(width: TargetProcessingFeedback.size.width, height: TargetProcessingFeedback.size.height)
-            .background(Color(Palette.pillControl), in: Capsule())
-            .overlay(Capsule().strokeBorder(Color(Palette.pillContentMuted).opacity(0.4)))
+            .background(Color(Palette.pillBackground), in: Capsule())
+            .overlay(Capsule().strokeBorder(Color(Palette.pillStroke)))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(TargetProcessingFeedback.accessibilityLabel)
     }
