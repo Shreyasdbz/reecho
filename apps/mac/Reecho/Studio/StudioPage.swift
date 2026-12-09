@@ -9,6 +9,7 @@ struct StudioPage: View {
     let canRecord: Bool
     let showsLive: Bool
     let automaticSummaries: Bool
+    let speechSettings: ReechoSettings
     let start: (StudioCaptureAction) -> Void
     let importAudio: () -> Void
     @State private var assistantAccess = false
@@ -46,10 +47,15 @@ struct StudioPage: View {
         .onDisappear {
             studio.recordingQuery = ""
             studio.stopPlayback()
+            studio.readAloud.stop()
         }
         .onChange(of: visibleSelection?.id) { _, id in
-            if id == nil { studio.stopPlayback() }
+            if id == nil {
+                studio.stopPlayback()
+                studio.readAloud.stop()
+            }
         }
+        .onChange(of: showsLive) { _, live in if live { studio.readAloud.stop() } }
         .onChange(of: studio.lastPublishedRecordingID) {
             studio.recordingQuery = ""
         }
@@ -413,6 +419,7 @@ struct StudioPage: View {
         VStack(alignment: .leading, spacing: 0) {
             readerHeader(entry)
             Divider()
+            StudioSpeechTransport(reader: studio.readAloud)
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: Spacing.md) {
@@ -427,6 +434,7 @@ struct StudioPage: View {
                             if text.allSatisfy(\.isWhitespace) {
                                 Text("No speech detected.").foregroundStyle(.secondary)
                             } else {
+                                StudioReadAloudControls(studio: studio, content: .transcript, settings: speechSettings)
                                 if let passages = studio.passages, !passages.isEmpty {
                                     PassageReader(
                                         studio: studio, entry: entry, passages: passages, original: text, scroll: proxy)
@@ -472,7 +480,8 @@ struct StudioPage: View {
 
     @ViewBuilder private func summarySection(_ entry: MemoEntry) -> some View {
         if let text = studio.transcript, !text.isEmpty, !entry.isDraft {
-            StudioSummarySection(studio: studio, automatic: automaticSummaries, openModels: openModels)
+            StudioSummarySection(
+                studio: studio, automatic: automaticSummaries, speechSettings: speechSettings, openModels: openModels)
         }
     }
 

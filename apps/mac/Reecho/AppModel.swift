@@ -506,6 +506,7 @@ final class AppModel {
         if let page { mainPage = page }
         windows.show(.main, model: self) { [weak self] in
             self?.microphoneCheck.cancel()
+            self?.studio.readAloud.stop()
             self?.showsQuickGuideTour = false
         }
     }

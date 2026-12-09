@@ -6,6 +6,7 @@ import SwiftUI
 struct StudioSummarySection: View {
     let studio: StudioModel
     let automatic: Bool
+    let speechSettings: ReechoSettings
     let openModels: () -> Void
     @State private var expanded = true
     @State private var confirmsDeletion = false
@@ -54,6 +55,7 @@ struct StudioSummarySection: View {
                     Text(message).font(.callout).foregroundStyle(.secondary)
                 }
                 if let summary = summaries.summary {
+                    StudioReadAloudControls(studio: studio, content: .summary, settings: speechSettings)
                     if expanded {
                         Text(summary.paragraph).font(.callout).textSelection(.enabled)
                     }

@@ -67,6 +67,10 @@ Decoder-level vocabulary biasing remains deferred until an engine supports it.
 
 ## Later · AI, then sync and platforms
 
+[Studio Read Aloud](studio-meetings.md#read-aloud) is the stock-system-voice
+slice of [#146](https://github.com/Shreyasdbz/reecho/issues/146). Personal Voice
+and custom speech models are outside this slice.
+
 Trial local AI stages behind the existing pipeline seams. Each stage needs a
 measurable benefit, an acceptable latency and memory cost, and a fallback that
 preserves the original words. Cross-device and hosted work follows only

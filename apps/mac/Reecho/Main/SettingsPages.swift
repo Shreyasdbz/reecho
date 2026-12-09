@@ -3,6 +3,7 @@
 // Sounds & Feedback. Standard form controls only; each value, its default
 // and its stored form are in ReechoCore (`ReechoSettings`).
 
+import AVFoundation
 import ReechoCore
 import SwiftUI
 
@@ -74,6 +75,7 @@ struct GeneralPage: View {
                 )
                 Text("Summarize new transcripts only when an on-device model is already available.")
             }
+            StudioSpeechSettings(settings: settings)
             Section("Microphone") {
                 // The test transcribes, which would fetch the model before setup has said so.
                 MicrophoneTest(check: model.microphoneCheck)
@@ -113,6 +115,47 @@ struct GeneralPage: View {
         settingToOpen = nil
         search.reveal(result)
         if model.mainPage != result.page { model.mainPage = result.page }
+    }
+}
+
+private struct StudioSpeechSettings: View {
+    @Bindable var settings: AppSettings
+    @State private var voices: [AVSpeechSynthesisVoice] = []
+
+    var body: some View {
+        Section {
+            Picker("Voice", selection: voiceChoice) {
+                Text("System Voice").tag(String?.none)
+                ForEach(voices, id: \.identifier) { voice in
+                    let language = Locale.current.localizedString(forIdentifier: voice.language) ?? voice.language
+                    Text("\(voice.name) (\(language))").tag(Optional(voice.identifier))
+                }
+            }
+            Picker("Speaking rate", selection: $settings.values.studioSpeechRate) {
+                ForEach(StudioSpeechRate.allCases, id: \.self) { rate in
+                    Text(rate.rawValue).tag(rate)
+                }
+            }
+            Toggle("Read speaker names", isOn: $settings.values.studioSpeechSpeakers)
+        } header: {
+            Text("Read Aloud")
+        } footer: {
+            Text(
+                "Studio uses installed system voices. Reecho doesn’t download voices or send text to a speech service.")
+        }
+        .onAppear { voices = StudioReadAloud.voices }
+        .onReceive(NotificationCenter.default.publisher(for: AVSpeechSynthesizer.availableVoicesDidChangeNotification))
+        { _ in
+            voices = StudioReadAloud.voices
+        }
+    }
+
+    private var voiceChoice: Binding<String?> {
+        Binding {
+            voices.first { $0.identifier == settings.values.studioSpeechVoice }?.identifier
+        } set: {
+            settings.values.studioSpeechVoice = $0
+        }
     }
 }
 

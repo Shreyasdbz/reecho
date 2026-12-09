@@ -17,6 +17,9 @@ import Testing
         #expect(!settings.streamDictation)
         #expect(!settings.meetingOverlayEnabled)
         #expect(settings.automaticSummaries)
+        #expect(
+            settings.studioSpeechVoice == nil && settings.studioSpeechRate == .standard
+                && !settings.studioSpeechSpeakers)
         #expect(!settings.overlayPositions.hasCustomPositions)
         #expect(settings.dictationLanguage == nil && settings.onboarding == OnboardingProgress())
     }
@@ -28,6 +31,9 @@ import Testing
         settings.pillVisibility = .whileDictating
         settings.meetingOverlayEnabled = true
         settings.automaticSummaries = false
+        settings.studioSpeechVoice = "com.apple.voice.compact.en-US.Samantha"
+        settings.studioSpeechRate = .slower
+        settings.studioSpeechSpeakers = true
         settings.overlayPositions.setPosition(OverlayNormalizedPoint(x: 0.75, y: 0.25), for: "main-display")
         settings.streamDictation = true
         settings.setShortcut(.modifiers([.control, .option]), for: .dictation)
@@ -54,6 +60,7 @@ import Testing
             storage.set("junk", forKey: key)
         }
         storage.set("loud", forKey: "soundVolume")
+        storage.set("unknown", forKey: "studioSpeechRate")
         #expect(ReechoSettings(storage: storage) == ReechoSettings())
         storage.set("7", forKey: "soundVolume")
         #expect(ReechoSettings(storage: storage).soundVolume == 1)
@@ -207,6 +214,28 @@ import Testing
         let links = [ProjectLinks.issues, ProjectLinks.newIssue, ProjectLinks.privacyPolicy, ProjectLinks.licence]
         #expect(links.allSatisfy { $0.hasPrefix(ProjectLinks.repository + "/") })
         #expect(ProjectLinks.repository.hasPrefix("https://github.com/") && !ProjectLinks.licenceName.isEmpty)
+    }
+
+    @Test func readAloudKeyEquivalentFollowsGlobalBindingsAndKeyboardLayout() {
+        let us: [UInt16: String] = [15: "R", 7: "X"]
+        let reordered: [UInt16: String] = [15: "X", 7: "R"]
+        let chord = HotkeyTrigger.key(code: 15, modifiers: [.option, .command])
+        var configuration = HotkeyConfiguration()
+        func key(_ labels: [UInt16: String]) -> String {
+            StudioReadAloudShortcut.keyEquivalent(with: configuration, commandKeyLabels: labels)
+        }
+        #expect(key(us) == "r")
+        configuration.triggers = [chord]
+        #expect(key(us).isEmpty)
+        #expect(key([:]).isEmpty)
+        #expect(key(reordered) == "r")
+        configuration.triggers = [.modifiers([.option, .command])]
+        #expect(key(us).isEmpty)
+        configuration.triggers = HotkeyConfiguration.defaultTriggers
+        configuration.pasteLast = chord
+        #expect(key(us).isEmpty)
+        configuration.pasteLast = .key(code: 15, modifiers: [.shift, .command])
+        #expect(key(us) == "r")
     }
 
     @Test func restoresOnlyTheShortcuts() {

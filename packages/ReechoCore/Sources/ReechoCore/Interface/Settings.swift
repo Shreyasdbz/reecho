@@ -54,6 +54,12 @@ public struct ReechoSettings: Sendable, Equatable {
     public var meetingOverlayEnabled = false
     /// Whether Studio requests a summary for new transcripts when an installed model is available.
     public var automaticSummaries = true
+    /// An installed system voice identifier, or `nil` for the default voice.
+    public var studioSpeechVoice: String?
+    /// The preferred read-aloud rate.
+    public var studioSpeechRate = StudioSpeechRate.standard
+    /// Whether Studio reads speaker labels before transcript passages.
+    public var studioSpeechSpeakers = false
     /// Custom per-display positions for the floating overlay.
     public var overlayPositions = OverlayPositionStore()
     /// Custom per-display vertical positions for the right-edge live recording indicator.
@@ -84,6 +90,9 @@ public struct ReechoSettings: Sendable, Equatable {
         public static let studioRecordingIndicatorEnabled = "studioRecordingIndicatorEnabled"
         public static let meetingOverlayEnabled = "meetingOverlayEnabled"
         public static let automaticSummaries = "automaticSummaries"
+        public static let studioSpeechVoice = "studioSpeechVoice"
+        public static let studioSpeechRate = "studioSpeechRate"
+        public static let studioSpeechSpeakers = "studioSpeechSpeakers"
         public static let overlayPositions = "overlayPositions"
         public static let liveIndicatorPositions = "liveIndicatorPositions"
         public static let streamDictation = "streamDictation"
@@ -106,6 +115,9 @@ public struct ReechoSettings: Sendable, Equatable {
         studioRecordingIndicatorEnabled = storage.bool(forKey: Key.studioRecordingIndicatorEnabled) ?? true
         meetingOverlayEnabled = storage.bool(forKey: Key.meetingOverlayEnabled) ?? false
         automaticSummaries = storage.bool(forKey: Key.automaticSummaries) ?? true
+        studioSpeechVoice = storage.string(forKey: Key.studioSpeechVoice)
+        studioSpeechRate = storage.string(forKey: Key.studioSpeechRate).flatMap(StudioSpeechRate.init) ?? .standard
+        studioSpeechSpeakers = storage.bool(forKey: Key.studioSpeechSpeakers) ?? false
         overlayPositions = OverlayPositionStore(storedValue: storage.string(forKey: Key.overlayPositions))
         liveIndicatorPositions = EdgeIndicatorPositionStore(
             storedValue: storage.string(forKey: Key.liveIndicatorPositions))
@@ -134,6 +146,9 @@ public struct ReechoSettings: Sendable, Equatable {
         storage.set(studioRecordingIndicatorEnabled, forKey: Key.studioRecordingIndicatorEnabled)
         storage.set(meetingOverlayEnabled, forKey: Key.meetingOverlayEnabled)
         storage.set(automaticSummaries, forKey: Key.automaticSummaries)
+        storage.set(studioSpeechVoice, forKey: Key.studioSpeechVoice)
+        storage.set(studioSpeechRate.rawValue, forKey: Key.studioSpeechRate)
+        storage.set(studioSpeechSpeakers, forKey: Key.studioSpeechSpeakers)
         storage.set(overlayPositions.storedValue, forKey: Key.overlayPositions)
         storage.set(liveIndicatorPositions.storedValue, forKey: Key.liveIndicatorPositions)
         storage.set(streamDictation, forKey: Key.streamDictation)
