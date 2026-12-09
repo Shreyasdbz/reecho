@@ -57,14 +57,23 @@ public struct SpokenSnippet: Codable, Equatable, Identifiable, Sendable {
     }
 }
 
-/// A local, atomic snapshot separate from the Dictionary export and sync data.
-public struct SpokenSnippetStore: Sendable {
-    private let url: URL
+/// Local snippet storage, separate from Dictionary export and sync data.
+public final class SpokenSnippetStore: @unchecked Sendable {
+    let url: URL
+    let lock = NSLock()
+    let exchangeLock = NSLock()
 
     public init(url: URL) { self.url = url }
 
     /// Loads the last saved snapshot. A missing file is an empty collection.
     public func entries() throws -> [SpokenSnippet] {
+        try lock.withLock {
+            if let replica = try loadReplica() { return replica.visible }
+            return try legacyEntries()
+        }
+    }
+
+    func legacyEntries() throws -> [SpokenSnippet] {
         do {
             return try JSONDecoder().decode([SpokenSnippet].self, from: Data(contentsOf: url))
         } catch CocoaError.fileReadNoSuchFile {
@@ -74,14 +83,59 @@ public struct SpokenSnippetStore: Sendable {
 
     /// Validates and replaces the snapshot, preserving multiline text verbatim.
     public func save(_ entries: [SpokenSnippet]) throws {
+        try lock.withLock { try replace(entries) }
+    }
+
+    /// Saves one snippet without replacing unrelated changes from another Mac.
+    public func upsert(_ snippet: SpokenSnippet) throws {
+        try upsert(snippet, replacing: nil)
+    }
+
+    /// Saves an edit only if the displayed original still matches the current snippet.
+    public func upsert(_ snippet: SpokenSnippet, replacing original: SpokenSnippet?) throws {
+        try lock.withLock {
+            let replica = try loadReplica()
+            let current = try replica?.visible ?? legacyEntries()
+            if let original {
+                let latest =
+                    if let replica {
+                        replica.liveSnippet(id: snippet.id)
+                    } else {
+                        current.first { $0.id == snippet.id }
+                    }
+                guard latest == original else { throw SnippetSyncError.staleDraft }
+            }
+            try replace(current.filter { $0.id != snippet.id } + [snippet])
+        }
+    }
+
+    /// Removes a snippet without replacing unrelated changes from another Mac.
+    public func delete(_ id: UUID) throws {
+        try lock.withLock {
+            let current = try loadReplica()?.visible ?? legacyEntries()
+            try replace(current.filter { $0.id != id })
+        }
+    }
+
+    func replace(_ entries: [SpokenSnippet]) throws {
         let entries = try entries.map { try $0.validated() }
         guard Set(entries.map { $0.name.lowercased() }).count == entries.count
         else { throw SpokenSnippet.ValidationError.duplicateName }
+        guard Set(entries.map(\.id)).count == entries.count else { throw SnippetSyncError.invalid }
+        if var replica = try loadReplica() {
+            try replica.replace(entries)
+            try saveReplica(replica)
+        } else {
+            try Self.writeLocal(JSONEncoder().encode(entries), to: url)
+        }
+    }
+
+    static func writeLocal(_ data: Data, to url: URL) throws {
         let files = FileManager.default
         try files.createDirectory(
             at: url.deletingLastPathComponent(), withIntermediateDirectories: true,
             attributes: [.posixPermissions: 0o700])
-        try JSONEncoder().encode(entries).write(to: url, options: .atomic)
+        try data.write(to: url, options: .atomic)
         try files.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
     }
 }

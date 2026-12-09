@@ -23,8 +23,7 @@ final class AppModel {
     /// The transcript history and its settings.
     let history: HistoryWiring
     let dictionary: DictionaryWiring
-    let snippets = SpokenSnippetStore(
-        url: URL.applicationSupportDirectory.appending(path: "Reecho/Snippets/snippets.json"))
+    let snippetSync: SpokenSnippetSync
     let settings: AppSettings
     let pipelinePreferences: DictationPipelinePreferences
     let appFormatting: AppFormatting
@@ -89,6 +88,9 @@ final class AppModel {
         let wiring = InsertionWiring(settings: settings)
         let history = HistoryWiring(settings: settings)
         let dictionary = DictionaryWiring()
+        let snippets = SpokenSnippetStore(
+            url: URL.applicationSupportDirectory.appending(path: "Reecho/Snippets/snippets.json"))
+        self.snippetSync = SpokenSnippetSync(store: snippets)
         var source: any RecordingSource = MicrophoneRecorder()
         #if DEBUG
             let recorded = FileRecordingSource.fromEnvironment()

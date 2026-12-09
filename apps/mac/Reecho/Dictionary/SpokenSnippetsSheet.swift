@@ -4,10 +4,11 @@ import ReechoCore
 import SwiftUI
 
 struct SpokenSnippetsSheet: View {
-    let store: SpokenSnippetStore
+    let sync: SpokenSnippetSync
     @Environment(\.dismiss) private var dismiss
     @State private var snippets: [SpokenSnippet] = []
     @State private var draft: SpokenSnippet?
+    @State private var original: SpokenSnippet?
     @State private var removal: SpokenSnippet?
     @State private var problem: String?
     @State private var canEdit = false
@@ -25,14 +26,8 @@ struct SpokenSnippetsSheet: View {
         }
         .padding(20)
         .frame(width: 480)
-        .onAppear {
-            do {
-                snippets = try store.entries()
-                canEdit = true
-            } catch {
-                problem = "Your snippets couldn’t be opened."
-            }
-        }
+        .onAppear(perform: reload)
+        .onChange(of: sync.localRevision) { reload() }
         .confirmationDialog(
             "Delete this snippet?",
             isPresented: Binding(
@@ -42,7 +37,7 @@ struct SpokenSnippetsSheet: View {
             titleVisibility: .visible, presenting: removal
         ) { snippet in
             Button("Delete Snippet", role: .destructive) {
-                persist(snippets.filter { $0.id != snippet.id })
+                persist { try sync.store.delete(snippet.id) }
             }
         } message: { snippet in
             Text("“\(snippet.name)” will no longer expand when you dictate.")
@@ -61,6 +56,7 @@ struct SpokenSnippetsSheet: View {
                     HStack {
                         Button(snippet.name) {
                             problem = nil
+                            original = snippet
                             draft = snippet
                         }
                         .buttonStyle(.link)
@@ -74,9 +70,26 @@ struct SpokenSnippetsSheet: View {
                 }
                 .frame(height: 160)
             }
+            if !sync.conflicts.isEmpty {
+                DisclosureGroup("Sync conflicts") {
+                    Text("These versions won’t expand when you dictate. Copy the text to keep it under a new name.")
+                        .foregroundStyle(.secondary)
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 8) {
+                            ForEach(Array(sync.conflicts.enumerated()), id: \.offset) { _, conflict in
+                                Text(conflict.name).font(.headline)
+                                Text(verbatim: conflict.text).textSelection(.enabled)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .frame(height: 100)
+                }
+            }
             HStack {
                 Button("Add Snippet", systemImage: "plus") {
                     problem = nil
+                    original = nil
                     draft = SpokenSnippet()
                 }
                 .disabled(!canEdit)
@@ -120,8 +133,7 @@ struct SpokenSnippetsSheet: View {
                 }
                 .keyboardShortcut(.cancelAction)
                 Button("Save") {
-                    let next = snippets.filter { $0.id != value.id } + [value]
-                    persist(next)
+                    persist { try sync.store.upsert(value, replacing: original) }
                 }
                 .keyboardShortcut(.defaultAction)
                 .disabled(value.name.isEmpty || value.text.isEmpty)
@@ -129,13 +141,26 @@ struct SpokenSnippetsSheet: View {
         }
     }
 
-    private func persist(_ next: [SpokenSnippet]) {
+    private func reload() {
         do {
-            try store.save(next)
-            snippets = try store.entries()
+            snippets = try sync.store.entries()
+            canEdit = true
+        } catch {
+            canEdit = false
+            problem = "Your snippets couldn’t be opened."
+        }
+    }
+
+    private func persist(_ save: () throws -> Void) {
+        do {
+            try save()
+            sync.localChanged()
             draft = nil
             problem = nil
+            reload()
         } catch let error as SpokenSnippet.ValidationError {
+            problem = error.localizedDescription
+        } catch let error as SnippetSyncError {
             problem = error.localizedDescription
         } catch {
             problem = "Your changes couldn’t be saved."

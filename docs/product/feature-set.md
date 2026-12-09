@@ -81,7 +81,7 @@ biasing is deferred until an engine supports it.
 
 | Feature | Notes |
 | --- | --- |
-| Broader iCloud sync | Future opt-ins for snippets, settings, notes and history. Studio memos and dictionary entries use the user-selected library described in ADR 0010. |
+| Broader iCloud sync | Spoken snippets have opt-in folder-backed groundwork ([ADR 0018](../architecture/decisions/0018-spoken-snippet-sync.md)); two-Mac iCloud Drive delivery gates release. Settings, notes and history remain deferred. Studio memos and dictionary entries use the user-selected library described in ADR 0010. |
 | Hosted sync and accounts | Paid, for cross-platform; includes the hosted backend and auth |
 | Windows | |
 | iOS | |

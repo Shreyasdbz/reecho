@@ -76,6 +76,13 @@ measurable benefit, an acceptable latency and memory cost, and a fallback that
 preserves the original words. Cross-device and hosted work follows only
 after the preceding tier clears its gates. Any new network call needs an ADR.
 
+[Spoken snippet sync groundwork](../architecture/decisions/0018-spoken-snippet-sync.md)
+is the first broader sync slice of [#4](https://github.com/Shreyasdbz/reecho/issues/4).
+Create the sync folder on the first Mac and join it on the others. The
+opt-in folder transport can be verified with local replicas; real delivery
+in both directions on two Macs using iCloud Drive is a release gate. No other
+dictation settings or user data are included.
+
 [Guarded local dictation cleanup](../architecture/decisions/0016-guarded-local-dictation-cleanup.md)
 remains Debug-only: the VM eval delivered no useful edits and missed the
 eligible-input latency target. Keep it out of Release builds until it shows

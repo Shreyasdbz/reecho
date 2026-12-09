@@ -30,6 +30,9 @@ download and signed feed live until the replacement ZIP and feed are ready.
   Run `scripts/ci-local.sh` on the exact PR head on a Mac and complete the
   relevant persona, audio, and insertion checks before merging. Record the
   source commit to be tagged as `v<version>`; do not move published tags.
+- [ ] Before releasing spoken snippet sync, verify delivery in both directions
+  on two Macs using iCloud Drive, including an offline edit, a deletion, and
+  opt-out. Follow the [snippet sync test](../../testing/spoken-snippet-sync.md).
 
 ### Sign and validate — owner's Mac
 

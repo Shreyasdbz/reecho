@@ -3,14 +3,13 @@
 // `Dictionary/DictionaryView.swift`; the split view supplies the title and
 // toolbar.
 
-import ReechoCore
 import SwiftUI
 
 struct DictionaryPage: View {
     let dictionary: DictionaryWiring
-    let snippets: SpokenSnippetStore
+    let snippetSync: SpokenSnippetSync
 
     var body: some View {
-        DictionaryView(dictionary: dictionary, snippets: snippets)
+        DictionaryView(dictionary: dictionary, snippetSync: snippetSync)
     }
 }

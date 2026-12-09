@@ -8,7 +8,7 @@ import UniformTypeIdentifiers
 
 struct DictionaryView: View {
     @Bindable var dictionary: DictionaryWiring
-    let snippets: SpokenSnippetStore
+    let snippetSync: SpokenSnippetSync
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selection: Set<DictionaryEntry.ID> = []
     @State private var filter = DictionaryFilter.all
@@ -115,7 +115,7 @@ struct DictionaryView: View {
             }
         }
         .sheet(isPresented: $showsSnippets) {
-            SpokenSnippetsSheet(store: snippets)
+            SpokenSnippetsSheet(sync: snippetSync)
         }
         .sheet(item: $draft) { draft in
             DictionaryEntryEditor(entry: draft.entry, isNew: draft.isNew) { entry in
