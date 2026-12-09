@@ -178,8 +178,10 @@ struct OnboardingView: View {
                 VStack(spacing: Spacing.sm) {
                     if let progress, progress.phase == .downloading {
                         ProgressView(value: progress.fraction)
+                            .accessibilityLabel("Downloading speech model")
                     } else {
                         ProgressView().progressViewStyle(.linear)
+                            .accessibilityLabel("Preparing speech model")
                     }
                     Text(facts.health.engine.description).font(.callout).foregroundStyle(.secondary)
                 }
@@ -248,7 +250,7 @@ private struct PracticeEditor: NSViewRepresentable {
         editor.isRichText = false
         editor.isAutomaticTextCompletionEnabled = false
         editor.allowsUndo = true
-        editor.setAccessibilityLabel("Practice field")
+        editor.setAccessibilityLabel("Dictation practice")
         editor.setAccessibilityIdentifier(OnboardingFlow.practiceFieldIdentifier)
         editor.string = text
         editor.onEdit = { text = $0 }

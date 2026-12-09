@@ -148,7 +148,7 @@ struct StudioPage: View {
 
     private var launchpad: some View {
         VStack(spacing: Spacing.md) {
-            Text("A quick thought or a whole conversation?")
+            Text("Make a recording")
                 .font(.title2.weight(.regular))
                 .multilineTextAlignment(.center)
                 .accessibilityAddTraits(.isHeader)
@@ -294,7 +294,7 @@ struct StudioPage: View {
                     .help("Sort: \(sort.rawValue) · Filter: \(studio.recordingFilter.rawValue)")
                 }
                 HStack(spacing: Spacing.xs) {
-                    Button("Focus recording search", systemImage: "magnifyingglass") { searching = true }
+                    Button("Search Recordings", systemImage: "magnifyingglass") { searching = true }
                         .labelStyle(.iconOnly).buttonStyle(.borderless).keyboardShortcut("f")
                         .help("Find a recording (⌘F)")
                     TextField("Search recordings", text: $studio.recordingQuery)
@@ -365,7 +365,7 @@ struct StudioPage: View {
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             if !studio.isBusy {
-                Button("Delete", systemImage: "trash", role: .destructive) { deleteCandidate = entry }
+                Button("Delete Recording…", systemImage: "trash", role: .destructive) { deleteCandidate = entry }
             }
         }
         .contextMenu {
