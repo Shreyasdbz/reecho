@@ -77,11 +77,19 @@ struct ReviewCorrectionSheet: View {
                 conflict = currentConflict
                 return
             }
-            for entry in CorrectionSuggestion.updates(for: suggestion, in: entries) {
+            guard let updates = CorrectionSuggestion.updates(for: suggestion, in: entries) else {
+                problem = "This spelling can’t be replaced without changing another Dictionary rule."
+                return
+            }
+            for entry in updates.saves {
                 if let error = dictionary.save(entry) {
                     problem = error
                     return
                 }
+            }
+            if let error = dictionary.removeCorrectionClaims(updates.removals) {
+                problem = error
+                return
             }
             dismiss()
         } catch {

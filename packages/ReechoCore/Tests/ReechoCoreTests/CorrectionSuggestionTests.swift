@@ -21,20 +21,24 @@ import Testing
     @Test(arguments: [true, false]) func replacingAClaimChangesTheEffectiveRule(isTerm: Bool) throws {
         let owner =
             isTerm
-            ? DictionaryEntry(term: "Versal", replacement: "Verscel")
-            : DictionaryEntry(term: "Verscel", aliases: ["versal", "Versell"])
+            ? DictionaryEntry(term: "Versal", aliases: ["Versell", "Versall"], replacement: "Verscel")
+            : DictionaryEntry(term: "Verscel", aliases: ["versal", "Versell", "Versall"])
         let dictionary = InMemoryDictionaryStore()
         try dictionary.save(owner)
         let entries = try dictionary.allEntries()
         let suggestion = try #require(CorrectionSuggestion.entry(original: "Versal", corrected: "Vercel"))
         #expect(CorrectionSuggestion.conflict(for: suggestion, in: entries)?.id == owner.id)
         #expect(VocabularyMatcher(entries: entries).apply(to: "Versal").text == "Verscel")
-        for update in CorrectionSuggestion.updates(for: suggestion, in: entries) { try dictionary.save(update) }
+        let updates = try #require(CorrectionSuggestion.updates(for: suggestion, in: entries))
+        for update in updates.saves { try dictionary.save(update) }
+        for id in updates.removals { try dictionary.delete(id) }
         let updated = try dictionary.allEntries()
         let matcher = VocabularyMatcher(entries: updated)
         #expect(matcher.apply(to: "Versal").text == "Vercel")
         #expect(updated.contains { $0.id == owner.id })
-        if !isTerm { #expect(matcher.apply(to: "Versell").text == "Verscel") }
+        #expect(matcher.apply(to: "Versell").text == "Verscel")
+        #expect(matcher.apply(to: "Versall").text == "Verscel")
+        #expect(updated.first { $0.term == "Vercel" }?.aliases == ["Versal"])
     }
 
     @Test func correctionAddsAnAliasToTheExistingTerm() throws {
@@ -44,8 +48,8 @@ import Testing
         let entries = try dictionary.allEntries()
         let suggestion = try #require(CorrectionSuggestion.entry(original: "Versal", corrected: "vercel"))
         #expect(CorrectionSuggestion.conflict(for: suggestion, in: entries) == nil)
-        let updates = CorrectionSuggestion.updates(for: suggestion, in: entries)
-        for update in updates { try dictionary.save(update) }
+        let updates = try #require(CorrectionSuggestion.updates(for: suggestion, in: entries))
+        for update in updates.saves { try dictionary.save(update) }
         let saved = try #require(try dictionary.allEntries().first)
         #expect(try dictionary.allEntries().count == 1)
         #expect(saved.id == existing.id)

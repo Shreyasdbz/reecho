@@ -8,37 +8,66 @@ public enum CorrectionSuggestion {
     public static func conflict(for suggestion: DictionaryEntry, in entries: [DictionaryEntry]) -> DictionaryEntry? {
         guard let alias = suggestion.aliases.first else { return nil }
         let key = VocabularyMatcher.key(alias)
-        let owner =
-            entries.first { claims($0.term, key: key) }
-            ?? entries.first { $0.aliases.contains { claims($0, key: key) } }
-        return owner.flatMap { DictionaryEntry.folded($0.term) == DictionaryEntry.folded(suggestion.term) ? nil : $0 }
+        return owner(of: key, in: entries).flatMap {
+            DictionaryEntry.folded($0.term) == DictionaryEntry.folded(suggestion.term) ? nil : $0
+        }
     }
 
-    /// The entries to save after the user confirms a correction and any displayed conflict.
-    public static func updates(for suggestion: DictionaryEntry, in entries: [DictionaryEntry]) -> [DictionaryEntry] {
-        guard let alias = suggestion.aliases.first else { return [suggestion] }
-        let key = VocabularyMatcher.key(alias)
-        if var owner = entries.first(where: { claims($0.term, key: key) }),
-            DictionaryEntry.folded(owner.term) != DictionaryEntry.folded(suggestion.term)
-        {
-            owner.replacement = suggestion.term
-            return [owner]
-        }
+    /// The dictionary edits needed to apply one explicitly confirmed correction.
+    public struct Updates {
+        public var saves: [DictionaryEntry]
+        public var removals: [DictionaryEntry.ID]
+    }
 
+    /// Plans an explicit replacement without redirecting any other aliases.
+    public static func updates(for suggestion: DictionaryEntry, in entries: [DictionaryEntry]) -> Updates? {
+        guard let alias = suggestion.aliases.first else { return Updates(saves: [suggestion], removals: []) }
+        let key = VocabularyMatcher.key(alias)
         var destination =
             entries.first { DictionaryEntry.folded($0.term) == DictionaryEntry.folded(suggestion.term) }
             ?? suggestion
         if !destination.aliases.contains(where: { claims($0, key: key) }) {
             destination.aliases.append(alias)
         }
-        guard conflict(for: suggestion, in: entries) != nil else { return [destination] }
-        return [destination]
-            + entries.compactMap { entry in
-                guard DictionaryEntry.folded(entry.term) != DictionaryEntry.folded(suggestion.term) else { return nil }
-                var updated = entry
-                updated.aliases.removeAll { claims($0, key: key) }
-                return updated.aliases == entry.aliases ? nil : updated
+        var updates = Updates(saves: [destination], removals: [])
+        guard conflict(for: suggestion, in: entries) != nil else { return updates }
+        for entry in entries where entry.id != destination.id {
+            var updated = entry
+            updated.aliases.removeAll { claims($0, key: key) }
+            if claims(entry.term, key: key) {
+                if updated.aliases.isEmpty {
+                    updates.removals.append(entry.id)
+                    continue
+                }
+                guard
+                    let keptTerm = updated.aliases.first(where: { alias in
+                        let folded = DictionaryEntry.folded(alias)
+                        return owner(of: VocabularyMatcher.key(alias), in: entries)?.id == entry.id
+                            && !(entries + updates.saves).contains { DictionaryEntry.folded($0.term) == folded }
+                    })
+                else { return nil }
+                updated.term = keptTerm
+                updated.replacement = entry.written
             }
+            if updated != entry { updates.saves.append(updated) }
+        }
+        let changed = Set(updates.saves.map(\.id) + updates.removals)
+        let revised = (entries.filter { !changed.contains($0.id) } + updates.saves).sorted(
+            by: DictionaryEntry.listOrder)
+        let before = VocabularyMatcher(entries: entries, lexicon: nil)
+        let after = VocabularyMatcher(entries: revised, lexicon: nil)
+        let otherAliases = entries.filter { changed.contains($0.id) }.flatMap(\.aliases)
+        guard
+            otherAliases.filter({ !claims($0, key: key) }).allSatisfy({
+                before.apply(to: $0).text == after.apply(to: $0).text
+            })
+        else { return nil }
+        return updates
+    }
+
+    private static func owner(of key: String, in entries: [DictionaryEntry]) -> DictionaryEntry? {
+        entries.first { claims($0.term, key: key) }
+            ?? entries.first { $0.aliases.contains { claims($0, key: key) } }
     }
 
     private static func claims(_ spelling: String, key: String) -> Bool {

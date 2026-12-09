@@ -81,6 +81,20 @@ final class DictionaryWiring {
         reload()
     }
 
+    func removeCorrectionClaims(_ ids: [DictionaryEntry.ID]) -> String? {
+        guard !ids.isEmpty else { return nil }
+        defer {
+            librarySync?.schedule()
+            reload()
+        }
+        do {
+            for id in ids { try store.delete(id) }
+            return nil
+        } catch {
+            return String(describing: error)
+        }
+    }
+
     /// Adds the entries of a file.
     /// - Returns: A one-line summary, or `nil` when the file could not be read.
     func importFile(at url: URL) -> String? {
