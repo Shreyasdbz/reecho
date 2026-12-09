@@ -67,6 +67,15 @@
                     + "00:00:16.000 --> 00:00:22.000\nfour five six\n")
         }
 
+        @Test func splitsUnspacedCJKAtSentencePunctuationWithClosingQuotes() throws {
+            let passage = MemoPassage(start: 0, end: 18, text: "今日も出発。「大丈夫？」「出発だ！」")
+            let output = try CaptionExport.render([passage], as: .vtt)
+            #expect(
+                output == "WEBVTT\n\n00:00:00.000 --> 00:00:06.000\n今日も出発。\n\n"
+                    + "00:00:06.000 --> 00:00:12.000\n「大丈夫？」\n\n"
+                    + "00:00:12.000 --> 00:00:18.000\n「出発だ！」\n")
+        }
+
         @Test func rejectsAbsentAndUnusableTimings() {
             #expect(throws: CaptionExport.ExportError.noTimedPassages) { try CaptionExport.render([], as: .srt) }
             #expect(throws: CaptionExport.ExportError.invalidTiming) {

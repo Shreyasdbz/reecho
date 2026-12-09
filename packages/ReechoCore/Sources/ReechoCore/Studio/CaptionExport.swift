@@ -25,6 +25,8 @@
 
         static let lineLimit = 42
         static let durationLimit = 6_000
+        private static let unspacedTerminators = "。！？"
+        private static let sentenceClosers = "\"'”’»)]}」』】）》〉"
 
         /// Returns UTF-8 subtitle text without changing the recorded passages.
         public static func render(_ passages: [MemoPassage], as format: Format) throws -> String {
@@ -96,7 +98,8 @@
                 length = 0
             }
 
-            for word in text.split(whereSeparator: \.isWhitespace) {
+            let words = text.split(whereSeparator: \.isWhitespace)
+            for word in words.lazy.flatMap(splitUnspacedSentences) {
                 var remaining = word[...]
                 while !remaining.isEmpty {
                     let piece = remaining.prefix(lineLimit)
@@ -118,9 +121,27 @@
             return chunks
         }
 
+        private static func splitUnspacedSentences(_ word: Substring) -> [Substring] {
+            var segments: [Substring] = []
+            var start = word.startIndex
+            var atBoundary = false
+            for index in word.indices {
+                let character = word[index]
+                if unspacedTerminators.contains(character) {
+                    atBoundary = true
+                } else if atBoundary, !sentenceClosers.contains(character) {
+                    segments.append(word[start..<index])
+                    start = index
+                    atBoundary = false
+                }
+            }
+            segments.append(word[start...])
+            return segments
+        }
+
         private static func endsSentence(_ word: Substring) -> Bool {
-            guard let last = word.reversed().first(where: { !"\"'”’»)]}".contains($0) }) else { return false }
-            return ".!?…。！？".contains(last)
+            guard let last = word.reversed().first(where: { !sentenceClosers.contains($0) }) else { return false }
+            return ".!?…".contains(last) || unspacedTerminators.contains(last)
         }
 
         private static func timestamp(_ milliseconds: Int, _ format: Format) -> String {
@@ -134,7 +155,8 @@
         private static func captionLine(_ line: String, as format: Format) -> String {
             let clean = line.replacingOccurrences(of: "\0", with: "\u{FFFD}")
             guard format == .vtt else { return clean }
-            return clean
+            return
+                clean
                 .replacingOccurrences(of: "&", with: "&amp;")
                 .replacingOccurrences(of: "<", with: "&lt;")
                 .replacingOccurrences(of: ">", with: "&gt;")
