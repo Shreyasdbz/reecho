@@ -86,11 +86,11 @@ criteria in the ADR.
 Improve useful note selection and distinguish commitments from discussion
 before adding review or saving to Studio.
 
-## Post-ship · Insertion feedback
+## Insertion feedback
 
-Explore a [processing spinner near the insertion target](https://github.com/Shreyasdbz/reecho/issues/104)
-after dictation ships and the Tier 0 release checks pass. Validate that it
-disappears when processing ends and preserves focus and Undo.
+[Near-target processing feedback](https://github.com/Shreyasdbz/reecho/issues/104)
+uses a passive indicator beside a reliably located, non-secure focused field.
+The ordinary pill stays in place when a target cannot be verified.
 
 ## How decisions and work are recorded
 

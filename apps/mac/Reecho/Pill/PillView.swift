@@ -16,7 +16,7 @@ struct PillView: View {
         let phase = model.pillPhase
         let motion = PillMotion(reduceMotion: reduceMotion)
         let size = PillSize.size(for: phase, hovered: model.pill.isHovered, meetingExpanded: true)
-        let visible = model.isPillVisible
+        let visible = model.isPillVisible && !model.isTargetProcessingIndicatorVisible
         let shape = overlayShape(for: phase)
         VStack {
             Spacer(minLength: 0)
@@ -59,7 +59,9 @@ struct PillView: View {
                             : .scale(scale: 0.65, anchor: .bottom).combined(with: .opacity)
                     )
                     .accessibilityElement(children: .contain)
-                    .accessibilityLabel("Reecho: \(accessibilityText(phase))")
+                    .accessibilityLabel(
+                        phase == .processing
+                            ? TargetProcessingFeedback.accessibilityLabel : "Reecho: \(accessibilityText(phase))")
             }
         }
         .padding(.bottom, PillPanel.margin)
@@ -386,7 +388,7 @@ private struct Bars: View {
     }
 }
 
-private struct ProcessingPulse: View {
+struct ProcessingPulse: View {
     let travels: Bool
 
     var body: some View {

@@ -11,7 +11,7 @@ import QuartzCore
 import ReechoCore
 import SwiftUI
 
-private final class NonKeyPanel: NSPanel {
+final class NonKeyPanel: NSPanel {
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
 }

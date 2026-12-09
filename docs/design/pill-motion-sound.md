@@ -94,6 +94,11 @@ the same list, so the pill and the menu never disagree.
   pill; each bar gets repeatable per-tick noise so neighbours move against each
   other the way speech does. Silence is a row of dots, so it is obvious when
   the microphone hears nothing.
+- Near-target processing uses the same segments and accessibility wording as the
+  pill. It appears beside verified caret or editable-field bounds and accepts no
+  input. If the target changes, is secure, or cannot be verified, use the
+  ordinary pill until a reliable target is found. End near-target feedback on
+  completion, failure, or cancellation.
 - Processing holds three horizontal segments in a track distinct from the
   vertical waveform. Only their opacity changes, at up to 20 updates per second.
 - The check draws in as its disc pops. An error gets an outline in the existing

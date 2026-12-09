@@ -8,6 +8,13 @@ import ApplicationServices
 import Carbon.HIToolbox
 import ReechoCore
 
+struct ProcessingTargetBounds: Sendable {
+    let caret: CGRect?
+    let field: CGRect
+    let window: CGRect
+    let pid: pid_t
+}
+
 actor AccessibilityBridge: InsertionTargetInspecting, FocusedElementWriting {
     private let systemWide: AXUIElement
     private var inspectedElement: AXUIElement?
@@ -45,6 +52,85 @@ actor AccessibilityBridge: InsertionTargetInspecting, FocusedElementWriting {
 
     func focusedText() async -> FocusedText? {
         focusedElement().flatMap { focusedText(of: $0) }
+    }
+
+    func processingTargetBounds() -> ProcessingTargetBounds? {
+        guard !Task.isCancelled, AXIsProcessTrusted(), !IsSecureEventInputEnabled(),
+            let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier
+        else { return nil }
+        let deadline = ContinuousClock.now.advanced(by: .milliseconds(80))
+        guard let field = focusedElement(in: pid, until: deadline),
+            let role = attribute(kAXRoleAttribute, of: field, until: deadline) as? String,
+            role == kAXTextFieldRole || role == kAXTextAreaRole || role == kAXComboBoxRole,
+            isNonSecure(field, until: deadline),
+            isEditable(field, until: deadline),
+            let fieldFrame = frame(of: field, until: deadline),
+            let rawWindow = attribute(
+                kAXFocusedWindowAttribute, of: AXUIElementCreateApplication(pid), until: deadline),
+            CFGetTypeID(rawWindow) == AXUIElementGetTypeID(),
+            let window = frame(of: unsafeDowncast(rawWindow, to: AXUIElement.self), until: deadline)
+        else { return nil }
+        let caret = caretBounds(of: field, until: deadline)
+        guard !Task.isCancelled, NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
+            let focused = focusedElement(in: pid, until: deadline), CFEqual(field, focused),
+            isNonSecure(focused, until: deadline), !IsSecureEventInputEnabled()
+        else { return nil }
+        return ProcessingTargetBounds(caret: caret, field: fieldFrame, window: window, pid: pid)
+    }
+
+    private func isEditable(_ field: AXUIElement, until deadline: ContinuousClock.Instant) -> Bool {
+        guard setTimeout(for: field, until: deadline) else { return false }
+        defer { AXUIElementSetMessagingTimeout(field, 0) }
+        var settable = DarwinBoolean(false)
+        return AXUIElementIsAttributeSettable(field, kAXValueAttribute as CFString, &settable) == .success
+            && settable.boolValue
+    }
+
+    private func isNonSecure(_ field: AXUIElement, until deadline: ContinuousClock.Instant) -> Bool {
+        guard setTimeout(for: field, until: deadline) else { return false }
+        defer { AXUIElementSetMessagingTimeout(field, 0) }
+        var subrole: CFTypeRef?
+        switch AXUIElementCopyAttributeValue(field, kAXSubroleAttribute as CFString, &subrole) {
+        case .success: return (subrole as? String) == kAXSearchFieldSubrole
+        case .noValue, .attributeUnsupported: return true
+        default: return false
+        }
+    }
+
+    private func frame(of element: AXUIElement, until deadline: ContinuousClock.Instant) -> CGRect? {
+        var point = CGPoint.zero
+        var size = CGSize.zero
+        guard let position = axValue(attribute(kAXPositionAttribute, of: element, until: deadline)),
+            let extent = axValue(attribute(kAXSizeAttribute, of: element, until: deadline)),
+            AXValueGetValue(position, .cgPoint, &point), AXValueGetValue(extent, .cgSize, &size),
+            size.width > 0, size.height > 0
+        else { return nil }
+        return CGRect(origin: point, size: size)
+    }
+
+    private func caretBounds(of field: AXUIElement, until deadline: ContinuousClock.Instant) -> CGRect? {
+        guard let selection = axValue(attribute(kAXSelectedTextRangeAttribute, of: field, until: deadline))
+        else { return nil }
+        var range = CFRange()
+        guard AXValueGetValue(selection, .cfRange, &range), range.location >= 0, range.length == 0,
+            setTimeout(for: field, until: deadline)
+        else { return nil }
+        defer { AXUIElementSetMessagingTimeout(field, 0) }
+        var value: CFTypeRef?
+        var bounds = CGRect.zero
+        guard
+            AXUIElementCopyParameterizedAttributeValue(
+                field, kAXBoundsForRangeParameterizedAttribute as CFString, selection, &value)
+                == .success,
+            let rect = axValue(value), AXValueGetValue(rect, .cgRect, &bounds),
+            bounds.size.width >= 0, bounds.size.height > 0
+        else { return nil }
+        return bounds
+    }
+
+    private func axValue(_ value: AnyObject?) -> AXValue? {
+        guard let value, CFGetTypeID(value) == AXValueGetTypeID() else { return nil }
+        return unsafeDowncast(value, to: AXValue.self)
     }
 
     private func focusedText(of element: AXUIElement, until deadline: ContinuousClock.Instant? = nil) -> FocusedText? {
