@@ -114,3 +114,33 @@ official WER unchanged and report both scores side by side. The tested
 decoder settings do not justify a tuning change; model substitutions should
 be compared with the same input and scoring, and must clear the latency
 budget before changing the default.
+
+## Spoken-number formatting follow-up
+
+The existing Format Text stage now recognizes contextual English years and
+phone-like digit strings, while retaining its cardinal, ordinal, currency,
+percentage and time rules. It does not try to force the mixed numeric
+conventions of the corpus references. See the
+[generated VM corpus comparison](../packages/ReechoEvals/Reports/spoken-numbers.md).
+
+| Corpus 1.0.0 measurement | Before | After |
+| --- | ---: | ---: |
+| Overall word errors / reference words | 134 / 2,993 (4.5%) | 134 / 2,993 (4.5%) |
+| Numbers-and-dates errors / reference words | 27 / 238 (11.3%) | 27 / 238 (11.3%) |
+| Warm 8–12 s processing p50 / p95 (168 timings per arm) | 398.0 / 429.4 ms | 416.2 / 455.5 ms |
+| No-speech recordings returning text | 0 of 8 | 0 of 8 |
+
+No corpus hypothesis changed. The corpus therefore measures no WER benefit
+and does not exercise the new positive cases; the formatter tests exercise
+those inputs directly. The report rounds the median warm Format Text stage
+to 0.0 ms before and 0.1 ms after, while the measured change in full-pipeline
+median was much larger. These were separate VM runs, and Core ML could not
+write a cache entry in the after run. The timing comparison does not isolate
+the cost of formatting under app load or with a personal Dictionary, and is
+not a physical-Mac release measurement.
+
+To reproduce, run the release `reecho-eval run --passes 4` on both revisions
+with the same checksum-verified corpus, then run `reecho-eval report`
+with the after JSON as `--run` and the before JSON as `--compare`. Use
+[`scripts/run-evals.sh`](README.md#the-full-eval-run-manual) for full release
+measurements, including cold and idle.

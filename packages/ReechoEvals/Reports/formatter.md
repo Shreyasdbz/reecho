@@ -8,9 +8,9 @@ Regenerate with `REECHO_WRITE_REPORTS=1 swift test` in `packages/ReechoEvals`.
 
 | Metric | Value |
 | --- | --- |
-| Cases | 74 |
-| Scored cases formatted as expected | 66 of 66 |
-| Known limits (not scored) | 8 |
+| Cases | 75 |
+| Scored cases formatted as expected | 68 of 68 |
+| Known limits (not scored) | 7 |
 
 | Category | Passed |
 | --- | --- |
@@ -21,7 +21,9 @@ Regenerate with `REECHO_WRITE_REPORTS=1 swift test` in `packages/ReechoEvals`.
 | ordinals | 7 of 7 |
 | times | 6 of 6 |
 | currency and percentages | 9 of 9 |
-| known limit | 0 of 8 |
+| known limit | 0 of 7 |
+| years | 1 of 1 |
+| phone numbers | 1 of 1 |
 
 | Category | Language | Input | Expected | Output | Result |
 | --- | --- | --- | --- | --- | --- |
@@ -92,7 +94,8 @@ Regenerate with `REECHO_WRITE_REPORTS=1 swift test` in `packages/ReechoEvals`.
 | currency and percentages | en | `5 percent` | `5%.` | `5%.` | pass |
 | currency and percentages | en | `five dollars and fifty cent coins` | `$5 and 50 cent coins.` | `$5 and 50 cent coins.` | pass |
 | known limit | en | `nineteen ninety nine was a good year` | `1999 was a good year.` | `Nineteen ninety nine was a good year.` | limit |
-| known limit | en | `in twenty twenty four` | `In 2024.` | `In twenty twenty four.` | limit |
+| years | en | `in twenty twenty four` | `In 2024.` | `In 2024.` | pass |
+| phone numbers | en | `call two one two five five five oh one two three` | `Call (212) 555-0123.` | `Call (212) 555-0123.` | pass |
 | known limit | en | `at five thirty` | `At 5:30.` | `At five thirty.` | limit |
 | known limit | en | `a hundred times` | `100 times.` | `A hundred times.` | limit |
 | known limit | en | `half past five` | `5:30.` | `Half past five.` | limit |

@@ -1,5 +1,8 @@
 # Tier 0 baseline: parakeet-tdt-v3
 
+The [spoken-number formatting follow-up](spoken-numbers.md) is a separate VM
+baseline comparison. The physical-Mac measurements below are unchanged.
+
 Produced by the eval suite on Apple M5 Pro, 18 cores, 48 GB, macOS 27.2.1 (26B131), Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1).
 
 Reproduce with `scripts/run-evals.sh --compare testing/corpus/work/whisper-cpp-large-v3-turbo.json --notes packages/ReechoEvals/Reports/tier0-baseline-notes.txt`.

@@ -7,6 +7,18 @@ required. You can turn **Trim Silence**, **Expand Spoken Snippets**, **Format
 Text**, and **Apply Dictionary** on or off independently. If you turn off formatting, the speech model can
 still supply punctuation and capitalization.
 
+**Format Text** also writes clear English numbers in their usual form:
+“twenty five” becomes `25`, “five dollars” becomes `$5`, “twenty percent”
+becomes `20%`, and “five thirty PM” becomes `5:30 PM`. A clear year such as
+“in nineteen ninety nine” becomes `in 1999`, and a phone cue such as “call
+two one two five five five oh one two three” becomes `call (212) 555-0123`.
+It leaves ambiguous phrases such as “one of them” and “a couple” as words.
+Number conversion skips text inside double or curly quotes. Straight
+apostrophes do not mark quoted text for this rule. It leaves expanded snippets
+verbatim and backs off if it would change a match while **Apply Dictionary**
+is on. To keep spoken numbers in a specific app, choose **Keep Spoken Numbers**
+in [App Formatting](app-formatting.md).
+
 In **General → Find a Setting…**, search by stage name (for example, **Apply
 Dictionary**) to go directly to that row. Each toggle describes what it
 changes in dictation.

@@ -3,7 +3,8 @@
 In **General → Dictation → App Formatting…**, choose **Add App…**, select a
 Mac app, then choose a field type and a formatting rule. **Don’t Add a Final
 Period** leaves punctuation already produced by the speech model intact.
-**Keep Spoken Numbers** disables the formatter’s number conversion; it does
+**Keep Spoken Numbers** disables the formatter’s number conversion, including
+spoken years and phone numbers. It does
 not change how the speech model writes numbers. **Standard** keeps both
 rules enabled.
 

@@ -1,9 +1,7 @@
 // EnglishNumbers.swift
 // Rewrites spoken English numbers into their written form: cardinals,
-// ordinals, decimals, percentages, dollar and euro amounts and clock times.
-// A phrase is rewritten only when it reads one way. Number words that do not
-// form a single number ("nineteen ninety nine": a year or a price), a lone
-// "one" to "nine", and "twenty second" (the 22nd or 20 seconds) stay as spoken.
+// ordinals, decimals, percentages, currency, clock times, years and phone numbers.
+// Context distinguishes years and phone numbers from ambiguous digit sequences.
 
 /// Number rules for English transcripts.
 enum EnglishNumbers {
@@ -99,10 +97,13 @@ enum EnglishNumbers {
     /// Returns `tokens` with number phrases rewritten. Tokens are whitespace-separated words with their punctuation.
     static func rewriting(_ tokens: [String]) -> [String] {
         let parsed = tokens.map(Token.init)
+        let protected = quotedTokens(in: parsed)
         var words: [Word] = []
         for (index, token) in parsed.enumerated() {
-            let joins = index > 0 && parsed[index - 1].trail.isEmpty && token.lead.isEmpty
-            let lowered = token.core.lowercased()
+            let joins =
+                index > 0 && !protected[index - 1] && !protected[index]
+                && parsed[index - 1].trail.isEmpty && token.lead.isEmpty
+            let lowered = protected[index] ? "" : token.core.lowercased()
             let parts = lowered.split(separator: "-", omittingEmptySubsequences: false).map(String.init)
             if parts.count > 1, parts.allSatisfy({ isNumberWord($0) || isOrdinalWord($0) }) {
                 for (offset, part) in parts.enumerated() {
@@ -120,7 +121,9 @@ enum EnglishNumbers {
             let first = words[position].token
             var end = position + 1
             var replacement: String?
-            switch time(in: words, tokens: parsed, at: position) ?? number(in: words, at: position) {
+            switch time(in: words, tokens: parsed, at: position) ?? digitString(in: words, at: position)
+                ?? year(in: words, at: position) ?? number(in: words, at: position)
+            {
             case .replace(let text, let matchEnd)?:
                 end = matchEnd
                 replacement = text
@@ -147,6 +150,114 @@ enum EnglishNumbers {
     /// The word at `index` when it continues the phrase before it.
     private static func next(_ words: [Word], _ index: Int) -> String? {
         index < words.count && words[index].joinsPrevious ? words[index].text : nil
+    }
+
+    private static func quotedTokens(in tokens: [Token]) -> [Bool] {
+        let closers: [Character: Character] = ["\"": "\"", "“": "”", "‘": "’"]
+        var expected: [(mark: Character, token: Int)] = []
+        var boundaries = [Int](repeating: 0, count: tokens.count + 1)
+        for (offset, token) in tokens.enumerated() {
+            for index in token.raw.indices {
+                let mark = token.raw[index]
+                if mark == "’" {
+                    let after = token.raw.index(after: index)
+                    if after != token.raw.endIndex, token.raw[after].isLetter || token.raw[after].isNumber {
+                        continue
+                    }
+                }
+                if let opening = expected.lastIndex(where: { $0.mark == mark }) {
+                    boundaries[expected[opening].token] += 1
+                    boundaries[offset + 1] -= 1
+                    expected.removeSubrange(opening...)
+                } else if let closer = closers[mark] {
+                    expected.append((closer, offset))
+                }
+            }
+        }
+        for opening in expected {
+            boundaries[opening.token] += 1
+            boundaries[opening.token + 1] -= 1
+        }
+        var depth = 0
+        return tokens.indices.map {
+            depth += boundaries[$0]
+            return depth > 0
+        }
+    }
+
+    // MARK: Contextual digit strings
+
+    private static func digitString(in words: [Word], at start: Int) -> Match? {
+        guard start > 0, words[start].joinsPrevious else { return nil }
+        let before = words[start - 1].text
+        let prior = start > 1 && words[start - 1].joinsPrevious ? words[start - 2].text : ""
+        let qualifier = start > 2 && words[start - 2].joinsPrevious ? words[start - 3].text : ""
+        let numberCue = before == "is" && prior == "number"
+        let textCue = before == "text"
+        let phoneCue =
+            ["call", "dial", "phone", "fax"].contains(before)
+            || (numberCue && ["phone", "cell", "mobile", "telephone", "fax"].contains(qualifier))
+            || (before == "at" && ["me", "us"].contains(prior))
+        guard numberCue || phoneCue || textCue else { return nil }
+        var end = start
+        var digits = ""
+        var hasSpokenDigit = false
+        while let word = next(words, end) {
+            if let digit = units[word] ?? (word == "oh" ? 0 : nil) {
+                digits += String(digit)
+                hasSpokenDigit = true
+            } else if !word.isEmpty, word.allSatisfy(\.isASCIIDigit) {
+                digits += word
+            } else {
+                break
+            }
+            end += 1
+        }
+        guard hasSpokenDigit, end - start > 1 else { return nil }
+        let nationalLength = digits.count == 10 || (digits.count == 11 && digits.first == "1")
+        guard ((numberCue || phoneCue) && nationalLength) || (phoneCue && digits.count == 7) else {
+            guard numberCue || textCue else { return nil }
+            if let following = next(words, end),
+                isNumberWord(following) || isOrdinalWord(following) || following == "point"
+            {
+                return nil
+            }
+            return .replace(text: digits, end: end)
+        }
+        let local = "\(digits.suffix(7).prefix(3))-\(digits.suffix(4))"
+        let national = digits.count == 7 ? local : "(\(digits.suffix(10).prefix(3))) \(local)"
+        return .replace(text: digits.count == 11 ? "+1 \(national)" : national, end: end)
+    }
+
+    private static func year(in words: [Word], at start: Int) -> Match? {
+        guard start > 0, words[start].joinsPrevious,
+            ["in", "since", "during", "year"].contains(words[start - 1].text)
+        else { return nil }
+        let first = words[start].text
+        guard let century = teens[first] ?? (first == "twenty" ? 20 : nil),
+            let second = next(words, start + 1)
+        else { return nil }
+        var end = start + 2
+        let suffix: Int
+        if second == "oh", let value = next(words, end).flatMap({ units[$0] }), value > 0 {
+            suffix = value
+            end += 1
+        } else if let value = teens[second] {
+            suffix = value
+        } else if let ten = tens[second] {
+            let unit = next(words, end).flatMap { units[$0] }.flatMap { $0 > 0 ? $0 : nil }
+            suffix = ten + (unit ?? 0)
+            if unit != nil { end += 1 }
+        } else {
+            return nil
+        }
+        if let following = next(words, end),
+            !["and", "or", "to", "through", "for", "when", "after", "before", "at", "with", "as", "by"].contains(
+                following)
+        {
+            return nil
+        }
+        return .replace(text: String(century * 100 + suffix), end: end)
     }
 
     // MARK: Numbers
@@ -368,7 +479,7 @@ enum EnglishNumbers {
             hour = Int(parts[0])
             hourWasDigits = true
             if parts.count == 2 {
-                guard parts[1].count == 2 else { return nil }
+                guard parts[1].count == 2, let minute = Int(parts[1]), minute < 60 else { return nil }
                 minutes = String(parts[1])
             }
         }

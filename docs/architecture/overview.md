@@ -142,9 +142,9 @@ The audio front (`ReechoCore/Audio`):
 
 The rule formatter (`ReechoCore/Formatting`) is deterministic and has no model.
 It removes fillers, writes spoken numbers as digits (cardinals, ordinals,
-decimals, times, currency and percentages, only where the reading is
-unambiguous), capitalizes sentence starts and adds a final full stop. It adds
-to what the engine produced and does not undo it: existing punctuation and
+decimals, times, currency, percentages, and contextual years and phone numbers,
+only where the reading is unambiguous), capitalizes sentence starts and adds
+a final full stop. It adds to what the engine produced and does not undo it: existing punctuation and
 capitalization are kept, digits the engine already wrote are left alone, and
 punctuation is never doubled. Filler words and number rules are per language
 (`FormatterLanguage`): the language travels with the payload
@@ -152,9 +152,12 @@ punctuation is never doubled. Filler words and number rules are per language
 `PipelineTranscriber`), and a language without a table gets no filler removal
 and no number rewriting, so "um" is removed in English and kept in Portuguese.
 English number rules include standalone spoken hundreds such as “fourteen
-hundred.” Ambiguous sequences such as “twenty ten” stay as spoken. The cases
-and the known limits are in
-`packages/ReechoEvals/Reports/formatter.md`.
+hundred.” A bare “twenty ten” stays as spoken; “in twenty ten” gives enough
+context to write the year. Number rewriting skips double-quoted and
+curly-quoted text and verbatim snippets, but does not treat straight
+apostrophes as quote delimiters. When Apply Dictionary is enabled, number
+rewriting is skipped for the recording if it would change a Dictionary match.
+See the [formatter cases](../../packages/ReechoEvals/Reports/formatter.md).
 
 The `vocabulary` stage ([ADR 0007](decisions/0007-personal-dictionary-guarded-replacement.md))
 runs last and writes personal dictionary terms the user's way: an exact pass
