@@ -7,6 +7,10 @@ required. You can turn **Trim Silence**, **Expand Spoken Snippets**, **Format
 Text**, and **Apply Dictionary** on or off independently. If you turn off formatting, the speech model can
 still supply punctuation and capitalization.
 
+In **General → Find a Setting…**, search by stage name (for example, **Apply
+Dictionary**) to go directly to that row. Each toggle describes what it
+changes in dictation.
+
 **Latest Dictation Timings** shows the stages from the latest completed
 dictation pipeline run, including steps that were skipped. These timings
 don’t include recording or insertion and aren’t a measure of end-to-end

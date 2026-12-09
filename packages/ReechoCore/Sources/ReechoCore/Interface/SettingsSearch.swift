@@ -12,7 +12,8 @@ public enum SettingsSearch {
         case checkForUpdates, installUpdatesAutomatically, checkNow, appFormatting
         case dictationKey, dictationMode, doublePress, pasteLast, cancelDictation, restoreShortcuts
         case activeProfile, compareProfiles, modelDetails
-        case pipelineStages, pipelineFormatText, pipelineTimings
+        case pipelineStages, pipelinePrepareAudio, pipelineTrimSilence, pipelineRecognizeSpeech,
+            pipelineExpandSnippets, pipelineFormatText, pipelineApplyDictionary, pipelineTimings
         case modelName, modelSize, modelSource, modelRevision, showModelsInFinder, summaryModel
         case memoLibrary, syncDictionary
         case playSounds, volume, previewSounds, hapticFeedback, previewHaptics
@@ -33,26 +34,35 @@ public enum SettingsSearch {
         public let page: MainPage
     }
 
-    /// Prefers entries containing every query word, then falls back to the closest matches.
+    /// Prefers full matches, ranking Pipeline stages that need the page name after other full matches.
     public static func matches(_ query: String) -> [Result] {
         let terms = words(query)
         guard !terms.isEmpty else { return [] }
         let meaningful = Set(terms).subtracting(joiningWords)
         let scored = entries.enumerated().map { index, entry in
             let labels = words(entry.result.title)
-            let allWords = labels + words(entry.result.page.title + " " + entry.aliases)
+            let ownWords = labels + words(entry.aliases)
+            let allWords = ownWords + words(entry.result.page.title)
             let fullMatch = terms.allSatisfy { term in allWords.contains { $0.hasPrefix(term) } }
+            let contextualStageMatch =
+                fullMatch && pipelineStageAnchors.contains(entry.result.id)
+                && !terms.allSatisfy { term in ownWords.contains { $0.hasPrefix(term) } }
             let fullLabelScore = terms.count { term in labels.contains { $0.hasPrefix(term) } }
             let partialScore = meaningful.count { term in allWords.contains { $0.hasPrefix(term) } }
             let partialLabelScore = meaningful.count { term in labels.contains { $0.hasPrefix(term) } }
             return (
-                result: entry.result, index: index, fullMatch: fullMatch, fullLabelScore: fullLabelScore,
+                result: entry.result, index: index, fullMatch: fullMatch, contextualStageMatch: contextualStageMatch,
+                fullLabelScore: fullLabelScore,
                 partialScore: partialScore, partialLabelScore: partialLabelScore
             )
         }
         let full = scored.filter(\.fullMatch)
         if !full.isEmpty {
-            return full.sorted { ($0.fullLabelScore, -$0.index) > ($1.fullLabelScore, -$1.index) }.map(\.result)
+            return full.sorted {
+                if $0.contextualStageMatch != $1.contextualStageMatch { return !$0.contextualStageMatch }
+                return ($0.fullLabelScore, -$0.index) > ($1.fullLabelScore, -$1.index)
+            }
+            .map(\.result)
         }
         return scored.filter { $0.partialScore > 0 }
             .sorted {
@@ -74,8 +84,23 @@ public enum SettingsSearch {
     public static let studioRecordingIndicatorTitle = "Show Studio recording indicator"
 
     /// The global switch that can bypass app-specific formatting rules.
-    public static let formatText = Result(
-        id: .pipelineFormatText, title: DictationPipelineStep.formatting.title, page: .pipeline)
+    public static let formatText = pipelineStage(.formatting)
+
+    /// The search destination for a single stage, not the whole stages section.
+    public static func pipelineStage(_ step: DictationPipelineStep) -> Result {
+        let anchor: Anchor =
+            switch step {
+            case .resample: .pipelinePrepareAudio
+            case .trim: .pipelineTrimSilence
+            case .speech: .pipelineRecognizeSpeech
+            case .snippets: .pipelineExpandSnippets
+            case .formatting: .pipelineFormatText
+            case .dictionary: .pipelineApplyDictionary
+            }
+        return Result(id: anchor, title: step.title, page: .pipeline)
+    }
+
+    private static let pipelineStageAnchors = Set(DictationPipelineStep.allCases.map { pipelineStage($0).id })
 
     private static let entries: [(result: Result, aliases: String)] = [
         (Result(id: .openAtLogin, title: "Open at login", page: .general), "launch startup start boot"),
@@ -111,19 +136,24 @@ public enum SettingsSearch {
         (Result(id: .checkNow, title: "Check Now…", page: .general), "software updates manual immediately"),
         (
             Result(id: .dictationKey, title: ShortcutAction.dictation.title, page: .keys),
-            "shortcut hotkey keyboard fn control option"
+            "start shortcuts hotkey keyboard fn control option"
         ),
-        (Result(id: .dictationMode, title: "Dictation mode", page: .keys), "push to talk toggle hold press"),
+        (
+            Result(id: .dictationMode, title: "Dictation mode", page: .keys),
+            "start shortcuts push to talk toggle hold press"
+        ),
         (Result(id: .doublePress, title: "Double-press to lock", page: .keys), "hands free double tap"),
         (Result(id: .pasteLast, title: ShortcutAction.pasteLast.title, page: .keys), "shortcut clipboard hotkey"),
         (Result(id: .cancelDictation, title: "Cancel dictation", page: .keys), "escape esc shortcut"),
         (Result(id: .restoreShortcuts, title: "Restore Defaults", page: .keys), "reset shortcuts hotkeys keybindings"),
         (Result(id: .activeProfile, title: "Active profile", page: .models), "current speech model"),
-        (
-            Result(id: .pipelineStages, title: "Dictation stages", page: .pipeline),
-            "format dictionary trim silence snippets"
-        ),
+        (Result(id: .pipelineStages, title: "Dictation Stages", page: .pipeline), ""),
+        (pipelineStage(.resample), "resampling sample rate audio preparation"),
+        (pipelineStage(.trim), "remove quiet start end"),
+        (pipelineStage(.speech), "speech recognition transcribe"),
+        (pipelineStage(.snippets), "text expansion spoken shortcuts"),
         (formatText, "app formatting rules global override punctuation numbers"),
+        (pipelineStage(.dictionary), "personal vocabulary spelling"),
         (Result(id: .pipelineTimings, title: "Latest dictation timings", page: .pipeline), "latency duration"),
         (
             Result(id: .compareProfiles, title: "Compare profiles", page: .models),

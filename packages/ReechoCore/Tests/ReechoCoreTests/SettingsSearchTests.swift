@@ -40,7 +40,7 @@ import Testing
             ("dictation stages", .pipeline, .pipelineStages),
             ("format text", .pipeline, .pipelineFormatText),
             ("global formatting override", .pipeline, .pipelineFormatText),
-            ("snippets", .pipeline, .pipelineStages),
+            ("snippets", .pipeline, .pipelineExpandSnippets),
             ("dictation latency", .pipeline, .pipelineTimings),
             ("app formatting", .general, .appFormatting),
             ("updates", .general, .softwareUpdates),
@@ -55,6 +55,58 @@ import Testing
             #expect(result?.page == page)
             #expect(result?.id == anchor)
         }
+    }
+
+    @Test(arguments: DictationPipelineStep.allCases)
+    func stageNamesLeadToTheirOwnPipelineRow(step: DictationPipelineStep) {
+        let destination = SettingsSearch.pipelineStage(step)
+        #expect(SettingsSearch.matches(step.title).first == destination)
+        #expect(destination.page == .pipeline)
+    }
+
+    @Test(arguments: ["start dictation", "dictation shortcuts"])
+    func dictationControlQueriesPreferKeyAndMode(query: String) {
+        let matches = SettingsSearch.matches(query).map(\.id)
+        #expect(Array(matches.prefix(2)) == [.dictationKey, .dictationMode])
+    }
+
+    @Test func stageSearchCanUseItsPageNameAsContext() {
+        #expect(SettingsSearch.matches("dictation audio").contains(SettingsSearch.pipelineStage(.resample)))
+    }
+
+    @Test func modelsDetailsSearchPrefersTheModelDetailsSection() {
+        #expect(SettingsSearch.matches("models details").first?.id == .modelDetails)
+    }
+
+    @Test func existingNonPipelineResultsKeepTheirOrder() {
+        let destinations: [(String, [SettingsSearch.Anchor])] = [
+            (
+                "models details",
+                [.modelDetails, .showModelsInFinder, .modelName, .modelSize, .modelSource, .modelRevision]
+            ),
+            (
+                "software update schedule",
+                [.softwareUpdates, .checkForUpdates, .checkNow, .installUpdatesAutomatically]
+            ),
+            ("recording indicator", [.studioRecordingIndicator, .recordingIndicator]),
+            (
+                "dictation",
+                [
+                    .streamDictation, .recordingIndicator, .dictationKey, .dictationMode, .cancelDictation,
+                    .compareProfiles, .neverStored,
+                ]
+            ),
+        ]
+        for (query, expected) in destinations {
+            #expect(SettingsSearch.matches(query).filter { $0.page != .pipeline }.map(\.id) == expected)
+        }
+    }
+
+    @Test func pipelineStagesHaveDistinctSearchAnchors() {
+        let stages = DictationPipelineStep.allCases
+        let anchors = Set(stages.map { SettingsSearch.pipelineStage($0).id })
+        #expect(anchors.count == stages.count)
+        #expect(!anchors.contains(.pipelineStages))
     }
 
     @Test func matchesFullVisibleLabelsIncludingJoiningWordsAndPunctuation() {
