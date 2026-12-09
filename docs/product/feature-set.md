@@ -51,7 +51,7 @@ The [release website](../architecture/decisions/0008-direct-release-website.md),
 | [Correction learning](correction-learning.md) | In History, choose **Review Correction…** and paste the corrected dictation. Reecho suggests one similar spelling change at a time and adds it to Dictionary only after confirmation. No background monitoring of edits. |
 | [App formatting](app-formatting.md) | Assign local formatting rules by app and, optionally, by field type. No screen content is used to choose a rule. Apps without a rule keep the default formatting. |
 | [Spoken snippets](spoken-snippets.md) | In Dictionary, choose **Snippets** to save and preview reusable text. Dictate “Insert snippet” followed by its name on its own. Reecho inserts the saved text as written, without reformatting it. Snippets stay on this Mac and do not affect Studio transcripts. |
-| Pipeline graph | Settings view of the stages; swap models, toggle stages, see per-stage latency |
+| [Dictation Pipeline](dictation-pipeline.md) | See the stages in order, change the speech profile, turn optional steps on or off, and inspect the latest dictation’s stage timings. |
 
 ## Tier 2: AI
 

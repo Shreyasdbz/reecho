@@ -21,24 +21,34 @@ public struct ProfileTranscriber: DictationTranscribing {
     private let vocabulary: (any DictionaryStore)?
     private let snippets: SpokenSnippetStore?
     private let formatter: @MainActor @Sendable () -> RuleFormatter
+    private let settings: @MainActor @Sendable () -> DictationPipelineSettings
+    private let onReports: (@MainActor @Sendable ([StageReport]) -> Void)?
 
     public init(
         engine: @escaping @MainActor @Sendable () -> any SpeechEngine,
         language: @escaping @Sendable () -> String? = { nil }, vocabulary: (any DictionaryStore)? = nil,
         snippets: SpokenSnippetStore? = nil,
-        formatter: @escaping @MainActor @Sendable () -> RuleFormatter = { RuleFormatter() }
+        formatter: @escaping @MainActor @Sendable () -> RuleFormatter = { RuleFormatter() },
+        settings: @escaping @MainActor @Sendable () -> DictationPipelineSettings = { .init() },
+        onReports: (@MainActor @Sendable ([StageReport]) -> Void)? = nil
     ) {
         self.engine = engine
         self.language = language
         self.vocabulary = vocabulary
         self.snippets = snippets
         self.formatter = formatter
+        self.settings = settings
+        self.onReports = onReports
     }
 
     public func transcribe(_ recording: PipelinePayload) async throws -> String {
         let current = await engine()
-        let transcriber = try await PipelineTranscriber(
-            engine: current, language: language, vocabulary: vocabulary, snippets: snippets, formatter: formatter())
-        return try await transcriber.transcribe(recording)
+        let slots = await Pipeline.dictation(
+            engine: current, formatter: formatter(), vocabulary: vocabulary, snippets: snippets, settings: settings())
+        let transcriber = PipelineTranscriber(pipeline: try Pipeline(slots), language: language)
+        let result = try await transcriber.result(for: recording)
+        try Task.checkCancellation()
+        await onReports?(result.reports)
+        return result.payload.text
     }
 }
