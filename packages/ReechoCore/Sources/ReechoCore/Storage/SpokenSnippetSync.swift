@@ -21,7 +21,7 @@ public enum SnippetSyncError: LocalizedError {
         case .changedFolder: "The selected snippet sync folder changed. Choose it again to reconnect."
         case .changedDuringSync: "A snippet sync file changed during sync. Try again."
         case .retiredSnippet: "This snippet was deleted. Add it again as a new snippet."
-        case .staleDraft: "This snippet changed while you were editing. Copy your draft, then reopen the snippet."
+        case .staleDraft: "This snippet changed while you were editing. Copy your draft before closing the editor."
         }
     }
 }
@@ -184,10 +184,16 @@ struct SnippetReplica: Codable {
     }
 
     private var live: [SnippetRevision] {
-        byID.values.compactMap { versions in
-            guard versions.allSatisfy({ $0.snippet != nil }) else { return nil }
-            return versions.max { $0.precedes($1) }
-        }
+        byID.values.compactMap(Self.latestLiveRevision)
+    }
+
+    func liveSnippet(id: UUID) -> SpokenSnippet? {
+        Self.latestLiveRevision(in: revisions.values.compactMap { $0[id] })?.snippet
+    }
+
+    private static func latestLiveRevision(in versions: [SnippetRevision]) -> SnippetRevision? {
+        guard versions.allSatisfy({ $0.snippet != nil }) else { return nil }
+        return versions.max { $0.precedes($1) }
     }
 
     var retiredIDs: Set<UUID> {
@@ -229,9 +235,7 @@ struct SnippetReplica: Codable {
         let winners = winners
         var result = archivedConflicts
         for versions in byID.values {
-            guard versions.allSatisfy({ $0.snippet != nil }),
-                let latest = versions.max(by: { $0.precedes($1) }), let snippet = latest.snippet
-            else { continue }
+            guard let latest = Self.latestLiveRevision(in: versions), let snippet = latest.snippet else { continue }
             if winners[snippet.name.lowercased()]?.snippet != snippet { result.append(snippet) }
             for revision in versions where !latest.sees(revision) {
                 if let alternate = revision.snippet, alternate != snippet { result.append(alternate) }

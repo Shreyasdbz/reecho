@@ -170,6 +170,33 @@
             #expect(try a.syncConflicts().isEmpty)
         }
 
+        @Test func openDraftCanRenameItsUnchangedSnippetAfterSyncHidesIt() throws {
+            defer { try? FileManager.default.removeItem(at: root) }
+            let pointer = try transport()
+            let a = SpokenSnippetStore(url: aURL)
+            let b = SpokenSnippetStore(url: bURL)
+            try a.enableSync(destination: pointer.destination)
+            try b.enableSync(destination: pointer.destination)
+            let original = SpokenSnippet(name: "Book club", text: "Bring a book.")
+            try a.upsert(original)
+            let displayed = try #require(a.entries().first)
+            var peer = SpokenSnippet(name: "Book Club", text: "Bring questions.")
+            try b.upsert(peer)
+            peer.text = "Bring two questions."
+            try b.upsert(peer)
+            try b.synchronize(using: pointer)
+            try a.synchronize(using: pointer)
+            #expect(try a.entries() == [peer])
+            #expect(try a.syncConflicts() == [original])
+            let renamed = SpokenSnippet(id: original.id, name: "Reading group", text: original.text)
+            try a.upsert(renamed, replacing: displayed)
+            try a.synchronize(using: pointer)
+            try b.synchronize(using: pointer)
+            #expect(try a.entries() == [peer, renamed])
+            #expect(try b.entries() == [peer, renamed])
+            #expect(try a.syncConflicts().isEmpty)
+        }
+
         @Test func deletionWhileOptedOutSurvivesSwitchingFoldersAndReturning() throws {
             defer { try? FileManager.default.removeItem(at: root) }
             let original = try transport()

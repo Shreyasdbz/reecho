@@ -94,9 +94,16 @@ public final class SpokenSnippetStore: @unchecked Sendable {
     /// Saves an edit only if the displayed original still matches the current snippet.
     public func upsert(_ snippet: SpokenSnippet, replacing original: SpokenSnippet?) throws {
         try lock.withLock {
-            let current = try loadReplica()?.visible ?? legacyEntries()
-            if let original, current.first(where: { $0.id == snippet.id }) != original {
-                throw SnippetSyncError.staleDraft
+            let replica = try loadReplica()
+            let current = try replica?.visible ?? legacyEntries()
+            if let original {
+                let latest =
+                    if let replica {
+                        replica.liveSnippet(id: snippet.id)
+                    } else {
+                        current.first { $0.id == snippet.id }
+                    }
+                guard latest == original else { throw SnippetSyncError.staleDraft }
             }
             try replace(current.filter { $0.id != snippet.id } + [snippet])
         }
