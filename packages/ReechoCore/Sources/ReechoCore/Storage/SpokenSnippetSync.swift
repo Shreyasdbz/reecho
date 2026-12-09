@@ -242,13 +242,11 @@ struct SnippetReplica: Codable {
         let before = Dictionary(uniqueKeysWithValues: visible.map { ($0.id, $0) })
         let after = Dictionary(uniqueKeysWithValues: entries.map { ($0.id, $0) })
         let living = live.compactMap(\.snippet)
-        for (id, entry) in before {
-            if after[id] == nil { try record(id: id, snippet: nil) }
-            if after[id]?.name.lowercased() != entry.name.lowercased() {
-                for duplicate in living
-                where duplicate.id != id && duplicate.name.lowercased() == entry.name.lowercased() {
-                    try record(id: duplicate.id, snippet: nil)
-                }
+        for (id, entry) in before where after[id] == nil {
+            try record(id: id, snippet: nil)
+            for duplicate in living
+            where duplicate.id != id && duplicate.name.lowercased() == entry.name.lowercased() {
+                try record(id: duplicate.id, snippet: nil)
             }
         }
         for entry in entries where entry != before[entry.id] {

@@ -145,6 +145,31 @@
             #expect(try a.entries() == [draft])
         }
 
+        @Test func renamingANameCollisionRevealsTheOtherSnippet() throws {
+            defer { try? FileManager.default.removeItem(at: root) }
+            let pointer = try transport()
+            let a = SpokenSnippetStore(url: aURL)
+            let b = SpokenSnippetStore(url: bURL)
+            try a.enableSync(destination: pointer.destination)
+            try b.enableSync(destination: pointer.destination)
+            let first = SpokenSnippet(name: "Book club", text: "Bring a book.")
+            let second = SpokenSnippet(name: "Book Club", text: "Bring questions.")
+            try a.upsert(first)
+            try b.upsert(second)
+            try a.synchronize(using: pointer)
+            try b.synchronize(using: pointer)
+            try a.synchronize(using: pointer)
+            let winner = try #require(a.entries().first)
+            let other = winner == first ? second : first
+            let renamed = SpokenSnippet(id: winner.id, name: "Reading group", text: winner.text)
+            try a.upsert(renamed)
+            try a.synchronize(using: pointer)
+            try b.synchronize(using: pointer)
+            #expect(try a.entries() == [other, renamed])
+            #expect(try b.entries() == [other, renamed])
+            #expect(try a.syncConflicts().isEmpty)
+        }
+
         @Test func optOutKeepsMergedSnippetsAndStopsReadsAndWritesUntilExplicitReenable() throws {
             defer { try? FileManager.default.removeItem(at: root) }
             let pointer = try transport()
