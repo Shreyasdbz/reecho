@@ -68,6 +68,14 @@ import Testing
             #expect(try await stage.process(input) == input)
         }
 
+        @Test(arguments: ["the the checked reminder.", "the checked reminder."])
+        func protectsPunctuatedDictionaryReplacementsInOriginalAndCandidate(_ replacement: String) async throws {
+            let entry = DictionaryEntry(term: "other term", replacement: replacement)
+            let stage = CleanupStage(provider: Self.unexpected, dictionary: InMemoryDictionaryStore([entry]))
+            let input = PipelinePayload(text: "Please send me the the checked reminder.", language: "en")
+            #expect(try await stage.process(input) == input)
+        }
+
         @Test func guardDeclineAndInferenceFailureLeaveExactInput() async throws {
             let input = PipelinePayload(text: Self.original, language: "en")
             let declined = try await CleanupStage(provider: Provider { false }).process(input)

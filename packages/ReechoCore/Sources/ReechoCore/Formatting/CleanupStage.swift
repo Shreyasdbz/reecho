@@ -34,10 +34,16 @@ public struct CleanupStage: Stage {
         if let dictionary {
             let entries = try dictionary.allEntries()
             let matcher = VocabularyMatcher(entries: entries)
-            let written = VocabularyMatcher(entries: entries.map { DictionaryEntry(term: $0.written) }, lexicon: nil)
+            let writtenSpellings = entries.map(\.written)
+            let written = VocabularyMatcher(entries: writtenSpellings.map { DictionaryEntry(term: $0) }, lexicon: nil)
+            let literalSpellings = writtenSpellings.map { $0.trimmingCharacters(in: .whitespaces) }
+                .filter { !$0.isEmpty && !VocabularyMatcher.isMatchable($0) }
             for text in [payload.text, candidate] {
                 guard matcher.apply(to: text, reportingUnchangedMatches: true).replacements.isEmpty,
-                    written.apply(to: text, reportingUnchangedMatches: true).replacements.isEmpty
+                    written.apply(to: text, reportingUnchangedMatches: true).replacements.isEmpty,
+                    !literalSpellings.contains(where: {
+                        text.range(of: $0, options: [.literal, .caseInsensitive]) != nil
+                    })
                 else { return payload }
             }
         }
