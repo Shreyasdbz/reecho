@@ -115,6 +115,13 @@ public enum MeetingSpeakerModel {
 
     /// Resolve voices across the complete recording before assigning numbers in order of appearance.
     public static func estimate(entry: MemoEntry, store: MemoStore, models: URL) async throws -> [MeetingTurn] {
+        try await estimate(entry: entry, store: store, models: models, configure: { _ in }, filterUnsupported: true)
+    }
+
+    static func estimate(
+        entry: MemoEntry, store: MemoStore, models: URL,
+        configure: (inout OfflineDiarizerConfig) -> Void, filterUnsupported: Bool
+    ) async throws -> [MeetingTurn] {
         let source = try store.readAudio(entry, MeetingRecordingSamples.init)
         guard source.sampleCount > 0 else { return [] }
         try Task.checkCancellation()
@@ -128,6 +135,7 @@ public enum MeetingSpeakerModel {
         config.clustering.threshold = 1 - distance * distance / 2
         config.segmentation.stepRatio = 0.1
         config.zeroVoteReembed.enabled = true
+        configure(&config)
         let manager = OfflineDiarizerManager(config: config)
         manager.initialize(models: try loadModels(at: models))
         return try await withTaskCancellationHandler {
@@ -147,7 +155,7 @@ public enum MeetingSpeakerModel {
                     speakers[segment.speakerId] = number
                     return MeetingTurn(speaker: number, start: start, end: end)
                 }
-                return MeetingTurn.supportedEstimates(turns)
+                return filterUnsupported ? MeetingTurn.supportedEstimates(turns) : turns
             } catch OfflineDiarizationError.noSpeechDetected {
                 try Task.checkCancellation()
                 return []

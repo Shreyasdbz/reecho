@@ -18,7 +18,12 @@ SPEECH = {
     "kar": ("Karen", "I think the early train leaves just before seven in the morning."),
     "tes": ("Tessa", "The garden gate is open and the large parcel is next to the steps."),
     "yes": ("Karen", "Yes."),
+    "alex": ("Alex", "Please leave the folded map on the table by the entrance."),
+    "moira": ("Moira", "The morning session begins after everyone has signed in."),
+    "right": ("Tessa", "Right."),
+    "hold": ("Tessa", "Let me check the next page before we decide where to meet."),
 }
+BRIEF_SPEAKERS = {"yes": "kar", "right": "hold"}
 
 # Placements are fixed before inference (seconds, utterance, gain). Endpoints come from the rendered stems.
 SCENES = {
@@ -32,6 +37,23 @@ SCENES = {
     "06-mixed-boundaries": (62, [(1, "sam", 1), (6, "dan", 1), (9, "sam", 1), (10.5, "yes", 1),
                                   (18, "dan", 1), (19.5, "sam", .4), (28.5, "kar", 1), (30.5, "dan", 1),
                                   (39, "sam", 1), (48.5, "dan", 1), (50, "yes", 1), (57, "sam", 1)]),
+    "08-tuning-mixed": (57, [(1, "dan", 1), (6, "sam", 1), (9, "kar", 1), (10, "dan", .5),
+                             (15, "sam", 1), (17, "yes", 1), (25, "dan", 1), (29, "sam", 1),
+                             (33, "kar", 1), (39, "dan", 1), (44, "yes", 1), (49, "sam", 1)]),
+    "09-held-out-mixed": (66, [(1, "alex", 1), (6, "moira", 1), (9, "alex", 1), (10, "right", 1),
+                               (16, "moira", 1), (19, "hold", 1), (27, "alex", 1), (29, "moira", .5),
+                               (40, "right", 1), (46, "alex", 1), (48, "hold", 1),
+                               (54, "moira", 1), (60, "alex", 1)]),
+}
+SPLITS = {
+    "legacy": ("01-clean", "02-overlap", "03-sparse", "04-interruptions", "05-similar", "06-mixed-boundaries"),
+    "tuning": ("01-clean", "03-sparse", "04-interruptions", "08-tuning-mixed"),
+    "held-out": ("02-overlap", "05-similar", "06-mixed-boundaries", "09-held-out-mixed"),
+}
+BOUNDARIES = {
+    "06-mixed-boundaries": (1000, 2000, 3000, 5000),
+    "08-tuning-mixed": (1000, 3000, 4000, 5000),
+    "09-held-out-mixed": (1000, 2000, 3000, 4000, 5000),
 }
 
 
@@ -39,12 +61,16 @@ def audio_file(folder, name):
     return folder / f"{name}.Mix-Headset.wav"
 
 
-def generate(folder):
+def generate(folder, split):
     folder.mkdir(parents=True, exist_ok=True)
     manifest = {}
+    scenes = {name: SCENES[name] for name in SPLITS[split]}
+    needed = {utterance for _, placements in scenes.values() for _, utterance, _ in placements}
     with tempfile.TemporaryDirectory() as temporary:
         stems = {}
         for name, (voice, phrase) in SPEECH.items():
+            if name not in needed:
+                continue
             source = str(Path(temporary) / f"{name}.aiff")
             subprocess.run(["say", "-v", voice, "-r", "185", "-o", source, phrase], check=True)
             data = subprocess.check_output(
@@ -64,7 +90,7 @@ def generate(folder):
                 wav.writeframes(array("h", samples).tobytes())
             manifest[name] = {"sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "marks": marks}
 
-        for name, (duration, placements) in SCENES.items():
+        for name, (duration, placements) in scenes.items():
             samples = [0] * (duration * RATE)
             marks = []
             for seconds, utterance, gain in placements:
@@ -75,8 +101,8 @@ def generate(folder):
                 for i, value in enumerate(stems[utterance], start=start):
                     samples[i] += round(value * gain)
                 marks.append({
-                    "start": start, "end": end, "speaker": "kar" if utterance == "yes" else utterance,
-                    "brief": utterance == "yes",
+                    "start": start, "end": end, "speaker": BRIEF_SPEAKERS.get(utterance, utterance),
+                    "brief": utterance in BRIEF_SPEAKERS,
                 })
             publish(name, samples, marks)
             if name == "06-mixed-boundaries":
@@ -120,8 +146,13 @@ def group_score(reference, prediction, brief, labels, boundaries=()):
     return metrics
 
 
-def score(folder):
+def score(folder, split):
     manifest = json.loads((folder / "annotations.json").read_text())
+    expected = set(SPLITS[split])
+    if "06-mixed-boundaries" in expected:
+        expected.add("07-independent-excerpt")
+    if set(manifest) != expected:
+        raise ValueError(f"Annotations in {folder} do not match the {split} split")
     report = {}
     totals = defaultdict(Counter)
     for name, fixture in sorted(manifest.items()):
@@ -139,8 +170,14 @@ def score(folder):
                 mark(brief, start, end, cue["speaker"])
         for turn in json.loads(audio.with_suffix(".turns.json").read_text()):
             mark(prediction, round(turn["start"] * 100), round(turn["end"] * 100), turn["speaker"])
-        boundaries = (1000, 2000, 3000, 5000) if name == "06-mixed-boundaries" else ()
-        groups = group_score(reference, prediction, brief, match_speakers(reference, prediction), boundaries)
+        labels = match_speakers(reference, prediction)
+        groups = group_score(reference, prediction, brief, labels, BOUNDARIES.get(name, ()))
+        for cue in fixture["marks"]:
+            if not cue["brief"]:
+                continue
+            start, end = (round(cue[key] / FRAME) for key in ("start", "end"))
+            attributed = sum(any(labels.get(h) == cue["speaker"] for h in frame) for frame in prediction[start:end])
+            groups["interruption"].update(brief_turns=1, brief_turns_correct=2 * attributed >= end - start)
         report[name] = {
             "ref_voices": len(set().union(*reference)), "estimated_voices": len(set().union(*prediction)),
             "groups": groups,
@@ -148,12 +185,13 @@ def score(folder):
         if not name.endswith("independent-excerpt"):
             for key, counts in groups.items():
                 totals[key].update(counts)
-    print(json.dumps({"recordings": report, "aggregate_excluding_excerpt": totals}, indent=2))
+    print(json.dumps({"split": split, "recordings": report, "aggregate_excluding_excerpt": totals}, indent=2))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("generate", "score"))
     parser.add_argument("folder", type=Path)
+    parser.add_argument("--split", choices=SPLITS, default="legacy")
     args = parser.parse_args()
-    {"generate": generate, "score": score}[args.action](args.folder)
+    {"generate": generate, "score": score}[args.action](args.folder, args.split)

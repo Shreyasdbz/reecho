@@ -1,8 +1,57 @@
 # Studio speaker attribution holdout
 
-The shipped Community-1 estimator scored **20.0% DER** on six new synthesized recordings. It identified neither the overlapping nor the isolated 430 ms interruptions as a third voice. It also split voices in the longest mixed fixture. No estimator change was made.
+The shipped Community-1 estimator scored **20.0% DER** in the original six-recording synthetic evaluation. It identified neither the overlapping nor the isolated 430 ms interruptions as a third voice. It also split voices in the longest mixed fixture.
 
-## Results
+## Follow-up: tuning and held-out comparison
+
+The split was fixed before the sweep. Tuning used the original clean, sparse, and interruption recordings plus a new mixed recording. Held-out used the original overlap, similar-voice, and 62 s mixed recordings plus a new 66 s mixed recording with different synthesis stems and two 409 ms replies. The 24 s prefix stays in the held-out split with its parent but is excluded from pooling. Legacy fixtures share some stems across splits, and their original baseline results were already public; the new 66 s fixture is the independent check, not a substitute for an unseen human corpus.
+
+To advance, a variant needed lower pooled tuning DER. For deployment it would also need lower held-out pooled DER, no held-out condition DER increase above 2 percentage points, no silence false alarm increase above 0.5 points, no loss of correctly attributed brief turns, and the ADR 0013 resource budgets. A brief turn counts as attributed when the recording-wide matched voice covers at least half the annotated turn.
+
+None of the tuning variants lowered pooled DER. No candidate advanced. Before running held-out inference, two diagnostic settings were fixed: `embed035`, the less aggressive of two tied shorter minimums, and `distance070`, the less aggressive of two tied looser clustering thresholds. They target the two reported failure modes, respectively, and cannot be promoted based on these diagnostic comparisons.
+
+### Tuning only
+
+Each row changes one setting from the shipped configuration. `embed` changes FluidAudio's `embedding.minSegmentDurationSeconds`, which FluidAudio 0.15.5 also uses as a minimum for emitted segments. `distance` is the Euclidean cut on unit embeddings, converted to the cosine value accepted by FluidAudio. This changes agglomerative clustering before VBx; it is not a cap on speaker count.
+
+| Variant | Change | Pooled DER | Interruption DER | Brief replies attributed | Sparse IDs (ref. 2) | Mixed IDs (ref. 3) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `shipped` | None | 18.08% | 82.95% | 0/4 | 2 | 3 |
+| `unfiltered` | Skip Reecho's short covered-turn filter | 18.08% | 82.95% | 0/4 | 2 | 3 |
+| `embed035`, `embed025` | Segment minimum 1.00 → 0.35 or 0.25 s | 18.43% | 82.95% | 0/4 | 2 | 3 |
+| `distance050` | Tighter clustering cut, 0.60 → 0.50 | 18.08% | 82.95% | 0/4 | 2 | 3 |
+| `distance070`, `distance080` | Looser cut, 0.60 → 0.70 or 0.80 | 22.14% | 82.95% | 0/4 | 1 | 3 |
+| `stride0075` | Segmentation step ratio 0.10 → 0.075 (1.00 → 0.75 s) | 18.10% | 83.33% | 0/4 | 2 | 3 |
+| `reembed020` | Minimum zero-vote span 0.40 → 0.20 s | 18.08% | 82.95% | 0/4 | 2 | 3 |
+| `gap003` | Same-speaker gap fill 0.10 → 0.03 s | 18.08% | 82.95% | 0/4 | 2 | 3 |
+
+Skipping Reecho's filter did not improve interruption scores on the tuning recordings. FluidAudio's reconstruction drops standalone output segments below the configured minimum, but lowering it did not recover the tuning replies. The sweep does not establish whether segmentation detected each reply or whether clustering gave it the right identity. The tuning mixed recording also had the right total ID count to start with, so it could not independently confirm a fix for phantom IDs.
+
+### Held-out diagnostics
+
+| Condition | Shipped | `embed035` | `distance070` |
+| --- | ---: | ---: | ---: |
+| Pooled DER (97.59 s annotated speaker-time) | 41.10% | 38.31% | 29.22% |
+| Single-speaker DER | 43.89% | 36.58% | 29.36% |
+| Overlap DER | 22.58% | 34.01% | 19.42% |
+| Brief interruption-window DER | 56.95% | 57.29% | 56.95% |
+| Brief turns attributed | 0/4 | 2/4 | 0/4 |
+| Boundary-window DER | 51.69% | 71.67% | 50.28% |
+| Silence frames marked active | 2.40% | 2.57% | 2.40% |
+
+| Held-out recording | Reference IDs | Estimated IDs: shipped / `embed035` / `distance070` | DER: shipped / `embed035` / `distance070` |
+| --- | ---: | ---: | ---: |
+| 02: Overlap | 2 | 2 / 2 / 2 | 4.45% / 4.45% / 4.45% |
+| 05: Similar-voice proxy | 2 | 2 / 2 / 2 | 2.50% / 2.50% / 2.50% |
+| 06: 62 s mixed | 3 | 4 / 4 / 2 | 51.23% / 50.61% / 15.03% |
+| 07: Independent prefix, not pooled | 3 | 3 / 3 / 2 | 28.50% / 26.98% / 5.32% |
+| 09: New 66 s mixed | 3 | 1 / 2 / 1 | 68.49% / 60.83% / 68.49% |
+
+**Decision: keep the shipped estimator unchanged.** The shorter minimum recovered both 430 ms replies in the legacy 62 s recording but neither new reply. It worsened overlap by 11.42 percentage points and boundary DER by 19.98 points, despite reducing pooled DER. Looser clustering reduced wrong-speaker time in the 62 s recording, but reduced four IDs to **two**, not three; it also collapsed the two speakers in the sparse tuning recording to one. The new 66 s recording still had just one ID and neither brief reply was recovered. The pooled gain doesn't show that this threshold separates real brief speakers from phantom ones. No threshold was adjusted after seeing the held-out results.
+
+On the 16 GiB Apple Silicon VM (macOS 26.6.2), all three held-out runs used the same 21 SHA-256 and byte-count-verified model artifacts (20.60 MiB). Each used a fresh test process. Cold estimates were 0.051× / 0.038× / 0.040× audio duration; the slowest estimate per run was 0.051× / 0.040× / 0.040×. The largest process physical footprint above the pre-inference baseline was 508.3 / 504.5 / 495.6 MiB respectively. These observations are within the 0.25×/768 MiB budgets on these files. They are single-process observations, not evidence of an improvement in speed or memory, and not validation on baseline 8 GiB hardware or on a live hour-long call. [#94](https://github.com/Shreyasdbz/reecho/issues/94) remains open; the next useful comparison is on independent human recordings with one-off third-speaker replies and repeated phantom IDs, including sparse and overlapping cases.
+
+## Original results
 
 The opt-in `estimatePublicMeetingTurns` test imported each WAV through `MeetingAudioImport`, then called the same `MeetingSpeakerModel.estimate` Studio uses. The run used a 16 GiB Apple Silicon VM (`VirtualMac2,1`, macOS 26.6.2), the shipped FluidAudio 0.15.5 configuration, and 21 hash- and size-verified model artifacts at revision `7eab74f3463c736418d0eb10296261ae581146c9`. No ASR or generated summary was involved.
 
@@ -52,3 +101,23 @@ python3 testing/meetings/speaker-holdout.py score "$fixtures"
 ```
 
 The runner prints `SPEAKER_EVAL` lines with the filename, estimate wall seconds, starting physical bytes, prior lifetime peak bytes, and final lifetime peak bytes. The scorer prints integer 10 ms counts by condition. Divide the sum of `miss`, `extra` and `wrong` by `ref` for DER. For silence divide `active` by `frames`; for brief-speaker recall divide `brief_correct` by `brief`.
+
+For the follow-up, first generate separate folders; the scorer checks that each manifest belongs to the requested split. Estimate only the tuning folder during the sweep. Save each log and JSON score before the next variant overwrites the turn files. After fixing the diagnostic settings, run those settings and `shipped` on the held-out folder.
+
+```sh
+root="$HOME/studio-speaker-eval"
+python3 testing/meetings/speaker-holdout.py generate "$root/tuning" --split tuning
+python3 testing/meetings/speaker-holdout.py generate "$root/held-out" --split held-out
+
+split=tuning
+variant=embed035
+REECHO_MEETING_CORPUS="$root/$split" \
+REECHO_SPEAKER_MODELS="$HOME/Library/Application Support/Reecho/Models/meeting-speakers-community-7eab74f3" \
+REECHO_SPEAKER_VARIANT="$variant" \
+  swift test --package-path packages/ReechoParakeet --filter estimatePublicMeetingTurns \
+  > "$root/$split-$variant.log" 2>&1 &&
+python3 testing/meetings/speaker-holdout.py score "$root/$split" --split "$split" \
+  > "$root/$split-$variant.json"
+```
+
+The split-specific scorer also reports `brief_turns_correct` out of `brief_turns`. The fixture and variant controls belong to the opt-in eval runner; Studio doesn't expose or select the experimental settings.

@@ -20,7 +20,7 @@ While recording, stop the share from the macOS menu and verify Studio keeps the 
 
 ## Speaker attribution holdout
 
-The [Community-1 holdout](speaker-holdout.md) documents repeatable file-based tests for overlap, silence, brief third-speaker replies, and turns crossing chunk boundaries. It measures DER and VM resources; it doesn't replace the AMI human recordings or physical live-call checks.
+The [Community-1 holdout](speaker-holdout.md) documents file-based tests for overlap, silence, brief third-speaker replies, and turns crossing chunk boundaries. The follow-up separates tuning and held-out fixtures and explains why the tested settings did not replace the shipped estimator. The DER and VM resource measurements don't replace the AMI human recordings or physical live-call checks.
 
 ### Speaker corrections
 
