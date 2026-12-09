@@ -4,6 +4,21 @@ import Foundation
 
 /// Compares a saved dictation with the corrected text explicitly supplied by the user.
 public enum CorrectionSuggestion {
+    /// What can be reviewed before checking against existing Dictionary rules.
+    public enum ReviewState: Equatable {
+        case awaitingText, unchanged, unsupported
+        case suggestion(DictionaryEntry)
+    }
+
+    /// Distinguishes an empty or unchanged draft from an edit that cannot be learned.
+    public static func reviewState(original: String, corrected: String) -> ReviewState {
+        let words = corrected.split(whereSeparator: \.isWhitespace)
+        guard !words.isEmpty else { return .awaitingText }
+        guard words != original.split(whereSeparator: \.isWhitespace) else { return .unchanged }
+        guard let entry = entry(original: original, corrected: corrected) else { return .unsupported }
+        return .suggestion(entry)
+    }
+
     /// The current dictionary rule that takes precedence over a suggested spelling.
     public static func conflict(for suggestion: DictionaryEntry, in entries: [DictionaryEntry]) -> DictionaryEntry? {
         guard let alias = suggestion.aliases.first else { return nil }

@@ -5,6 +5,32 @@ import Testing
 @testable import ReechoCore
 
 @Suite struct CorrectionSuggestionTests {
+    @Test func reviewDistinguishesMissingTextUnchangedTextAndUnsupportedEdits() {
+        let original = "We use Versal."
+        #expect(CorrectionSuggestion.reviewState(original: original, corrected: " \n") == .awaitingText)
+        #expect(CorrectionSuggestion.reviewState(original: original, corrected: "We\nuse  Versal.") == .unchanged)
+        #expect(CorrectionSuggestion.reviewState(original: original, corrected: "We used it.") == .unsupported)
+        guard
+            case .suggestion(let entry) = CorrectionSuggestion.reviewState(
+                original: original, corrected: "We use Vercel.")
+        else {
+            Issue.record("Expected a spelling suggestion")
+            return
+        }
+        #expect(entry.aliases == ["Versal"])
+        #expect(entry.term == "Vercel")
+    }
+
+    @Test func replacementPlanReportsTheExistingDestinationsWrittenText() throws {
+        let owner = DictionaryEntry(term: "Versal", replacement: "Verscel")
+        let destination = DictionaryEntry(term: "Vercel", replacement: "Vercel Inc.")
+        let suggestion = try #require(CorrectionSuggestion.entry(original: "Versal", corrected: "Vercel"))
+        let entries = [owner, destination]
+        #expect(CorrectionSuggestion.conflict(for: suggestion, in: entries)?.term == "Versal")
+        let updates = try #require(CorrectionSuggestion.updates(for: suggestion, in: entries))
+        #expect(updates.saves.first?.written == "Vercel Inc.")
+    }
+
     @Test func aChangedSpellingCanBecomeAnExplicitDictionaryEntry() async throws {
         let original = "We’re moving the site to Versal tomorrow."
         let corrected = "We’re moving the site to Vercel tomorrow."

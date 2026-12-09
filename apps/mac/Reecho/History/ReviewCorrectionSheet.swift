@@ -10,43 +10,54 @@ struct ReviewCorrectionSheet: View {
     @State private var corrected = ""
     @State private var problem: String?
     @State private var conflict: DictionaryEntry?
-    @State private var conflictSpelling: String?
+    @State private var reviewedSuggestion: DictionaryEntry?
+    @State private var replacement: String?
     @State private var destinationProblem: String?
 
     var body: some View {
-        let suggestion = CorrectionSuggestion.entry(original: original, corrected: corrected)
+        let state = CorrectionSuggestion.reviewState(original: original, corrected: corrected)
         VStack(alignment: .leading, spacing: 12) {
             Text("Review Correction").font(.headline)
-            Text("Paste the corrected dictation. If Reecho finds a spelling change, you can add it to Dictionary.")
-                .foregroundStyle(.secondary)
+            guidance("Paste the full dictation with one spelling corrected. This won’t change the original in History.")
             Text("Original Dictation")
             ScrollView {
                 Text(verbatim: original)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(height: 56)
+            .frame(height: 44)
             Text("Corrected Dictation").accessibilityHidden(true)
             TextEditor(text: $corrected)
                 .accessibilityLabel("Corrected Dictation")
-                .frame(height: 96)
+                .frame(height: 72)
                 .border(.quaternary)
-            if let suggestion, let originalWord = suggestion.aliases.first {
-                LabeledContent("Reecho Wrote", value: originalWord)
-                LabeledContent("Write Instead", value: suggestion.term)
-            } else if !corrected.isEmpty {
-                Text("No single spelling correction found.")
-                    .foregroundStyle(.secondary)
+            switch state {
+            case .awaitingText:
+                EmptyView()
+            case .unchanged:
+                guidance("Nothing changed. Correct one spelling above, or cancel to keep Dictionary as it is.")
+            case .unsupported:
+                guidance(
+                    "Reecho couldn’t find one spelling change it can learn. Try correcting just one name or term, or add it directly in Dictionary. Rewrites aren’t learned."
+                )
+            case .suggestion(let draft):
+                let suggestion = reviewedSuggestion ?? draft
+                if let originalWord = suggestion.aliases.first {
+                    if let conflict, let replacement, destinationProblem == nil {
+                        guidance(
+                            "Replace changes “\(originalWord)” in the Dictionary rule “\(conflict.term)” from “\(conflict.written)” to “\(replacement)”. Other spellings keep their results."
+                        )
+                    } else {
+                        LabeledContent("Reecho Wrote", value: originalWord)
+                        LabeledContent("Write Instead", value: replacement ?? suggestion.term)
+                    }
+                }
             }
             if let problem {
-                Text(problem).foregroundStyle(.secondary)
-            }
-            if let conflict, let alias = conflictSpelling {
-                Text("Dictionary already writes ‘\(alias)’ as ‘\(conflict.written)’.")
-                    .foregroundStyle(.secondary)
+                guidance(problem)
             }
             if let destinationProblem {
-                Text(destinationProblem).foregroundStyle(.secondary)
+                guidance(destinationProblem)
             }
             HStack {
                 Spacer()
@@ -54,8 +65,8 @@ struct ReviewCorrectionSheet: View {
                 Button(conflict == nil ? "Add to Dictionary" : "Replace") {
                     save()
                 }
-                .keyboardShortcut(.defaultAction)
-                .disabled(suggestion == nil || destinationProblem != nil)
+                .keyboardShortcut(conflict == nil ? .defaultAction : nil)
+                .disabled(replacement == nil || destinationProblem != nil)
             }
         }
         .padding(20)
@@ -63,7 +74,8 @@ struct ReviewCorrectionSheet: View {
         .onChange(of: corrected) { _, value in
             problem = nil
             conflict = nil
-            conflictSpelling = nil
+            reviewedSuggestion = nil
+            replacement = nil
             destinationProblem = nil
             guard CorrectionSuggestion.entry(original: original, corrected: value) != nil else { return }
             do {
@@ -77,11 +89,20 @@ struct ReviewCorrectionSheet: View {
         }
     }
 
+    private func guidance(_ text: String) -> some View {
+        Text(text).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+    }
+
     private func showConflict(for suggestion: DictionaryEntry, in entries: [DictionaryEntry]) {
+        reviewedSuggestion = suggestion
         conflict = CorrectionSuggestion.conflict(for: suggestion, in: entries)
-        conflictSpelling = conflict == nil ? nil : suggestion.aliases.first
         destinationProblem = CorrectionSuggestion.destinationConflict(for: suggestion, in: entries).map {
-            "Dictionary already writes ‘\(suggestion.term)’ as ‘\($0.written)’. Edit that rule in Dictionary first."
+            "“\(suggestion.term)” already belongs to the Dictionary rule “\($0.term)”. Edit that rule in Dictionary first."
+        }
+        replacement = CorrectionSuggestion.updates(for: suggestion, in: entries)?.saves.first?.written
+        if replacement == nil, destinationProblem == nil {
+            destinationProblem =
+                "Reecho can’t replace this spelling without changing another rule. Edit the spelling directly in Dictionary."
         }
     }
 
@@ -96,16 +117,16 @@ struct ReviewCorrectionSheet: View {
                 return
             }
             let currentConflict = CorrectionSuggestion.conflict(for: suggestion, in: entries)
+            let updates = CorrectionSuggestion.updates(for: suggestion, in: entries)
             guard currentConflict == conflict,
-                currentConflict == nil || conflictSpelling == suggestion.aliases.first
+                reviewedSuggestion?.aliases == suggestion.aliases,
+                reviewedSuggestion?.term == suggestion.term,
+                updates?.saves.first?.written == replacement
             else {
                 showConflict(for: suggestion, in: entries)
                 return
             }
-            guard let updates = CorrectionSuggestion.updates(for: suggestion, in: entries) else {
-                problem = "This spelling can’t be replaced without changing another Dictionary rule."
-                return
-            }
+            guard let updates else { return }
             for entry in updates.saves {
                 if let error = dictionary.save(entry) {
                     problem = error
