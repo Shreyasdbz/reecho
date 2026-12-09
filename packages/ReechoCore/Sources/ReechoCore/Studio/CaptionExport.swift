@@ -10,6 +10,33 @@
             case srt, vtt
         }
 
+        /// Explains why captions cannot be exported and how to recover when possible.
+        public enum Unavailable: String, LocalizedError {
+            case needsTimings = "In Studio, choose Generate Playback Timings below the transcript."
+            case noTranscript = "In Studio, choose Transcribe Recording to create captions."
+            case noSpeech = "No speech was detected in this recording."
+            case invalidTimings = "This recording’s playback timings can’t be used to export captions."
+            case openRecording = "Open this recording in Studio to load its transcript and playback timings."
+
+            public var errorDescription: String? { rawValue }
+        }
+
+        /// Maps passage data to export guidance, consulting the plain transcript only when no timed dialogue exists.
+        public static func unavailable(
+            transcript: @autoclosure () throws -> String?, passages: [MemoPassage]
+        ) rethrows -> Unavailable? {
+            do {
+                _ = try makeCues(passages)
+                return nil
+            } catch ExportError.noTimedPassages {
+                guard let text = try transcript() else { return .noTranscript }
+                guard !text.allSatisfy(\.isWhitespace) else { return .noSpeech }
+                return passages.isEmpty ? .needsTimings : .invalidTimings
+            } catch {
+                return .invalidTimings
+            }
+        }
+
         /// A recording cannot be exported without usable caption intervals.
         public enum ExportError: LocalizedError {
             case noTimedPassages

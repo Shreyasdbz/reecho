@@ -6,6 +6,19 @@
     @testable import ReechoCore
 
     @Suite struct CaptionExportTests {
+        @Test func exportGuidanceDistinguishesMissingTranscriptFromMissingTimings() {
+            let text = "The blue notebook is ready."
+            #expect(CaptionExport.unavailable(transcript: nil, passages: []) == .noTranscript)
+            #expect(CaptionExport.unavailable(transcript: " \n", passages: []) == .noSpeech)
+            #expect(CaptionExport.unavailable(transcript: text, passages: []) == .needsTimings)
+            #expect(
+                CaptionExport.unavailable(
+                    transcript: text, passages: [MemoPassage(start: 2, end: 1, text: text)]) == .invalidTimings)
+            #expect(
+                CaptionExport.unavailable(
+                    transcript: text, passages: [MemoPassage(start: 0, end: 1, text: text)]) == nil)
+        }
+
         @Test func rendersBothFormatsWithUnicodeAndLiteralMarkup() throws {
             let passages = [
                 MemoPassage(start: 1.125, end: 3.25, text: "Café & <茶> 👩🏽‍💻 --> this"),

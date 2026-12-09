@@ -424,7 +424,7 @@ struct StudioPage: View {
                         }
                         Text("Transcript").font(.headline).accessibilityAddTraits(.isHeader)
                         if let text = studio.transcript {
-                            if text.isEmpty {
+                            if text.allSatisfy(\.isWhitespace) {
                                 Text("No speech detected.").foregroundStyle(.secondary)
                             } else {
                                 if let passages = studio.passages, !passages.isEmpty {
@@ -432,10 +432,12 @@ struct StudioPage: View {
                                         studio: studio, entry: entry, passages: passages, original: text, scroll: proxy)
                                 } else {
                                     Text(text).font(.body).lineSpacing(4).textSelection(.enabled)
-                                    Button("Generate Playback Timings") { studio.retry() }
-                                        .disabled(!canRecord || studio.isBusy).help(
-                                            "Transcribe this recording again to follow along during playback. The original transcript is kept."
+                                    Button("Generate Playback Timings") { studio.retry(generatingTimings: true) }
+                                        .disabled(!canRecord || studio.isBusy || studio.readingText).help(
+                                            "Generate timed captions without replacing the original transcript."
                                         )
+                                    Text("Generate playback timings to follow along and export captions.")
+                                        .font(.callout).foregroundStyle(.secondary)
                                 }
                             }
                         } else if studio.readingText {
@@ -536,6 +538,8 @@ struct StudioPage: View {
     }
 
     @ViewBuilder private func recordingActionItems(_ entry: MemoEntry) -> some View {
+        let captionsHelp = studio.captionExportHelp(for: entry)
+        let videoHelp = studio.videoExportHelp(for: entry)
         if !entry.isDraft {
             pinButton(entry)
         }
@@ -544,7 +548,12 @@ struct StudioPage: View {
             Button("Share Transcript", systemImage: "square.and.arrow.up") { studio.shareTranscript(entry) }
             Menu("Export Captions", systemImage: "captions.bubble") {
                 Button("SubRip (.srt)…") { studio.exportCaptions(entry, as: .srt) }
+                    .disabled(captionsHelp != nil)
                 Button("WebVTT (.vtt)…") { studio.exportCaptions(entry, as: .vtt) }
+                    .disabled(captionsHelp != nil)
+                if let captionsHelp {
+                    Text(captionsHelp)
+                }
             }
             Button(entry.memo.meetingOrigin == nil ? "Mark as Meeting" : "Mark as Voice Memo") {
                 studio.editRecording(entry.id) {
@@ -563,12 +572,15 @@ struct StudioPage: View {
                         }))
             }
         }
-        if let reason = entry.captionedVideoUnavailable {
-            Text(reason.rawValue)
-        } else {
-            Button("Export Video with Captions…", systemImage: "film") {
-                studio.exportCaptionedVideo(entry)
-            }
+        Button("Export Video with Captions…", systemImage: "film") {
+            studio.exportCaptionedVideo(entry)
+        }
+        .disabled(videoHelp != nil)
+        if let captionsHelp, captionsHelp != videoHelp {
+            Text(captionsHelp)
+        }
+        if let videoHelp {
+            Text(videoHelp)
         }
         Button("Delete Recording…", role: .destructive) { deleteCandidate = entry }
     }

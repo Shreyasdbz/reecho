@@ -60,14 +60,17 @@
             let saved = try #require(local.store.catalog().entries.first)
             #expect(!saved.isDraft && saved.memo.isScreenRecording)
             #expect(saved.captionedVideoUnavailable == .noTimings)
+            #expect(saved.captionExportUnavailable == .noTranscript)
             #expect(try local.store.readVideo(saved) { try Data(contentsOf: $0) } == footage)
             let published = local.folder(memo).appendingPathComponent("recording.mov")
             #expect(
                 try FileManager.default.attributesOfItem(atPath: published.path)[.posixPermissions] as? Int == 0o600)
             #expect(try local.store.publishedMeetings().isEmpty)
             try local.store.saveTranscript("The demo begins now.", for: memo.id)
+            #expect(try local.store.catalog().entries.first?.captionExportUnavailable == .needsTimings)
             try local.store.savePassages([MemoPassage(start: 0, end: 1, text: "The demo begins now.")], for: memo.id)
             #expect(try local.store.catalog().entries.first?.captionedVideoUnavailable == nil)
+            #expect(try local.store.catalog().entries.first?.captionExportUnavailable == nil)
             let copy = local.folder(memo).appendingPathComponent("copy.mp4")
             #expect(throws: CocoaError.self) { try local.store.validateVideoExportDestination(copy) }
             let alias = tmp.directory.appendingPathComponent("Export Alias")
@@ -512,6 +515,42 @@
             #expect(try !env.store.publishedMeetings().contains { $0.id == plain.id })
             let phrases = [(0.0, 2.0), (2, 3), (3, 5), (6, 7)].map { MemoPassage(start: $0.0, end: $0.1, text: "test") }
             #expect(MeetingTurn.labels(for: phrases, turns: turns) == [1, nil, 2, nil])
+        }
+
+        @Test func readableTimingsPermitCaptionExportWhenTranscriptIsUnreadable() throws {
+            let env = try MemoFixture(tmp, ownerOnly: true)
+            let memo = VoiceMemo(screenRecording: true)
+            let movie = try env.store.begin(memo)
+            try Data("invented movie bytes".utf8).write(to: movie)
+            try env.store.protectScreenRecordingDraft(memo)
+            try env.store.publish(memo)
+            try Data([0xFF]).write(to: env.folder(memo).appendingPathComponent("transcript.txt"))
+            try env.store.savePassages([MemoPassage(start: 0, end: 1, text: "The demo begins now.")], for: memo.id)
+
+            let transcript = Result { try env.store.transcript(memo.id) }
+            #expect(throws: (any Error).self) { try transcript.get() }
+            let passages = try #require(try env.store.passages(memo.id))
+            #expect(try CaptionExport.unavailable(transcript: transcript.get(), passages: passages) == nil)
+            let entry = try #require(env.store.catalog().entries.first)
+            #expect(entry.captionExportUnavailable == nil)
+            #expect(entry.captionedVideoUnavailable == nil)
+        }
+
+        @Test func timingRecoveryReplacesAnEmptySidecarButKeepsExistingPassages() throws {
+            let env = try MemoFixture(tmp)
+            let memo = VoiceMemo()
+            _ = try env.record(memo)
+            try env.store.publish(memo)
+            let original = "The blue notebook is ready."
+            try env.store.saveTranscript(original, for: memo.id)
+            try env.store.savePassages([], for: memo.id)
+            #expect(try env.store.catalog().entries.first?.captionExportUnavailable == .needsTimings)
+            let cues = [MemoPassage(start: 0, end: 0.1, text: original)]
+            try env.store.savePassages(cues, for: memo.id, replacingEmpty: true)
+            try env.store.savePassages([], for: memo.id, replacingEmpty: true)
+            #expect(try env.store.passages(memo.id) == cues)
+            #expect(try env.store.transcript(memo.id) == original)
+            #expect(try env.store.catalog().entries.first?.captionExportUnavailable == nil)
         }
 
         @Test func importCopiesAnAudioFileAndRejectsUnreadableInput() throws {

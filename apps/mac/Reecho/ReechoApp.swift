@@ -42,6 +42,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         }) {
             installCaptionMenu(in: menu)
         }
+        if let captions = menu.items.lazy.compactMap({
+            $0.submenu?.items.first { $0.identifier == Self.captionMenuID }
+        }).first {
+            captions.toolTip = studioExportHelp(video: false)
+        }
         let studio =
             menu.items.first { $0.identifier?.rawValue == "studioCaptureMenu" }?.submenu
             ?? installStudioMenu(in: menu)
@@ -108,15 +113,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
-        if item.action == #selector(exportStudioCaptions(_:)) { return studioPinTarget != nil }
+        if item.action == #selector(exportStudioCaptions(_:)) {
+            return updateExportItem(item, help: studioExportHelp(video: false))
+        }
         if item.action == #selector(exportStudioVideo) {
-            let entry = studioVideoTarget
-            if let reason = entry?.captionedVideoUnavailable {
-                item.title = reason.rawValue
-                return false
-            }
-            item.title = "Export Video with Captions…"
-            return entry != nil
+            return updateExportItem(item, help: studioExportHelp(video: true))
         }
         if item.action == #selector(toggleStudioPin) {
             let target = studioPinTarget
@@ -131,7 +132,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         return model.studio.selectedPinTarget
     }
 
-    private var studioVideoTarget: MemoEntry? {
+    private var studioExportTarget: MemoEntry? {
         guard mainWindowIsKey, model.mainPage == .studio, !model.showsMeetingSetup,
             model.studio.libraryAvailable, !model.studio.isBusy, let entry = model.studio.selection,
             model.studio.recordingFilter.includes(entry, matching: model.studio.recordingQuery)
@@ -139,8 +140,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         return entry
     }
 
+    private func studioExportHelp(video: Bool) -> String? {
+        guard let entry = studioExportTarget else { return "Select a recording in Studio." }
+        return video ? model.studio.videoExportHelp(for: entry) : model.studio.captionExportHelp(for: entry)
+    }
+
+    @discardableResult private func updateExportItem(_ item: NSMenuItem, help: String?) -> Bool {
+        item.toolTip = help
+        item.isEnabled = help == nil
+        return help == nil
+    }
+
     @objc private func exportStudioVideo() {
-        if let entry = studioVideoTarget { model.studio.exportCaptionedVideo(entry) }
+        if let entry = studioExportTarget { model.studio.exportCaptionedVideo(entry) }
     }
 
     @objc private func toggleStudioPin() {
@@ -148,7 +160,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     @objc private func exportStudioCaptions(_ item: NSMenuItem) {
-        guard let entry = studioPinTarget, let rawFormat = item.representedObject as? String,
+        guard let entry = studioExportTarget, let rawFormat = item.representedObject as? String,
             let format = CaptionExport.Format(rawValue: rawFormat)
         else { return }
         model.studio.exportCaptions(entry, as: format)

@@ -58,7 +58,7 @@ To replace an existing estimate, choose **Notes & Speakers → Speaker estimates
 
 Select a recording in Studio and choose **File → Export Captions**, or Control-click the recording and choose **Export Captions**. Choose **SubRip (.srt)** or **WebVTT (.vtt)**, then pick where to save the file. The export is a separate UTF-8 file. It doesn’t change the recording, transcript, notes, or Assistant Access settings.
 
-If a recording has no transcript, transcribe it first. If it only has an untimed transcript, choose **Generate Playback Timings** in the recording, then try the export again. Captions use the timing of existing transcript passages. When a passage is split for readability, cue times within it are estimates rather than word-level alignment. SRT and WebVTT export text only.
+If an export command is unavailable, hover over it in the File menu or read the help in the recording’s context menu. For a recording with no transcript, choose **Transcribe Recording**. For an untimed transcript, choose **Generate Playback Timings** below the transcript to enable SRT, WebVTT, and (for screen recordings) captioned video export. Captions use the timing of existing transcript passages. When a passage is split for readability, cue times within it are estimates rather than word-level alignment. SRT and WebVTT export text only.
 
 To make a video with permanent captions, select a saved screen recording with playback timings and choose **File → Export Video with Captions…**, or Control-click its row and choose the same command. Pick a location for the `.mp4` or `.mov` copy. The export runs locally, includes corrected speaker names, and leaves the original untouched. Choose **Cancel** in the progress sheet to stop without saving the copy.
 
