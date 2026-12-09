@@ -69,14 +69,14 @@
             source: URL, to output: URL, passages: [MemoPassage], speakerTurns: [MeetingTurn],
             progress: @escaping @MainActor (Double) -> Void
         ) async throws {
-            let asset = AVURLAsset(url: source)
+            let asset = AVURLAsset(url: source, options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
             guard let track = try await asset.loadTracks(withMediaType: .video).first else {
                 throw Unavailable.missingVideo
             }
             let (naturalSize, transform, frameRate, timeRange) = try await track.load(
                 .naturalSize, .preferredTransform, .nominalFrameRate, .timeRange)
             let duration = try await asset.load(.duration)
-            let end = min(duration.seconds, CMTimeRangeGetEnd(timeRange).seconds)
+            let end = duration.seconds
             guard (0...Double(UInt32.max)).contains(end), end > 0 else { throw Unavailable.missingVideo }
             let cues = try layerCues(passages, speakerTurns: speakerTurns, videoEnd: Int(end * 1_000))
             let bounds = CGRect(origin: .zero, size: naturalSize).applying(transform)
@@ -84,7 +84,17 @@
                 throw Unavailable.missingVideo
             }
             let size = CGSize(width: ceil(bounds.width / 2) * 2, height: ceil(bounds.height / 2) * 2)
-            let layer = AVMutableVideoCompositionLayerInstruction(assetTrack: track)
+            let exportAsset: AVAsset
+            let exportTrack: AVAssetTrack
+            if CMTimeRangeGetEnd(timeRange) < duration {
+                let extended = try await holdLastFrame(of: track, range: timeRange, in: asset, until: duration)
+                exportAsset = extended.asset
+                exportTrack = extended.video
+            } else {
+                exportAsset = asset
+                exportTrack = track
+            }
+            let layer = AVMutableVideoCompositionLayerInstruction(assetTrack: exportTrack)
             layer.setTransform(
                 transform.concatenating(CGAffineTransform(translationX: -bounds.minX, y: -bounds.minY)), at: .zero)
             let instruction = AVMutableVideoCompositionInstruction()
@@ -97,7 +107,8 @@
             composition.frameDuration = CMTime(value: 1, timescale: Int32(fps))
             composition.animationTool = animationTool(size: size, cues: cues)
 
-            guard let session = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetHighestQuality) else {
+            guard let session = AVAssetExportSession(asset: exportAsset, presetName: AVAssetExportPresetHighestQuality)
+            else {
                 throw CocoaError(.fileWriteUnknown)
             }
             session.videoComposition = composition
@@ -129,6 +140,34 @@
             }
             try Task.checkCancellation()
             progress(1)
+        }
+
+        @MainActor private static func holdLastFrame(
+            of track: AVAssetTrack, range: CMTimeRange, in asset: AVAsset, until duration: CMTime
+        ) async throws -> (asset: AVComposition, video: AVCompositionTrack) {
+            let end = CMTimeRangeGetEnd(range)
+            let lastInstant = CMTimeSubtract(end, CMTime(value: 1, timescale: end.timescale))
+            guard let cursor = track.makeSampleCursor(presentationTimeStamp: lastInstant) else {
+                throw Unavailable.missingVideo
+            }
+            let lastFrame = max(range.start, cursor.presentationTimeStamp)
+            guard lastFrame < end else { throw Unavailable.missingVideo }
+            let composition = AVMutableComposition()
+            guard
+                let video = composition.addMutableTrack(
+                    withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid)
+            else { throw Unavailable.missingVideo }
+            try video.insertTimeRange(range, of: track, at: range.start)
+            video.scaleTimeRange(CMTimeRange(start: lastFrame, end: end), toDuration: duration - lastFrame)
+            for audio in try await asset.loadTracks(withMediaType: .audio) {
+                let audioRange = try await audio.load(.timeRange)
+                guard
+                    let destination = composition.addMutableTrack(
+                        withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)
+                else { throw CocoaError(.fileWriteUnknown) }
+                try destination.insertTimeRange(audioRange, of: audio, at: audioRange.start)
+            }
+            return (composition, video)
         }
 
         @MainActor private static func animationTool(
