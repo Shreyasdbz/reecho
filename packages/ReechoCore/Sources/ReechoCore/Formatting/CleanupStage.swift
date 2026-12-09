@@ -58,7 +58,7 @@ public struct CleanupStage: Stage {
         guard (40...512).contains(size),
             !containsQuoteOrNewline(in: original),
             let first = original.range(of: " the the ", options: .literal),
-            original[original.index(first.lowerBound, offsetBy: 4)...].range(of: " the the ", options: .literal) == nil
+            original.matches(of: /(?i:\bthe(?= the\b))/).count == 1
         else { return nil }
         #if canImport(NaturalLanguage)
             guard !touchesName(in: original, edit: first) else { return nil }
