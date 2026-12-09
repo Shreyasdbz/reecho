@@ -10,6 +10,7 @@ struct StudioPage: View {
     let showsLive: Bool
     let automaticSummaries: Bool
     let start: (StudioCaptureAction) -> Void
+    let importAudio: () -> Void
     @State private var assistantAccess = false
     @Binding var detectSpeakers: Bool
     @State private var confirmDetection = false
@@ -175,6 +176,8 @@ struct StudioPage: View {
                 }
             }
             .disabled(!canRecord || !studio.libraryAvailable)
+            Button("Import Audio…", systemImage: "square.and.arrow.down", action: importAudio)
+                .disabled(!canRecord || !studio.libraryAvailable)
             if !canRecord && studio.libraryAvailable {
                 Text("Finish the current audio session to start a recording.")
                     .font(.caption).foregroundStyle(.secondary)
@@ -401,8 +404,8 @@ struct StudioPage: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: Spacing.md) {
-                        if let text = studio.transcript, !text.isEmpty, !entry.isDraft {
-                            StudioSummarySection(studio: studio, automatic: automaticSummaries, openModels: openModels)
+                        if studio.summaries.summary != nil {
+                            summarySection(entry)
                         }
                         Text("Transcript").font(.headline).accessibilityAddTraits(.isHeader)
                         if let text = studio.transcript {
@@ -430,6 +433,9 @@ struct StudioPage: View {
                             Button(entry.isDraft ? "Save & Transcribe" : "Transcribe Recording") { studio.retry() }
                                 .disabled(!canRecord || studio.isBusy)
                         }
+                        if studio.summaries.summary == nil {
+                            summarySection(entry)
+                        }
                     }
                     .padding(Spacing.xl)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -441,6 +447,12 @@ struct StudioPage: View {
                 .disabled(studio.isBusy)
         }
         .id(entry.id)
+    }
+
+    @ViewBuilder private func summarySection(_ entry: MemoEntry) -> some View {
+        if let text = studio.transcript, !text.isEmpty, !entry.isDraft {
+            StudioSummarySection(studio: studio, automatic: automaticSummaries, openModels: openModels)
+        }
     }
 
     private func readerHeader(_ entry: MemoEntry) -> some View {

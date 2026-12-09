@@ -18,7 +18,7 @@ Let everyone know before you record. The microphone hears people in the room. Fo
 
 Studio automatically adjusts levels for new microphone recordings and adjusts call app audio separately before mixing. If you are hard to hear, check the selected input in macOS Sound settings and move closer to the microphone.
 
-On macOS 14, or if you already have a call recording, choose **Import Audio**. Studio copies the audio into the selected library and leaves the source file and audio levels unchanged.
+If you already have a recording, choose **Import Audio…** in Studio, select the file, then choose **Import & Transcribe**. Studio copies the audio into the selected library and leaves the source file and audio levels unchanged. Find the recording in Studio to read its transcript and play its audio. No summary model is required; if there’s no saved summary, the transcript comes first.
 
 Choose **Use Calendar** to pick a title from upcoming events on this Mac. You can skip Calendar or disconnect it in the event menu. Only the title you choose is copied into the recording.
 

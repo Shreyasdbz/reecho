@@ -3,8 +3,10 @@
 // pages and the chosen page beside it. Which pages exist, their order and
 // names are in ReechoCore (`MainPage`); each page's view is in this folder.
 
+import AppKit
 import ReechoCore
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct MainWindowView: View {
     @Bindable var model: AppModel
@@ -13,7 +15,14 @@ struct MainWindowView: View {
     @State private var settingsSearch = SettingsSearchNavigation()
     @State private var showsLive = false
     @State private var pendingCapture: StudioCaptureAction?
+    @State private var audioImport: AudioImport?
     @AppStorage("studio.detectSpeakersInMemos") private var detectSpeakers = false
+
+    private struct AudioImport: Identifiable {
+        let url: URL
+        let folder: LibraryFolder
+        var id: URL { url }
+    }
 
     var body: some View {
         NavigationSplitView(columnVisibility: $columns) {
@@ -100,6 +109,8 @@ struct MainWindowView: View {
                                 )
                                 .disabled(!canCapture)
                         }
+                        Button("Import Audio…", systemImage: "square.and.arrow.down", action: importAudio)
+                            .disabled(!canCapture)
                     }
                 }
             }
@@ -134,6 +145,10 @@ struct MainWindowView: View {
             if let folder = model.libraryLocation.folder {
                 MeetingSetupSheet(studio: model.studio, canRecord: model.canStartMemo, folder: folder)
             }
+        }
+        .sheet(item: $audioImport) { item in
+            MeetingSetupSheet(
+                studio: model.studio, canRecord: model.canStartMemo, folder: item.folder, importedFile: item.url)
         }
         .sheet(isPresented: $model.showsQuickGuideTour) {
             QuickGuideTour(model: model)
@@ -199,6 +214,15 @@ struct MainWindowView: View {
         }
     }
 
+    private func importAudio() {
+        guard canCapture, let folder = model.libraryLocation.folder else { return }
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.audio]
+        if panel.runModal() == .OK, let url = panel.url {
+            audioImport = AudioImport(url: url, folder: folder)
+        }
+    }
+
     /// The sidebar always has a page selected.
     private var selection: Binding<MainPage?> {
         Binding(get: { model.mainPage }, set: { if let page = $0 { model.mainPage = page } })
@@ -212,7 +236,8 @@ struct MainWindowView: View {
             StudioPage(
                 studio: model.studio, canRecord: canCapture, showsLive: showsLive,
                 automaticSummaries: model.settings.values.automaticSummaries,
-                start: start, detectSpeakers: $detectSpeakers, openStorage: { model.mainPage = .storage },
+                start: start, importAudio: importAudio, detectSpeakers: $detectSpeakers,
+                openStorage: { model.mainPage = .storage },
                 openModels: { model.mainPage = .models })
         case .general: GeneralPage(model: model)
         case .storage:
