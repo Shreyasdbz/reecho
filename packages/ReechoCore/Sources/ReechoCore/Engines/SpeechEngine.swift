@@ -74,19 +74,20 @@ public struct SpeechEngineStage: Stage {
 
 extension Pipeline {
     /// The default graph for a finished recording:
-    /// resample → edge trim → speech engine → rule formatter → vocabulary.
+    /// resample → edge trim → speech engine → spoken snippets → rule formatter → vocabulary.
     /// - Parameter vocabulary: The personal dictionary. `nil` leaves the vocabulary stage out. The
     ///   stage is optional: a dictionary that cannot be read never costs the user the transcript.
     public static func dictation(
         engine: any SpeechEngine, trimmer: EdgeTrimmer = EdgeTrimmer(), formatter: RuleFormatter = RuleFormatter(),
-        vocabulary: (any DictionaryStore)? = nil
+        vocabulary: (any DictionaryStore)? = nil, snippets: SpokenSnippetStore? = nil
     ) -> [StageSlot] {
-        let stages = [
+        var stages = [
             StageSlot(ResampleStage(targetRate: engine.sampleRate)),
             StageSlot(EdgeTrimStage(trimmer: trimmer)),
             StageSlot(SpeechEngineStage(engine: engine)),
-            StageSlot(RuleFormatterStage(formatter: formatter)),
         ]
+        if let snippets { stages.append(StageSlot(SpokenSnippetStage(store: snippets), isOptional: true)) }
+        stages.append(StageSlot(RuleFormatterStage(formatter: formatter)))
         guard let vocabulary else { return stages }
         return stages + [StageSlot(VocabularyStage(store: vocabulary), isOptional: true)]
     }

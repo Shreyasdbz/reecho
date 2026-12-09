@@ -205,6 +205,7 @@ public struct RuleFormatterStage: Stage {
     }
 
     public func process(_ payload: PipelinePayload) async throws -> PipelinePayload {
+        guard !payload.hasVerbatimText else { return payload }
         var payload = payload
         payload.text = formatter.format(payload.text, language: payload.language)
         return payload

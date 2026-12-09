@@ -4,7 +4,7 @@ Read [`CONTRIBUTING.md`](CONTRIBUTING.md) and
 [`docs/architecture/overview.md`](docs/architecture/overview.md) first. They are
 binding.
 
-- Build core-out: finish and polish the current tier in `docs/product/feature-set.md` before starting the next.
+- Build core-out in the order in `docs/product/feature-set.md`. Tier 1 development can proceed while two-Mac validation and signing are open; both are gates for the next public release.
 - Keep `docs/` and the project board current in the same change that alters scope or design.
 - Follow the [release checklist](docs/product/macos-distribution.md#release-checklist) for every macOS release.
 - The app builds and tests only on macOS. On other platforms, limit work to docs, planning and platform-independent tooling.
