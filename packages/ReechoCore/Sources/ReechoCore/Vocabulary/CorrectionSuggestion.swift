@@ -26,8 +26,11 @@ public enum CorrectionSuggestion {
         var destination =
             entries.first { DictionaryEntry.folded($0.term) == DictionaryEntry.folded(suggestion.term) }
             ?? suggestion
-        if !destination.aliases.contains(where: { claims($0, key: key) }) {
-            destination.aliases.append(alias)
+        if !destination.aliases.contains(where: {
+            claims($0, key: key) && hasPossessiveSuffix($0) == hasPossessiveSuffix(alias)
+        }) {
+            let index = destination.aliases.firstIndex(where: { claims($0, key: key) }) ?? destination.aliases.endIndex
+            destination.aliases.insert(alias, at: index)
         }
         var updates = Updates(saves: [destination], removals: [])
         guard conflict(for: suggestion, in: entries) != nil else { return updates }

@@ -88,6 +88,23 @@ import Testing
         #expect(matcher.apply(to: "Versal").text == "Versell")
     }
 
+    @Test func existingDestinationKeepsBothItsPluralAliasAndTheReviewedPossessive() throws {
+        let destination = DictionaryEntry(term: "Vercel’s", aliases: ["Versals"])
+        let owner = DictionaryEntry(term: "Versal’s", replacement: "Verscel’s")
+        let dictionary = InMemoryDictionaryStore([destination, owner])
+        let entries = try dictionary.allEntries()
+        let suggestion = try #require(
+            CorrectionSuggestion.entry(original: "Versal’s guide", corrected: "Vercel’s guide", in: entries))
+        let updates = try #require(CorrectionSuggestion.updates(for: suggestion, in: entries))
+        for update in updates.saves { try dictionary.save(update) }
+        for id in updates.removals { try dictionary.delete(id) }
+        let saved = try dictionary.allEntries()
+        #expect(saved.first { $0.id == destination.id }?.aliases == ["Versal’s", "Versals"])
+        let matcher = VocabularyMatcher(entries: saved)
+        #expect(matcher.apply(to: "Versal’s guide").text == "Vercel’s guide")
+        #expect(matcher.apply(to: "Versals").text == "Vercel’s")
+    }
+
     @Test(arguments: [
         ("Share this with Sara.", "Share this with Sarah."),
         ("She rides a horse.", "She rides a house."),
