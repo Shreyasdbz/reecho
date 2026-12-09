@@ -7,6 +7,8 @@ import UniformTypeIdentifiers
 
 struct AppFormattingSheet: View {
     let formatting: AppFormatting
+    let isFormatTextEnabled: Bool
+    let showFormatText: () -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var draft: AppFormattingRule?
     @State private var problem: String?
@@ -17,7 +19,18 @@ struct AppFormattingSheet: View {
             Text(
                 "Set how Reecho formats dictation in specific apps. Reecho uses the app and field type, not the text in the field."
             )
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(
+                    isFormatTextEnabled
+                        ? "App rules only apply when Format Text is on."
+                        : "Format Text is off. App rules won’t apply until you turn it on."
+                )
+                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                if draft == nil {
+                    Button("Show Format Text in Dictation Pipeline", action: showFormatText)
+                }
+            }
             if let draft = Binding($draft) {
                 editor(draft)
             } else {
@@ -75,10 +88,15 @@ struct AppFormattingSheet: View {
             Picker("Formatting", selection: rule.style) {
                 ForEach(AppFormattingRule.Style.allCases, id: \.self) { Text($0.title).tag($0) }
             }
+            VStack(alignment: .leading, spacing: 3) {
+                LabeledContent("Recognized Text", value: AppFormattingRule.Style.exampleInput)
+                LabeledContent("With This Rule", value: rule.wrappedValue.style.exampleOutput)
+            }
+            .font(.callout)
             Text(
-                "A field-specific rule takes precedence. If the field type isn’t available, Reecho uses the app-wide rule."
+                "A field-specific rule overrides Any Field. If Reecho can’t identify the field type, it uses Any Field."
             )
-            .font(.callout).foregroundStyle(.secondary)
+            .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             HStack {
                 Spacer()
                 Button("Cancel") {

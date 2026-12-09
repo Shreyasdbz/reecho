@@ -90,21 +90,29 @@ struct GeneralPage: View {
             )
             .settingAnchor(.softwareUpdates)
         }
-        .sheet(isPresented: $editingAppFormatting) {
-            AppFormattingSheet(formatting: model.appFormatting)
+        .sheet(isPresented: $editingAppFormatting, onDismiss: openSelectedSetting) {
+            AppFormattingSheet(
+                formatting: model.appFormatting,
+                isFormatTextEnabled: !model.pipelinePreferences.settings.disabledSteps.contains(.formatting)
+            ) {
+                settingToOpen = SettingsSearch.formatText
+                editingAppFormatting = false
+            }
         }
         .sheet(
             isPresented: $findingSetting,
-            onDismiss: {
-                guard let result = settingToOpen else { return }
-                settingToOpen = nil
-                search.reveal(result)
-                if model.mainPage != result.page { model.mainPage = result.page }
-            },
+            onDismiss: openSelectedSetting,
             content: {
                 FindSettingView { settingToOpen = $0 }
             }
         )
+    }
+
+    private func openSelectedSetting() {
+        guard let result = settingToOpen else { return }
+        settingToOpen = nil
+        search.reveal(result)
+        if model.mainPage != result.page { model.mainPage = result.page }
     }
 }
 
