@@ -55,8 +55,8 @@
             #expect(cues == ["Dr. Lee: Please start.", "The review is ready."])
         }
 
-        @Test func longSpeakerNameDoesNotChangeDialogueTiming() throws {
-            let passage = MemoPassage(start: 0, end: 12, text: "One two three. Four five six.")
+        @Test func longSpeakerNameDoesNotChangeDialogueTimingAfterADurationCap() throws {
+            let passage = MemoPassage(start: 0, end: 12, text: "International. No.")
             let speaker = MeetingTurn(speaker: 1, start: 0, end: 12)
             let longName = String(repeating: "Lee", count: 33)
             let vtt = try CaptionExport.render([passage], as: .vtt, speakerTurns: [speaker.named(longName)])
@@ -68,12 +68,12 @@
             #expect(labeledCues.compactMap(\.first) == cues(plain).compactMap(\.first))
             #expect(
                 labeledCues.compactMap(\.first) == [
-                    "00:00:00.000 --> 00:00:06.000", "00:00:06.000 --> 00:00:12.000",
+                    "00:00:00.000 --> 00:00:06.000", "00:00:09.882 --> 00:00:12.000",
                 ])
             let firstLines = try #require(labeledCues.first).dropFirst()
             #expect(firstLines.allSatisfy { $0.count <= 42 })
             #expect(firstLines.joined().hasPrefix("\(longName):"))
-            #expect(labeledCues.last?.dropFirst().joined() == "Four five six.")
+            #expect(labeledCues.last?.dropFirst().joined() == "No.")
         }
 
         @Test func capsDurationAndOrdersOverlappingPassagesWithoutOverlappingCues() throws {

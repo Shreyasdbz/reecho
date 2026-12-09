@@ -86,7 +86,8 @@
                     let proportion = Double(used) / Double(total)
                     let idealEnd = start + Int((Double(available) * proportion).rounded())
                     let limit = passage.end - (chunks.count - index - 1)
-                    let end = min(max(cursor + 1, min(idealEnd, limit)), cursor + durationLimit)
+                    let nextStart = max(cursor + 1, min(idealEnd, limit))
+                    let end = min(nextStart, cursor + durationLimit)
                     let displayLines: [String]
                     if index == 0, let speaker = passage.speaker {
                         let labeled = "\(speaker): \(lines.joined(separator: " "))"
@@ -95,7 +96,7 @@
                         displayLines = lines
                     }
                     result.append(Cue(start: cursor, end: end, lines: displayLines))
-                    cursor = end
+                    cursor = nextStart
                 }
             }
             return result
