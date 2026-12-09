@@ -74,6 +74,32 @@ import Testing
         #expect(SettingsSearch.matches("dictation audio").contains(SettingsSearch.pipelineStage(.resample)))
     }
 
+    @Test func modelsDetailsSearchPrefersTheModelDetailsSection() {
+        #expect(SettingsSearch.matches("models details").first?.id == .modelDetails)
+    }
+
+    @Test func existingNonPipelineResultsKeepTheirOrder() {
+        let destinations: [(String, [SettingsSearch.Anchor])] = [
+            (
+                "models details",
+                [.modelDetails, .showModelsInFinder, .modelName, .modelSize, .modelSource, .modelRevision]
+            ),
+            (
+                "software update schedule",
+                [.softwareUpdates, .checkForUpdates, .checkNow, .installUpdatesAutomatically]
+            ),
+            ("recording indicator", [.studioRecordingIndicator, .recordingIndicator]),
+            (
+                "dictation",
+                [.streamDictation, .recordingIndicator, .dictationKey, .dictationMode, .cancelDictation,
+                    .compareProfiles, .neverStored]
+            ),
+        ]
+        for (query, expected) in destinations {
+            #expect(SettingsSearch.matches(query).filter { $0.page != .pipeline }.map(\.id) == expected)
+        }
+    }
+
     @Test func pipelineStagesHaveDistinctSearchAnchors() {
         let stages = DictationPipelineStep.allCases
         let anchors = Set(stages.map { SettingsSearch.pipelineStage($0).id })

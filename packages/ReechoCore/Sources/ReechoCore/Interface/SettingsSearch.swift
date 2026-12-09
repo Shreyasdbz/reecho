@@ -34,7 +34,7 @@ public enum SettingsSearch {
         public let page: MainPage
     }
 
-    /// Prefers full matches by name or alias over full matches that need the page name.
+    /// Prefers full matches, ranking Pipeline stages that need the page name after other full matches.
     public static func matches(_ query: String) -> [Result] {
         let terms = words(query)
         guard !terms.isEmpty else { return [] }
@@ -44,12 +44,14 @@ public enum SettingsSearch {
             let ownWords = labels + words(entry.aliases)
             let allWords = ownWords + words(entry.result.page.title)
             let fullMatch = terms.allSatisfy { term in allWords.contains { $0.hasPrefix(term) } }
-            let directMatch = fullMatch && terms.allSatisfy { term in ownWords.contains { $0.hasPrefix(term) } }
+            let contextualStageMatch =
+                fullMatch && pipelineStageAnchors.contains(entry.result.id)
+                && !terms.allSatisfy { term in ownWords.contains { $0.hasPrefix(term) } }
             let fullLabelScore = terms.count { term in labels.contains { $0.hasPrefix(term) } }
             let partialScore = meaningful.count { term in allWords.contains { $0.hasPrefix(term) } }
             let partialLabelScore = meaningful.count { term in labels.contains { $0.hasPrefix(term) } }
             return (
-                result: entry.result, index: index, fullMatch: fullMatch, directMatch: directMatch,
+                result: entry.result, index: index, fullMatch: fullMatch, contextualStageMatch: contextualStageMatch,
                 fullLabelScore: fullLabelScore,
                 partialScore: partialScore, partialLabelScore: partialLabelScore
             )
@@ -57,7 +59,7 @@ public enum SettingsSearch {
         let full = scored.filter(\.fullMatch)
         if !full.isEmpty {
             return full.sorted {
-                if $0.directMatch != $1.directMatch { return $0.directMatch }
+                if $0.contextualStageMatch != $1.contextualStageMatch { return !$0.contextualStageMatch }
                 return ($0.fullLabelScore, -$0.index) > ($1.fullLabelScore, -$1.index)
             }
             .map(\.result)
@@ -97,6 +99,8 @@ public enum SettingsSearch {
             }
         return Result(id: anchor, title: step.title, page: .pipeline)
     }
+
+    private static let pipelineStageAnchors = Set(DictationPipelineStep.allCases.map { pipelineStage($0).id })
 
     private static let entries: [(result: Result, aliases: String)] = [
         (Result(id: .openAtLogin, title: "Open at login", page: .general), "launch startup start boot"),
