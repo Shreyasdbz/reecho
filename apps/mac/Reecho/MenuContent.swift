@@ -12,39 +12,45 @@ struct MenuContent: View {
         let state = model.controller.state
         let issue = model.studio.isBusy ? nil : MenuStatus.recoveryIssue(state: state, health: model.healthIssues)
         let needsHelp = if case .failed = state { !model.studio.isBusy } else { false }
-        if let issue, let fix = issue.fix {
-            Button {
-                model.perform(fix)
-            } label: {
-                Label(issue.title, systemImage: "exclamationmark.triangle")
-            }
-            .accessibilityHint(fix.title)
-        } else if needsHelp {
-            Button("Dictation Help…") { model.openMain(.guide) }
-        }
+        let history = model.history.history
+        let _ = history.revision
         switch MenuStatus.studioControls(
             recording: model.studio.isRecordingOrPaused, busy: model.studio.isBusy,
             canStart: model.canStartStudioFromMenu
         ) {
         case .start(let enabled):
-            if issue != nil || needsHelp {
-                Menu("Record") {
-                    startActions(enabled: enabled)
+            Menu("Record") {
+                if let issue, let fix = issue.fix {
+                    Button {
+                        model.perform(fix)
+                    } label: {
+                        Label(issue.title, systemImage: "exclamationmark.triangle")
+                    }
+                    .accessibilityHint(fix.title)
+                    Divider()
+                } else if needsHelp {
+                    Button("Dictation Help…") { model.openMain(.guide) }
+                    Divider()
                 }
-                .disabled(!enabled)
-            } else {
                 startActions(enabled: enabled)
             }
+            .disabled(!enabled && issue == nil && !needsHelp)
         case .stop:
-            if model.studio.isPaused {
-                Button("Resume Recording") { model.studio.resume() }
-            } else {
-                Button("Pause Recording") { model.studio.pause() }
+            Menu("Recording") {
+                if model.studio.isPaused {
+                    Button("Resume Recording") { model.studio.resume() }
+                } else {
+                    Button("Pause Recording") { model.studio.pause() }
+                }
+                Button("Stop and Save Recording") { model.studio.stop() }
             }
-            Button("Stop and Save Recording") { model.studio.stop() }
         case .busy:
             EmptyView()
         }
+        Button("Copy Last Dictation") {
+            if let text = history.lastTranscript { Clipboard.copy(text) }
+        }
+        .disabled(history.lastTranscript == nil)
         Button("Open Reecho") { model.openMain() }
             .keyboardShortcut("o")
         Divider()

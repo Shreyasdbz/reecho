@@ -18,18 +18,18 @@ See the [Reecho 0.5.2 release notes](releases/0.5.2.md) for this update.
 
 | Feature | Notes |
 | --- | --- |
-| Menu bar app | Start Memo, Start Meeting, Open Reecho and Quit Reecho when idle and ready; recording controls during a session. No Dock icon unless a Reecho window is open; launch at login |
+| Menu bar app | Record opens Start Memo and Start Meeting; Copy Last Dictation copies the latest dictation without inserting it. Open Reecho and Quit Reecho remain available, with recording controls during a session. No Dock icon unless a Reecho window is open; launch at login |
 | Main window | Stable sidebar with Library, Settings and Help, subtle selection and hover feedback, and last-page restoration. ⌘K jumps to pages or capture actions; ⌘1–3 opens Studio, History and Dictionary. Search Settings by control name or common terms |
 | Design system | Tokens for colour, type, spacing, motion, sound and haptics; original icon and glyphs ([design system](../design/design-system.md)) |
 | Push-to-talk and toggle hotkeys | Record a modifier-only key or key combination; `fn` and Control-Option by default |
 | Recording indicator | Compact floating pill with live level and distinct listening, processing and completion states. Reduce Motion holds the processing dots still. Draggable anywhere on screen with per-display position memory and shake-to-reset to bottom centre. |
 | Local transcription | Parakeet v3 default, Whisper optional; model kept warm |
-| Voice memo Studio | Memo and Meeting cards in the empty Studio; compact toolbar actions when the library has recordings. A one-line recording bar with input level, elapsed time, live transcript and Stop & Save remains available while you browse, using icons when space is tight. Search the local, iCloud Drive or chosen library by title or downloaded excerpts, then play or share a transcript |
+| Voice memo Studio | Memo and Meeting cards in the empty Studio; compact toolbar actions when the library has recordings. A one-line recording bar with input level, elapsed time, live transcript and Stop & Save remains available while you browse, using icons when space is tight. Search the local, iCloud Drive or chosen library by title or downloaded excerpts, then play the recording, copy the full transcript from its row, or share the transcript |
 | Speech profiles | Fast, Balanced and Accurate with explicit model installation; Balanced preserves the original engine |
 | Reliable insertion | Per-app strategy chain, verified, with fallback |
 | Stream dictation text | General settings, off by default. Supported TextEdit documents and Stickies notes receive eligible single- or multi-line dictation in short bursts with one Undo. Other editors use their usual one-shot insertion; secure fields are never written to. |
 | Rule-based formatting | Punctuation, capitalization, numbers, filler removal |
-| History | Local transcripts with app icons, relative time, word counts, text search and delivery filters; copy, re-insert, or add a Dictionary word from a selected transcript; configurable Paste Last shortcut and retention |
+| History | Local transcripts with app icons, relative time, word counts, text search and delivery filters; hover a row to copy its full transcript, or select it to re-insert it or add a Dictionary word; configurable Paste Last shortcut and retention |
 | Onboarding | Permissions (microphone, accessibility), model download, optional hotkey practice, then the main window opens to Quick Guide with a skippable tour that can take you into Studio |
 | Sound and motion | Start, stop, error cues; pill transitions |
 | Software updates | Manual checks by default, optional daily or weekly checks and automatic installation. Signed appcast and release packages. |
@@ -45,7 +45,7 @@ The [release website](../architecture/decisions/0008-direct-release-website.md),
 
 | Feature | Notes |
 | --- | --- |
-| Personal dictionary | Search terms, sounds-like spellings and replacements; filter by customization, copy the written text, import and export (ADR 0007), and opt in to per-library sync (ADR 0010). When saving a replacement for a term that starts or ends with a symbol, the editor requires a matchable sounds-like spelling, such as `dot net` for `.NET`. |
+| Personal dictionary | Search terms, sounds-like spellings and replacements; filter by customization, copy the written text from a row, import and export (ADR 0007), and opt in to per-library sync (ADR 0010). When saving a replacement for a term that starts or ends with a symbol, the editor requires a matchable sounds-like spelling, such as `dot net` for `.NET`. |
 | Vocabulary biasing | Guarded replacement after the engine, measured for recall and false flips (ADR 0007). Decoder biasing waits for an engine that supports it |
 | Correction learning | Detect edits to inserted text; suggest dictionary entries |
 | App context | Focused app and field type select a style profile; reads no screen content by default |
