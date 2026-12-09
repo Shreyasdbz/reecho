@@ -6,11 +6,19 @@ import Testing
 
 @testable import ReechoParakeet
 
+private enum SpeakerEvalVariant: String {
+    case shipped, unfiltered
+    case embed035, embed025
+    case distance050, distance070, distance080
+    case stride0075, reembed020, gap003
+}
+
 @Test(.enabled(if: ProcessInfo.processInfo.environment["REECHO_MEETING_CORPUS"] != nil))
 func estimatePublicMeetingTurns() async throws {
     let env = ProcessInfo.processInfo.environment
     let corpus = URL(filePath: try #require(env["REECHO_MEETING_CORPUS"]))
     let models = URL(filePath: try #require(env["REECHO_SPEAKER_MODELS"]))
+    let variant = try #require(SpeakerEvalVariant(rawValue: env["REECHO_SPEAKER_VARIANT"] ?? "shipped"))
     let files = FileManager.default
     let temporary = files.temporaryDirectory.appending(path: UUID().uuidString)
     try files.createDirectory(at: temporary, withIntermediateDirectories: true)
@@ -35,8 +43,27 @@ func estimatePublicMeetingTurns() async throws {
         try store.publish(memo)
         let before = try speakerEvalFootprint()
         let start = clock.now
-        let turns = try await MeetingSpeakerModel.estimate(
-            entry: MemoEntry(memo: memo, isDraft: false), store: store, models: models)
+        let entry = MemoEntry(memo: memo, isDraft: false)
+        let turns: [MeetingTurn]
+        if variant == .shipped {
+            turns = try await MeetingSpeakerModel.estimate(entry: entry, store: store, models: models)
+        } else {
+            turns = try await MeetingSpeakerModel.estimate(
+                entry: entry, store: store, models: models,
+                configure: { config in
+                    switch variant {
+                    case .embed035: config.embedding.minSegmentDurationSeconds = 0.35
+                    case .embed025: config.embedding.minSegmentDurationSeconds = 0.25
+                    case .distance050: config.clustering.threshold = 1 - 0.50 * 0.50 / 2
+                    case .distance070: config.clustering.threshold = 1 - 0.70 * 0.70 / 2
+                    case .distance080: config.clustering.threshold = 1 - 0.80 * 0.80 / 2
+                    case .stride0075: config.segmentation.stepRatio = 0.075
+                    case .reembed020: config.zeroVoteReembed.minDurationSeconds = 0.20
+                    case .gap003: config.postProcessing.minGapDurationSeconds = 0.03
+                    case .shipped, .unfiltered: break
+                    }
+                }, filterUnsupported: variant != .unfiltered)
+        }
         let (seconds, attoseconds) = start.duration(to: clock.now).components
         let after = try speakerEvalFootprint()
         let elapsed = Double(seconds) + Double(attoseconds) / 1e18
