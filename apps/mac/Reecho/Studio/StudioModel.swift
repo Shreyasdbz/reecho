@@ -417,7 +417,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
         return error.localizedDescription
     }
 
-    private func finalizeScreen(warning: String? = nil, publish: Bool = true) {
+    private func finalizeScreen(warning: String? = nil, publish: Bool = true, summarizeAfterSave: Bool = false) {
         guard let finishScreen, let active else { return }
         self.finishScreen = nil
         self.active = nil
@@ -432,7 +432,9 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
             guard publish else { return }
             let message = warning ?? result.warning
             if result.hasMovie {
-                transcribe(memo: active.memo, needsPublishing: true, store: active.store, warning: message)
+                transcribe(
+                    memo: active.memo, needsPublishing: true, store: active.store, warning: message,
+                    summarizeAfterSave: summarizeAfterSave)
             } else {
                 captureNotice = message ?? "No screen video was captured."
                 phase = .idle
@@ -532,7 +534,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
     private func stop(warning: String?, summarizeAfterSave: Bool = false) {
         guard isRecordingOrPaused, let active else { return }
         if isScreenRecording {
-            finalizeScreen(warning: warning)
+            finalizeScreen(warning: warning, summarizeAfterSave: summarizeAfterSave)
             return
         }
         let preview = endLivePreview()
