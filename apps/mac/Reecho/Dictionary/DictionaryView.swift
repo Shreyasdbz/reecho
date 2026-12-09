@@ -134,7 +134,13 @@ struct DictionaryView: View {
     private func words(_ entries: [DictionaryEntry], selected: [DictionaryEntry]) -> some View {
         List(entries, selection: $selection) { entry in
             DictionaryRow(entry: entry)
-                .modifier(RowCopyAction { Clipboard.copy(entry.written) })
+                .modifier(
+                    RowCopyAction(
+                        title: "Copy Written Text", target: entry.term, isSelected: selection.contains(entry.id)
+                    ) {
+                        Clipboard.copy(entry.written)
+                    }
+                )
                 .tag(entry.id)
         }
         .listStyle(.inset)

@@ -169,3 +169,13 @@ Use a Debug build with a disposable library and no existing dictations.
 4. Hover a Dictionary row with a replacement. Confirm the copy button copies the
    written replacement, as **Copy Written Text** does in the context menu.
    On all three lists, the button should briefly show a checkmark on success.
+5. At the minimum window size, use Tab to reach each list and the arrow keys
+   to select an item. Press ⌘C, then confirm the pasted text is the full
+   selected transcript or the selected Dictionary entry’s written text.
+   In Studio, focus the search field and verify ⌘C copies selected search text
+   instead of a recording.
+6. With keyboard navigation enabled, Tab to a row’s copy button and press
+   Space. Repeat with VoiceOver: check that the button identifies the row,
+   including when it isn’t selected, and announces a successful copy. With
+   VoiceOver off, verify moving focus off an unselected row hides the button
+   when the pointer is elsewhere.

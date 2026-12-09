@@ -13,19 +13,33 @@ enum Clipboard {
 }
 
 struct RowCopyAction: ViewModifier {
+    let title: String
+    let target: String
+    let isSelected: Bool
     let copy: () async -> Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
     @FocusState private var focused: Bool
     @State private var hovering = false
     @State private var copied: UUID?
 
     func body(content: Content) -> some View {
-        let visible = hovering || focused || copied != nil
+        let visible = hovering || focused || isSelected || voiceOverEnabled || copied != nil
         HStack(spacing: Spacing.xs) {
             content.frame(maxWidth: .infinity, alignment: .leading)
             Button {
                 Task {
-                    if await copy() { copied = UUID() }
+                    if await copy() {
+                        copied = UUID()
+                        if voiceOverEnabled, let window = NSApp.keyWindow {
+                            NSAccessibility.post(
+                                element: window, notification: .announcementRequested,
+                                userInfo: [
+                                    .announcement: "Copied to the clipboard",
+                                    .priority: NSAccessibilityPriorityLevel.medium.rawValue,
+                                ])
+                        }
+                    }
                 }
             } label: {
                 Image(systemName: copied == nil ? "doc.on.doc" : "checkmark")
@@ -36,9 +50,9 @@ struct RowCopyAction: ViewModifier {
             }
             .buttonStyle(.plain)
             .focused($focused)
-            .accessibilityLabel("Copy")
+            .accessibilityLabel("\(title): \(target)")
             .accessibilityValue(copied == nil ? "" : "Copied")
-            .help(copied == nil ? "Copy" : "Copied")
+            .help(copied == nil ? title : "Copied")
             .opacity(visible ? 1 : 0)
             .allowsHitTesting(visible)
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.15), value: visible)
