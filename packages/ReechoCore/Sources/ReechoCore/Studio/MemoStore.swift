@@ -299,6 +299,20 @@
             }
         }
 
+        /// Format speaker labels without editing the saved transcript or bypassing the caller's access checks.
+        public func attributedTranscript(_ id: UUID, original: String, turns: [MeetingTurn]) throws -> String {
+            guard !turns.isEmpty, let passages = try passages(id),
+                passages.map(\.text).joined(separator: " ") == original
+            else { return original }
+            let speakers = MeetingTurn.passageSpeakers(for: passages, turns: turns)
+            guard speakers.contains(where: { $0 != nil }) else { return original }
+            return zip(passages, speakers).map { passage, speaker in
+                guard let speaker else { return passage.text }
+                let label = speaker.isCorrection ? speaker.name : "\(speaker.name) (estimate)"
+                return "\(label): \(passage.text)"
+            }.joined(separator: "\n")
+        }
+
         /// Restores only summaries that still belong to the current transcript revision.
         public func summary(_ id: UUID) throws -> StudioSummary? {
             let directory = try publishedDirectory(id)
@@ -502,17 +516,69 @@
             }
         }
 
+        /// Rename all occurrences of a per-recording speaker, including explicit passage assignments.
         public func renameSpeaker(
-            _ number: Int, to input: String, in id: UUID, replacing snapshot: [MeetingTurn]
+            _ number: Int, to input: String, in id: UUID, replacing snapshot: [MeetingTurn], exactSnapshot: Bool = false
         ) throws -> [MeetingTurn] {
             let name = input.trimmingCharacters(in: .whitespacesAndNewlines)
             guard name.count <= 100, name.rangeOfCharacter(from: .controlCharacters.union(.newlines)) == nil
             else { throw MemoError.invalidSpeakerName }
             return try editTurns(for: id) { current in
                 let original = snapshot.filter { $0.speaker == number }
-                guard !original.isEmpty, current.filter({ $0.speaker == number }) == original
+                guard !original.isEmpty,
+                    exactSnapshot ? current == snapshot : current.filter({ $0.speaker == number }) == original
                 else { throw MemoError.speakersChanged }
                 return current.map { $0.speaker == number ? $0.named(name.isEmpty ? nil : name) : $0 }
+            }
+        }
+
+        /// Combine two speaker IDs, keeping the destination label.
+        public func mergeSpeaker(
+            _ source: Int, into destination: Int, in id: UUID, replacing snapshot: [MeetingTurn]
+        ) throws -> [MeetingTurn] {
+            try editTurns(for: id) { current in
+                let names = MeetingTurn.displayNames(in: current)
+                guard current == snapshot, source != destination,
+                    names[source] != nil, names[destination] != nil
+                else { throw MemoError.speakersChanged }
+                let name = MeetingTurn.speakerNames(in: current)[destination]
+                return current.map { $0.speaker == source ? $0.assigned(to: destination, name: name) : $0 }
+            }
+        }
+
+        /// Set the speaker for exactly one saved passage. Pass nil to create a new speaker ID.
+        public func changeSpeaker(
+            at index: Int, passage: MemoPassage, to destination: Int?, in id: UUID, replacing snapshot: [MeetingTurn]
+        ) throws -> [MeetingTurn] {
+            guard let passages = try passages(id), passages.indices.contains(index), passages[index] == passage
+            else { throw MemoError.speakersChanged }
+            return try editTurns(for: id) { current in
+                guard current == snapshot else { throw MemoError.speakersChanged }
+                let names = MeetingTurn.displayNames(in: current)
+                let number: Int
+                if let destination {
+                    guard names[destination] != nil else { throw MemoError.speakersChanged }
+                    number = destination
+                } else {
+                    let (next, overflow) = (names.keys.max() ?? 0).addingReportingOverflow(1)
+                    guard !overflow else { throw MemoError.invalidMemo }
+                    number = next
+                }
+                let name = MeetingTurn.speakerNames(in: current)[number]
+                let correction = MeetingTurn(
+                    speaker: number, start: passage.start, end: passage.end, passageIndex: index
+                ).named(name)
+                return current.filter { $0.passageIndex != index } + [correction]
+            }
+        }
+
+        /// Restore an exact correction snapshot for Undo or Redo without reclassifying the recording.
+        public func restoreSpeakerTurns(
+            _ turns: [MeetingTurn], for id: UUID, replacing snapshot: [MeetingTurn]
+        ) throws {
+            _ = try editTurns(for: id) { current in
+                guard current == snapshot else { throw MemoError.speakersChanged }
+                return turns
             }
         }
 
@@ -715,7 +781,7 @@
 
         public var errorDescription: String? {
             switch self {
-            case .speakersChanged: "Speaker details changed. Reopen Notes & Speakers to see the latest labels."
+            case .speakersChanged: "Speaker details changed. Reopen the recording to see the latest labels."
             case .invalidSpeakerName: "Use a single line of up to 100 characters for a speaker’s name."
             case .titleChanged: "This recording was renamed in the library. Reopen it before renaming it again."
             case .longTitle: "Use a title of 200 characters or fewer."

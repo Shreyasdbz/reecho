@@ -78,7 +78,7 @@ struct MeetingDetailsSheet: View {
                 Spacer()
                 if tab == "Speakers" && !busy {
                     Button(turns == nil ? "Find Speaker Turns…" : "Recheck Speakers…") {
-                        if MeetingTurn.speakerNames(in: turns ?? []).isEmpty {
+                        if turns == nil {
                             analyze()
                         } else {
                             confirmRecheck = true
@@ -125,7 +125,7 @@ struct MeetingDetailsSheet: View {
                 Button("Cancel", role: .cancel) {}
             } message: {
                 Text(
-                    "Names stay with speakers whose turns match exactly. If a speaker’s turns change, you can name them again."
+                    "This replaces speaker turns and passage assignments. Names stay only with speakers whose turns match exactly."
                 )
             }
             .onDisappear { task?.cancel() }

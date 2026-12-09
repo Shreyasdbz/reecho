@@ -12,6 +12,10 @@ In Studio, select an invented recording with timed passages. Export both formats
 
 The [Community-1 holdout](speaker-holdout.md) documents repeatable file-based tests for overlap, silence, brief third-speaker replies, and turns crossing chunk boundaries. It measures DER and VM resources; it doesn't replace the AMI human recordings or physical live-call checks.
 
+### Speaker corrections
+
+Open a timed fixture with a duplicate speaker ID and an unknown or misattributed reply. Control-click a speaker label, rename it and verify the other passages update. Merge the duplicate into the renamed speaker, then change one passage to a new speaker and name it. Use **Edit → Undo** and **Redo** for each action. Reopen the recording, copy its transcript, export both caption formats, and check a granted assistant's transcript for the corrected labels; a client without a grant must still be denied. Keep checksums of the source audio and transcript, and confirm they do not change.
+
 ## Studio capture levels
 
 Run the generated level fixtures on a Mac without a microphone or model:

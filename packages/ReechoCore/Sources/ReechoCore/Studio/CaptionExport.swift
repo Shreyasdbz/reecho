@@ -29,8 +29,11 @@
         private static let sentenceClosers = "\"'”’»)]}」』】）》〉"
 
         /// Returns UTF-8 subtitle text without changing the recorded passages.
-        public static func render(_ passages: [MemoPassage], as format: Format) throws -> String {
-            let cues = try makeCues(passages)
+        public static func render(
+            _ passages: [MemoPassage], as format: Format, speakerTurns: [MeetingTurn] = []
+        ) throws -> String {
+            let speakers = MeetingTurn.passageSpeakers(for: passages, turns: speakerTurns)
+            let cues = try makeCues(passages, speakers: speakers)
             let header = format == .vtt ? "WEBVTT\n\n" : ""
             let blocks = cues.enumerated().map { index, cue in
                 let number = format == .srt ? "\(index + 1)\n" : ""
@@ -47,14 +50,18 @@
             var lines: [String]
         }
 
-        private static func makeCues(_ passages: [MemoPassage]) throws -> [Cue] {
-            let timed = try passages.compactMap { passage -> (start: Int, end: Int, text: String)? in
+        private static func makeCues(
+            _ passages: [MemoPassage], speakers: [MeetingTurn.PassageSpeaker?]
+        ) throws -> [Cue] {
+            let timed = try zip(passages, speakers).compactMap {
+                passage, speaker -> (start: Int, end: Int, text: String)? in
                 guard !passage.text.allSatisfy(\.isWhitespace) else { return nil }
                 guard (0...Double(UInt32.max)).contains(passage.start),
                     (passage.start...Double(UInt32.max)).contains(passage.end)
                 else { throw ExportError.invalidTiming }
                 return (
-                    Int((passage.start * 1_000).rounded()), Int((passage.end * 1_000).rounded()), passage.text
+                    Int((passage.start * 1_000).rounded()), Int((passage.end * 1_000).rounded()),
+                    speaker.map { "\($0.name): \(passage.text)" } ?? passage.text
                 )
             }
             guard !timed.isEmpty else { throw ExportError.noTimedPassages }
