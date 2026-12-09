@@ -66,8 +66,16 @@ public enum CorrectionSuggestion {
     }
 
     private static func owner(of key: String, in entries: [DictionaryEntry]) -> DictionaryEntry? {
-        entries.first { claims($0.term, key: key) }
-            ?? entries.first { $0.aliases.contains { claims($0, key: key) } }
+        claim(of: key, in: entries)?.entry
+    }
+
+    private static func claim(of key: String, in entries: [DictionaryEntry]) -> (entry: DictionaryEntry, word: String)?
+    {
+        if let entry = entries.first(where: { claims($0.term, key: key) }) { return (entry, entry.term) }
+        for entry in entries {
+            if let alias = entry.aliases.first(where: { claims($0, key: key) }) { return (entry, alias) }
+        }
+        return nil
     }
 
     private static func claims(_ spelling: String, key: String) -> Bool {
@@ -78,6 +86,31 @@ public enum CorrectionSuggestion {
     public static func entry(
         original: String, corrected: String, lexicon: any WordLexicon = EnglishLexicon()
     ) -> DictionaryEntry? {
+        proposal(original: original, corrected: corrected, lexicon: lexicon)?.entry
+    }
+
+    /// Reviews the exact possessive spelling when a more specific rule already matches it.
+    public static func entry(
+        original: String, corrected: String, in entries: [DictionaryEntry]
+    ) -> DictionaryEntry? {
+        guard let proposal = proposal(original: original, corrected: corrected, lexicon: EnglishLexicon()) else {
+            return nil
+        }
+        guard let suffix = proposal.suffix, let alias = proposal.entry.aliases.first else { return proposal.entry }
+        let possessive = alias + suffix
+        guard let existing = claim(of: VocabularyMatcher.key(possessive), in: entries),
+            hasPossessiveSuffix(existing.word)
+        else { return proposal.entry }
+        return DictionaryEntry(term: proposal.entry.term + suffix, aliases: [possessive])
+    }
+
+    private static func hasPossessiveSuffix(_ word: String) -> Bool {
+        ["'s", "’s"].contains(word.suffix(2).lowercased())
+    }
+
+    private static func proposal(
+        original: String, corrected: String, lexicon: any WordLexicon
+    ) -> (entry: DictionaryEntry, suffix: String?)? {
         guard original.utf8.count <= 16_000, corrected.utf8.count <= 16_000 else { return nil }
         let before = original.split(whereSeparator: \.isWhitespace)
         let after = corrected.split(whereSeparator: \.isWhitespace)
@@ -91,7 +124,8 @@ public enum CorrectionSuggestion {
         var old = change.old.trimmingCharacters(in: .punctuationCharacters)
         var new = change.new.trimmingCharacters(in: .punctuationCharacters)
         let suffix = old.suffix(2)
-        if ["'s", "’s"].contains(suffix.lowercased()), new.hasSuffix(suffix) {
+        let sharedPossessive = hasPossessiveSuffix(old) && new.hasSuffix(suffix)
+        if sharedPossessive {
             old.removeLast(2)
             new.removeLast(2)
         }
@@ -104,7 +138,7 @@ public enum CorrectionSuggestion {
             EditDistance.similarity(from, to) >= 0.5,
             change.old.replacingOccurrences(of: old, with: "") == change.new.replacingOccurrences(of: new, with: "")
         else { return nil }
-        return DictionaryEntry(term: new, aliases: [old])
+        return (DictionaryEntry(term: new, aliases: [old]), sharedPossessive ? String(suffix) : nil)
     }
 
     private static func isLatinLetter(_ byte: UInt8) -> Bool { (97...122).contains(byte) }

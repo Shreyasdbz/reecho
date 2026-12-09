@@ -10,6 +10,7 @@ struct ReviewCorrectionSheet: View {
     @State private var corrected = ""
     @State private var problem: String?
     @State private var conflict: DictionaryEntry?
+    @State private var conflictSpelling: String?
 
     var body: some View {
         let suggestion = CorrectionSuggestion.entry(original: original, corrected: corrected)
@@ -39,7 +40,7 @@ struct ReviewCorrectionSheet: View {
             if let problem {
                 Text(problem).foregroundStyle(.secondary)
             }
-            if let conflict, let alias = suggestion?.aliases.first {
+            if let conflict, let alias = conflictSpelling {
                 Text("Dictionary already writes ‘\(alias)’ as ‘\(conflict.written)’.")
                     .foregroundStyle(.secondary)
             }
@@ -47,8 +48,7 @@ struct ReviewCorrectionSheet: View {
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
                 Button(conflict == nil ? "Add to Dictionary" : "Replace") {
-                    guard let suggestion else { return }
-                    save(suggestion)
+                    save()
                 }
                 .keyboardShortcut(.defaultAction)
                 .disabled(suggestion == nil)
@@ -59,22 +59,35 @@ struct ReviewCorrectionSheet: View {
         .onChange(of: corrected) { _, value in
             problem = nil
             conflict = nil
-            guard let suggestion = CorrectionSuggestion.entry(original: original, corrected: value) else { return }
+            conflictSpelling = nil
+            guard CorrectionSuggestion.entry(original: original, corrected: value) != nil else { return }
             do {
-                conflict = CorrectionSuggestion.conflict(for: suggestion, in: try dictionary.store.allEntries())
+                let entries = try dictionary.store.allEntries()
+                if let suggestion = CorrectionSuggestion.entry(original: original, corrected: value, in: entries) {
+                    showConflict(for: suggestion, in: entries)
+                }
             } catch {
                 problem = String(describing: error)
             }
         }
     }
 
-    private func save(_ suggestion: DictionaryEntry) {
+    private func showConflict(for suggestion: DictionaryEntry, in entries: [DictionaryEntry]) {
+        conflict = CorrectionSuggestion.conflict(for: suggestion, in: entries)
+        conflictSpelling = conflict == nil ? nil : suggestion.aliases.first
+    }
+
+    private func save() {
         problem = nil
         do {
             let entries = try dictionary.store.allEntries()
+            guard let suggestion = CorrectionSuggestion.entry(original: original, corrected: corrected, in: entries)
+            else { return }
             let currentConflict = CorrectionSuggestion.conflict(for: suggestion, in: entries)
-            guard currentConflict == conflict else {
-                conflict = currentConflict
+            guard currentConflict == conflict,
+                currentConflict == nil || conflictSpelling == suggestion.aliases.first
+            else {
+                showConflict(for: suggestion, in: entries)
                 return
             }
             guard let updates = CorrectionSuggestion.updates(for: suggestion, in: entries) else {

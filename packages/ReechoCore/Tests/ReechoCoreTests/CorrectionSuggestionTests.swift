@@ -67,6 +67,27 @@ import Testing
         #expect(VocabularyMatcher(entries: [suggestion]).apply(to: original).text == corrected)
     }
 
+    @Test(arguments: [true, false]) func correctionReplacesThePossessiveOverride(isTerm: Bool) throws {
+        let owner =
+            isTerm
+            ? DictionaryEntry(term: "Versal’s", replacement: "Verscel’s")
+            : DictionaryEntry(term: "Verscel’s", aliases: ["Versal’s"])
+        let base = DictionaryEntry(term: "Versal", replacement: "Versell")
+        let dictionary = InMemoryDictionaryStore([owner, base])
+        let entries = try dictionary.allEntries()
+        let suggestion = try #require(
+            CorrectionSuggestion.entry(original: "Versal's guide", corrected: "Vercel's guide", in: entries))
+        #expect(suggestion.aliases == ["Versal's"])
+        #expect(CorrectionSuggestion.conflict(for: suggestion, in: entries)?.id == owner.id)
+        #expect(VocabularyMatcher(entries: entries).apply(to: "Versal's").text == "Verscel’s")
+        let updates = try #require(CorrectionSuggestion.updates(for: suggestion, in: entries))
+        for update in updates.saves { try dictionary.save(update) }
+        for id in updates.removals { try dictionary.delete(id) }
+        let matcher = VocabularyMatcher(entries: try dictionary.allEntries())
+        #expect(matcher.apply(to: "Versal's guide").text == "Vercel's guide")
+        #expect(matcher.apply(to: "Versal").text == "Versell")
+    }
+
     @Test(arguments: [
         ("Share this with Sara.", "Share this with Sarah."),
         ("She rides a horse.", "She rides a house."),
