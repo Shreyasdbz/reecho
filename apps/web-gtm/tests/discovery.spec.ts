@@ -113,12 +113,26 @@ test("the 0.5.1 update and guide show Studio browsing and shortcuts", async ({ p
 test("the 0.5.2 update and guide show Studio pins and row actions", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("img", { name: /native macOS sidebar and Studio with a pinned meeting/ })).toBeVisible();
-  await page.getByRole("link", { name: "What’s new in Studio" }).click();
+  await page.getByRole("link", { name: "Pin a recording" }).click();
   await expect(page).toHaveURL(/\/blog\/pin-studio-recordings\/$/);
   await expect(page.getByRole("link", { name: "Reecho 0.5.2 on GitHub" })).toHaveAttribute("href", /releases\/tag\/v0\.5\.2$/);
   await page.goto("/guide/");
   await expect(page.getByRole("img", { name: /pinned meeting’s context menu/ })).toBeVisible();
   await expect(page.getByText(/Swipe right on a saved memo or meeting/)).toContainText("Reecho asks before removing");
+});
+
+test("the next release explains snippet consent, caption exports, and Read Aloud", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "What’s new in Reecho" }).click();
+  await expect(page).toHaveURL(/\/blog\/reusable-dictation-and-studio-captions\/$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Say less. Keep more of what you record.");
+  await expect(page.getByRole("img", { name: /Create Sync Folder and Join Existing Folder/ })).toBeVisible();
+  await page.goto("/guide/#spoken-snippets");
+  await expect(page.getByText(/Sync is off by default/)).toContainText("Try Again");
+  await expect(page.getByText(/For a saved screen recording/)).toContainText("Generate Playback Timings");
+  await expect(page.getByText(/Pause, resume or stop without playing the original recording/)).toContainText("VO–A");
+  await page.goto("/privacy/");
+  await expect(page.getByText(/Snippet names and insertion text stay on your Mac/)).toContainText("does not remove copies already shared");
 });
 
 test("the meetings guide links to the regular Studio release", async ({page, request}) => {

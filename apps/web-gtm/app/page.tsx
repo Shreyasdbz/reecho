@@ -96,12 +96,15 @@ export default function Home() {
                 and the Recordings menu remembers how you sort and filter the list.</p>
               <p>Keep a memo or meeting at the top by pinning it. Swipe right to pin or unpin, or swipe left
                 to reveal Delete. Pins follow the library when it syncs.</p>
+              <p>Export timed captions or listen to a transcript with a Mac voice. On macOS 15 or later,
+                record a display or window with your microphone (beta) and export a separate video with captions.</p>
               <p>Start a memo with ⇧⌘N or set up a meeting with ⌥⌘N in the Reecho window,
                 unless another Reecho shortcut already uses those keys.</p>
               <p>Summaries run on your Mac with Apple Intelligence when ready or an optional Qwen model
                 on Apple silicon. Reecho never downloads it automatically.</p>
               <div className="studio-links">
-                <a href="/blog/pin-studio-recordings/">What’s new in Studio →</a>
+                <a href="/blog/reusable-dictation-and-studio-captions/">What’s new in Reecho →</a>
+                <a href="/blog/pin-studio-recordings/">Pin a recording →</a>
                 <a href="/blog/studio-summaries-and-shortcuts/">Skim your recordings →</a>
                 <a href="/blog/read-along-in-studio/">Inside Studio →</a>
                 <a href="/guide/#summarize-a-recording">Summarize a recording →</a>
