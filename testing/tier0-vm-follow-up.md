@@ -80,10 +80,13 @@ clipboard. Run `insert.sh multiline auto` and check that the field stays
 empty and `LC_ALL=en_US.UTF-8 pbpaste` equals the sample. The multiline
 sample deliberately skips synthetic Return in Safari. The original strategy
 accepted a pasteboard read even when the exposed field stayed unchanged;
-Reecho cannot identify which process requested the data. The fix treats
-unchanged readable text after the verification window as a failed paste and
-keeps the transcript unless a later strategy verifies delivery. It preserves
-the read-based path when the target does not expose its text.
+Reecho cannot identify which process requested the data. If a pasteboard read
+leaves a readable field unchanged after the verification window, Reecho
+reports an interruption and keeps the transcript on the clipboard. It does
+not try to type it again: a no-echo prompt can accept a paste without
+changing its visible text. The Terminal case is covered by a regression
+test, not a live VM measurement. The read-based path is unchanged when the
+target does not expose its text.
 
 ### Before Accessibility was granted
 

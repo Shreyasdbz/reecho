@@ -91,7 +91,7 @@ public actor PasteboardStrategy: InsertionStrategy {
             }
             if let readAt, waited - readAt >= verificationGrace {
                 pending = (text, staged, true)
-                return .failed(reason: "the pasteboard was read but the target's text did not change")
+                return .interrupted(reason: "the pasteboard was read but the target's text did not change")
             }
             if readAt == nil, waited >= consumptionTimeout { break }
             await context.sleep(pollInterval)
