@@ -3,6 +3,7 @@
 @preconcurrency import AVFoundation
 import AppKit
 import CoreGraphics
+import Darwin
 import Observation
 import ReechoCore
 import ReechoParakeet
@@ -62,6 +63,9 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
     private(set) var loadingLibrary = false
     var notice: String?
     private(set) var captureNotice: String?
+    private(set) var videoExportProgress: Double?
+    private(set) var cancellingVideoExport = false
+    @ObservationIgnored private var videoExportTask: Task<Void, Never>?
     var isBusy: Bool { phase != .idle }
     var isRecording: Bool {
         if case .recording = phase { return true }
@@ -848,6 +852,69 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
         } catch {
             notice = error.localizedDescription
         }
+    }
+
+    func exportCaptionedVideo(_ entry: MemoEntry) {
+        guard videoExportTask == nil, !isBusy, libraryAvailable,
+            let window = NSApp.keyWindow, window.attachedSheet == nil
+        else { return }
+        if let unavailable = entry.captionedVideoUnavailable {
+            notice = unavailable.rawValue
+            return
+        }
+        videoExportTask = Task {
+            defer {
+                videoExportProgress = nil
+                cancellingVideoExport = false
+                videoExportTask = nil
+            }
+            do {
+                let store = try store()
+                let (movie, passages, speakers) = try await Task.detached {
+                    let movie = try store.readVideo(entry) { $0 }
+                    return (movie, try store.passages(entry.id) ?? [], try store.speakerTurns(entry.id) ?? [])
+                }.value
+                guard window.isKeyWindow, window.attachedSheet == nil else { return }
+                let panel = NSSavePanel()
+                let title = entry.memo.displayTitle.replacingOccurrences(of: "/", with: "-")
+                panel.title = "Export Video with Captions"
+                panel.nameFieldStringValue = "\(title) – Captioned.mp4"
+                panel.allowedContentTypes = [.mpeg4Movie, .quickTimeMovie]
+                panel.canCreateDirectories = true
+                panel.isExtensionHidden = false
+                panel.message = "Save a copy with captions. The original recording won’t change."
+                guard await panel.beginSheetModal(for: window) == .OK, let destination = panel.url else { return }
+                let ext = destination.pathExtension.lowercased()
+                guard ["mp4", "mov"].contains(ext) else {
+                    notice = "Save the video with an .mp4 or .mov filename extension."
+                    return
+                }
+                try store.validateVideoExportDestination(destination)
+                let folder = try FileManager.default.url(
+                    for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: destination,
+                    create: true)
+                defer { try? FileManager.default.removeItem(at: folder) }
+                let staged = folder.appendingPathComponent("captioned.\(ext)")
+                notice = nil
+                videoExportProgress = 0
+                try await CaptionedVideo.render(source: movie, to: staged, passages: passages, speakerTurns: speakers) {
+                    self.videoExportProgress = $0
+                }
+                try Task.checkCancellation()
+                try store.validateVideoExportDestination(destination)
+                guard Darwin.rename(staged.path, destination.path) == 0 else {
+                    throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+                }
+            } catch is CancellationError {
+            } catch {
+                if !Task.isCancelled { notice = error.localizedDescription }
+            }
+        }
+    }
+
+    func cancelCaptionedVideoExport() {
+        cancellingVideoExport = true
+        videoExportTask?.cancel()
     }
 
     func shareTranscript(_ entry: MemoEntry) {

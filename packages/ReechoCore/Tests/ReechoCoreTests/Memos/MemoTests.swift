@@ -48,6 +48,7 @@
             try local.store.protectScreenRecordingDraft(memo)
             let draft = try #require(local.store.catalog().entries.first)
             #expect(draft.isDraft && draft.memo.isScreenRecording)
+            #expect(draft.captionedVideoUnavailable == .draft)
             #expect(try local.store.readVideo(draft) { try Data(contentsOf: $0) } == footage)
             #expect(try FileManager.default.attributesOfItem(atPath: movie.path)[.posixPermissions] as? Int == 0o600)
             #expect(
@@ -58,12 +59,22 @@
             try local.store.publish(memo)
             let saved = try #require(local.store.catalog().entries.first)
             #expect(!saved.isDraft && saved.memo.isScreenRecording)
+            #expect(saved.captionedVideoUnavailable == .noTimings)
             #expect(try local.store.readVideo(saved) { try Data(contentsOf: $0) } == footage)
             let published = local.folder(memo).appendingPathComponent("recording.mov")
             #expect(
                 try FileManager.default.attributesOfItem(atPath: published.path)[.posixPermissions] as? Int == 0o600)
             #expect(try local.store.publishedMeetings().isEmpty)
             try local.store.saveTranscript("The demo begins now.", for: memo.id)
+            try local.store.savePassages([MemoPassage(start: 0, end: 1, text: "The demo begins now.")], for: memo.id)
+            #expect(try local.store.catalog().entries.first?.captionedVideoUnavailable == nil)
+            let copy = local.folder(memo).appendingPathComponent("copy.mp4")
+            #expect(throws: CocoaError.self) { try local.store.validateVideoExportDestination(copy) }
+            let alias = tmp.directory.appendingPathComponent("Export Alias")
+            try FileManager.default.createSymbolicLink(at: alias, withDestinationURL: local.folder(memo))
+            #expect(throws: CocoaError.self) {
+                try local.store.validateVideoExportDestination(alias.appendingPathComponent("new.mp4"))
+            }
             try local.store.classifyAsMeeting(true, for: memo.id)
             #expect(try local.store.publishedMeetings().isEmpty)
             try local.store.setAssistantSharing(true, for: memo.id)

@@ -150,6 +150,24 @@ struct MainWindowView: View {
             MeetingSetupSheet(
                 studio: model.studio, canRecord: model.canStartMemo, folder: item.folder, importedFile: item.url)
         }
+        .sheet(isPresented: Binding(get: { model.studio.videoExportProgress != nil }, set: { _ in })) {
+            VStack(alignment: .leading, spacing: Spacing.md) {
+                Text("Exporting Video with Captions").font(.headline)
+                ProgressView(value: model.studio.videoExportProgress ?? 0)
+                    .accessibilityLabel("Video export progress")
+                HStack {
+                    Spacer()
+                    Button(model.studio.cancellingVideoExport ? "Cancelling…" : "Cancel") {
+                        model.studio.cancelCaptionedVideoExport()
+                    }
+                    .keyboardShortcut(.cancelAction)
+                    .disabled(model.studio.cancellingVideoExport)
+                }
+            }
+            .padding(Spacing.xl)
+            .frame(width: 360)
+            .interactiveDismissDisabled()
+        }
         .sheet(isPresented: $model.showsQuickGuideTour) {
             QuickGuideTour(model: model)
         }
