@@ -5,6 +5,11 @@ that dictation’s actions and choose **Review Correction…**. Paste the correc
 text, review the two spellings, and choose **Add to Dictionary** if the change
 should apply to future dictations. Edit or remove it from Dictionary at any time.
 
+If the spelling already belongs to a rule, the sheet names that rule and shows
+what the reviewed spelling writes before and after **Replace**. Other spellings
+keep their results. If replacing it would change another rule’s results, edit
+the spelling directly in Dictionary instead.
+
 Reecho does not watch you type or read the destination app for this feature.
 It compares only the original dictation and the text you provide. The edit is
 not copied into History. A saved word follows your Dictionary storage choice,
