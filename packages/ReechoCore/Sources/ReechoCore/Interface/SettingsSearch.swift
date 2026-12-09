@@ -9,7 +9,7 @@ public enum SettingsSearch {
     public enum Anchor: Sendable {
         case openAtLogin, recordingIndicator, studioRecordingIndicator, meetingOverlay, streamDictation,
             formattingLanguage, testMicrophone, softwareUpdates, automaticSummaries
-        case checkForUpdates, installUpdatesAutomatically, checkNow
+        case checkForUpdates, installUpdatesAutomatically, checkNow, appFormatting
         case dictationKey, dictationMode, doublePress, pasteLast, cancelDictation, restoreShortcuts
         case activeProfile, compareProfiles, modelDetails
         case modelName, modelSize, modelSource, modelRevision, showModelsInFinder, summaryModel
@@ -95,6 +95,7 @@ public enum SettingsSearch {
             "recording indicator waveform visibility hide show"
         ),
         (Result(id: .formattingLanguage, title: "Formatting language", page: .general), "locale punctuation numbers"),
+        (Result(id: .appFormatting, title: "App Formatting", page: .general), "context app field per application"),
         (Result(id: .testMicrophone, title: "Test Microphone", page: .general), "mic audio input level"),
         (Result(id: .softwareUpdates, title: "Software Updates", page: .general), "version"),
         (Result(id: .checkForUpdates, title: "Check for updates", page: .general), "schedule manual frequency"),

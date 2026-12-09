@@ -29,10 +29,12 @@ public struct PipelineTranscriber: DictationTranscribing {
     /// - Parameter vocabulary: The personal dictionary applied to every transcript, if any.
     public init(
         engine: any SpeechEngine, language: @escaping @Sendable () -> String? = { nil },
-        vocabulary: (any DictionaryStore)? = nil, snippets: SpokenSnippetStore? = nil
+        vocabulary: (any DictionaryStore)? = nil, snippets: SpokenSnippetStore? = nil,
+        formatter: RuleFormatter = RuleFormatter()
     ) throws {
         self.init(
-            pipeline: try Pipeline(Pipeline.dictation(engine: engine, vocabulary: vocabulary, snippets: snippets)),
+            pipeline: try Pipeline(
+                Pipeline.dictation(engine: engine, formatter: formatter, vocabulary: vocabulary, snippets: snippets)),
             language: language)
     }
 

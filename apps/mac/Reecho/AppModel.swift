@@ -24,6 +24,7 @@ final class AppModel {
     let snippets = SpokenSnippetStore(
         url: URL.applicationSupportDirectory.appending(path: "Reecho/Snippets/snippets.json"))
     let settings: AppSettings
+    let appFormatting: AppFormatting
     let engineHost: EngineHost
     let pill = PillModel()
     let libraryLocation: StudioLibraryLocation
@@ -88,10 +89,13 @@ final class AppModel {
             if let recorded { source = recorded }
         #endif
         let capture = RecorderCapture(source: source)
+        let appFormatting = AppFormatting()
+        self.appFormatting = appFormatting
         let studioTranscriber = engineHost.transcriber(
             language: { DictationLanguage.current }, vocabulary: dictionary.store)
         let transcriber = engineHost.transcriber(
-            language: { DictationLanguage.current }, vocabulary: dictionary.store, snippets: snippets)
+            language: { DictationLanguage.current }, vocabulary: dictionary.store, snippets: snippets,
+            formatter: { appFormatting.currentStyle.formatter })
         let libraryLocation = StudioLibraryLocation()
         dictionary.attachLibrary(libraryLocation)
         self.libraryLocation = libraryLocation
@@ -470,6 +474,7 @@ final class AppModel {
             haptics.play(pattern)
         }
         if transition.to == .recording {
+            if capturesAudio { appFormatting.snapshot() }
             pillPanel?.reposition()
             if isOnboardingOpen, onboarding.step == .tryIt, capturesAudio { hotkeyPressedInSetup = true }
         }

@@ -10,6 +10,7 @@ struct GeneralPage: View {
     let model: AppModel
     @Environment(SettingsSearchNavigation.self) private var search
     @State private var findingSetting = false
+    @State private var editingAppFormatting = false
     @State private var settingToOpen: SettingsSearch.Result?
 
     var body: some View {
@@ -44,6 +45,8 @@ struct GeneralPage: View {
                     ForEach(DictationLanguage.choices, id: \.code) { Text($0.title).tag(String?.some($0.code)) }
                 }
                 .settingAnchor(.formattingLanguage)
+                Button("App Formatting…") { editingAppFormatting = true }
+                    .settingAnchor(.appFormatting)
             } header: {
                 Text("Dictation")
             } footer: {
@@ -86,6 +89,9 @@ struct GeneralPage: View {
                 isBusy: model.isOnboardingOpen || model.isAudioBusy
             )
             .settingAnchor(.softwareUpdates)
+        }
+        .sheet(isPresented: $editingAppFormatting) {
+            AppFormattingSheet(formatting: model.appFormatting)
         }
         .sheet(
             isPresented: $findingSetting,
