@@ -246,7 +246,11 @@ public struct InsertionOutcome: Sendable, Equatable {
         case .refused(.frontmostAppChanged):
             return "Not inserted: another app came to the front"
         case .failed:
-            if case .interrupted = attempts.last?.result {
+            if let last = attempts.last, case .interrupted = last.result {
+                if last.kind == .pasteboard {
+                    return "Press ⌘V in the destination app if the transcript is still on the clipboard."
+                        + " Otherwise, copy it from History."
+                }
                 return "Insertion interrupted. Use Paste Last Transcript."
             }
             return "Not inserted (" + attemptDescriptions(failedOnly: true).joined(separator: "; ") + ")"

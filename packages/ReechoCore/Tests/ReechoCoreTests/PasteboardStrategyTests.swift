@@ -76,6 +76,10 @@ import Testing
         let outcome = await chain.insert("hello")
 
         #expect(outcome.status == .failed)
+        #expect(
+            outcome.failureReason
+                == "Press ⌘V in the destination app if the transcript is still on the clipboard."
+                + " Otherwise, copy it from History.")
         #expect(outcome.attempts.map(\.kind) == [.pasteboard])
         #expect(await poster.strokes.isEmpty)
         #expect(await pasteboard.contents == "hello")
