@@ -21,6 +21,7 @@ struct HistoryPage: View {
     @State private var selection: HistoryEntry.ID?
     @State private var confirmingDeleteAll = false
     @State private var dictionarySource: HistoryEntry?
+    @State private var correctionSource: HistoryEntry?
 
     private var isRefining: Bool { !HistorySearch.terms(of: query).isEmpty || filter != .all }
 
@@ -148,6 +149,14 @@ struct HistoryPage: View {
                 }
             }
         }
+        .sheet(item: $correctionSource) { entry in
+            ReviewCorrectionSheet(original: entry.text, save: dictionary.save)
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    if dictionary.openError != nil {
+                        DictionaryPersistenceWarning()
+                    }
+                }
+        }
     }
 
     @ViewBuilder
@@ -156,6 +165,7 @@ struct HistoryPage: View {
         Button("Re-insert Transcript", systemImage: "arrow.turn.down.left") { reinsert(entry) }
             .disabled(insertionBusy)
         Button("Add Word to Dictionary…", systemImage: "character.book.closed") { dictionarySource = entry }
+        Button("Review Correction…", systemImage: "text.magnifyingglass") { correctionSource = entry }
         Button("Delete", systemImage: "trash", role: .destructive) { wiring.history.delete(entry.id) }
     }
 }
