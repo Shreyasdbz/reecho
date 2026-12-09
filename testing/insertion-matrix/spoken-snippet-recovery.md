@@ -1,4 +1,4 @@
-# Spoken snippet recovery on macOS
+# Spoken snippet insertion and recovery on macOS
 
 On macOS 26.6.2, build Reecho in Debug and set
 [`REECHO_DEBUG_AUDIO`](../../apps/mac/README.md) to a synthesized recording of
@@ -9,6 +9,8 @@ Keep History and Expand Spoken Snippets enabled. Leave Format Text on.
 Thanks,
 Avery ✨
 ```
+
+## Without Accessibility
 
 With a blank TextEdit document focused, start and stop Debug dictation.
 Recognition and expansion ran, but the document stayed blank. History listed
@@ -23,6 +25,18 @@ clipboard contents and the TextEdit document after manual paste, including
 the line break and emoji. This confirms recovery when Accessibility is
 missing, not delivery through Reecho’s insertion chain.
 
-Still open: after granting Accessibility to the current Debug build, repeat
-with TextEdit and another native multiline field, and verify **Re-insert
-Transcript** from History. Live-microphone checks are separate release gates.
+## With Accessibility
+
+After adding the rebuilt Debug app in System Settings → Privacy & Security →
+Accessibility, run the same cue with a blank TextEdit document focused. Repeat
+in a blank Stickies note. Both fields contained the saved snippet byte for byte,
+including the newline and emoji (`5468616e6b732c0a417665727920e29ca8`). History
+recorded both insertions as **Inserted**.
+
+To check **Re-insert Transcript**, focus a new blank TextEdit document, open
+Reecho History, and choose **Re-insert Transcript** on the earlier failed
+entry. Reecho closed History and inserted the exact saved bytes in TextEdit.
+The original History entry changed from failed to inserted, and its old
+permission error cleared. This check did not use manual paste.
+
+Live-microphone checks are separate release gates.

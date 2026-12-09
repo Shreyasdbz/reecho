@@ -11,12 +11,16 @@ Dictate “Insert snippet email signature” on its own. Saying the name by
 itself or including the cue inside a longer dictation won’t expand it. An
 unknown name is dictated as ordinary text. The cue is in English.
 
-Reecho inserts the saved text as written. If insertion fails, open **History**,
-find the entry marked **Not inserted**, and choose **Copy Transcript**. Paste
-into your destination app to recover the expanded text, including its line
-breaks. Edit or delete a snippet from the same sheet. Saved snippets stay on
-this Mac; they are not part of Dictionary export or sync. Studio recordings
-and imports do not expand snippets.
+Reecho inserts the saved text as written. If insertion fails, focus the text
+field in your destination app, then open **History** and choose **Re-insert
+Transcript** from the entry marked **Not inserted**. Reecho closes History and
+tries to insert into the app that regains focus. You can also choose **Copy
+Transcript** and paste manually. Both actions preserve the expanded text,
+including its line breaks.
+
+Edit or delete a snippet in the **Snippets** sheet. Saved snippets stay on this
+Mac; they are not part of Dictionary export or sync. Studio recordings and
+imports do not expand snippets.
 
 ## Design and verification
 
@@ -33,7 +37,8 @@ and imports do not expand snippets.
 The [snippet eval](../../packages/ReechoEvals/Reports/spoken-snippets.md) tests
 the command boundary against ordinary text and runs synthesized speech through
 the production dictation graph. The [insertion acceptance notes](../../testing/insertion-matrix/spoken-snippet-recovery.md)
-record the History recovery check and remaining direct-insertion work.
+record direct multiline insertion in TextEdit and Stickies and both History
+recovery actions with synthesized audio.
 Before the public release, also
 exercise a multiline snippet and a near miss with a microphone in a text
 editor, then confirm that History contains what was inserted.

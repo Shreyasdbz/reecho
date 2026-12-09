@@ -51,9 +51,9 @@ notarization, and clean-install checks.
 on `main`. Track acceptance separately from implementation:
 
 1. **Snippets and Dictionary:** The synthesized cue and near-miss eval,
-   Dictionary discovery and accessibility checks, and [History recovery](../../testing/insertion-matrix/spoken-snippet-recovery.md)
-   are recorded. Direct multiline insertion in real fields remains open:
-   the current Debug build needs an Accessibility grant.
+   Dictionary discovery and accessibility checks, and [direct multiline insertion
+   and History recovery](../../testing/insertion-matrix/spoken-snippet-recovery.md)
+   are complete. Live-microphone checks remain a public-release gate.
 2. **Correction review:** Check guidance for existing aliases, conflicting
    destinations, and unsupported edits. Keep learning explicit and reversible.
 3. **App formatting and pipeline:** Verify app-wide fallback and field-specific
