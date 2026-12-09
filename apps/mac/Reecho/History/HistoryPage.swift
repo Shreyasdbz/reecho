@@ -34,7 +34,7 @@ struct HistoryPage: View {
             if entries.isEmpty {
                 if !isRefining {
                     LibraryEmptyState(
-                        title: wiring.retention == .nothing ? "History Is Off" : "Your words will find their way here.",
+                        title: wiring.retention == .nothing ? "History is off" : "No dictations yet",
                         symbol: MainPage.history.symbolName,
                         message: wiring.retention == .nothing
                             ? "Choose how long to keep future dictations from the toolbar."
@@ -49,7 +49,7 @@ struct HistoryPage: View {
                         title: "No matching dictations", symbol: "magnifyingglass",
                         message: "Try another word or reset the search and filter."
                     ) {
-                        Button("Reset Results") {
+                        Button("Clear Search and Filter") {
                             query = ""
                             filter = .all
                         }
@@ -130,7 +130,7 @@ struct HistoryPage: View {
                     : "This removes every transcript, including those outside these results.")
         }
         .alert(
-            "Couldn’t Re-insert Transcript",
+            "Couldn’t insert the transcript again",
             isPresented: Binding(
                 get: { wiring.reinsertionError != nil }, set: { if !$0 { wiring.reinsertionError = nil } })
         ) {

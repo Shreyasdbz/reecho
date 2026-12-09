@@ -33,8 +33,8 @@ struct DictionaryView: View {
             if entries.isEmpty {
                 if !isRefining {
                     LibraryEmptyState(
-                        title: "Make it sound like you.", symbol: MainPage.dictionary.symbolName,
-                        message: "Start with a name like Saoirse, a bit of jargon, or a phrase you say every day."
+                        title: "No dictionary words yet", symbol: MainPage.dictionary.symbolName,
+                        message: "Add names or words that Reecho often gets wrong."
                     ) {
                         HStack {
                             Button("Add Word", action: addWord)
@@ -46,7 +46,7 @@ struct DictionaryView: View {
                         title: "No matching words", symbol: "magnifyingglass",
                         message: "Try another spelling or reset the search and filter."
                     ) {
-                        Button("Reset Results") {
+                        Button("Clear Search and Filter") {
                             dictionary.query = ""
                             filter = .all
                         }
@@ -70,7 +70,7 @@ struct DictionaryView: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    Button("Snippets…", systemImage: "text.append") { showsSnippets = true }
+                    Button("Spoken Snippets…", systemImage: "text.append") { showsSnippets = true }
                         .help("Manage spoken snippets")
                 }
                 .padding(.horizontal, Spacing.lg)
@@ -140,12 +140,12 @@ struct DictionaryView: View {
         ) { result in
             if case .failure(let error) = result { dictionary.failure = error.localizedDescription }
         }
-        .alert("Import Complete", isPresented: isPresented($importSummary)) {
+        .alert("Import complete", isPresented: isPresented($importSummary)) {
             Button("OK") {}
         } message: {
             Text(importSummary ?? "")
         }
-        .alert("Unable to Update Dictionary", isPresented: isPresented($dictionary.failure)) {
+        .alert("Couldn’t update the dictionary", isPresented: isPresented($dictionary.failure)) {
             Button("OK") {}
         } message: {
             Text(dictionary.failure ?? "")

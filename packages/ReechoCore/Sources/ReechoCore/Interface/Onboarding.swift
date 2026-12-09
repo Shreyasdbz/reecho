@@ -41,12 +41,12 @@ public enum OnboardingStep: String, Sendable, CaseIterable, Comparable {
     public var explanation: String {
         switch self {
         case .welcome:
-            "Speak instead of typing. Reecho puts the words where your cursor is and transcribes them on this Mac."
+            "Speak instead of typing. Reecho turns speech into text on this Mac and types it where your cursor is."
         case .microphone: "Reecho uses the microphone for dictation, recordings and input tests."
         case .accessibility:
             "Accessibility lets the shortcut work and puts your words at the cursor in other apps."
         case .model:
-            "Download once to dictate offline. Your dictation audio isn’t sent with the download."
+            "Download the speech model once. After that, dictation works offline and your audio stays on this Mac."
         case .tryIt: "You can practice again in Quick Guide."
         }
     }

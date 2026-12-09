@@ -52,10 +52,10 @@ struct SpokenSnippetsSheet: View {
     private var list: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Spoken Snippets").font(.headline)
-            Text("Say “Insert snippet” followed by its name in a dictation on its own.")
+            Text("In a separate dictation, say “Insert snippet” followed by the snippet’s name.")
                 .foregroundStyle(.secondary)
             if snippets.isEmpty {
-                Text("No snippets").foregroundStyle(.secondary).frame(maxWidth: .infinity, minHeight: 110)
+                Text("No snippets yet").foregroundStyle(.secondary).frame(maxWidth: .infinity, minHeight: 110)
             } else {
                 List(snippets.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }) { snippet in
                     HStack {
@@ -64,6 +64,7 @@ struct SpokenSnippetsSheet: View {
                             draft = snippet
                         }
                         .buttonStyle(.link)
+                        .accessibilityHint("Opens the snippet editor")
                         .help("Edit \(snippet.name)")
                         Spacer()
                         Button("Delete \(snippet.name)", systemImage: "trash") { removal = snippet }

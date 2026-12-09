@@ -39,7 +39,6 @@ struct GeneralPage: View {
                 }
                 .settingAnchor(.recordingIndicator)
                 Toggle("Stream dictation text", isOn: $settings.values.streamDictation)
-                    .accessibilityLabel("Stream dictation text")
                     .settingAnchor(.streamDictation)
                 Picker("Formatting language", selection: $history.languageOverride) {
                     Text("System Language").tag(String?.none)
@@ -51,8 +50,10 @@ struct GeneralPage: View {
             } header: {
                 Text("Dictation")
             } footer: {
-                Text("The dictation pill shows when Reecho is listening or processing dictation.")
-                Text("Streaming shows text in short bursts in supported editors.")
+                Text(
+                    "While Reecho processes dictation, the indicator can appear near the cursor instead of in its usual spot."
+                )
+                Text("Stream dictation text types words as they’re ready in supported apps.")
                 Text("Formatting language sets how Reecho writes numbers and punctuation.")
             }
             Section {

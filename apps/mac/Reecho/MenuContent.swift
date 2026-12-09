@@ -27,7 +27,7 @@ struct MenuContent: View {
             canStart: model.canStartStudioFromMenu
         ) {
         case .start(let enabled):
-            Menu("Record") {
+            Menu("Record in Studio") {
                 if let issue = nestedRecovery, let fix = issue.fix {
                     Button {
                         model.perform(fix)
