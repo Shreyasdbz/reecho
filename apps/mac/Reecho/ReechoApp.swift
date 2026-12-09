@@ -36,6 +36,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     func applicationDidUpdate(_ notification: Notification) {
         guard mainWindowIsKey, let menu = NSApplication.shared.mainMenu else { return }
+        if !menu.items.contains(where: {
+            $0.submenu?.items.contains(where: { $0.identifier == Self.captionMenuID }) == true
+        }) {
+            installCaptionMenu(in: menu)
+        }
         let studio =
             menu.items.first { $0.identifier?.rawValue == "studioCaptureMenu" }?.submenu
             ?? installStudioMenu(in: menu)
@@ -71,7 +76,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         return studio
     }
 
+    private static let captionMenuID = NSUserInterfaceItemIdentifier("studioCaptionExport")
+
+    private func installCaptionMenu(in mainMenu: NSMenu) {
+        let file: NSMenu
+        if let existing = mainMenu.items.first(where: { $0.title == "File" || $0.submenu?.title == "File" })?.submenu {
+            file = existing
+        } else {
+            file = NSMenu(title: "File")
+            let item = NSMenuItem(title: "File", action: nil, keyEquivalent: "")
+            item.submenu = file
+            mainMenu.insertItem(item, at: min(1, mainMenu.items.count))
+        }
+        let formats = NSMenu(title: "Export Captions")
+        for (title, format) in [("SubRip (.srt)…", CaptionExport.Format.srt), ("WebVTT (.vtt)…", .vtt)] {
+            let item = NSMenuItem(title: title, action: #selector(exportStudioCaptions(_:)), keyEquivalent: "")
+            item.representedObject = format.rawValue
+            item.target = self
+            formats.addItem(item)
+        }
+        let item = NSMenuItem(title: "Export Captions", action: nil, keyEquivalent: "")
+        item.identifier = Self.captionMenuID
+        item.submenu = formats
+        file.addItem(item)
+    }
+
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        if item.action == #selector(exportStudioCaptions(_:)) { return studioPinTarget != nil }
         if item.action == #selector(toggleStudioPin) {
             let target = studioPinTarget
             item.title = target?.memo.isPinned == true ? "Unpin Recording" : "Pin Recording"
@@ -87,6 +118,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     @objc private func toggleStudioPin() {
         if let entry = studioPinTarget { model.studio.togglePin(entry) }
+    }
+
+    @objc private func exportStudioCaptions(_ item: NSMenuItem) {
+        guard let entry = studioPinTarget, let rawFormat = item.representedObject as? String,
+            let format = CaptionExport.Format(rawValue: rawFormat)
+        else { return }
+        model.studio.exportCaptions(entry, as: format)
     }
 
     private var mainWindowIsKey: Bool {
