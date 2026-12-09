@@ -1,22 +1,36 @@
 #if os(macOS)
     import Darwin
     import Foundation
+    import OSLog
 
     enum StudioFilePermissions {
         static var directory: [FileAttributeKey: Any] { [.posixPermissions: 0o700] }
+        private static let logger = Logger(subsystem: "app.reecho.mac", category: "StudioFilePermissions")
 
-        static func protectTree(_ url: URL, excluding excluded: URL? = nil) throws {
+        static func migrateTree(_ url: URL, excluding excluded: URL?) {
+            try? protectTree(url, excluding: excluded) { error in
+                logger.warning("Skipped Studio permission migration for an item: \(error.localizedDescription)")
+            }
+        }
+
+        static func protectTree(
+            _ url: URL, excluding excluded: URL? = nil, onError: (any Error) throws -> Void = { throw $0 }
+        ) throws {
             if let excluded {
                 let path = url.standardizedFileURL.pathComponents
                 let excludedPath = excluded.standardizedFileURL.pathComponents
                 if path.starts(with: excludedPath) { return }
             }
-            if try protect(url) {
-                for child in try FileManager.default.contentsOfDirectory(
-                    at: url, includingPropertiesForKeys: nil)
-                {
-                    try protectTree(child, excluding: excluded)
-                }
+            let children: [URL]
+            do {
+                guard try protect(url) else { return }
+                children = try FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil)
+            } catch {
+                try onError(error)
+                return
+            }
+            for child in children {
+                try protectTree(child, excluding: excluded, onError: onError)
             }
         }
 

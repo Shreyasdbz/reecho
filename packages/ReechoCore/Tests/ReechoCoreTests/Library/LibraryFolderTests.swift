@@ -85,6 +85,26 @@
             #expect(try mode(marker) == 0o644)
         }
 
+        @Test(arguments: [LibraryFolderKind.custom, .iCloud])
+        func unreadableItemDoesNotStopMigrationOrBlockLibraryResolution(_ kind: LibraryFolderKind) throws {
+            let fixture = try Fixture()
+            let store = fixture.store(cloud: true)
+            let local = try store.resolve()
+            let files = FileManager.default
+            let unreadable = local.root.appending(path: "unreadable")
+            let readable = local.root.appending(path: "readable")
+            try Data().write(to: unreadable)
+            try Data().write(to: readable)
+            try files.setAttributes([.posixPermissions: 0o000], ofItemAtPath: unreadable.path)
+            try files.setAttributes([.posixPermissions: 0o644], ofItemAtPath: readable.path)
+            try #require(!files.isReadableFile(atPath: unreadable.path))
+            let selected = try store.select(kind, in: fixture.external)
+            #expect(try store.resolve() == selected)
+            #expect(try files.attributesOfItem(atPath: readable.path)[.posixPermissions] as? Int == 0o600)
+            #expect(try store.select(.local) == local)
+            #expect(try store.resolve() == local)
+        }
+
         @Test func switchAndReopenKeepEachLibraryIntact() throws {
             let fixture = try Fixture()
             let store = fixture.store()

@@ -58,10 +58,10 @@
                     resolvingBookmarkData: saved.bookmark, options: [.withoutUI, .withoutMounting], relativeTo: nil,
                     bookmarkDataIsStale: &stale)
             } catch {
-                try protectExistingLocal()
+                protectExistingLocal()
                 throw LibraryFolderError.unavailable
             }
-            try protectExistingLocal(excluding: url.resolvingSymlinksInPath())
+            protectExistingLocal(excluding: url.resolvingSymlinksInPath())
             try checkFolder(url)
             if saved.kind == .iCloud, !isCloudFolder(url) { throw LibraryFolderError.needsICloudFolder }
             guard try Self.identifier(at: url) == saved.id else { throw LibraryFolderError.changedLibrary }
@@ -109,20 +109,22 @@
             try FileManager.default.createDirectory(
                 at: localRoot, withIntermediateDirectories: true, attributes: StudioFilePermissions.directory)
             try checkFolder(localRoot)
-            try protectExistingLocal()
+            protectExistingLocal()
+            let marker = localRoot.appending(path: Self.markerName)
+            let markerExists = FileManager.default.fileExists(atPath: marker.path)
             let id = try Self.initializeIdentity(at: localRoot)
-            try StudioFilePermissions.protect(localRoot.appending(path: Self.markerName))
+            if !markerExists { try StudioFilePermissions.protect(marker) }
             return LibraryFolder(root: localRoot, kind: .local, id: id)
         }
 
-        private func protectExistingLocal(excluding selected: URL? = nil) throws {
+        private func protectExistingLocal(excluding selected: URL? = nil) {
             guard FileManager.default.fileExists(atPath: localRoot.path) else { return }
             let root = localRoot.deletingLastPathComponent().resolvingSymlinksInPath()
                 .appending(path: localRoot.lastPathComponent)
             let excluded = selected.flatMap {
                 $0.standardizedFileURL.pathComponents.starts(with: root.standardizedFileURL.pathComponents) ? $0 : nil
             }
-            try StudioFilePermissions.protectTree(root, excluding: excluded)
+            StudioFilePermissions.migrateTree(root, excluding: excluded)
         }
 
         private func checkFolder(_ url: URL) throws {
