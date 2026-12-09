@@ -37,6 +37,23 @@ import Testing
         if !isTerm { #expect(matcher.apply(to: "Versell").text == "Verscel") }
     }
 
+    @Test func correctionAddsAnAliasToTheExistingTerm() throws {
+        let dictionary = InMemoryDictionaryStore()
+        let existing = DictionaryEntry(term: "Vercel", aliases: ["Vercell"])
+        try dictionary.save(existing)
+        let entries = try dictionary.allEntries()
+        let suggestion = try #require(CorrectionSuggestion.entry(original: "Versal", corrected: "vercel"))
+        #expect(CorrectionSuggestion.conflict(for: suggestion, in: entries) == nil)
+        let updates = CorrectionSuggestion.updates(for: suggestion, in: entries)
+        for update in updates { try dictionary.save(update) }
+        let saved = try #require(try dictionary.allEntries().first)
+        #expect(try dictionary.allEntries().count == 1)
+        #expect(saved.id == existing.id)
+        #expect(saved.term == existing.term)
+        #expect(saved.aliases == ["Vercell", "Versal"])
+        #expect(VocabularyMatcher(entries: [saved]).apply(to: "Versal").text == "Vercel")
+    }
+
     @Test(arguments: [
         ("Share this with Sara.", "Share this with Sarah."),
         ("She rides a horse.", "She rides a house."),

@@ -25,8 +25,14 @@ public enum CorrectionSuggestion {
             return [owner]
         }
 
-        guard conflict(for: suggestion, in: entries) != nil else { return [suggestion] }
-        return [suggestion]
+        var destination =
+            entries.first { DictionaryEntry.folded($0.term) == DictionaryEntry.folded(suggestion.term) }
+            ?? suggestion
+        if !destination.aliases.contains(where: { claims($0, key: key) }) {
+            destination.aliases.append(alias)
+        }
+        guard conflict(for: suggestion, in: entries) != nil else { return [destination] }
+        return [destination]
             + entries.compactMap { entry in
                 guard DictionaryEntry.folded(entry.term) != DictionaryEntry.folded(suggestion.term) else { return nil }
                 var updated = entry
