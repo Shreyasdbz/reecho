@@ -20,6 +20,7 @@ final class WindowPresenter: NSObject, NSWindowDelegate {
 
     private var windows: [Kind: NSWindow] = [:]
     private var closeHandlers: [Kind: () -> Void] = [:]
+    private let studioUndoManager = UndoManager()
 
     /// Shows the window, creating it the first time.
     /// - Parameter onClose: Called when the window closes, by the user or by `close`.
@@ -84,6 +85,10 @@ final class WindowPresenter: NSObject, NSWindowDelegate {
         closeHandlers[kind]?()
         closeHandlers[kind] = nil
         updateDockPresence(closing: kind)
+    }
+
+    func windowWillReturnUndoManager(_ window: NSWindow) -> UndoManager? {
+        window.identifier?.rawValue == Kind.main.rawValue ? studioUndoManager : nil
     }
 
     private func updateDockPresence(opening: Kind? = nil, closing: Kind? = nil) {

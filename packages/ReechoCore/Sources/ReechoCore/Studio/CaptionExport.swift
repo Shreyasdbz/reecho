@@ -29,8 +29,11 @@
         private static let sentenceClosers = "\"'”’»)]}」』】）》〉"
 
         /// Returns UTF-8 subtitle text without changing the recorded passages.
-        public static func render(_ passages: [MemoPassage], as format: Format) throws -> String {
-            let cues = try makeCues(passages)
+        public static func render(
+            _ passages: [MemoPassage], as format: Format, speakerTurns: [MeetingTurn] = []
+        ) throws -> String {
+            let speakers = MeetingTurn.passageSpeakers(for: passages, turns: speakerTurns)
+            let cues = try makeCues(passages, speakers: speakers)
             let header = format == .vtt ? "WEBVTT\n\n" : ""
             let blocks = cues.enumerated().map { index, cue in
                 let number = format == .srt ? "\(index + 1)\n" : ""
@@ -47,14 +50,18 @@
             var lines: [String]
         }
 
-        private static func makeCues(_ passages: [MemoPassage]) throws -> [Cue] {
-            let timed = try passages.compactMap { passage -> (start: Int, end: Int, text: String)? in
+        private static func makeCues(
+            _ passages: [MemoPassage], speakers: [MeetingTurn.PassageSpeaker?]
+        ) throws -> [Cue] {
+            let timed = try zip(passages, speakers).compactMap {
+                passage, speaker -> (start: Int, end: Int, text: String, speaker: String?)? in
                 guard !passage.text.allSatisfy(\.isWhitespace) else { return nil }
                 guard (0...Double(UInt32.max)).contains(passage.start),
                     (passage.start...Double(UInt32.max)).contains(passage.end)
                 else { throw ExportError.invalidTiming }
                 return (
-                    Int((passage.start * 1_000).rounded()), Int((passage.end * 1_000).rounded()), passage.text
+                    Int((passage.start * 1_000).rounded()), Int((passage.end * 1_000).rounded()),
+                    passage.text, speaker?.name
                 )
             }
             guard !timed.isEmpty else { throw ExportError.noTimedPassages }
@@ -79,15 +86,23 @@
                     let proportion = Double(used) / Double(total)
                     let idealEnd = start + Int((Double(available) * proportion).rounded())
                     let limit = passage.end - (chunks.count - index - 1)
-                    let next = max(cursor + 1, min(idealEnd, limit))
-                    result.append(Cue(start: cursor, end: min(next, cursor + durationLimit), lines: lines))
-                    cursor = next
+                    let nextStart = max(cursor + 1, min(idealEnd, limit))
+                    let end = min(nextStart, cursor + durationLimit)
+                    let displayLines: [String]
+                    if index == 0, let speaker = passage.speaker {
+                        let labeled = "\(speaker): \(lines.joined(separator: " "))"
+                        displayLines = wrappedCues(labeled, budget: .max, splitSentences: false).flatMap { $0 }
+                    } else {
+                        displayLines = lines
+                    }
+                    result.append(Cue(start: cursor, end: end, lines: displayLines))
+                    cursor = nextStart
                 }
             }
             return result
         }
 
-        private static func wrappedCues(_ text: String, budget: Int) -> [[String]] {
+        private static func wrappedCues(_ text: String, budget: Int, splitSentences: Bool = true) -> [[String]] {
             var chunks: [[String]] = []
             var lines: [String] = []
             var length = 0
@@ -99,7 +114,7 @@
             }
 
             let words = text.split(whereSeparator: \.isWhitespace)
-            for word in words.lazy.flatMap(splitUnspacedSentences) {
+            for word in words.lazy.flatMap({ splitSentences ? splitUnspacedSentences($0) : [$0] }) {
                 var remaining = word[...]
                 while !remaining.isEmpty {
                     let piece = remaining.prefix(lineLimit)
@@ -115,7 +130,7 @@
                     }
                     length += piece.count
                 }
-                if endsSentence(word) { finishCue() }
+                if splitSentences, endsSentence(word) { finishCue() }
             }
             finishCue()
             return chunks

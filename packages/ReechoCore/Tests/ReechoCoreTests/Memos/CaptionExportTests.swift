@@ -45,6 +45,37 @@
             #expect(cues.flatMap { $0 }.allSatisfy { $0.count <= 42 })
         }
 
+        @Test func onlyDialogueCreatesSentenceBoundariesInLabeledCaptions() throws {
+            let passage = MemoPassage(start: 0, end: 4, text: "Please start. The review is ready.")
+            let speaker = MeetingTurn(speaker: 1, start: 0, end: 4).named("Dr. Lee")
+            let srt = try CaptionExport.render([passage], as: .srt, speakerTurns: [speaker])
+            let cues = srt.split(separator: "\n\n").map {
+                $0.split(separator: "\n").dropFirst(2).joined(separator: " ")
+            }
+            #expect(cues == ["Dr. Lee: Please start.", "The review is ready."])
+        }
+
+        @Test func longSpeakerNameDoesNotChangeDialogueTimingAfterADurationCap() throws {
+            let passage = MemoPassage(start: 0, end: 12, text: "International. No.")
+            let speaker = MeetingTurn(speaker: 1, start: 0, end: 12)
+            let longName = String(repeating: "Lee", count: 33)
+            let vtt = try CaptionExport.render([passage], as: .vtt, speakerTurns: [speaker.named(longName)])
+            let plain = try CaptionExport.render([passage], as: .vtt)
+            func cues(_ output: String) -> [[Substring]] {
+                output.split(separator: "\n\n").dropFirst().map { $0.split(separator: "\n") }
+            }
+            let labeledCues = cues(vtt)
+            #expect(labeledCues.compactMap(\.first) == cues(plain).compactMap(\.first))
+            #expect(
+                labeledCues.compactMap(\.first) == [
+                    "00:00:00.000 --> 00:00:06.000", "00:00:09.882 --> 00:00:12.000",
+                ])
+            let firstLines = try #require(labeledCues.first).dropFirst()
+            #expect(firstLines.allSatisfy { $0.count <= 42 })
+            #expect(firstLines.joined().hasPrefix("\(longName):"))
+            #expect(labeledCues.last?.dropFirst().joined() == "No.")
+        }
+
         @Test func capsDurationAndOrdersOverlappingPassagesWithoutOverlappingCues() throws {
             let passages = [
                 MemoPassage(start: 21, end: 23, text: "Overlap."),

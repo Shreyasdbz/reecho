@@ -299,6 +299,18 @@
             }
         }
 
+        /// Use the timed dialogue for speaker attribution, falling back to the original when no label resolves.
+        public func attributedTranscript(_ id: UUID, original: String, turns: [MeetingTurn]) throws -> String {
+            guard !turns.isEmpty, let passages = try passages(id) else { return original }
+            let speakers = MeetingTurn.passageSpeakers(for: passages, turns: turns)
+            guard speakers.contains(where: { $0 != nil }) else { return original }
+            return zip(passages, speakers).map { passage, speaker in
+                guard let speaker else { return passage.text }
+                let label = speaker.isCorrection ? speaker.name : "\(speaker.name) (estimate)"
+                return "\(label): \(passage.text)"
+            }.joined(separator: "\n")
+        }
+
         /// Restores only summaries that still belong to the current transcript revision.
         public func summary(_ id: UUID) throws -> StudioSummary? {
             let directory = try publishedDirectory(id)
@@ -468,32 +480,38 @@
 
         /// Speaker numbers are scoped to this recording. No voice embeddings enter the library.
         public func speakerTurns(_ id: UUID) throws -> [MeetingTurn]? {
-            let directory = try publishedDirectory(id)
-            let url = directory.appendingPathComponent("speaker-turns.json")
-            guard
-                FileManager.default.fileExists(atPath: url.path)
-                    || FileManager.default.fileExists(
-                        atPath: directory.appendingPathComponent(".speaker-turns.json.icloud").path)
-            else { return nil }
+            let url = try publishedDirectory(id).appendingPathComponent("speaker-turns.json")
+            guard try fileExists(at: url) || fileExists(at: speakerTurnsPlaceholder(for: url)) else { return nil }
             return try LibraryFileAccess.read(at: url) { url in
                 try requireRegularFile(url)
                 return try JSONDecoder().decode([MeetingTurn].self, from: Data(contentsOf: url))
             }
         }
 
+        private func fileExists(at url: URL) throws -> Bool {
+            do {
+                _ = try FileManager.default.attributesOfItem(atPath: url.path)
+                return true
+            } catch let error as CocoaError where error.code == .fileNoSuchFile || error.code == .fileReadNoSuchFile {
+                return false
+            }
+        }
+
+        private func speakerTurnsPlaceholder(for url: URL) -> URL {
+            url.deletingLastPathComponent().appendingPathComponent(".speaker-turns.json.icloud")
+        }
+
         /// Compare the snapshot the editor opened before replacing any turns or speaker names.
         private func editTurns(
-            for id: UUID, _ edit: ([MeetingTurn]) throws -> [MeetingTurn]
+            for id: UUID, _ edit: ([MeetingTurn]?) throws -> [MeetingTurn]
         ) throws -> [MeetingTurn] {
             let url = try publishedDirectory(id).appendingPathComponent("speaker-turns.json")
             return try LibraryFileAccess.write(at: url) { file in
-                var previous: [MeetingTurn] = []
-                if FileManager.default.fileExists(atPath: file.path) {
+                var previous: [MeetingTurn]?
+                if try fileExists(at: file) {
                     try requireRegularFile(file)
                     previous = try JSONDecoder().decode([MeetingTurn].self, from: Data(contentsOf: file))
-                } else if FileManager.default.fileExists(
-                    atPath: file.deletingLastPathComponent().appendingPathComponent(".speaker-turns.json.icloud").path
-                ) {
+                } else if try fileExists(at: speakerTurnsPlaceholder(for: file)) {
                     throw LibraryFolderError.waitingForDownload
                 }
                 let updated = try edit(previous)
@@ -502,17 +520,72 @@
             }
         }
 
+        /// Rename all occurrences of a per-recording speaker, including explicit passage assignments.
         public func renameSpeaker(
-            _ number: Int, to input: String, in id: UUID, replacing snapshot: [MeetingTurn]
+            _ number: Int, to input: String, in id: UUID, replacing snapshot: [MeetingTurn], exactSnapshot: Bool = false
         ) throws -> [MeetingTurn] {
             let name = input.trimmingCharacters(in: .whitespacesAndNewlines)
             guard name.count <= 100, name.rangeOfCharacter(from: .controlCharacters.union(.newlines)) == nil
             else { throw MemoError.invalidSpeakerName }
-            return try editTurns(for: id) { current in
+            return try editTurns(for: id) { stored in
+                let current = stored ?? []
                 let original = snapshot.filter { $0.speaker == number }
-                guard !original.isEmpty, current.filter({ $0.speaker == number }) == original
+                guard !original.isEmpty,
+                    exactSnapshot ? current == snapshot : current.filter({ $0.speaker == number }) == original
                 else { throw MemoError.speakersChanged }
                 return current.map { $0.speaker == number ? $0.named(name.isEmpty ? nil : name) : $0 }
+            }
+        }
+
+        /// Combine two speaker IDs, keeping the destination label.
+        public func mergeSpeaker(
+            _ source: Int, into destination: Int, in id: UUID, replacing snapshot: [MeetingTurn]
+        ) throws -> [MeetingTurn] {
+            try editTurns(for: id) { stored in
+                let current = stored ?? []
+                let names = MeetingTurn.displayNames(in: current)
+                guard current == snapshot, source != destination,
+                    names[source] != nil, names[destination] != nil
+                else { throw MemoError.speakersChanged }
+                let name = MeetingTurn.speakerNames(in: current)[destination]
+                return current.map { $0.speaker == source ? $0.assigned(to: destination, name: name) : $0 }
+            }
+        }
+
+        /// Set the speaker for exactly one saved passage. Pass nil to create a new speaker ID.
+        public func changeSpeaker(
+            at index: Int, passage: MemoPassage, to destination: Int?, in id: UUID, replacing snapshot: [MeetingTurn]
+        ) throws -> [MeetingTurn] {
+            guard let passages = try passages(id), passages.indices.contains(index), passages[index] == passage
+            else { throw MemoError.speakersChanged }
+            return try editTurns(for: id) { stored in
+                let current = stored ?? []
+                guard current == snapshot else { throw MemoError.speakersChanged }
+                let names = MeetingTurn.displayNames(in: current)
+                let number: Int
+                if let destination {
+                    guard names[destination] != nil else { throw MemoError.speakersChanged }
+                    number = destination
+                } else {
+                    let (next, overflow) = (names.keys.max() ?? 0).addingReportingOverflow(1)
+                    guard !overflow else { throw MemoError.invalidMemo }
+                    number = next
+                }
+                let name = MeetingTurn.speakerNames(in: current)[number]
+                let correction = MeetingTurn(
+                    speaker: number, start: passage.start, end: passage.end, passageIndex: index
+                ).named(name)
+                return current.filter { $0.passageIndex != index } + [correction]
+            }
+        }
+
+        /// Restore an exact correction snapshot for Undo or Redo without reclassifying the recording.
+        public func restoreSpeakerTurns(
+            _ turns: [MeetingTurn], for id: UUID, replacing snapshot: [MeetingTurn]
+        ) throws {
+            _ = try editTurns(for: id) { current in
+                guard (current ?? []) == snapshot else { throw MemoError.speakersChanged }
+                return turns
             }
         }
 
@@ -521,9 +594,8 @@
             _ turns: [MeetingTurn], for id: UUID, replacing snapshot: [MeetingTurn]? = nil
         ) throws -> [MeetingTurn] {
             let saved = try editTurns(for: id) { previous in
-                guard previous == snapshot || (snapshot == nil && MeetingTurn.speakerNames(in: previous).isEmpty)
-                else { throw MemoError.speakersChanged }
-                return MeetingTurn.carryingNames(from: previous, to: turns)
+                guard previous == snapshot else { throw MemoError.speakersChanged }
+                return MeetingTurn.carryingNames(from: previous ?? [], to: turns)
             }
             if MeetingTurn.hasMultipleSpeakers(turns) {
                 try updateMetadata(id) {
@@ -715,7 +787,7 @@
 
         public var errorDescription: String? {
             switch self {
-            case .speakersChanged: "Speaker details changed. Reopen Notes & Speakers to see the latest labels."
+            case .speakersChanged: "Speaker details changed. Reopen the recording to see the latest labels."
             case .invalidSpeakerName: "Use a single line of up to 100 characters for a speaker’s name."
             case .titleChanged: "This recording was renamed in the library. Reopen it before renaming it again."
             case .longTitle: "Use a title of 200 characters or fewer."

@@ -101,18 +101,11 @@ final class MeetingMCP {
             payload = page
         } else {
             guard let id = (args["id"] as? String).flatMap(UUID.init(uuidString:)) else { throw MemoError.invalidMemo }
-            var text = try store.meetingTranscript(id)
-            let turns = try store.speakerTurns(id) ?? []
-            if let original = text, !turns.isEmpty, let passages = try store.passages(id),
-                passages.map(\.text).joined(separator: " ") == original
-            {
-                text = zip(passages, MeetingTurn.passageNames(for: passages, turns: turns)).map { passage, label in
-                    label.map { "\($0) (estimate): " + passage.text } ?? passage.text
-                }.joined(separator: "\n")
-            }
-            guard let text else {
+            guard let original = try store.meetingTranscript(id) else {
                 return ["isError": true, "content": [["type": "text", "text": "Transcription is not ready."]]]
             }
+            let turns = try store.speakerTurns(id) ?? []
+            let text = try store.attributedTranscript(id, original: original, turns: turns)
             let start = text.index(text.startIndex, offsetBy: offset, limitedBy: text.endIndex) ?? text.endIndex
             let slice = text[start...].prefix(12_000)
             var page: Object = ["id": id.uuidString, "text": String(slice)]

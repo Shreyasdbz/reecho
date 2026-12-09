@@ -44,7 +44,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
     }
     var recordingQuery = ""
     private(set) var lastPublishedRecordingID: UUID?
-    private(set) var speakerLabels: [String?] = []
+    private(set) var speakerTurns: [MeetingTurn]?
     private(set) var passages: [MemoPassage]?
     private(set) var transcript: String?
     let summaries = StudioSummaries()
@@ -200,7 +200,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
         stopPlayback()
         entries = []
         selection = nil
-        speakerLabels = []
+        speakerTurns = nil
         passages = nil
         transcript = nil
         summaries.select(nil)
@@ -219,7 +219,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
             let seconds = entry?.memo.duration ?? 0
             duration = seconds.isFinite && (0...Double(UInt32.max)).contains(seconds) ? seconds : 0
         }
-        speakerLabels = []
+        speakerTurns = nil
         passages = nil
         transcript = nil
         readingText = false
@@ -239,14 +239,10 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
                     let cues = try await Task.detached { try store.passages(entry.id) }.value
                     guard textRevision == revision else { return }
                     passages = cues
-                    if entry.memo.meetingOrigin != nil, let cues {
-                        let labels = try await Task.detached {
-                            try store.speakerTurns(entry.id).map { turns in
-                                MeetingTurn.passageNames(for: cues, turns: turns)
-                            } ?? []
-                        }.value
+                    if let cues, !cues.isEmpty {
+                        let turns = try await Task.detached { try store.speakerTurns(entry.id) }.value
                         guard textRevision == revision else { return }
-                        speakerLabels = labels
+                        speakerTurns = turns
                     }
                 } catch {
                     guard textRevision == revision else { return }
@@ -499,7 +495,9 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
                     }.value
                     savedTranscript = cues.contains { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
                 }
-                if memo.speakerAnalysisRequested == true {
+                if memo.speakerAnalysisRequested == true,
+                    try await Task.detached(operation: { try store.speakerTurns(memo.id) }).value == nil
+                {
                     try Task.checkCancellation()
                     phase = .detecting
                     _ = try await MeetingSpeakerModel.analyze(
@@ -612,12 +610,82 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
         editRecording(entry.id, keepSelection: true) { try $0.setPinned(!entry.memo.isPinned, for: entry.id) }
     }
 
+    enum SpeakerEdit {
+        case rename(Int, String)
+        case merge(Int, Int)
+        case change(Int, MemoPassage, Int?)
+
+        var actionName: String {
+            switch self {
+            case .rename: "Rename Speaker"
+            case .merge: "Merge Speakers"
+            case .change: "Change Speaker"
+            }
+        }
+    }
+
+    @discardableResult
+    func editSpeaker(
+        _ edit: SpeakerEdit, recording id: UUID, replacing snapshot: [MeetingTurn], undo: UndoManager?
+    ) -> Bool {
+        guard !isBusy, !readingText, selection?.id == id else { return false }
+        do {
+            let store = try store()
+            let updated: [MeetingTurn]
+            switch edit {
+            case .rename(let number, let name):
+                updated = try store.renameSpeaker(number, to: name, in: id, replacing: snapshot, exactSnapshot: true)
+            case .merge(let source, let destination):
+                updated = try store.mergeSpeaker(source, into: destination, in: id, replacing: snapshot)
+            case .change(let index, let passage, let destination):
+                updated = try store.changeSpeaker(
+                    at: index, passage: passage, to: destination, in: id, replacing: snapshot)
+            }
+            speakerTurns = updated
+            if updated != snapshot, let undo {
+                registerSpeakerUndo(undo, store: store, id: id, before: snapshot, after: updated, name: edit.actionName)
+            }
+            return true
+        } catch {
+            notice = error.localizedDescription
+            if let store = try? store(), let refreshed = try? store.speakerTurns(id) { speakerTurns = refreshed }
+            return false
+        }
+    }
+
+    private func registerSpeakerUndo(
+        _ undo: UndoManager, store: MemoStore, id: UUID, before: [MeetingTurn], after: [MeetingTurn], name: String
+    ) {
+        undo.registerUndo(withTarget: self) { [weak undo] studio in
+            MainActor.assumeIsolated {
+                do {
+                    try store.restoreSpeakerTurns(before, for: id, replacing: after)
+                    if studio.selection?.id == id {
+                        studio.speakerTurns = before
+                    }
+                    if let undo {
+                        studio.registerSpeakerUndo(undo, store: store, id: id, before: after, after: before, name: name)
+                    }
+                } catch { studio.notice = error.localizedDescription }
+            }
+        }
+        undo.setActionName(name)
+    }
+
+    private func attributedTranscript(_ entry: MemoEntry, store: MemoStore) async throws -> String? {
+        try await Task.detached {
+            guard let original = try store.transcript(entry.id) else { return nil }
+            return try store.attributedTranscript(
+                entry.id, original: original, turns: store.speakerTurns(entry.id) ?? [])
+        }.value
+    }
+
     @discardableResult
     func copyTranscript(_ entry: MemoEntry) async -> Bool {
         guard !entry.isDraft else { return false }
         do {
             let store = try store()
-            let text = try await Task.detached { try store.transcript(entry.id) }.value
+            let text = try await attributedTranscript(entry, store: store)
             guard let text, !text.isEmpty else {
                 notice = "There is no transcript to copy yet."
                 return false
@@ -638,7 +706,9 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
             Task {
                 do {
                     let captions = try await Task.detached {
-                        try CaptionExport.render(store.passages(entry.id) ?? [], as: format)
+                        try CaptionExport.render(
+                            store.passages(entry.id) ?? [], as: format, speakerTurns: store.speakerTurns(entry.id) ?? []
+                        )
                     }.value
                     guard window.isKeyWindow, window.attachedSheet == nil else { return }
                     let panel = NSSavePanel()

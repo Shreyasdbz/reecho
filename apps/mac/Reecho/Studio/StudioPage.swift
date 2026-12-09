@@ -413,7 +413,8 @@ struct StudioPage: View {
                                 Text("No speech detected.").foregroundStyle(.secondary)
                             } else {
                                 if let passages = studio.passages, !passages.isEmpty {
-                                    PassageReader(studio: studio, passages: passages, original: text, scroll: proxy)
+                                    PassageReader(
+                                        studio: studio, entry: entry, passages: passages, original: text, scroll: proxy)
                                 } else {
                                     Text(text).font(.body).lineSpacing(4).textSelection(.enabled)
                                     Button("Generate Playback Timings") { studio.retry() }
@@ -467,7 +468,7 @@ struct StudioPage: View {
                 Spacer()
                 if let text = studio.transcript, !text.isEmpty {
                     Button("Copy Transcript", systemImage: "doc.on.doc") {
-                        Clipboard.copy(text)
+                        Task { await studio.copyTranscript(entry) }
                     }
                     .labelStyle(.iconOnly).buttonStyle(.borderless).help("Copy transcript")
                     ShareLink(item: text, subject: Text(entry.memo.displayTitle)) {

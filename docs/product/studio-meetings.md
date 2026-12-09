@@ -34,9 +34,15 @@ Studio prefers Apple Intelligence on macOS 26 or later. If it is not ready on an
 
 **Find speakers after transcription** estimates who spoke when. The first check downloads the speaker models if they aren't ready. The analysis runs on your Mac. Numbers identify voices within one recording. Select a turn under **Notes & Speakers → Speaker estimates** to seek to it. Play or scrub to follow the highlighted passage. For older recordings choose **Generate Playback Timings** to keep the original transcript and add timed passages.
 
-Under **Speaker estimates → Rename Speaker…**, choose a number and enter a name. All turns for that speaker and confidently attributed transcript passages show the name. Clear the field to restore the number. Names apply only to this recording. When you share it with an assistant, it can read those names too.
+In a timed meeting transcript, click or Control-click a speaker label:
 
-To update an existing estimate, choose **Notes & Speakers → Speaker estimates → Recheck Speakers**. The previous estimate stays available until the new pass finishes. A name carries over when exactly the same turns still identify one speaker. Studio asks before rechecking named speakers. You can check an existing memo under **Notes & Speakers** or turn on **Library Options → Detect Speakers in New Memos**. Two detected voices can turn a memo into a meeting. It keeps its title, recording, notes and transcript. Choose **Mark as Voice Memo** to correct a mistaken estimate. Reecho remembers that choice.
+- **Rename Speaker…** changes the label everywhere in this recording. Clear the name to restore the number.
+- **Merge into…** combines duplicate speaker IDs and keeps the destination label.
+- **Change Speaker** assigns just this passage to another speaker. Choose **New Speaker** when the voice has no label yet, then rename it. Use this on an **Unknown Speaker** passage or to correct a mistaken estimate.
+
+Merge and reassignment save immediately. A rename saves when you choose **Save**. Use **Edit → Undo** (Command–Z) to reverse the last correction made in the transcript. No speaker check runs, and the original audio and transcript text do not change. Corrected labels appear in transcript copies, caption exports, and the transcript assistants can read when you have already allowed access. You can also rename from **Notes & Speakers → Speaker estimates**.
+
+To replace an existing estimate, choose **Notes & Speakers → Speaker estimates → Recheck Speakers**. Rechecking replaces speaker turns and passage assignments. The previous result stays available until the new pass finishes. A name carries over when exactly the same turns still identify one speaker. Studio asks before replacing an existing result. You can check an existing memo under **Notes & Speakers** or turn on **Library Options → Detect Speakers in New Memos**. Two detected voices can turn a memo into a meeting. It keeps its title, recording, notes and transcript. Choose **Mark as Voice Memo** to correct a mistaken estimate. Reecho remembers that choice.
 
 ## Export captions
 
