@@ -58,8 +58,8 @@ app formatting ([#157](https://github.com/Shreyasdbz/reecho/pull/157)),
 spoken snippets ([#155](https://github.com/Shreyasdbz/reecho/pull/155)), and
 Dictation Pipeline ([#158](https://github.com/Shreyasdbz/reecho/pull/158))
 are merged on `main`. See the [roadmap](roadmap.md#now--personalization-acceptance)
-for remaining acceptance work. Decoder-level vocabulary biasing is deferred
-until an engine supports it.
+for completed VM acceptance and remaining gates. Decoder-level vocabulary
+biasing is deferred until an engine supports it.
 
 ## Tier 2: AI
 

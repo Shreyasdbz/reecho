@@ -48,17 +48,20 @@ notarization, and clean-install checks.
 [correction learning](https://github.com/Shreyasdbz/reecho/pull/156),
 [app formatting](https://github.com/Shreyasdbz/reecho/pull/157), and the
 [Dictation Pipeline](https://github.com/Shreyasdbz/reecho/pull/158) are merged
-on `main`. Track acceptance separately from implementation:
+on `main`. The [VM acceptance checks](../../testing/insertion-matrix/tier1-acceptance.md)
+are complete:
 
 1. **Snippets and Dictionary:** The synthesized cue and near-miss eval,
    Dictionary discovery and accessibility checks, and [direct multiline insertion
    and History recovery](../../testing/insertion-matrix/spoken-snippet-recovery.md)
    are complete. Live-microphone checks remain a public-release gate.
-2. **Correction review:** Check guidance for existing aliases, conflicting
-   destinations, and unsupported edits. Keep learning explicit and reversible.
-3. **App formatting and pipeline:** Verify app-wide fallback and field-specific
-   precedence in actual target fields. Check that stage search, toggle behavior,
-   and timing labels are understandable.
+2. **Correction review:** [Verified](https://github.com/Shreyasdbz/reecho/pull/161)
+   the affected rule and spelling, guidance when a correction cannot be
+   learned, and explicit confirmation before Dictionary changes.
+3. **App formatting and pipeline:** Verified field-specific precedence and
+   app-wide fallback in real fields, plus stage search, toggle behavior,
+   and the timing scope. [Spoken numbers](https://github.com/Shreyasdbz/reecho/pull/168)
+   use the same Format Text stage and controls.
 
 Decoder-level vocabulary biasing remains deferred until an engine supports it.
 
