@@ -121,7 +121,7 @@ enum EnglishNumbers {
             let first = words[position].token
             var end = position + 1
             var replacement: String?
-            switch phone(in: words, at: position) ?? time(in: words, tokens: parsed, at: position)
+            switch digitString(in: words, at: position) ?? time(in: words, tokens: parsed, at: position)
                 ?? year(in: words, at: position) ?? number(in: words, at: position)
             {
             case .replace(let text, let matchEnd)?:
@@ -179,15 +179,17 @@ enum EnglishNumbers {
 
     // MARK: Contextual digit strings
 
-    private static func phone(in words: [Word], at start: Int) -> Match? {
+    private static func digitString(in words: [Word], at start: Int) -> Match? {
         guard start > 0, words[start].joinsPrevious else { return nil }
         let before = words[start - 1].text
         let prior = start > 1 && words[start - 1].joinsPrevious ? words[start - 2].text : ""
-        guard
-            before == "call" || before == "dial" || before == "phone"
-                || (before == "is" && prior == "number")
-                || (before == "at" && ["me", "us"].contains(prior))
-        else { return nil }
+        let qualifier = start > 2 && words[start - 2].joinsPrevious ? words[start - 3].text : ""
+        let numberCue = before == "is" && prior == "number"
+        let phoneCue =
+            ["call", "text", "dial", "phone", "fax"].contains(before)
+            || (numberCue && ["phone", "cell", "mobile", "telephone", "fax"].contains(qualifier))
+            || (before == "at" && ["me", "us"].contains(prior))
+        guard numberCue || phoneCue else { return nil }
         var end = start
         var digits = ""
         var hasSpokenDigit = false
@@ -202,10 +204,19 @@ enum EnglishNumbers {
             }
             end += 1
         }
-        guard hasSpokenDigit,
-            digits.count == 7 || digits.count == 10
-                || (digits.count == 11 && digits.first == "1")
-        else { return nil }
+        guard hasSpokenDigit, end - start > 1 else { return nil }
+        guard
+            digits.count == 10 || (digits.count == 11 && digits.first == "1")
+                || (phoneCue && digits.count == 7)
+        else {
+            guard numberCue else { return nil }
+            if let following = next(words, end),
+                isNumberWord(following) || isOrdinalWord(following) || following == "point"
+            {
+                return nil
+            }
+            return .replace(text: digits, end: end)
+        }
         let local = "\(digits.suffix(7).prefix(3))-\(digits.suffix(4))"
         let national = digits.count == 7 ? local : "(\(digits.suffix(10).prefix(3))) \(local)"
         return .replace(text: digits.count == 11 ? "+1 \(national)" : national, end: end)
