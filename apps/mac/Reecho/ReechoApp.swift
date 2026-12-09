@@ -42,6 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         }) {
             installCaptionMenu(in: menu)
         }
+        installSpeechCommands(in: menu)
         if let captions = menu.items.lazy.compactMap({
             $0.submenu?.items.first { $0.identifier == Self.captionMenuID }
         }).first {
@@ -113,6 +114,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        if item.action == #selector(readStudioTranscript) || item.action == #selector(readStudioSummary) {
+            let content: StudioReadAloud.Content =
+                item.action == #selector(readStudioTranscript) ? .transcript : .summary
+            item.toolTip = model.studio.readAloud.voiceOverEnabled ? StudioReadAloud.voiceOverHelp : nil
+            return studioExportTarget != nil && model.studio.canReadAloud(content)
+        }
+        if item.action == #selector(pauseStudioReading) || item.action == #selector(stopStudioReading) {
+            if item.action == #selector(pauseStudioReading) {
+                item.title = model.studio.readAloud.paused ? "Resume Reading" : "Pause Reading"
+            }
+            return mainWindowIsKey && model.studio.readAloud.content != nil
+        }
         if item.action == #selector(exportStudioCaptions(_:)) {
             return updateExportItem(item, help: studioExportHelp(video: false))
         }
@@ -125,6 +138,51 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             return target != nil
         }
         return canStartStudioCapture && captureAction(for: item) != nil
+    }
+
+    private func installSpeechCommands(in mainMenu: NSMenu) {
+        guard let edit = mainMenu.items.first(where: { $0.title == "Edit" || $0.submenu?.title == "Edit" })?.submenu
+        else { return }
+        let speech: NSMenu
+        if let submenu = edit.items.first(where: { $0.title == "Speech" })?.submenu {
+            speech = submenu
+        } else {
+            speech = NSMenu(title: "Speech")
+            let item = NSMenuItem(title: "Speech", action: nil, keyEquivalent: "")
+            item.submenu = speech
+            edit.addItem(item)
+        }
+        guard !speech.items.contains(where: { $0.action == #selector(readStudioTranscript) }) else { return }
+        if !speech.items.isEmpty { speech.addItem(.separator()) }
+        for (title, action, key) in [
+            ("Read Studio Transcript Aloud", #selector(readStudioTranscript), "r"),
+            ("Read Studio Summary Aloud", #selector(readStudioSummary), ""),
+            ("Pause Reading", #selector(pauseStudioReading), ""),
+            ("Stop Reading", #selector(stopStudioReading), ""),
+        ] {
+            let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
+            item.target = self
+            item.keyEquivalentModifierMask = [.command, .option]
+            speech.addItem(item)
+        }
+    }
+
+    @objc private func readStudioTranscript() {
+        guard studioExportTarget != nil else { return }
+        model.studio.startReading(.transcript, settings: model.settings.values)
+    }
+
+    @objc private func readStudioSummary() {
+        guard studioExportTarget != nil else { return }
+        model.studio.startReading(.summary, settings: model.settings.values)
+    }
+
+    @objc private func pauseStudioReading() {
+        model.studio.readAloud.pauseOrResume()
+    }
+
+    @objc private func stopStudioReading() {
+        model.studio.readAloud.stop()
     }
 
     private var studioPinTarget: MemoEntry? {

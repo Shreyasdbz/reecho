@@ -256,6 +256,7 @@ struct MainWindowView: View {
             StudioPage(
                 studio: model.studio, canRecord: canCapture, showsLive: showsLive,
                 automaticSummaries: model.settings.values.automaticSummaries,
+                speechSettings: model.settings.values,
                 start: start, importAudio: importAudio, detectSpeakers: $detectSpeakers,
                 openStorage: { model.mainPage = .storage },
                 openModels: { model.mainPage = .models })

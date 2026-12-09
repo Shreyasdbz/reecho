@@ -17,6 +17,9 @@ import Testing
         #expect(!settings.streamDictation)
         #expect(!settings.meetingOverlayEnabled)
         #expect(settings.automaticSummaries)
+        #expect(
+            settings.studioSpeechVoice == nil && settings.studioSpeechRate == .standard
+                && !settings.studioSpeechSpeakers)
         #expect(!settings.overlayPositions.hasCustomPositions)
         #expect(settings.dictationLanguage == nil && settings.onboarding == OnboardingProgress())
     }
@@ -28,6 +31,9 @@ import Testing
         settings.pillVisibility = .whileDictating
         settings.meetingOverlayEnabled = true
         settings.automaticSummaries = false
+        settings.studioSpeechVoice = "com.apple.voice.compact.en-US.Samantha"
+        settings.studioSpeechRate = .slower
+        settings.studioSpeechSpeakers = true
         settings.overlayPositions.setPosition(OverlayNormalizedPoint(x: 0.75, y: 0.25), for: "main-display")
         settings.streamDictation = true
         settings.setShortcut(.modifiers([.control, .option]), for: .dictation)
@@ -54,6 +60,7 @@ import Testing
             storage.set("junk", forKey: key)
         }
         storage.set("loud", forKey: "soundVolume")
+        storage.set("unknown", forKey: "studioSpeechRate")
         #expect(ReechoSettings(storage: storage) == ReechoSettings())
         storage.set("7", forKey: "soundVolume")
         #expect(ReechoSettings(storage: storage).soundVolume == 1)

@@ -72,7 +72,7 @@ struct PassageReader: View {
         let labels = MeetingTurn.passageSpeakers(for: passages, turns: turns)
         let names = MeetingTurn.displayNames(in: turns)
         Group {
-            if studio.playing || studio.playhead > 0 || showsSpeakers {
+            if studio.readAloud.passage != nil || studio.playing || studio.playhead > 0 || showsSpeakers {
                 timedPassages(labels, names: names, snapshot: turns, showsSpeakers: showsSpeakers)
             } else {
                 Text(original).lineSpacing(4).textSelection(.enabled)
@@ -112,11 +112,13 @@ struct PassageReader: View {
     ) -> some View {
         TimelineView(.animation(minimumInterval: 0.15, paused: !studio.playing)) { _ in
             let position = studio.playhead
-            let current = passages.firstIndex { $0.contains(position) }
+            let current =
+                studio.readAloud.passage
+                ?? ((studio.playing || position > 0) ? passages.firstIndex { $0.contains(position) } : nil)
             LazyVStack(alignment: .leading, spacing: 8) {
                 ForEach(passages.indices, id: \.self) { index in
                     let passage = passages[index]
-                    let active = (studio.playing || studio.playhead > 0) && current == index
+                    let active = current == index
                     if showsSpeakers {
                         let speaker = labels[index]
                         let label =
@@ -142,7 +144,7 @@ struct PassageReader: View {
                         .accessibilityValue(active ? "Current passage" : "")
                         .id(index)
                 }
-            }.onChange(of: current) { _, index in
+            }.onChange(of: current, initial: true) { _, index in
                 if let index { scroll.scrollTo(index, anchor: .center) }
             }
         }

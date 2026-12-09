@@ -24,6 +24,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
         didSet {
             guard (oldValue == .idle) != (phase == .idle) else { return }
             if isBusy {
+                readAloud.stop()
                 viewRevision += 1
                 loadingLibrary = false
             } else if needsSummaryRefresh {
@@ -51,6 +52,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
     private(set) var transcript: String?
     private var captionAvailabilityIssue: String?
     let summaries = StudioSummaries()
+    let readAloud = StudioReadAloud()
     private(set) var livePassages: [String] = []
     private(set) var liveTitle: String?
     private(set) var liveUnavailable = false
@@ -207,6 +209,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
     }
 
     private func clearLibrary() {
+        readAloud.stop()
         stopPlayback()
         entries = []
         selection = nil
@@ -222,6 +225,7 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
     }
 
     func select(_ entry: MemoEntry?, preservePlayback: Bool = false) {
+        if selection?.id != entry?.id { readAloud.stop() }
         if !preservePlayback { stopPlayback() }
         textRevision += 1
         let revision = textRevision
@@ -671,7 +675,39 @@ final class StudioModel: NSObject, AVAudioPlayerDelegate {
         transcriptionTask?.cancel()
     }
 
+    func canReadAloud(_ content: StudioReadAloud.Content) -> Bool {
+        guard !isBusy, !readAloud.voiceOverEnabled, let selection, !selection.isDraft else { return false }
+        switch content {
+        case .transcript: return transcript?.contains { !$0.isWhitespace } == true
+        case .summary: return summaries.summary != nil
+        }
+    }
+
+    func startReading(_ content: StudioReadAloud.Content, settings: ReechoSettings) {
+        guard canReadAloud(content) else { return }
+        stopPlayback()
+        let started: Bool
+        switch content {
+        case .transcript:
+            guard let transcript else { return }
+            let passages = passages ?? []
+            let speakers =
+                settings.studioSpeechSpeakers
+                ? MeetingTurn.passageSpeakers(for: passages, turns: speakerTurns ?? []).map { $0?.name }
+                : []
+            started = readAloud.start(
+                content, text: transcript, passages: passages.map(\.text), speakers: speakers, settings: settings)
+        case .summary:
+            guard let text = summaries.summary?.paragraph else { return }
+            started = readAloud.start(content, text: text, settings: settings)
+        }
+        if !started, !NSWorkspace.shared.isVoiceOverEnabled {
+            notice = "No installed system voice is available for Read Aloud."
+        }
+    }
+
     func togglePlayback() {
+        readAloud.stop()
         if loadingAudio { return }
         if playing, let player {
             player.pause()

@@ -40,6 +40,14 @@ The **Summary actions** menu lets you hide, regenerate or delete the summary wit
 
 Studio prefers Apple Intelligence on macOS 26 or later. If it is not ready on an Apple silicon Mac, open **Models → Studio Summaries** and choose **Download Summary Model** (1.12 GB), or enable Apple Intelligence in System Settings if supported. You can cancel and resume the download or delete the model from the same page. Reecho never downloads a summary model automatically, and inference runs on your Mac.
 
+## Read aloud
+
+Choose **Read Aloud** under the transcript or saved summary to hear its text, not the original audio. Use **Pause**, **Resume**, or **Stop** in the reader or under **Edit → Speech**. Press **Option–Command–R** to read the transcript. When the transcript has playback timings, Studio highlights and scrolls to the passage it is reading. Switching recordings or closing the window stops speech.
+
+In **General → Read Aloud**, choose an installed macOS voice and speaking rate. **System Voice** and **Normal** are the defaults. Turn on **Read speaker names** to include the transcript’s speaker labels, including corrections. Studio uses on-device synthesis, does not download voices, and does not support Personal Voice.
+
+VoiceOver takes priority: turning it on stops Studio speech, and **Read Aloud** is disabled while it is on. Use VoiceOver’s **Read All** command (**VO–A**) to read the accessible text instead.
+
 ## Find a speaker or a passage
 
 **Find speakers after transcription** estimates who spoke when. The first check downloads the speaker models if they aren't ready. The analysis runs on your Mac. Numbers identify voices within one recording. Select a turn under **Notes & Speakers → Speaker estimates** to seek to it. Play or scrub to follow the highlighted passage. For older recordings choose **Generate Playback Timings** to keep the original transcript and add timed passages.

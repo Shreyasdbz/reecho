@@ -19,7 +19,7 @@ struct StudioVideoPlayer: View {
                 StudioMovieView(player: player)
                     .frame(minHeight: 180, idealHeight: 250, maxHeight: 340)
                     .accessibilityLabel("Screen recording video")
-                    .disabled(studio.isBusy)
+                    .disabled(studio.isBusy || studio.readAloud.content != nil)
                 if !(studio.passages ?? []).isEmpty {
                     Toggle("Captions", isOn: $captions).toggleStyle(.switch)
                     if captions {
@@ -37,6 +37,7 @@ struct StudioVideoPlayer: View {
         }
         .task(id: entry.isDraft) { await open() }
         .onChange(of: studio.isBusy) { _, busy in if busy { player?.pause() } }
+        .onChange(of: studio.readAloud.content) { _, content in if content != nil { player?.pause() } }
         .onDisappear(perform: close)
     }
 

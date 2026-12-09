@@ -2,6 +2,12 @@
 
 Run the Core memo tests on macOS with `swift test --package-path packages/ReechoCore --filter MemoTests`. They exercise old manifests, saved and interrupted recordings, import, timed playback data, title conflicts, speaker classification and corrections, access scope and deletion.
 
+## Read aloud
+
+Run `swift test --package-path packages/ReechoCore --filter StudioSpeechQueueTests` for queue order, optional labels, the untimed fallback, and playback transitions.
+
+In a disposable library, open an invented transcript with several timed passages and a saved summary. With networking disconnected and a system voice already installed, listen to both using **Read Aloud**. Check that a timed transcript highlights and follows the spoken passage, that **Pause** holds its position, that **Resume** continues there, and that **Stop**, switching recordings, and closing the window each end synthesis. Try **Edit → Speech → Read Studio Transcript Aloud** and **Option–Command–R**. Change the voice and rate in **General → Read Aloud**, and confirm the next session uses them without a download. With speech active, turn on VoiceOver; check that speech stops, Read Aloud is disabled, and the help points to **VO–A**.
+
 ## Caption export
 
 Run `swift test --package-path packages/ReechoCore --filter CaptionExportTests` for exact SRT and WebVTT output, Unicode and markup fixtures, sentence splitting, two lines of dialogue per cue, lines of up to 42 visible characters, six-second cue limits, and non-overlapping millisecond intervals. A speaker label may add display lines to the first cue without changing its timing.

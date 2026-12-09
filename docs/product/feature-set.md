@@ -92,7 +92,7 @@ biasing is deferred until an engine supports it.
 
 ## Long-term roadmap (post-1.0)
 
-- [On-device TTS with a custom personal voice](https://github.com/Shreyasdbz/reecho/issues/146) (ElevenLabs-style), consent-gated and local-only; needs an ADR.
+- [Studio Read Aloud](studio-meetings.md#read-aloud) uses installed macOS voices for transcripts and summaries. [Custom personal voice](https://github.com/Shreyasdbz/reecho/issues/146) remains separate, consent-gated, and local-only; it needs an ADR.
 
 ## Out of scope for now
 
